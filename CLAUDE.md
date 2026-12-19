@@ -26,5 +26,5 @@ The docs matter as much as the code. **Someone new should be able to pick up thi
 - When the docs contradict each other, point it out and ask which is right rather than picking one silently.
 
 ## Repository notes
-- The repo isn't under git yet. Don't run `git init`, commit or push unless the user asks.
+- Commit, push or open pull requests only as [`docs/contributing/git.md`](docs/contributing/git.md) allows. There is no remote yet.
 - Comparisons with Grocy, Tandoor and others are in `docs/comparisons/`; they explain why Gramstock exists, not how to integrate with those apps (compatibility with their APIs is out of scope).
