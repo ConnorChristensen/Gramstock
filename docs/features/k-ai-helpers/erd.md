@@ -1,0 +1,50 @@
+# K. AI helpers: data model
+
+Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Module: **ai**. Everything here is later (L).
+
+## Design notes
+- **AI only reads and suggests.** The ai module reads other modules through their public APIs and stores **suggestions**. It has no way to write to stock, the plan or recipes. When the user accepts a suggestion, the UI makes the ordinary API call to the owning module, exactly as if the user had done it by hand. This is how "never acts without confirmation" is enforced by design rather than by promise.
+- **Providers are adapters.** A local model, a hosted API, or a hosting provider's paid AI service all plug in the same way. This is the natural place for a paid convenience offer without closing any code.
+
+```mermaid
+erDiagram
+  ai_provider ||--o{ ai_household_settings : "used by"
+  identity_household ||..o| ai_household_settings : "opts in"
+  identity_household ||..o{ ai_suggestion : "gets"
+  identity_person |o..o{ ai_suggestion : "resolved by"
+```
+
+## Tables
+
+### ai_provider
+Instance-wide, set by the admin.
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| name | text | |
+| adapter | text | which provider adapter |
+| config | json | model name, endpoint; secrets are referenced, not stored here |
+| enabled | bool | |
+
+### ai_household_settings
+| Field | Type | Notes |
+|---|---|---|
+| household_id | ref → identity.household | primary key |
+| enabled | bool | off by default |
+| provider_id | id → ai_provider, null | |
+
+### ai_suggestion
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| person_id | ref → identity.person, null | when it's for one person (K1) |
+| kind | enum(balance_week, drift, use_up, categorise, shelf_life, food_group) | K1, K2, K4 |
+| subject_module | text | the module the suggestion is about |
+| subject_id | text, null | e.g. the food or plan day |
+| proposal | json | the API call(s) accepting it would make, plus the explanation shown |
+| status | enum(pending, accepted, dismissed, stale) | `stale` when the subject changed before the user answered |
+| resolved_by | ref → identity.person, null | |
+| resolved_at | timestamp, null | |
+
+K3 (in-app help) needs no table.

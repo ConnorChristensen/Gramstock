@@ -1,0 +1,180 @@
+# B. The food list: data model
+
+Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modules: **catalog** (the food list itself), **nutrition** (nutrient values, B3 and B5), **stock** (keep stocked, B9).
+
+## Design notes
+- **One table for both kinds of food.** Products and categories share `catalog_food`, because recipes, the plan, shopping and memberships all point at "a food" without caring which kind. Product-only fields live in `catalog_product`.
+- **Memberships form a graph, not a tree.** `catalog_membership` is an edge from a category to a food (product or category). A food can have several parents (B2). The catalog refuses an edge that would create a loop.
+- **Nutrition is not in the catalog.** Nutrient values live in the nutrition module, so a catalog + stock app carries no nutrition at all. Catalog has no idea what a kcal is.
+- **Category ranges are computed, not stored** (B5). Nutrition walks the category down to its products, asks stock which of them are in stock (if stock is installed), and takes the min, max and average per nutrient. Fallbacks follow B5a.
+- **Recipe outputs are products.** Each recipe owns one product in the catalog (its "finished dish"), so it can sit in categories (E5a), be an ingredient of other recipes (E5), and be a package in stock (D12). The catalog marks it as `prepared`, without knowing about recipes. See [E](../e-recipes-and-nutrition/erd.md).
+- **Inherited settings (B6)** follow the rule in the [overview](../../erd.md#7-settings-that-flow-down-the-food-tree-b6). Density and named portions are catalog settings; shelf life is stock's ([C](../c-expiry-defaults/erd.md)); food group is nutrition's ([I](../i-targets-and-guidelines/erd.md)).
+- **Named portions are pre-filled too** (B7). The same USDA lookup reads the food's portion list ("1 large", "1 clove", "1 medium") and offers them as named portions with `source = usda_fdc`. In the author's current system, 26 of 45 recipes couldn't be calculated, mostly because of 82 ingredient lines in spoons, cups or pieces without a gram weight; this is what pre-filling fixes.
+- **Spoons are units, not portions** (B7a): `tsp` (5 ml) and `tbsp` (15 ml) are defined once in `shared/` and convert through density, so there are no per-food spoon rows.
+- **Densities are pre-filled, not asked for** (B8). When a food is created or matched, the density lookup in `sources/` fills `density_g_per_ml` from USDA FoodData Central portion weights (e.g. 1 cup = 244 g → 1.03 g/ml) or, if its licence allows, the FAO/INFOODS density table. A density set on a category flows down to its products (B6).
+- **Assumed density (B8a)** is `{min: 1 − margin, avg: 1.00, max: 1 + margin}` g/ml, with the margin from `catalog_household_settings` (default 15 %, the default defined once in `shared/` next to the spoon units). Catalog provides `assumed_density(household)`; nutrition is the only module that needs the ends, since everything that needs one number uses `avg`, which is always 1 g/ml. Nothing is stored on the food: `density_g_per_ml` stays null, which is what keeps it a data gap. Converting with it returns a range typed as assumed (`AssumedDensity`), so code can't mistake it for a real density, and callers that need one number take `avg` explicitly.
+- **Mixed measures in a category:** if a category holds products in g and in ml and a product has no density from any source, that product is **left out of the category's range and stock total** and listed as a data gap (B11), naming the product. The assumed density (B8a) is for recipe lines only: a category range or stock total never mixes units on an assumption.
+- **A measure change is a workflow** (B14), because other modules hold amounts in the food's measure: the host asks every installed module whether it refers to the food, nutrition converts its values with the density, then catalog changes `measure`. Any reference, or a missing density, refuses it with the list of reasons.
+- **Duplicate checks (B15) are computed** on create from the folded names (L12) and `catalog_external_ref`; nothing is stored, and confirming "it's different" just creates the food.
+- **One create screen across modules (B17).** A food's settings live in several modules (catalog, nutrition, stock), so the UI creates the food's ID itself (rule 6.1) and sends catalog's create, then each installed module's settings for that ID. Every write is repeat-safe, so if one fails the form stays open and saving again resends them all without duplicates. Until it succeeds, the missing settings show as data gaps (B11). No workflow is needed: the user is there to retry.
+- **Categories created in place (B16)** are an ordinary `catalog_food` row with `kind = category` and a membership edge to the food being set up, written in the same create call; `measure` comes from that food or the amount's unit. Membership is optional: a product with no edges is valid.
+- **Data-gap reports (B11) are computed** by asking each installed module what it's missing for a food. No table.
+
+```mermaid
+erDiagram
+  catalog_food ||--o| catalog_product : "is a"
+  catalog_food ||--o{ catalog_membership : "parent (category)"
+  catalog_food ||--o{ catalog_membership : "child"
+  catalog_product ||--o{ catalog_barcode : has
+  catalog_food ||--o{ catalog_named_portion : has
+  catalog_food ||--o{ catalog_external_ref : "came from"
+  catalog_food ||--o{ catalog_inheritance_choice : "for"
+  nutrition_nutrient ||--o{ nutrition_food_value : "measured as"
+  catalog_food ||..o{ nutrition_food_value : "values of"
+  catalog_food ||..o{ stock_keep_stocked : "kept stocked"
+```
+
+## catalog tables
+
+### catalog_food
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| kind | enum(product, category) | B1 |
+| name | text | as the household typed it, any script (L13); searched in a folded form (L12) |
+| measure | enum(g, ml) | the food's base unit; every amount and nutrient value for it uses this |
+| density_g_per_ml | decimal, null | B8; inheritable; pre-filled from a data source |
+| density_source | enum(usda_fdc, fao_infoods, manual), null | where the density came from |
+| image_ref | text, null | file or URL |
+| archived_at | timestamp, null | archived, never deleted |
+| merged_into_id | id → catalog_food, null | later (B12): references follow it |
+
+A category's `measure` is what its range and stock totals are shown in. Products inside it measured the other way are converted with density, or counted separately if density is unknown.
+
+### catalog_product
+Extra fields for `kind = product`.
+| Field | Type | Notes |
+|---|---|---|
+| food_id | id → catalog_food | primary key |
+| brand | text, null | |
+| package_size | decimal, null | in the food's measure (B3); null for loose products bought by weight |
+| loose | bool | B4: no barcode or brand |
+| prepared | bool | the finished output of a recipe; recipes knows which one |
+
+### catalog_membership
+| Field | Type | Notes |
+|---|---|---|
+| household_id | ref → identity.household | |
+| category_id | id → catalog_food | must be `kind = category` |
+| member_id | id → catalog_food | product or category; primary key with `category_id` |
+
+### catalog_barcode
+| Field | Type | Notes |
+|---|---|---|
+| household_id | ref → identity.household | |
+| barcode | text | unique with `household_id` |
+| product_id | id → catalog_product | a product can have several (B3) |
+| packages_per_scan | int | ≥ 1, default 1; a multipack's outer barcode adds this many packages of the product (B3, D1) |
+
+### catalog_named_portion
+B7. Inheritable: a portion set on "Eggs" applies to every egg product.
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| food_id | id → catalog_food | |
+| name | text | "egg", "clove", "tbsp", in the household's language |
+| plural_forms | json, null | the name per plural category of the household's language (`one`, `few`, `many`, `other`), L6; null = the name is used for every count |
+| amount | decimal | in the food's measure |
+| source | enum(usda_fdc, manual) | B7: where the weight came from, shown to the user |
+
+### catalog_external_ref
+Where a food's data was pre-filled from, so it can be refreshed or contributed back (B13).
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| food_id | id → catalog_food | |
+| source | enum(open_food_facts, usda_fdc) | |
+| external_id | text | barcode or FDC id |
+| name_language | text, null | the language of the name taken from the source, when it isn't the household's (L10) |
+| source_categories | json, null | e.g. Open Food Facts category tags, used to suggest categories (D3), shelf life (C3) and food group (I3) |
+| fetched_at | timestamp | |
+
+### catalog_household_settings
+| Field | Type | Notes |
+|---|---|---|
+| household_id | ref → identity.household | primary key |
+| assumed_density_margin_pct | int | B8a; 0–90, default 15; anything outside is refused |
+
+### catalog_inheritance_choice
+The household's pick when two categories at the same distance disagree on a setting (B6).
+| Field | Type | Notes |
+|---|---|---|
+| household_id | ref → identity.household | |
+| food_id | id → catalog_food | |
+| setting_key | text | namespaced: `catalog.density`, `stock.shelf_life`, `nutrition.food_group`, … |
+| winning_category_id | id → catalog_food | primary key: `food_id` + `setting_key` |
+
+## nutrition tables
+
+### nutrition_nutrient
+Built-in reference data, instance-wide.
+| Field | Type | Notes |
+|---|---|---|
+| code | text | primary key: `energy_kcal`, `protein`, `carbohydrate`, `fat`, `fibre`, `sugars`, `saturated_fat`, `salt`; the name shown is translated in message files by code (L8) |
+| unit | enum(kcal, g, mg, µg) | |
+| sort_order | int | |
+
+New nutrients (vitamins, minerals) are new rows, not new columns.
+
+Each code has one meaning everywhere (L11): `energy_kcal` is kcal (kJ is a display choice), `carbohydrate` excludes fibre, `salt` is salt, not sodium. Source adapters convert before writing; see [L](../l-languages-and-regions/erd.md#converting-source-data-l11).
+
+### nutrition_food_value
+Nutrient values per 100 of the food's measure.
+| Field | Type | Notes |
+|---|---|---|
+| household_id | ref → identity.household | |
+| food_id | ref → catalog.food | a product; or a category, for the B5a last-resort estimate |
+| nutrient_code | text → nutrition_nutrient | primary key with `food_id` |
+| per_100 | decimal | |
+| source | enum(open_food_facts, usda_fdc, label, manual) | |
+| is_estimate | bool | true for a category's fallback USDA entry (B5a) |
+
+Recipe outputs (prepared products) have **no rows** here: their values are computed from the recipe (E4).
+
+## stock tables
+
+### stock_keep_stocked
+B9. On a category, any product inside it counts.
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| food_id | ref → catalog.food | product or category; unique with `household_id` |
+| min_amount | decimal, null | in the food's measure |
+| min_sealed_packages | int, null | ≥ 1; sealed, non-empty packages of the food (or of any product inside the category); 1 = "one sealed spare" |
+
+Exactly one of `min_amount` and `min_sealed_packages` is set.
+
+### stock_untracked_food
+B9a: foods never kept in stock. Set per food; not inherited.
+| Field | Type | Notes |
+|---|---|---|
+| household_id | ref → identity.household | |
+| food_id | ref → catalog.food | primary key with `household_id` |
+
+A food listed here can have no packages, keep-stocked rule or shortfall: stock refuses them with the reason.
+
+## Computed, not stored
+| Value | Computed by | From |
+|---|---|---|
+| Category nutrition range (min, max, average, product list, which fallback) | nutrition | memberships, `nutrition_food_value`, in-stock products from stock (optional) |
+| Ancestors with distance | catalog | `catalog_membership` |
+| Data gaps (B11) | each module, combined by the UI | each module's own tables |
+
+## Events
+- `catalog.food.created`, `catalog.food.updated`, `catalog.food.archived`, `catalog.food.merged` (later)
+- `catalog.membership.changed`: nutrition drops cached ranges; stock recomputes category totals.
+- `catalog.settings.changed`: nutrition drops cached recipe values that used an assumed density.

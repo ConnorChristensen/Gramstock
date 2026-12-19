@@ -1,0 +1,379 @@
+# Gramstock: data model and module overview
+
+> **Status: first draft, to iterate.** This document covers the technical side the [PRD](prd.md) leaves out: how Gramstock splits into modules, which module owns which data, and how the modules talk to each other. Each feature's tables are in `features/<feature>/erd.md`.
+> The model is **logical**. It names entities, fields, logical types and relationships, but no database engine, language or framework. Those are chosen per adapter (see section 2).
+> Decisions with a tradeoff are in [decisions.md](decisions.md).
+
+## 1. Goals of the technical design
+1. **Modular.** Gramstock is a set of modules that can be combined into different apps. A pantry app is *catalog + stock*; a nutrition tracker is *catalog + nutrition*; a recipe manager is *catalog + recipes*; the full Gramstock is all of them.
+2. **Swappable layers.** Storage, backend and UI are separate. Anyone can replace one without touching the others, as long as the replacement keeps to the **contracts** (section 3).
+3. **Stock and nutrition are independent.** Neither module needs the other. When both are present, nutrition reads "which products are in stock" through an optional interface (section 5).
+4. **Worldwide from the start.** No module, contract or screen assumes one language or country (section 13).
+5. **Open source, MIT.** The code is free to use. If the project makes money, it does so from convenience: hosting and AI integration, never from paywalled code.
+
+## 2. Layers
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ UI         reference web app (PWA) · or any other client      │
+└───────────────▲──────────────────────────────────────────────┘
+                │ public HTTP API (oRPC contract per module, published as OpenAPI)
+┌───────────────┴──────────────────────────────────────────────┐
+│ Host       one process that mounts the chosen modules,       │
+│            handles auth, routing, events and migrations      │
+│ ┌────────┐┌───────┐┌──────┐┌───────┐┌─────────┐┌───────┐…    │
+│ │identity││catalog││stock ││recipes││nutrition││planner│     │
+│ └───┬────┘└───┬───┘└──┬───┘└───┬───┘└────┬────┘└───┬───┘     │
+└─────┼─────────┼───────┼────────┼─────────┼─────────┼─────────┘
+      │ storage port (one per module)                │
+┌─────▼─────────▼───────▼────────▼─────────▼─────────▼─────────┐
+│ Storage    reference adapters: SQLite (self-host),           │
+│            Postgres (many households) · or any other         │
+└──────────────────────────────────────────────────────────────┘
+```
+
+| Layer | What it is | The swap point |
+|---|---|---|
+| **Storage** | Each module defines a **storage port**: the reads and writes it needs, in its own terms. An adapter implements the port for one database and carries that database's table definitions and migrations. The database itself (a SQLite file, a Postgres server) isn't part of Gramstock: a self-hoster picks it with one setting (`DATABASE_URL`); a developer installs the adapter package they need. | The port interface, plus the logical tables in the feature ERDs. A new adapter must pass the module's storage test suite. |
+| **Backend** | Each module implements its business rules and exposes an HTTP API. A **host** process mounts whichever modules are installed. | The module's **contract** (oRPC routes and Zod schemas, published as OpenAPI) and **event schemas**. Any backend that passes the contract tests can replace a module, or the whole host. |
+| **UI** | Talks only to the public HTTP APIs. Never reads storage directly. | The same contracts: TypeScript clients get their types from the contract package; any other client uses the OpenAPI file. The reference UI shows features only for the modules the host reports as installed. |
+| **Data sources** | Adapters for Open Food Facts, USDA FoodData Central and the FoodKeeper-derived shelf-life table. They suggest data; the user confirms; the result is written through the module APIs. | A small "lookup" interface per kind of source (product by barcode, food by name, shelf life by category). |
+
+## 3. Contracts
+The contracts are what holds Gramstock together. Everything else can be replaced.
+
+1. **HTTP API per module**, defined with oRPC and Zod, and published as an OpenAPI file for other languages. Versioned with the module, using semantic versioning. Breaking changes need a new major version.
+2. **Events per module.** A module announces changes ("a food was archived", "a package changed") so other modules can react, without knowing who listens. Events are saved with the change and fetched by the receivers (section 12). Event payloads are versioned like the API.
+3. **Optional-capability interfaces.** When one module *can* use another but doesn't *need* it (nutrition using stock), it goes through a named interface with a defined fallback for when the other module isn't installed (section 5).
+4. **Export format per module.** Each module exports and imports its own household data as JSON with a module name and schema version. A household export is a bundle of the installed modules' exports plus a manifest (J4). Each module also offers a repeat-safe **purge** of one household's data (used by the purge workflow, section 12).
+5. **Storage port per module**, with a test suite any adapter must pass.
+6. **Request context**, defined once in `shared/`: the person, household, role and permissions every module call carries (section 12).
+
+Each module's contracts live in its own `contract/` folder and are published as their own package (section 10). Contracts are written first, and everything that crosses them takes its types from them (section 11).
+
+## 4. Modules and ownership
+Every table belongs to exactly **one** module, and only that module writes it. Table names start with the module name.
+
+| Module | Owns | Needs | Can use if present | Features |
+|---|---|---|---|---|
+| **identity** | instance settings, users, credentials, households, people (members), invites | – | – | A, J |
+| **catalog** | the food list: foods (products and categories), memberships, barcodes, named portions, density, inheritance choices | identity | – | B |
+| **stock** | packages, movements, shortfalls, keep-stocked rules, shelf-life defaults and the built-in shelf-life table, household caution | catalog | – | B9, C, D |
+| **recipes** | recipes, ingredients, steps, tags, finished weights, containers, cooks (batches made) | catalog | stock (cookable now, leftovers first, deductions) | E |
+| **nutrition** | nutrients, nutrient values per food, people's nutrition settings and targets, the built-in guideline, food groups, day snapshots | catalog | stock (ranges from what's in stock), recipes (recipe nutrition) | B3, B5, E4, F3, F6, F7, F10, F11, I |
+| **planner** | meal slots, plan entries, portions, default portion sizes | catalog, identity | recipes, stock, nutrition | F |
+| **shopping** | the shopping list | catalog | stock, planner, recipes | G |
+| **ai** | AI provider settings, household opt-in, suggestions | identity | any module (reads only) | K |
+
+**Today (H)** owns no data: the UI composes it from planner, nutrition, stock and recipes.
+
+### Dependency graph
+Arrows point from a module to what it uses. Solid: required. Dashed: optional, with a fallback. The graph has no cycles: a module never depends on a module that depends on it.
+
+```mermaid
+flowchart BT
+  catalog --> identity
+  stock --> catalog
+  recipes --> catalog
+  recipes -.-> stock
+  nutrition --> catalog
+  nutrition -.-> stock
+  nutrition -.-> recipes
+  planner --> catalog
+  planner --> identity
+  planner -.-> recipes
+  planner -.-> stock
+  planner -.-> nutrition
+  shopping --> catalog
+  shopping -.-> stock
+  shopping -.-> planner
+  shopping -.-> recipes
+  ai --> identity
+```
+
+Nutrition never reads the planner. The planner **pushes** to nutrition: it asks for automatic portions and totals, and hands over each finished day for a snapshot. That keeps nutrition usable without a planner (a plain nutrition label app) and avoids a cycle.
+
+## 5. Keeping stock and nutrition apart
+The PRD ties them together in three places. Each goes through an optional interface with a fallback:
+
+| PRD rule | With stock installed | Without stock |
+|---|---|---|
+| A category's nutrition range comes from its products **in stock** (B5) | nutrition asks stock for the in-stock products of the household | the B5a fallback: the range covers every product in the category |
+| Automatic portions use the average of the products **in stock** (F3) | same in-stock list | average of every product in the category |
+| Leftovers in stock carry the nutrition they were cooked with (D12) | stock holds the package, pointing at its cook; nutrition saved the cook's values per 100 g | – (no leftovers without stock) |
+
+Stock never reads nutrition. Nothing about packages, dates or deductions depends on nutrient values.
+
+The interface nutrition uses, provided by stock:
+- `in_stock_products(household, among: [product ids]) → [product ids]`: products with at least one package that is not removed and not "probably empty" (D10).
+
+## 6. Rules every module follows
+1. **IDs are UUIDv7**, generated by whoever creates the row (server or client). They're unique across modules and databases, so modules can live in separate databases, and an offline phone can create rows that sync later (J7).
+2. **No foreign keys across modules.** A reference to another module's row is a plain ID, written `→ module.table` in the feature ERDs and drawn dashed in diagrams. The owning module's API validates it on write. Inside a module, normal foreign keys apply.
+3. **Archive, don't delete**, for anything other modules point at: foods, recipes, people. An archived row stays readable so history and references keep working; it disappears from pickers and lists. Modules hear about it through an event (`catalog.food.archived`, …).
+4. **`household_id` on every household-scoped row**, including child rows, so isolation (A6) is a simple filter and can be enforced by the storage adapter (e.g. row-level security in Postgres). Instance-wide reference data (the shelf-life table, the built-in guideline, nutrient definitions) has none.
+5. **Every row has `created_at` and `updated_at`** (UTC timestamps). They're left out of the diagrams.
+6. **Amounts are in the food's base unit.** Each food has a `measure` of `g` or `ml`. Amounts are decimals in that unit; nutrition is per 100 of it. Named portions (1 egg = 50 g) are a display and entry aid, stored as the base amount plus the portion used.
+7. **Each module has its own settings** (household-level and per person) in its own tables, never in identity.
+8. **Each module tracks its own schema version** and runs its own migrations, so modules can be upgraded independently.
+9. **Every write is repeat-safe** when it carries an ID the caller chose: sending it twice has the same result as once. Workflows and event handling rely on this (section 12).
+10. **Computed values aren't stored**, except where the PRD wants them frozen (day snapshots, F10; a batch's values at cooking, E4). Category ranges, recipe nutrition, stock totals and "cookable now" are computed on read. An adapter may cache them, but the cache is never the source of truth.
+11. **No sentences cross a contract.** APIs, events and errors carry codes and typed parameters; the UI writes the words, in the reader's language (section 13).
+12. **Every change a household can see publishes an event**, so open screens update (J8, section 12). Each module's contract tests check that every write publishes one.
+13. **Edits are checked against what was read.** A write that changes an existing row carries the `updated_at` the caller read; if the row has changed since, the module refuses it with `changed_since_read` instead of overwriting the newer version (J8). This applies to edits of what the user typed (names, amounts, settings, recipes). Actions need no check: adding rows (a scan, a movement) and one-tap state changes (tick, open, freeze), which have their own rules.
+
+## 7. Settings that flow down the food tree (B6)
+Several modules store per-food settings that inherit from categories: shelf life and date type (stock), food group (nutrition), named portions and density (catalog). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
+
+Resolution, the same for every setting:
+1. The food's own value, if set.
+2. Otherwise the nearest category that sets it (fewest steps up the tree).
+3. If two or more categories at that distance disagree, the one the household picked for this food and this setting (`catalog_inheritance_choice`).
+4. If they disagree and nobody has picked, the setting is shown as a conflict for the household to resolve (B11 lists it as a data gap). Until then the setting has no value.
+
+Catalog provides `ancestors(food) → [(category id, distance)]` and owns the tie-break choices; the owning module applies the rule to its own values. The rule lives in a small shared library so every module applies it the same way.
+
+## 8. Entities at a glance
+Where each table is defined. Cross-module links are dashed.
+
+```mermaid
+erDiagram
+  identity_household ||--o{ identity_person : has
+  identity_user |o--o{ identity_person : "logs in as"
+  identity_household ||..o{ catalog_food : "scopes"
+  catalog_food ||--o{ catalog_membership : "parent of"
+  catalog_food ||--o{ catalog_barcode : has
+  catalog_food ||..o{ stock_package : "product in"
+  catalog_food ||..o{ nutrition_food_value : "values of"
+  catalog_food ||..o{ recipes_ingredient : "used as"
+  recipes_recipe ||--o{ recipes_ingredient : has
+  recipes_recipe ||..|| catalog_food : "outputs"
+  recipes_recipe ||--o{ recipes_cook : "made as"
+  recipes_cook ||..o{ stock_movement : "deducts"
+  recipes_cook ||..o| stock_package : "leaves"
+  planner_entry ||--o{ planner_portion : has
+  planner_entry }o..o| recipes_recipe : "cooks"
+  planner_entry }o..o| catalog_food : "serves"
+  planner_portion }o..|| identity_person : "for"
+  nutrition_snapshot_dish |o..|| planner_entry : "freezes"
+  shopping_entry }o..o| catalog_food : "buys"
+```
+
+| Table | Module | Defined in |
+|---|---|---|
+| `identity_instance`, `identity_user`, `identity_credential`, `identity_household`, `identity_person`, `identity_invite` | identity | [A](features/a-accounts-and-households/erd.md) |
+| `catalog_food`, `catalog_product`, `catalog_membership`, `catalog_barcode`, `catalog_named_portion`, `catalog_external_ref`, `catalog_household_settings`, `catalog_inheritance_choice` | catalog | [B](features/b-foods/erd.md) |
+| `nutrition_nutrient`, `nutrition_food_value` | nutrition | [B](features/b-foods/erd.md) |
+| `stock_keep_stocked`, `stock_untracked_food` | stock | [B](features/b-foods/erd.md) |
+| `stock_shelf_life_reference`, `stock_shelf_life_match`, `stock_food_shelf_life`, `stock_household_settings` | stock | [C](features/c-expiry-defaults/erd.md) |
+| `stock_package`, `stock_movement`, `stock_shortfall` | stock | [D](features/d-stock/erd.md) |
+| `nutrition_cook_value`, `nutrition_cook_group` | nutrition | [E](features/e-recipes-and-nutrition/erd.md) |
+| `recipes_recipe`, `recipes_ingredient`, `recipes_step`, `recipes_tag`, `recipes_container`, `recipes_cook` | recipes | [E](features/e-recipes-and-nutrition/erd.md) |
+| `planner_slot`, `planner_entry`, `planner_portion`, `planner_household_settings`, `planner_person_settings` | planner | [F](features/f-week-planner/erd.md) |
+| `nutrition_snapshot_day`, `nutrition_snapshot_dish`, `nutrition_snapshot_value`, `nutrition_snapshot_group`, `nutrition_snapshot_eaten` | nutrition | [F](features/f-week-planner/erd.md) |
+| `shopping_entry` | shopping | [G](features/g-shopping/erd.md) |
+| none | – | [H](features/h-today/erd.md) |
+| `nutrition_person_settings`, `nutrition_target`, `nutrition_guideline`, `nutrition_guideline_rule`, `nutrition_food_group`, `nutrition_food_group_tag`, `nutrition_food_group_match` | nutrition | [I](features/i-targets-and-guidelines/erd.md) |
+| `host_module`, `host_workflow_run`, `host_signing_key`; each module's `<module>_event` and `<module>_subscription` (section 12) | host, every module | [J](features/j-onboarding-and-hosting/erd.md) |
+| `ai_provider`, `ai_household_settings`, `ai_suggestion` | ai | [K](features/k-ai-helpers/erd.md) |
+| none of its own; adds fields to identity, catalog, stock, planner and nutrition tables, and `planner_household_settings` | several | [L](features/l-languages-and-regions/erd.md) |
+
+## 9. Logical types
+| Type | Meaning |
+|---|---|
+| `id` | UUIDv7 |
+| `id → table` | a foreign key to a table in the same module |
+| `ref → module.table` | the ID of a row in another module, no foreign key: `ref → catalog.food` means a row of `catalog_food` |
+| `text` | UTF-8 string |
+| `decimal` | exact decimal; amounts to 0.001 g/ml, nutrients to 0.001 |
+| `int` | integer |
+| `bool` | true / false |
+| `date` | calendar date, no time zone |
+| `timestamp` | instant in UTC |
+| `enum(a, b)` | one of the listed values, stored as text |
+| `json` | structured data the module validates itself |
+
+## 10. Repository: one repo, modules you can take out
+Gramstock is developed in **one repository**, so a change that crosses modules is one commit, one review and one test run. Every module is built so it can be **taken out and used on its own** without cloning the rest. People get the most from Gramstock by taking the parts they like and extending or changing them.
+
+### Layout
+```
+gramstock/
+  docs/                 PRD, ERD, decisions, features/, contributing/
+  shared/               IDs, units, the inheritance rule (section 7), locale and formatting helpers: the only code every module may use
+  modules/
+    stock/
+      contract/         oRPC routes, Zod schemas for API, events and export; storage port + its test suite;
+                        generated OpenAPI and JSON Schema files
+      src/              the module
+      adapters/
+        sqlite/         storage adapter, with its migrations
+        postgres/
+      ui/               the module's screens and components; messages/<language>.json
+      tests/
+      README.md  LICENSE  CHANGELOG.md
+    identity/ catalog/ recipes/ nutrition/ planner/ shopping/ ai/   (same shape)
+  sources/              lookup adapters: open-food-facts/, usda-fdc/
+  host/                 mounts the installed modules; auth, routing, events, migrations; messages/ for email
+  web/                  the reference app shell: navigation, sign-in, and the installed modules' ui/
+  data/                 shelf-life table, built-in guideline, nutrients, with the scripts that build them
+  deploy/               container image, compose file, upgrade notes
+```
+
+### Rules that keep modules separable
+1. **A module folder is complete on its own:** its contract, code, adapters, UI, tests, README, licence and changelog all live inside it. Copying the folder gives you everything.
+2. **Modules only use each other's contracts**, never each other's code. A module may depend on `shared/` and on another module's `contract/` package, and nothing else in the repo. A check in CI fails the build if a module imports another's internals.
+3. **Optional dependencies have fallbacks** (section 5), so a module works with only its required dependencies installed.
+4. **Each module is tested alone.** CI installs each module from its built package, with only its required dependencies and fakes for the rest, and runs its tests. Every storage adapter runs its module's storage test suite.
+5. **Each piece is published as its own package** with its own semantic version: the module, each storage adapter, the contract, and the module's UI package. Breaking a contract means a new major version of that module only.
+6. **The UI is split the same way.** Each module ships its own screens in `ui/`; `web/` is only a shell that shows the screens of the installed modules. A pantry app is the shell + catalog UI + stock UI.
+
+### Taking a module out
+| To… | Do this |
+|---|---|
+| use it as it is | install its package and an adapter, e.g. stock + stock-postgres |
+| change it | copy its folder (or download just that folder from GitHub), or split it into its own repo with its git history (`git subtree split`). Rule 1 makes either work. |
+| replace a layer | write a new adapter, backend or UI against the module's `contract/`; its test suite tells you when it's done |
+| extend Gramstock | add a new module (e.g. prices) with its own tables that point at catalog foods by ID and listen to their events. No existing module changes. |
+
+A module may later move into its own repo if it gets its own maintainers. Until then it stays here.
+
+## 11. Type safety
+Every language and tool in the project is **strongly and statically typed**, and nothing that crosses a contract is typed by hand. The language is **TypeScript everywhere**, in strict mode: host, modules, storage adapters, UI, data-building scripts and tests. The aim: a mismatch between two modules, or between a backend and a UI, fails the build instead of failing in use.
+
+A type system only protects code inside one program. Between modules, the UI and the backend, the database and the code, or Gramstock and Open Food Facts, data travels as untyped bytes. So the project closes those gaps with **one source of truth per boundary, the same types on both sides, and validation where data arrives**.
+
+### Contract-first, with types inferred from the contract
+1. **Each module's `contract/` is a TypeScript package, written before the code.** It declares the module's routes with **oRPC** (contract-first mode) and every input, output, event and export file with **Zod** schemas. TypeScript types are inferred from the schemas, so there is no separate types file to keep in step.
+2. **The server implements the contract** (`implement(contract)`): a missing route or a wrong input or output type is a compile error.
+3. **Callers use the contract package directly:** other modules and the UI get a typed client from it. Renaming a field breaks the build of every caller in the repo.
+4. **The same Zod schemas validate at runtime** (see below), so the checks at build time and at runtime can't disagree.
+5. **For other languages,** the build generates an OpenAPI 3.1 file per module (`@orpc/openapi`) and JSON Schema for events and export files (Zod's built-in conversion). These files are **generated, never edited**; CI regenerates them and fails if they differ from what's committed.
+6. **Every tool is pinned** to an exact version, so the same contract always gives the same output.
+
+### Types that catch Gramstock's likely bugs
+| Rule | Prevents |
+|---|---|
+| **A distinct ID type per table** (`FoodId`, `PackageId`, `PersonId`), all UUIDs underneath | passing a recipe ID where a food ID belongs |
+| **Amounts carry their unit** (`Grams`, `Millilitres`; nutrients in their own unit); converting needs density, explicitly | adding ml to g, or per-100 g values to totals |
+| **`date` and `timestamp` are different types**; household-local dates are built only with the household's time zone | off-by-one-day bugs around midnight and day-end snapshots |
+| **Closed enums** with exhaustive handling: adding a value (a new entry kind) breaks every `switch` that misses it | silently ignored new cases |
+| **Nullability is explicit**; no implicit null, `any` or dynamic types; compilers and checkers run in their strictest mode, with warnings as errors | null crashes and unchecked data |
+| **Ranges are a type** (`{min, avg, max}`), not three loose numbers | mixing a range's ends, or treating a range as exact |
+| **A nutrient value is `Known(range)`, `AtLeast(range, missing)` or `Unknown(missing)`**, never a number that might be zero | treating an unknown value as 0, and judging a guideline on it |
+| **Each entry kind is its own type** (`CookEntry`, `FromBatchEntry`, `FoodEntry`), not one shape with optional fields | an entry with both a recipe and a food set |
+
+These are defined once, as Zod schemas in the contracts and in `shared/` (IDs and units as branded types with `.brand()`), so every module uses the same ones.
+
+### Validation where data arrives
+Types vanish at runtime, so data is checked at every point it enters a program, with the contract's Zod schemas:
+- incoming API requests (server) and, in tests, outgoing responses
+- events, when received
+- imported export files (J4)
+- data from Open Food Facts, USDA and the built-in data files
+- configuration at startup (the app refuses to start with a bad setting)
+
+Invalid data is rejected with an error naming the field; it's never passed on half-checked.
+
+### Storage
+- **Queries are typed with Drizzle ORM.** Each adapter declares its tables once in TypeScript (a SQLite schema in `adapters/sqlite/`, a Postgres one in `adapters/postgres/`); the query types and the migrations (drizzle-kit) are both generated from that schema, so they can't drift apart. A renamed column breaks the build of every query that uses it.
+- Each adapter runs its module's storage test suite against a real database in CI.
+
+### Catching contract changes
+- **Breaking-change check:** CI compares each module's generated OpenAPI file with its last release using **oasdiff**. A breaking change (a removed field, a narrowed type, a new required field) fails unless the module's major version goes up.
+- **Everything in the repo builds against the current contracts** in the same CI run, so a provider and its callers can't drift apart inside the project.
+- **Contract tests:** each module's server is tested against its own contract with every response validated by its Zod schema, so the code can't quietly differ from the spec it publishes.
+
+### Toolchain
+| Job | Tool |
+|---|---|
+| Language and compiler | **TypeScript 7**, with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature` |
+| Lint | **typescript-eslint**, `strict-type-checked`: bans `any`, unsafe casts and non-exhaustive `switch`es; warnings are errors |
+| API contracts, servers, clients | **oRPC** (contract-first) |
+| Schemas and runtime validation | **Zod 4** |
+| OpenAPI and JSON Schema output | `@orpc/openapi`, Zod's JSON Schema conversion |
+| Breaking-change check | **oasdiff** (GitHub Action) |
+| Storage | **Drizzle ORM** and drizzle-kit |
+| Messages and formatting | typed, compiled message functions (candidate: **Paraglide JS**); built-in `Intl` for formats; translation platform later (L14) |
+| Packages and boundaries | **pnpm workspaces** (dependencies a module hasn't declared can't be imported), package `exports` (other modules' internals can't be imported), **dependency-cruiser** (modules may use only `shared/` and other modules' contracts) |
+
+**To check when the build starts:**
+- TypeScript 7's programmatic API isn't stable yet (expected with 7.1). Some tools, typescript-eslint among them, may still need TypeScript 6 underneath; pin versions that work together, and type-check with 7 while linting with 6 if needed.
+- Converting Zod 4 schemas to OpenAPI has had rough edges in some setups. Generate and inspect a real module's OpenAPI file early.
+- Drizzle 1.0 was at release-candidate stage in April 2026. Pin the newest stable release.
+- Pick the message tool by trying it on one module: messages must compile to typed functions, support plurals and selects, split per module package, and work on the server for email. Check `Intl.Locale` week info support in the target browsers; fall back to CLDR data from a pinned package if it's missing.
+
+### Tools and scripts
+Build scripts, data-building scripts (FoodKeeper, the guideline) and tests are written in the project's typed languages, not shell. Configuration and data files (YAML, JSON) are validated against a schema in CI.
+
+## 12. Running across processes: events, request context, workflows
+In the default host every module runs in one process. A hosting provider may run modules as separate services, and someone may run a Gramstock module next to their own code. The mechanisms below work the **same way in both setups**, so module code never knows which one it's in, and the multi-process setup isn't an untested special case.
+
+The choices rest on a few facts: the load is tiny (a household makes a few hundred changes a day), self-hosting must not need extra servers, modules must be usable outside Gramstock with plain HTTP, there is one maintainer, and silently wrong data is the worst failure. The reasoning and the options weighed are in [decisions.md](decisions.md).
+
+### Events: saved with the change, fetched by the receiver
+1. **Outbox.** Each module saves its events in its own `<module>_event` table **in the same transaction as the change**, so a crash can never save a change and lose its event.
+2. **Fetched by the receiver.** Each module offers `GET /events?after=<event id>` (with an option to hold the connection open for new events). A receiver stores the last event it handled per source module in its own `<module>_subscription` table, and catches up from there after being down, restarted or upgraded. A module installed later can read back through the events still kept (rule 7).
+3. **In one process,** the host reads the same tables and hands events to the receivers directly. No other transport exists by default.
+4. **Short events.** An event says what changed, not the new state: `{ type: "stock.package.changed", subject: <package id> }`. A receiver that needs more fetches the current state through the typed API. This keeps the event contracts small and makes duplicates and out-of-order delivery harmless.
+5. **CloudEvents envelope:** `id` (UUIDv7, which also orders them), `source` (module), `type`, `subject`, `time`, `specversion`, and the short `data`. Validated by Zod like everything else.
+6. **Receivers are repeat-safe.** Delivery is at least once; handling an event twice must change nothing.
+7. **Kept for 30 days.** Each module deletes its events older than 30 days. A receiver that was down longer, or a module installed later, can't replay what's gone: it fills itself in from the module's API first, then follows events from the newest one. Each module's README says how.
+8. **Later, if wanted:** webhooks (push) built on the same tables, or a provider feeding the tables into a message broker behind the host. Neither changes a module.
+
+| Table (in every module that publishes or receives events) | Fields |
+|---|---|
+| `<module>_event` | `id` (UUIDv7), `household_id` (null for instance-wide events), `type`, `subject`, `data` (json), `occurred_at` |
+| `<module>_subscription` | `source_module`, `last_event_id` |
+
+### Request context: signed short-lived tokens
+1. **One typed context.** `shared/` defines `RequestContext`: user, person, household, locale, role, and permissions (e.g. `stock:read`, `planner:write`). Every module handler receives it; every module filters by its household and checks its role and permissions itself.
+2. **In one process,** the host checks the login and passes the context directly.
+3. **Across processes,** the host puts the same context in a **signed token** (JWT) that expires after **5 minutes**. Modules verify it with the host's **public** key, which the host publishes; they never hold a secret, so a module can't create tokens. Exactly one signing algorithm is accepted (EdDSA), using a well-tested library. After checking the signature the claims are validated with the same Zod schema as the in-process context.
+4. **Module-to-module calls** made for a user (planner asking nutrition for portions) pass the user's token on. Calls a module makes for itself (the day-end snapshot) use a token the host issues for that module, limited to what the job needs.
+5. **Permissions enforce product rules:** the ai module gets read-only permissions, so "AI only suggests" (K) holds even if its code is wrong.
+6. **Key rotation:** the host publishes the old and new public keys side by side during a changeover.
+7. **Later:** full OAuth 2 for outside apps builds on the same tokens. Signing in with Google or OIDC (A10) is separate: it's how a person logs in, not how modules trust each other.
+
+Removing a member takes effect within 5 minutes, when their last token expires.
+
+### Workflows: repeat-safe steps, retried forward
+Six actions span several modules: **cooking** (F8), **undoing a cook** (F8a), **putting shopping away** (G5), **changing a food's measure** (B14), **purging a household**, and the **day-end snapshot** (F10). They can't be one database transaction, because each module has its own storage.
+1. **The ID comes first.** The workflow's subject ID (the cook, the household, …) is created before any step runs, and every step carries it, so repeating a step does nothing (rule 6.9).
+2. **A saved record** (`host_workflow_run`, see [J](features/j-onboarding-and-hosting/erd.md)) notes which steps are done. On failure, and on every host start, unfinished runs are retried **forward** until every step is done.
+3. **No automatic undo steps.** None of them can fail for a business reason once allowed to start (a measure change makes all its checks before its first write): deductions record a shortfall rather than refusing (D11), and the rest only add or delete. Failures are only technical (a crash, a restart), so retrying forward is always right.
+4. **The day-end snapshot** has no scheduler service: the host checks each household's time zone, and snapshots are keyed by household and date, so a run missed while the server was off simply runs at the next start.
+5. **All workflow code lives in one place in the host.** There is no workflow interface yet; one will be designed when someone wants to plug in an engine such as Temporal, so it's shaped by a real need rather than a guess.
+
+| Workflow | Steps (each repeat-safe) |
+|---|---|
+| Cook | recipes records the cook → stock applies deductions and shortfalls → stock adds leftovers → planner marks the entry cooked |
+| Undo cook | stock checks undo is allowed (else refuses with the reason) → stock reverses deductions and removes leftovers → planner returns the entry to planned → recipes marks the cook undone |
+| Put shopping away | for each checked entry: stock adds the package → shopping marks it put away |
+| Purge household | every installed module purges the household's data → identity deletes the household |
+| Change measure | every installed module reports whether it refers to the food (any reference refuses, with the list) → nutrition converts the food's values with its density (none: refuse) → catalog changes `measure` |
+| Day-end snapshot | for each household whose day has ended: planner sends the day's entries → nutrition stores snapshots → nutrition deletes cook values no longer needed (E) |
+
+### Live updates to the UI (J8)
+Built on the events above; no extra tables.
+1. **One stream per open app.** The host offers the UI a server-sent events stream that carries the household's events from every installed module, filtered by the request context's household and read permissions. Instance-wide events aren't sent.
+2. **The UI refetches what it shows.** Events are short (type and subject), so the UI marks the data behind each affected screen as stale and fetches it again through the typed API. No state travels in the stream.
+3. **Catching up.** On reconnect the UI sends the last event ID it saw and the host replays from the modules' event tables. If that ID is older than they keep (30 days), the UI reloads everything. While disconnected, the UI shows that it isn't live.
+4. **Forms aren't overwritten.** An event for the row an open form is editing shows "changed since you opened it"; saving anyway is refused by rule 6.13.
+5. **Across processes,** the host follows each module's `GET /events` and forwards to the streams. Module code is the same in both setups.
+
+## 13. Languages and regions
+Gramstock is built for households anywhere, so every module follows these rules from the first line of code. Requirements are in [L](features/l-languages-and-regions/prd.md); the fields they add are listed in [its ERD](features/l-languages-and-regions/erd.md).
+
+1. **Codes, not text, in every contract.** Errors, data gaps, flags, accuracy notes and event payloads are a code plus typed parameters, defined as a Zod discriminated union in the module's contract, so a new code breaks every UI `switch` that misses it. Error responses carry the code and parameters, never only an English message.
+2. **Every user-facing string lives in a message file**, in the module's `ui/messages/<language>.json` (email: `host/messages/`). Messages are compiled into **typed functions**: a missing message or a wrong parameter is a compile error, like any other type error. Messages use ICU-style plurals and selects, never strings glued together.
+3. **Formatting uses `Intl`** (numbers, units, dates, lists, plural rules, collation, week info), with the person's locale from the request context. No hand-written formats. Amount fields parse the locale's decimal separator.
+4. **One meaning per stored value:** g/ml, kcal, salt, carbohydrate excluding fibre, UTC timestamps, household-local dates. Conversions happen on display (kJ) or in source adapters on the way in (US carbohydrate, sodium).
+5. **Built-in reference data is identified by codes** and translated in message files, so a new language needs no migration.
+6. **Text is UTF-8 and stored as typed** (normalised to NFC). Search folds case and accents in the adapter (L12).
+7. **Layout uses logical directions** (start/end, not left/right), so right-to-left languages work. Icons that point a direction mirror.
+8. **CI enforces it:** a lint rule rejects string literals in UI markup; every message in the source language (English) must exist; the UI's end-to-end tests also run in a **pseudo-locale** (accented, 40 % longer text) and a **right-to-left pseudo-locale**, so hard-coded text, cut-off labels and broken mirroring fail the build. Other languages may be incomplete: a missing translation falls back to English and the coverage is reported.
+9. **Request context carries the locale** (`RequestContext` gains `locale`), so module-to-module calls and emails use the person's language.
+
+## 14. Open questions
+None at the moment. Feature-specific questions are in each feature's `erd.md`.

@@ -1,0 +1,94 @@
+# D. Stock: data model
+
+Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Module: **stock**.
+
+## Design notes
+- **Packages are the facts; totals are computed.** A product's stock is the sum of its live packages' `remaining` (D4). A category's stock is the sum over its products, each counted once. Nothing stores a total.
+- **Every change is a movement.** Adding, deducting, opening, freezing, thawing and removing a package each write a `stock_movement`. Movements give the history and drift report (D15) and let a cook's deductions be listed and undone. A package's current fields are the latest state; movements are the log.
+- **"Probably empty" is derived:** a package with `remaining = 0` and no `removed_at` (D10). Not stored.
+- **Stock knows nothing about nutrition or recipes.** A cook's deductions and leftovers refer to `recipes.cook` by ID only. Leftovers are a package of the recipe's output product (a catalog product with `prepared = true`), so they behave like any other package.
+- **Deduction order** (D7) is a rule, not data: opened first, then soonest date, frozen last. For a category, the same order across every package of every product inside it.
+
+```mermaid
+erDiagram
+  catalog_product ||..o{ stock_package : "packaged as"
+  stock_package ||--o{ stock_movement : "log"
+  recipes_cook |o..o{ stock_movement : "deducts"
+  recipes_cook |o..o{ stock_package : "leftovers"
+  catalog_food ||..o{ stock_shortfall : "short of"
+  recipes_cook |o..o{ stock_shortfall : "caused"
+  identity_person |o..o{ stock_movement : "by"
+```
+
+## Tables
+
+### stock_package
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| product_id | ref → catalog.food | must be a product |
+| size | decimal | amount when added, in the product's measure |
+| remaining | decimal | ≥ 0; never negative (D11) |
+| opened_at | timestamp, null | null = sealed |
+| frozen | bool | |
+| frozen_at | timestamp, null | |
+| thawed_at | timestamp, null | |
+| date | date, null | the best-before or use-by date; which one comes from the product's date type (C1). Null exactly when the date type is `none`; any other null is refused |
+| date_origin | enum(default, printed) | C6: printed = typed from the package |
+| added_via | enum(scan, manual, shopping, cook) | |
+| cook_id | ref → recipes.cook, null | set for leftovers (D12) |
+| removed_at | timestamp, null | scanned or tapped out (D8) |
+| removed_as | enum(used_up, binned), null | D9 |
+
+Opening, freezing and thawing set `date` from the shelf-life defaults (D5, D6); a package with no date keeps none. If a food's date type later changes to or from `none`, existing packages keep what they have, and dated packages of a food now `none` are listed so the household can clear them. Opening takes the earlier of the current date and today + opened shelf life.
+
+### stock_movement
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| package_id | id → stock_package | |
+| kind | enum(add, deduct, open, freeze, thaw, set_date, remove, undo) | `undo` reverses one earlier movement of an undone cook |
+| reverses_id | id → stock_movement, null | for `undo`: the movement it reverses |
+| amount | decimal, null | for `deduct`: amount taken; for `remove`: amount still on the package when removed (the drift corrected, D15) |
+| cook_id | ref → recipes.cook, null | deductions from cooking |
+| person_id | ref → identity.person, null | who did it |
+| occurred_at | timestamp | |
+| previous_date | date, null | for `set_date`, `open`, `freeze`, `thaw`; supports C9 |
+
+### stock_shortfall
+D11: a deduction needed more than was in stock.
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| food_id | ref → catalog.food | the product or category asked for |
+| amount | decimal | how much was missing |
+| cook_id | ref → recipes.cook, null | |
+| occurred_at | timestamp | |
+| resolved_at | timestamp, null | cleared when the food is scanned in or the user dismisses it; while unresolved the food shows "check stock" |
+
+Keep-stocked rules (B9) are in [B](../b-foods/erd.md); shelf-life settings in [C](../c-expiry-defaults/erd.md).
+
+## Interfaces stock provides to other modules
+| Call | Used by | Notes |
+|---|---|---|
+| `in_stock_products(household, among)` | nutrition | products with a live, non-empty package (B5, F3) |
+| `available(household, food) → amount, packages` or `not_stocked` | recipes, planner, shopping | category = all products inside it, each counted once; `not_stocked` (B9a) means always available, never deducted or bought |
+| `plan_deductions(household, [(food, amount)]) → proposed deductions, shortfalls` | recipes | a dry run for the cook confirm step (F8) |
+| `apply_deductions(household, cook_id, [deduction])` | recipes | writes movements and shortfalls; repeat-safe: a second call with the same `cook_id` changes nothing |
+| `undo_cook(household, cook_id)` | recipes | see below; refuses with a reason if undo isn't allowed |
+| `add_package(…)` | recipes (leftovers), shopping (put away, G5) | |
+| `below_minimum(household)` | shopping | keep-stocked foods under their rule (G3) |
+
+
+## Undoing a cook (F8a)
+A cook can be undone **only while none of the packages it drew from has been removed and its leftovers package is untouched** (nothing deducted from it, not opened, frozen or removed). Otherwise undo is refused with the reason ("can't undo: Milk 1 L has been scanned out").
+- Each of the cook's deductions gets an `undo` movement that puts the amount back on its package; its shortfalls are marked resolved; the leftovers package is removed. Nothing is deleted, so the history shows the cook and its undo.
+- It runs as the host's **undo-cook workflow**: repeat-safe, keyed by the cook's ID.
+- Undo depends on the packages still being there, not on how long events are kept: events only say *that* something changed (section 12 of the overview), while `stock_movement` is the permanent record of *what* changed.
+
+## Events
+- `stock.package.changed` (added, emptied, removed): nutrition drops cached ranges when a product enters or leaves stock.
+- `stock.shortfall.recorded`

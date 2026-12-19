@@ -1,0 +1,144 @@
+# E. Recipes and nutrition: data model
+
+Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modules: **recipes** (the recipes and cooks), **nutrition** (recipe nutrition, computed).
+
+## Design notes
+- **Every ingredient is a food.** An ingredient points at a catalog food: a product, a category, or a **recipe's output product**. A sub-recipe (E5) is simply an ingredient whose food is another recipe's output. One kind of reference covers all three, and a category can mix bought and homemade foods (E5a: "Pasta sauce" holds jarred sauce and homemade tomato sauce).
+- **Each recipe owns exactly one output product** in the catalog (`prepared = true`). Recipes creates it with the recipe and keeps its name in step. Through it, the dish can sit in categories, be planned, be bought as leftovers in stock (D12), and have a shelf life (C, via `stock_food_shelf_life` on that product).
+- **No servings field** (E1). The recipe stores a finished weight once weighed (E2); until then it's the ingredient sum, marked estimated (E3).
+- **A cook is a record of a batch made.** `recipes_cook` is what stock deductions, leftover packages and plan entries point to. Cooking from the planner (F8) and "cook now" from a recipe both create one.
+- **Recipes holds no nutrient data.** Nutrition computes recipe nutrition on read (E4) by walking the ingredient tree through the recipes API. A recipe manager without the nutrition module has no nutrition anywhere.
+- **Loops are refused** on write (E5): an ingredient can't be the output of the recipe itself or of any recipe that (at any depth) uses this recipe's output, **and can't be a category that contains, at any depth, such an output**.
+- **Loops created later are loud errors.** Catalog doesn't know about recipes, so it can't refuse a membership change that creates a loop (e.g. adding homemade tomato sauce to "Pasta sauce" after a tomato sauce recipe already uses "Pasta sauce"). Recipes hears `catalog.membership.changed`, checks its recipes, and marks every recipe in a loop as **broken**, naming the loop. A broken recipe can't be calculated, planned or cooked until the loop is removed. Nothing is skipped silently.
+- **One output per recipe.** A recipe that really makes two things (broth and shredded chicken) isn't supported: nobody can tell how the ingredients' nutrients split between the outputs. Adding outputs later only changes the recipes module (a `recipes_output` table instead of `output_food_id`).
+
+```mermaid
+erDiagram
+  recipes_recipe ||--o{ recipes_ingredient : has
+  recipes_recipe ||--o{ recipes_step : has
+  recipes_recipe ||--o{ recipes_tag : has
+  recipes_recipe ||..|| catalog_food : "output product"
+  catalog_food ||..o{ recipes_ingredient : "is"
+  catalog_named_portion |o..o{ recipes_ingredient : "entered as"
+  recipes_recipe ||--o{ recipes_cook : "made as"
+  recipes_container |o--o{ recipes_cook : "weighed in"
+  recipes_cook ||..o{ stock_movement : "deducted"
+  recipes_cook |o..o| stock_package : "leftovers"
+```
+
+## recipes tables
+
+### recipes_recipe
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| output_food_id | ref → catalog.food | unique; the prepared product |
+| name | text | |
+| description | text, null | |
+| image_ref | text, null | |
+| active_minutes, total_minutes | int, null | |
+| no_cooking | bool | E3: always use the ingredient sum |
+| finished_weight_g | decimal, null | E2; null = estimated from ingredients |
+| finished_weight_set_at | timestamp, null | |
+| broken_loop | json, null | set when a later category change put this recipe in a loop: the foods and recipes in it |
+| archived_at | timestamp, null | |
+
+### recipes_ingredient
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| recipe_id | id → recipes_recipe | |
+| position | int | |
+| food_id | ref → catalog.food | product, category or recipe output |
+| amount | decimal, null | in the food's measure (g or ml); null only when `to_taste` |
+| to_taste | bool | E1c: no amount, on purpose; excluded from nutrition, the finished-weight estimate, deductions and shopping |
+| portion_id | ref → catalog.named_portion, null | how it was entered ("2 eggs"); `amount` holds the weight |
+| spoon | enum(tsp, tbsp), null | how it was entered ("1 tbsp", B7a); `amount` holds the converted amount. At most one of `portion_id` and `spoon` is set |
+| portion_count | decimal, null | the "2" in "2 eggs" or "2 tbsp" |
+| optional | bool | doesn't count for cookable now (E8) |
+| note | text, null | "finely chopped" |
+
+### recipes_step
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| recipe_id | id → recipes_recipe | |
+| position | int | |
+| text | text | |
+
+### recipes_tag
+| Field | Type | Notes |
+|---|---|---|
+| household_id | ref → identity.household | |
+| recipe_id | id → recipes_recipe | |
+| tag | text | free text; the planner reads slot names and `main` / `side` (E1); primary key with `recipe_id` |
+
+### recipes_container
+E2: saved pot and dish weights.
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| name | text | "big pot" |
+| weight_g | decimal | |
+
+### recipes_cook
+A batch made.
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| household_id | ref → identity.household | |
+| recipe_id | id → recipes_recipe | |
+| cooked_at | timestamp | |
+| person_id | ref → identity.person, null | |
+| batch_g | decimal | the finished weight scaled to what was cooked (F8) |
+| scale | decimal | target ÷ finished weight (E7) |
+| weighed_gross_g | decimal, null | if the pot was weighed this time (E2) |
+| container_id | id → recipes_container, null | |
+| plan_entry_id | ref → planner.entry, null | when cooked from the plan |
+| undone_at | timestamp, null | F8a; see [D](../d-stock/erd.md) for when undo is allowed |
+
+The cook's deductions are the `stock_movement` rows with its `cook_id`; its leftovers are the `stock_package` with its `cook_id`.
+
+## Cooking, step by step (E5, F8, D7)
+1. Recipes expands the recipe tree for the batch size. For each sub-recipe ingredient, it asks stock how much of that output product is available; that part comes from leftovers, the rest is expanded into its own ingredients, scaled, level by level.
+2. Recipes asks stock for a dry run of the deductions and shows the whole tree to confirm (adjustable).
+3. On confirm: recipes writes the `recipes_cook`, stock applies the deductions and records shortfalls, and stock adds the leftovers package (batch minus the portions served).
+4. Without the stock module, steps 1–3 skip stock: the cook is recorded and nothing is deducted.
+
+Step 3 runs as the host's **cook workflow** ([overview](../../erd.md#12-running-across-processes-events-request-context-workflows)): the cook's ID is created first, every step carries it, and a step repeated after a crash changes nothing. Stock applies a cook's deductions only once per `cook_id`.
+
+## nutrition tables
+
+### nutrition_cook_value
+A batch's nutrition per 100 g, saved when it's cooked (E4, D12), so leftovers keep it whatever happens to the recipe or the stock later.
+| Field | Type | Notes |
+|---|---|---|
+| household_id | ref → identity.household | |
+| cook_id | ref → recipes.cook | |
+| nutrient_code | text → nutrition_nutrient | primary key with `cook_id` |
+| min, avg, max | decimal | per 100 g of the finished dish; equal when exact |
+
+Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id`, `food_group_id`, `grams_per_100`).
+
+**Deleted when no longer needed,** so these rows don't pile up: at the day-end workflow, nutrition deletes a cook's rows once (1) stock has no live package from that cook (all eaten or binned) and (2) every plan day that ate from it has been saved (F10 copies the values into the day's snapshot). No new foods are created per cook: every batch of a recipe is the same output product; only these values are per cook.
+
+## Computed by nutrition (no tables)
+| Value | Rule |
+|---|---|
+| Nutrient total of a recipe | Σ ingredient amount ÷ 100 × the ingredient's per-100 value, over ingredients with an amount; `to_taste` ingredients are listed as excluded (E1c). A category gives min, average and max (B5); a sub-recipe gives its own per-100 values, recursively |
+| Ingredient amount in the food's measure | the line's amount, converted through a named portion or spoons (B7, B7a) and, across g and ml, the food's density; with no density, the assumed density (B8a), giving a min–avg–max amount instead of one number |
+| Per 100 g of finished dish (E4) | total ÷ finished weight × 100. Finished weight = `finished_weight_g`, else Σ ingredient grams (ml converted with density, or the assumed density). With an estimated finished weight, an assumed density changes both the nutrients and the weight; the value per 100 g still rises or falls steadily with each assumed density, so its min and max are found by trying both ends of the household's assumed range for each such ingredient, per nutrient |
+| Range contributions (E1a) | for each generic ingredient and each assumed-density ingredient, (max − min) of its share, per nutrient |
+| Unknown nutrients (E6) | per nutrient: the ingredients, at any depth, with no value for it; that nutrient is unknown for the recipe, the others are still calculated |
+| Can't calculate (E6) | the ingredients, at any depth, counted in pieces with no portion weight, or in a loop, with what each is missing; then every nutrient is unknown. A missing density never causes this (B8a) |
+
+## Computed by recipes with stock (no tables)
+- **Cookable now / missing 1 / missing 2** (E8): for each non-optional ingredient, `available` from stock vs the amount for the batch.
+
+## Events
+- `recipes.recipe.changed`: nutrition drops cached values for the recipe and every recipe above it.
+- `recipes.cook.recorded`

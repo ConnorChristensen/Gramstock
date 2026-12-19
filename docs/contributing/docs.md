@@ -1,0 +1,77 @@
+# Contributing to the docs
+
+Part of the [contributing rules](README.md).
+
+## What the docs are for
+**Someone new should be able to understand the whole project from the docs and the code alone,** with no one to ask: what it does, how it's built, and why.
+- **Comprehensive, but concise.** Every requirement, rule and reason, in as few words as that takes.
+- **The current state, not its history.** No "changed X to Y", "previously…" or "updated on…" notes: git history records what changed and when. The docs record what is true now and why.
+- **How decisions are made, not just what was decided.** Record the reasoning, the alternatives and what was given up, and the principles behind them, so a reader can settle the next similar question the same way.
+- **Nothing important lives only in someone's head or a chat.** A reason, preference or constraint that shapes the project goes in the docs.
+
+## Where things go
+| What | Where |
+|---|---|
+| Who it's for, goals, principles, out of scope, product-wide open questions | [prd.md](../prd.md) |
+| A feature's requirements and its open questions | `features/<letter>-<name>/prd.md` |
+| Modules, ownership, contracts, rules every module follows, the index of tables | [erd.md](../erd.md) |
+| A feature's tables and design notes | `features/<letter>-<name>/erd.md` |
+| A decision that involved a tradeoff | [decisions.md](../decisions.md) |
+| How Gramstock compares with another app | `comparisons/<app>.md`, plus the matrix in [comparisons/README.md](../comparisons/README.md) |
+| How to contribute | here, `contributing/` |
+
+Don't repeat a rule in two places. State it once and link to it.
+
+## Requirements
+- **Numbers are permanent.** A requirement keeps its ID (B5, E1a) for life, so cross-references keep working. A new requirement between two others gets a letter suffix (B5a); a removed one is deleted, and its number is never reused.
+- **Each requirement has a priority:** **M** (must have at launch) or **L** (later).
+- **One requirement, one behaviour,** testable as written. Give an example where the rule is easy to misread.
+- **Cross-reference by ID** (see D10, B6), with a link when it's in another feature.
+- **Out of scope** goes in PRD section 7, with the reason in decisions.md if it was a tradeoff.
+
+## Data model
+- **Every table belongs to one module** and starts with that module's name (`stock_package`). References to another module are `ref → module.table`, never a foreign key (ERD rule 6.2).
+- Use the **logical types** in ERD section 9. No database engine, language or framework in a feature ERD.
+- A new table is added to the feature's ERD **and** to the index in ERD section 8.
+- Name the requirements a table or field serves.
+
+## Decisions
+Add an entry to [decisions.md](../decisions.md) for every choice that had a real alternative. Newest first, in this shape:
+
+```markdown
+## YYYY-MM-DD: <the decision, as a short statement>
+- **Decision:** what was chosen.
+- **Alternatives:** what else was considered.
+- **Why:** the reason. Say "decided by the user" when the product owner made the call.
+- **Given up:** what this costs. Every real decision gives something up; if nothing, it isn't a decision.
+- **Affects:** requirement IDs, tables, ERD sections; and any earlier decision it supersedes.
+```
+
+Don't edit an old decision to reverse it. Add a new one that says what it supersedes, and mark the old one's heading with a pointer to the new one.
+
+## Open questions
+An unresolved question goes in the **Open questions** section of the doc it belongs to (a feature's own doc if it's about one feature). When it's answered, remove it, update the requirement, and add a decision if there was a tradeoff.
+
+## Facts, sources and numbers
+- **Date every fact about the outside world** (another app, a dataset, a library version): "checked 2026-12-19".
+- **Link the source.** Mark anything you couldn't confirm as *unverified*.
+- **Check a data source's licence** before the docs rely on it.
+- Figures from the author's own Grocy and Tandoor data are fine as evidence; say that's where they come from.
+- **Comparisons are a decision aid, not a sales page:** say when the other app is the better choice.
+
+## Writing style
+Match the existing docs:
+- **Plain, short sentences.** Say the thing, then the reason. No marketing words.
+- **British English** (millilitres, fibre, organiser) and **metric only**.
+- **Absolute dates** in ISO form (2026-12-19), never "yesterday" or "last week".
+- **No em dashes.** Use a colon, a comma or a new sentence.
+- **Bold** the key phrase of a rule so the page can be skimmed; don't bold whole sentences.
+- **Use the glossary words consistently:** *food* (product or category), *product*, *category*, *package*, *household*, *person*, *module*. Don't introduce a synonym.
+- Tables for lists of comparable items; prose for reasoning.
+- Each doc starts with what it covers and links to its parent (the PRD or ERD).
+
+## When you change a doc
+1. Update every doc the change touches: the feature `prd.md` and `erd.md`, the overview's index, the comparisons matrix if a capability changed, and the README if the status or layout changed.
+2. Fix links that the change breaks.
+3. Add a decision if there was a tradeoff.
+4. Commit with a message that names the requirement IDs (see [git.md](git.md)).

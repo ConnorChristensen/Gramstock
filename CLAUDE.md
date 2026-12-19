@@ -1,0 +1,30 @@
+# Instructions for agents
+
+Gramstock is a self-hostable, phone-first household food app: stock, recipes, the week plan, shopping and per-person nutrition around one shared food list, everything in grams and millilitres. See [README.md](README.md).
+
+## Where the project is
+**Specification stage.** The product requirements (`docs/prd.md`, `docs/features/*/prd.md`) and the data model (`docs/erd.md`, `docs/features/*/erd.md`) are being iterated with the user. There is no code yet. **Don't write code, scaffold packages or pick versions unless the user asks for it**; the build starts once the PRD and ERD are agreed.
+
+Most work right now is editing the docs: refining requirements, resolving open questions, adjusting the data model, recording decisions and updating the comparisons.
+
+## The docs are the project
+The docs matter as much as the code. **Someone new should be able to pick up this repo and understand all of it from the docs and the code alone,** without asking the user anything: what Gramstock does, how it's built, and why it is the way it is.
+
+- **Comprehensive, but concise.** Cover every requirement, rule and reason, in as few words as that takes. Cut anything that doesn't help a reader understand or build the thing.
+- **Document the current state, not its history.** Write what is true now and why. Don't add notes like "changed X to Y", "updated on 2026-12-20", "previously…" or "as of this edit": git history records what changed and when.
+- **Explain how decisions are made and why.** For each choice, the reasoning, the alternatives and what was given up (in `docs/decisions.md`), and the principles that would settle the next similar question. A reader should be able to make the next decision the way the user would.
+- **Nothing lives only in the conversation.** If the user explains a reason, a preference or a constraint, and it affects the project, it goes in the docs. If you had to ask the user something the docs should have answered, add the answer.
+
+## Before you change anything
+1. Follow the contributing rules in [`docs/contributing/`](docs/contributing/README.md). They apply to agents and people alike, and they're the source of truth: don't restate them here.
+2. Read the docs that cover the area you're changing: the overview (`docs/prd.md` or `docs/erd.md`), the feature's own `prd.md` and `erd.md`, and the entries in `docs/decisions.md` that affect it. Check that your change doesn't contradict an earlier decision.
+
+## Working with the user
+- **The user is the product owner.** Propose product decisions, scope changes and module-boundary changes; don't write them in as settled. When they decide, record it in `docs/decisions.md` with "decided by the user".
+- **Use the user's Grocy and Tandoor pain points as evidence,** as the docs already do, but don't invent new ones.
+- **Don't invent data or facts:** no made-up nutrient values, shelf lives, figures, app features or library capabilities. Date and source facts about the outside world; mark what you couldn't confirm as *unverified*.
+- When the docs contradict each other, point it out and ask which is right rather than picking one silently.
+
+## Repository notes
+- The repo isn't under git yet. Don't run `git init`, commit or push unless the user asks.
+- Comparisons with Grocy, Tandoor and others are in `docs/comparisons/`; they explain why Gramstock exists, not how to integrate with those apps (compatibility with their APIs is out of scope).
