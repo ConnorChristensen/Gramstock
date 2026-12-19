@@ -12,15 +12,15 @@ The docs matter as much as the code. **Someone new should be able to pick up thi
 
 - **Comprehensive, but concise.** Cover every requirement, rule and reason, in as few words as that takes. Cut anything that doesn't help a reader understand or build the thing.
 - **Document the current state, not its history.** Write what is true now and why. Don't add notes like "changed X to Y", "updated on 2026-12-20", "previously…" or "as of this edit": git history records what changed and when.
-- **Explain how decisions are made and why.** For each choice, the reasoning, the alternatives and what was given up (in `docs/decisions.md`), and the principles that would settle the next similar question. A reader should be able to make the next decision the way the user would.
+- **Explain how decisions are made and why.** For each choice, the reasoning, the alternatives and what was given up (in `docs/decisions/`, one file per topic), and the principles that would settle the next similar question. A reader should be able to make the next decision the way the user would.
 - **Nothing lives only in the conversation.** If the user explains a reason, a preference or a constraint, and it affects the project, it goes in the docs. If you had to ask the user something the docs should have answered, add the answer.
 
 ## Before you change anything
 1. Follow the contributing rules in [`docs/contributing/`](docs/contributing/README.md). They apply to agents and people alike, and they're the source of truth: don't restate them here.
-2. Read the docs that cover the area you're changing: the overview (`docs/prd.md` or `docs/erd.md`), the feature's own `prd.md` and `erd.md`, and the entries in `docs/decisions.md` that affect it. Check that your change doesn't contradict an earlier decision.
+2. Read the docs that cover the area you're changing: the overview (`docs/prd.md` or `docs/erd.md`), the feature's own `prd.md` and `erd.md`, and the entries in `docs/decisions/` that affect it. Check that your change doesn't contradict an earlier decision.
 
 ## Working with the user
-- **The user is the product owner.** Propose product decisions, scope changes and module-boundary changes; don't write them in as settled. When they decide, record it in `docs/decisions.md` with "decided by the user".
+- **The user is the product owner.** Propose product decisions, scope changes and module-boundary changes; don't write them in as settled. When they decide, record it in the right file of `docs/decisions/` with "decided by the user".
 - **Use the user's Grocy and Tandoor pain points as evidence,** as the docs already do, but don't invent new ones.
 - **Don't invent data or facts:** no made-up nutrient values, shelf lives, figures, app features or library capabilities. Date and source facts about the outside world; mark what you couldn't confirm as *unverified*.
 - When the docs contradict each other, point it out and ask which is right rather than picking one silently.

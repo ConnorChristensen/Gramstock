@@ -2,7 +2,7 @@
 
 > **Status: iterating.** It covers only the product: who it's for, what it must do, and what it won't do.
 > The modules and data model are in [erd.md](erd.md). Out of scope for both: the tech stack, and migrating the author's own Grocy/Tandoor data.
-> Decisions that involved a tradeoff, and why, are in [decisions.md](decisions.md). Git history records what changed.
+> Decisions that involved a tradeoff, and why, are in [decisions/](decisions/README.md). Git history records what changed.
 
 ## 1. Problem
 Households who want to know what food they have, what to cook, and whether they're eating well currently need several apps:

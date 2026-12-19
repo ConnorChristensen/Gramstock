@@ -1,0 +1,68 @@
+# Decisions: Recipes and cooking
+
+Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-recipes-and-nutrition/prd.md)). Part of the [decisions log](README.md). Newest first.
+
+---
+
+## 2026-12-19: Ingredients can be "to taste", left out of nutrition
+- **Decision:** an ingredient may have no amount if it's explicitly marked "to taste" (or "for frying", "for boiling"). It must be in stock for cookable now, but it's never deducted or put on the shopping list from the plan, and it's left out of nutrition, with the recipe and the day's accuracy notes naming it.
+- **Alternatives:** require an amount on every ingredient (the earlier rule); estimate a typical amount; count it as an optional ingredient.
+- **Why:** 31 of the author's 403 Tandoor ingredient lines (8%) have no amount, mostly salt, pepper, water and garnish. Requiring a number would make people invent one, which is worse than an honest gap. Making it an explicit mark keeps the strict rule: an amount left blank by mistake is still refused.
+- **Given up:** day totals undercount what's "to taste", salt most of all, which matters for the WHO salt limit. The accuracy note says so rather than hiding it.
+- **Affects:** E1c, E3, E8, F11, G2.
+
+## 2026-12-19: One output per recipe
+- **Decision:** a recipe makes exactly one output product.
+- **Alternative:** several weighed outputs (broth and shredded chicken from one stock recipe).
+- **Why:** nobody can tell how the ingredients' nutrients split between outputs; the app would have to ask the user or make up values. Adding outputs later only changes the recipes module.
+- **Given up:** two-output cooking can't be modelled exactly.
+- **Affects:** E1, E5.
+
+## 2026-12-19: A cook can be undone only while its packages are untouched
+- **Decision:** undoing a cook is allowed while none of the packages it drew from has been removed and its leftovers are untouched; otherwise the app refuses and says why. Undo writes reverse movements (nothing is deleted) and returns the plan entry to planned. It runs as a repeat-safe workflow.
+- **Alternatives:** no undo; always allow undo, recreating removed packages; undo as much as possible and report the rest; allow undo as long as the cook's events are still kept (30 days).
+- **Why:** without undo a mistaken "cooked" tap leaves stock wrong with no way to fix it, since manual amount corrections are out of scope. Limiting it to untouched packages keeps undo exact and easy to explain. Undo can't be tied to event retention: events only say *that* something changed, the movement log is the record of *what* changed, and a binned package can't sensibly be brought back.
+- **Given up:** undo becomes unavailable as soon as any of the cook's packages is scanned out.
+- **Affects:** F8a, D; erd.md section 12.
+
+## 2026-12-19: A batch's nutrition is saved at cooking and deleted when no longer needed
+- **Decision:** when a recipe is cooked, nutrition saves that batch's values per 100 g (and food-group grams). Leftovers use them, whatever later happens to the recipe or the stock. At the day-end workflow the rows are deleted once no package from the cook is left and every day that ate from it has been saved. Batches never create new foods: every batch is the recipe's one output product.
+- **Alternatives:** calculate leftovers' nutrition live from the current recipe; version recipes and point each cook at its version.
+- **Why:** frozen chili made in January shouldn't change because the recipe was edited in February, and a frozen brownie's chocolate range shouldn't move every time different chocolate is bought. It follows the same "the past stays as it was" rule as saved days. Deleting the rows once the leftovers are gone, decided by the user, keeps the database from filling with per-batch values.
+- **Given up:** fixing a mistake in a recipe doesn't fix leftovers already made. One more small table, with a clean-up rule.
+- **Affects:** D12, E4.
+
+## 2026-12-19: Recipe loops through categories are refused, and loud when created later
+- **Decision:** a recipe can't be saved if it would use, at any depth, a category containing its own output or the output of a recipe that uses it. If a later category change creates such a loop, every recipe in it is marked broken with the loop named, and can't be calculated, planned or cooked until it's fixed.
+- **Alternatives:** silently skip such outputs in ranges and deductions (the earlier proposal); detect loops only while calculating.
+- **Why:** decided by the user, following "strict, and loud about errors". The catalog can't refuse the category change itself, because it must not know about recipes, so the recipes module catches it and makes it visible.
+- **Given up:** some reasonable category setups ("Pasta sauce" holding homemade sauce while the sauce recipe uses "Pasta sauce") must be restructured, and a category edit can break recipes until it's fixed.
+- **Affects:** E5.
+
+## 2026-12-19: Each recipe owns a product in the food list
+- **Decision:** every recipe has one output product in the catalog (marked "prepared"). Ingredients always point at a food; a sub-recipe is an ingredient whose food is another recipe's output.
+- **Alternatives:** an ingredient that points at either a food or a recipe; a separate "recipe output" kind of food.
+- **Why:** one kind of reference covers products, categories and sub-recipes. The dish can then sit in categories (E5a), be leftovers in stock (D12) and have a shelf life (C) with no special cases, and the catalog never needs to know about recipes.
+- **Given up:** the food list holds a product per recipe that users didn't create by hand, which pickers and data-gap reports must handle. A recipe makes only one output (open question in E).
+- **Affects:** B1, D12, E1, E5, E5a, F5.
+
+## 2026-12-19: Finished weights are updated by hand until real use shows a problem
+- **Decision:** no automatic handling of finished weights that drift between cooks. The user updates the weight by hand. Revisit after real use.
+- **Alternatives:** an opt-in "weigh every cook" switch per recipe; ask for a weight once at each new batch size; average all weighings.
+- **Why:** it probably won't be a problem for a consistent cook, and it can be addressed if it turns out to be one.
+- **Given up:** if a batch is scaled, or water isn't weighed, nutrition per gram can be off by roughly the weight difference (a 10% heavier batch means about 10% less per gram) until the user re-weighs.
+- **Affects:** E2, E7.
+
+## 2026-12-19: The app never asks which product a generic ingredient used
+- **Decision:** for a category ingredient ("Chocolate"), the app never asks which product to use and never prompts the user to make a recipe more specific, in the recipe or when cooking. Stock deductions pick products automatically (opened first, then soonest-dated). Cooking never changes a recipe's nutrition.
+- **Alternatives:** ask at cooking time; switch a cooked meal to the exact products deducted; suggest narrowing when a range straddles a target.
+- **Why:** the user decides how strictly to write a recipe and how closely to follow it. Asking would be nagging, which goes against "accuracy is the user's choice".
+- **Given up:** cooked meals stay a range even though the app knows which product was taken from stock, so history is less exact than it could be.
+- **Affects:** D7, E1b, F6a, F8.
+
+## By 2026-12-19: No servings; recipes have a finished weight, weighed once
+- **Decision:** recipes have no servings. Each has a finished weight, weighed once and saved; portions are grams per person. Until weighed, the ingredient sum is used and marked "estimated".
+- **Alternatives:** servings; weighing the finished dish at every cook.
+- **Why:** "serves 4" hides how much people actually eat, and gram output lets one recipe feed another. Weighing once keeps cooking quick.
+- **Given up:** dishes whose weight varies a lot between cooks (rice, reductions) are less accurate unless the user re-weighs (open question in E).
+- **Affects:** E2, E3, E4, F3.

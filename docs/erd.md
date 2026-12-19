@@ -2,7 +2,7 @@
 
 > **Status: first draft, to iterate.** This document covers the technical side the [PRD](prd.md) leaves out: how Gramstock splits into modules, which module owns which data, and how the modules talk to each other. Each feature's tables are in `features/<feature>/erd.md`.
 > The model is **logical**. It names entities, fields, logical types and relationships, but no database engine, language or framework. Those are chosen per adapter (see section 2).
-> Decisions with a tradeoff are in [decisions.md](decisions.md).
+> Decisions with a tradeoff are in [decisions/](decisions/README.md).
 
 ## 1. Goals of the technical design
 1. **Modular.** Gramstock is a set of modules that can be combined into different apps. A pantry app is *catalog + stock*; a nutrition tracker is *catalog + nutrition*; a recipe manager is *catalog + recipes*; the full Gramstock is all of them.
@@ -309,7 +309,7 @@ Build scripts, data-building scripts (FoodKeeper, the guideline) and tests are w
 ## 12. Running across processes: events, request context, workflows
 In the default host every module runs in one process. A hosting provider may run modules as separate services, and someone may run a Gramstock module next to their own code. The mechanisms below work the **same way in both setups**, so module code never knows which one it's in, and the multi-process setup isn't an untested special case.
 
-The choices rest on a few facts: the load is tiny (a household makes a few hundred changes a day), self-hosting must not need extra servers, modules must be usable outside Gramstock with plain HTTP, there is one maintainer, and silently wrong data is the worst failure. The reasoning and the options weighed are in [decisions.md](decisions.md).
+The choices rest on a few facts: the load is tiny (a household makes a few hundred changes a day), self-hosting must not need extra servers, modules must be usable outside Gramstock with plain HTTP, there is one maintainer, and silently wrong data is the worst failure. The reasoning and the options weighed are in [decisions/architecture.md](decisions/architecture.md).
 
 ### Events: saved with the change, fetched by the receiver
 1. **Outbox.** Each module saves its events in its own `<module>_event` table **in the same transaction as the change**, so a crash can never save a change and lose its event.

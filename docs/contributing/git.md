@@ -14,7 +14,7 @@ Part of the [contributing rules](README.md).
 
 ## Branches and pull requests
 - `main` is always in a good state. Work on a branch and merge through a pull request.
-- **A pull request says what changed and why,** lists the requirement IDs and any new entries in decisions.md, and says what was checked (and what wasn't).
+- **A pull request says what changed and why,** lists the requirement IDs and any new entries in `decisions/`, and says what was checked (and what wasn't).
 - **A product decision needs the product owner's approval** before it merges, whoever wrote it.
 - Keep pull requests small enough to review in one sitting. Split a large change into steps that each leave `main` working.
 - **Don't rewrite shared history:** no force-pushes to `main`, no rebasing a branch someone else is working on.

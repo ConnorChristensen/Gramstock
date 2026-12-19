@@ -1,0 +1,105 @@
+# Decisions: Foods
+
+The food list: products and categories, barcodes, measures, densities, portions and nutrient values ([B](../features/b-foods/prd.md), [L](../features/l-languages-and-regions/prd.md)). Part of the [decisions log](README.md). Newest first.
+
+---
+
+## 2026-12-19: A recipe line with no density assumes 1 g/ml ± 15 % (household setting), shown as a range
+- **Decision:** when a recipe line crosses g and ml and the food has no density, the density is assumed to be 1 g/ml ± a margin: 15 % by default (0.85–1.15 g/ml), changeable per household from 0 % to 90 %. The line's nutrition counts as a min–max range marked "assumed density"; the middle (1 g/ml) is used where one number is needed (portions, deductions, cookable now, shopping). The food stays a data gap. Category ranges and stock totals still leave such products out.
+- **Alternatives:** the earlier rule (no density: the recipe can't be calculated, every nutrient unknown); assume exactly 1 g/ml; a fixed margin built into the code.
+- **Why a setting:** decided by the user. A household that cooks with syrups or measures flour by volume can widen the margin to cover them; one that wants tighter numbers can narrow it. Only the ends change: the middle stays 1 g/ml, so portions, deductions and shopping don't move with it. The cap of 90 % keeps the low end above 0 g/ml.
+- **Why:** decided by the user, from a Tandoor pain point: an ingredient with known nutrition was dropped from the dish's total only because its amount was in ml and its nutrition per 100 g. Losing a whole recipe's nutrition over one missing density is worse than a labelled range. A range, unlike a bare 1 g/ml, shows the uncertainty and is marked as assumed, so it isn't the "quietly wrong" value the earlier density decision ruled out.
+- **Given up:** at the default 15 %, the range can be wrong rather than just wide for foods far from water: honey and syrups (about 1.4 g/ml) and dry goods measured by volume, such as flour (about 0.5–0.6 g/ml), sugar or oats. These depend on the density lookup (B8) finding a value, on the data-gap list, or on the household widening the margin (which widens every assumed range, not just theirs). Middle values used for deductions and shopping can be off by as much as the food's real density differs from 1 g/ml. One more setting.
+- **Affects:** B7a, B8, B8a, E6, F11, `catalog_household_settings`; partly supersedes "Densities are pre-filled from databases" below (recipe lines only).
+
+## 2026-12-19: A food is set up on one screen; categories are optional and made in place
+- **Decision:** the screen that creates a food sets everything about it, across modules (B17). Categories are optional, and a new one is created by typing its name wherever a food is chosen, with a one-line note on what categories do (B16).
+- **Alternatives:** Grocy's way: create the product, then add units and conversions on later screens; a separate category-management screen; requiring a category for every product.
+- **Why:** Grocy pain points: units could only be added after a product existed, which wasn't clear on first use, and making a parent product took a long time with no clear sense of what it was for.
+- **Given up:** a longer create screen (rare fields tucked away), and a create that writes to several modules without a workflow, relying on repeat-safe writes and the user retrying. Products without categories inherit no household settings (B6), so they rely on their own pre-filled values.
+- **Affects:** B16, B17, D3.
+
+## 2026-12-19: A food's measure changes only while nothing uses it
+- **Decision:** g ↔ ml can change only while no package, recipe line, plan entry, keep-stocked rule or shopping entry refers to the food, with nutrient values converted by density. Otherwise it's refused with the list of references.
+- **Alternatives:** Grocy's way: allow it with a conversion and rescale every stored amount, including history.
+- **Why:** amounts in the food's measure live in five modules, including frozen history (movements, snapshots). Rescaling them all is a large cross-module rewrite where a mistake corrupts history silently. Refusing is strict and simple, and a wrong measure is usually noticed while setting a food up.
+- **Given up:** fixing a wrong measure on a food already in use means creating a new food (and, until merging exists, B12, re-pointing recipes by hand).
+- **Affects:** B14, ERD workflows.
+
+## 2026-12-19: Warn about likely duplicate foods when one is created
+- **Decision:** creating a food with the same or a nearly identical name, or from the same Open Food Facts or USDA entry, shows the existing matches first. Merging foods stays later (B12).
+- **Alternatives:** no check; merging at launch; refuse near-duplicates.
+- **Why:** after only 45 recipes the author's Tandoor has "Butter", "Butter Salted", "unsalted butter" and "Butter Unsalted", plus "Cumin" and "Cumin ground"; glue flagged "Egg (Large)" and "Egg (Medium)". Preventing duplicates is cheap; merging touches every module. Refusing would block real differences (salted vs unsalted).
+- **Given up:** an extra step when a new food really is different; combined foods ("Salt and pepper") aren't caught.
+- **Affects:** B15, B12.
+
+## 2026-12-19: A barcode can add several packages
+- **Decision:** each barcode says how many packages one scan adds (default 1), so a multipack's outer barcode adds all of them.
+- **Alternatives:** a separate product for the multipack; scanning each item inside.
+- **Why:** Grocy stores an amount per barcode, and the author's data uses it (12 on three barcodes). A separate multipack product would split one food's stock in two; inner items often have no barcode of their own or aren't reachable without unpacking.
+- **Given up:** one more field to set when a new barcode is a multipack; Open Food Facts doesn't say how many items a multipack holds, so the household confirms it once.
+- **Affects:** B3, D1, D3.
+
+## 2026-12-19: Foods can be marked "not stocked"
+- **Decision:** a food such as tap water or ice can be marked as never kept in stock. It counts as always available, is never deducted or bought, and can't be scanned in. It's a per-food mark, not inherited.
+- **Alternatives:** treat water as optional in every recipe; keep a permanent fake package of water; Tandoor's "ignore shopping" flag, which hides a food from shopping but still treats it as stock.
+- **Why:** without it every recipe with water shows "missing 1" and puts water on the shopping list. The author's glue service had to add exactly this (water, boiling water, ice as "staples"). Salt, oil and pepper are not in this group: they run out and belong in stock, kept stocked if needed.
+- **Given up:** one more setting per food, and no inheritance, so each such food is marked once by hand.
+- **Affects:** B9a, D, E8, G2.
+
+## 2026-12-19: Piece weights pre-filled; spoons built in; no cups
+- **Decision:** named portions (1 large egg, 1 clove, 1 medium onion) are pre-filled from USDA FoodData Central's portion weights, like densities. Teaspoon (5 ml) and tablespoon (15 ml) are built-in measures for every food, converted through density. Cups, ounces and pinches aren't measures.
+- **Alternatives:** households type each food's portions (the earlier B7); per-food spoon portions (Tandoor's food-specific conversions); accept cups and pinches as measures.
+- **Why:** in the author's current system 26 of 45 recipes can't be calculated, mostly because 82 ingredient lines use spoons, cups or pieces with no gram weight. Typed-in portions didn't happen there, and the user's rule is not to rely on them for published data. Spoons are standard metric volumes, so one definition serves every food. Cups and ounces break the metric-only rule, and a pinch has no agreed size.
+- **Given up:** recipes copied from US sources must be converted to grams or spoons when typed in. USDA's portion names are English and US-sized ("1 medium onion"), so they're translated for display and may not match local produce sizes until the household edits them.
+- **Affects:** B7, B7a, B8, B11, E1.
+
+## 2026-12-19: One stored meaning per nutrient, converted on the way in
+- **Decision:** nutrient values are stored one way whatever the country: energy in kcal, salt (not sodium), carbohydrate **excluding** fibre. Source adapters convert US-style "total carbohydrate" by subtracting fibre, sodium to salt (× 2.5), kJ to kcal; a value that can't be converted (fibre unknown, per-serving values without a serving weight) is a data gap, never used as it is. kJ is a per-person display choice.
+- **Alternatives:** store each value as the label gave it, with a basis flag, and convert when calculating; store both total and available carbohydrate.
+- **Why:** mixing the two carbohydrate definitions silently makes recipe and day totals wrong by the fibre content, which is exactly the kind of quiet error the strict principle rules out. Converting once at the edge keeps every calculation, snapshot and module simple.
+- **Given up:** products whose source gives total carbohydrate but no fibre have no carbohydrate value until someone adds fibre. The EU definition is the stored one, so US users see carbohydrate that differs from their labels by the fibre (the app says so).
+- **Affects:** L11, B3, B4, B5, E4.
+
+## 2026-12-19: Densities are pre-filled from databases; a category never mixes g and ml without one (recipe lines: superseded by the assumed density, above)
+- **Decision:** every food's density is filled automatically from food databases (USDA FoodData Central portion weights, public domain; the FAO/INFOODS density table only if its licence allows), shown with its source and editable. If a product in a mixed g/ml category still has no density, it's left out of the category's range and stock total and listed as a data gap.
+- **Alternatives:** density optional and typed by the user (the earlier B8); show two ranges, one per unit; assume 1 g per ml.
+- **Why:** decided by the user: densities are published for nearly every food, so the user shouldn't have to find them. When none is found, leaving the product out is correct; assuming 1 g/ml would be quietly wrong (oil 0.92, honey 1.4) and break "never makes up values".
+- **Given up:** a category's range can be incomplete until a density is found or entered. Matching foods to density entries can pick a wrong match, which the shown source makes checkable. The FAO table's licence (published 2012, before FAO's open licence) must be confirmed before it ships.
+- **Affects:** B5, B8, B11, D4.
+
+## 2026-12-19: Nothing extra for outlier products in a range
+- **Decision:** no setting to leave a product out of its categories' ranges.
+- **Alternative:** a per-product "don't count in category ranges" switch.
+- **Why:** keeps the rules simple. A household can put an odd product (a sugar-free bar) in its own sub-category, or make recipes more specific.
+- **Given up:** one unusual product can make a whole category's range wide until the household reorganises it.
+- **Affects:** B5.
+
+## 2026-12-19: Products and categories, matching Open Food Facts
+- **Decision:** the barcoded things you buy (or loose ones) are **products**; collections of products or other categories are **categories**; **food** means either.
+- **Alternatives:** "products and foods", "items and products".
+- **Why:** Open Food Facts uses the same two words for the same two ideas, so imported data and the app use one vocabulary.
+- **Given up:** "category" sounds like a label rather than something you cook with ("200 g of Chocolate"). Gramstock's categories also differ from Open Food Facts': each household defines its own, and they carry nutrition ranges.
+- **Affects:** all of B; terminology everywhere.
+
+## 2026-12-19: Loose foods are products, with exact nutrition
+- **Decision:** loose foods with no barcode or brand count as products, with one exact set of nutrients from USDA or Open Food Facts. This covers fruit and veg sold loose, meat and fish from the counter, deli cheese, bakery bread, bulk-bin dry goods, home-grown food, and supermarket packs with a weighed price label.
+- **Alternative:** treat them as categories, with a range or an estimate.
+- **Why:** decided by the user; no reason was given.
+- **Given up:** foods that vary a lot (mince at 5% vs 20% fat, different deli cheeses, bakery bread) show one exact value that may not match what was bought. A household that cares can make the variable food a category with a product for each variant ("Beef mince" containing "5% mince" and "20% mince"), and the range rule then applies.
+- **Affects:** B1, B4.
+
+## 2026-12-19: A category's nutrition is a min–max range from what's in stock
+- **Decision:** each nutrient of a category is shown as the minimum to maximum across the products in it that the household has in stock, falling back to all known products in it, then a USDA entry. The range carries through recipes, plan totals and target checks.
+- **Alternatives:** a single "typical" value (an average, a purchase-weighted average, or one representative product).
+- **Why:** a range shows the uncertainty honestly and is still useful. It lets the user decide whether to make a recipe more specific to get exact numbers.
+- **Given up:** today's and future numbers move as stock changes (past days are saved: see [nutrition-and-planning.md](nutrition-and-planning.md#2026-12-19-past-days-are-saved-as-they-were-never-recalculated)). One unusual product can make a range wide.
+- **Affects:** B5, B5a, E1a, E4, F6, F6a, F11, H1.
+
+## 2026-12-19: Categories nest freely, with several parents
+- **Decision:** categories nest to any depth, and any food can belong to several categories. Settings flow down the tree; when two categories at the same distance disagree, the household picks the winner.
+- **Alternative:** Grocy's single parent/child pair.
+- **Why:** real foods belong to several groups ("Dark chocolate" sits under both "Chocolate" and "Baking"), and recipes and shopping need to refer to any level.
+- **Given up:** inherited settings can conflict, so the household sometimes has to choose which one wins.
+- **Checked against real use (2026-12-19):** the author's Grocy and Tandoor data never nests deeper than one level or gives a food two parents. Kept anyway: the user wanted deeper nesting but Grocy didn't allow it, and Tandoor's food tree was never tried, so the data shows the old apps' limits rather than the need.
+- **Affects:** B2, B6, B10.

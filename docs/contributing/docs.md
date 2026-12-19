@@ -16,7 +16,7 @@ Part of the [contributing rules](README.md).
 | A feature's requirements and its open questions | `features/<letter>-<name>/prd.md` |
 | Modules, ownership, contracts, rules every module follows, the index of tables | [erd.md](../erd.md) |
 | A feature's tables and design notes | `features/<letter>-<name>/erd.md` |
-| A decision that involved a tradeoff | [decisions.md](../decisions.md) |
+| A decision that involved a tradeoff | the topic's file in [decisions/](../decisions/README.md) |
 | Existing code Gramstock can use, port or learn from | [reuse.md](../reuse.md) |
 | How Gramstock compares with another app | `comparisons/<app>.md`, plus the matrix in [comparisons/README.md](../comparisons/README.md) |
 | How to contribute | here, `contributing/` |
@@ -28,7 +28,7 @@ Don't repeat a rule in two places. State it once and link to it.
 - **Each requirement has a priority:** **M** (must have at launch) or **L** (later).
 - **One requirement, one behaviour,** testable as written. Give an example where the rule is easy to misread.
 - **Cross-reference by ID** (see D10, B6), with a link when it's in another feature.
-- **Out of scope** goes in PRD section 7, with the reason in decisions.md if it was a tradeoff.
+- **Out of scope** goes in PRD section 7, with the reason in [decisions/](../decisions/README.md) if it was a tradeoff.
 
 ## Data model
 - **Every table belongs to one module** and starts with that module's name (`stock_package`). References to another module are `ref → module.table`, never a foreign key (ERD rule 6.2).
@@ -37,7 +37,7 @@ Don't repeat a rule in two places. State it once and link to it.
 - Name the requirements a table or field serves.
 
 ## Decisions
-Add an entry to [decisions.md](../decisions.md) for every choice that had a real alternative. Newest first, in this shape:
+Add an entry for every choice that had a real alternative, in the file of [decisions/](../decisions/README.md) whose topic fits, newest first within the file. If no file fits, add one and list it in `decisions/README.md`. An entry has this shape:
 
 ```markdown
 ## YYYY-MM-DD: <the decision, as a short statement>

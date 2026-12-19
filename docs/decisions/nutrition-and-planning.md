@@ -1,0 +1,75 @@
+# Decisions: Nutrition, targets and the week plan
+
+Nutrient calculations, portions, saved days, targets and the built-in guideline ([F](../features/f-week-planner/prd.md), [I](../features/i-targets-and-guidelines/prd.md)). Part of the [decisions log](README.md). Newest first.
+
+---
+
+## 2026-12-19: Food-group tags are pre-filled and count before they're confirmed
+- **Decision:** food-group tags are pre-filled from built-in rules (Open Food Facts categories, USDA food categories, name words), count straight away, and are marked unconfirmed until the household confirms or removes them. Flags say how many unconfirmed tags they rest on.
+- **Alternatives:** households tag each food by hand (the earlier I3); pre-fill but count only confirmed tags.
+- **Why:** in the author's glue service all 197 food-group guesses are still unconfirmed: people don't tag by hand. Counting only confirmed tags would leave the fruit-and-veg flag permanently "not checked". The user's rule is to pre-fill published data rather than ask for it.
+- **Given up:** a wrong guess affects flags until someone notices it; the flag's note about unconfirmed tags is the safeguard. The match rules are one more data set to build and maintain.
+- **Affects:** I3, F7, B11, L10.
+
+## 2026-12-19: Each nutrient is calculated on its own; unknown is never zero
+- **Decision:** a missing value for one nutrient makes only that nutrient unknown, naming the ingredients that lack it. Day totals show the known part as "at least". A guideline limit is flagged only if the known part already exceeds it, and a minimum is met only if the known part reaches it; otherwise "not checked". Automatic portions don't balance a day for a person when a meal they eat has an unknown value for one of their targets.
+- **Alternatives:** a recipe can't be calculated at all if any value is missing (how E6 read before); treat missing values as zero; estimate them.
+- **Why:** fibre isn't required on EU labels, so many Open Food Facts products lack it, and the author's Tandoor foods have only kcal and macros: blocking whole recipes on one missing value would leave most recipes without kcal. Treating unknown as zero makes the fibre flag cry wolf and hides salt. The author's glue service arrived at the same rule ("unknown is not low"). Balancing portions around a meal of unknown kcal would overfill the other meals, which the glue service also found.
+- **Given up:** more states to show and test (known, at least, unknown), and some flags will say "not checked" until values are added.
+- **Affects:** E6, F3, F6, F7, F10, F11, H1.
+
+## 2026-12-19: The built-in guideline is WHO's, limited to what the data can check
+- **Decision:** the one built-in guideline is the WHO healthy diet recommendations for adults: salt < 5 g a day, saturated fat < 10 % and total fat < 30 % of energy, fibre ≥ 25 g a day, fruit and vegetables ≥ 400 g a day (excluding starchy roots). No sugar flag, because food labels give total sugars and WHO limits free sugars; sugars are shown as a number. The guideline sets no kcal or macro targets; those are each person's own. Fruit and veg is the only food group at launch. Values are confirmed against the WHO sources when the data is built. This replaces averaging several guidelines (decision below).
+- **Alternatives:** average reliable guidelines (the earlier decision); include a rule only if most of WHO, UK, Nordic and US guidelines have it, using the median; WHO as a base with other guidelines filling gaps; the strictest value per rule.
+- **Why:** decided by the user: WHO is seen as less exposed to corporate lobbying than national guidelines. It's also global (no country to pick) and graded on systematic evidence reviews. Averaging turned out to be unworkable: the guidelines disagree sharply (the US 2025–2030 guidelines recommend 1.2–1.6 g/kg of protein and set no red-meat limit; the Nordic ones cap red meat at 350 g a week), and some rules measure different things (free vs added vs total sugars). WHO isn't immune to industry pressure (the US sugar industry campaigned against its 2003 diet and nutrition report), but its process has published conflict-of-interest rules.
+- **Given up:** no fish or red-meat flags (WHO sets no amounts for them), no sugar flag, and fewer food groups than the earlier Eatwell-based flags in the author's current system. WHO's values are for adults, so children's flags aren't adjusted. Users can still edit their own limits.
+- **Affects:** I2, I3, F7; supersedes the averaged-guideline decision below.
+
+## 2026-12-19: Food groups stay separate from categories
+- **Decision:** food groups are nutrition's own tag, put on products or categories and flowing down the tree, not categories in the catalog.
+- **Alternative:** a category per food group ("Fruit & veg") in the household's tree.
+- **Why:** separation of concerns. The catalog must work without nutrition, and guideline-defined categories would sit in the user's own tree where renaming or moving them would break guideline rules.
+- **Given up:** two similar-looking ideas (categories and food groups) for users to learn.
+- **Affects:** I3, F7; closes I's PRD open question 2.
+
+## 2026-12-19: Targets have a start date; past days use the targets of that day
+- **Decision:** changing a target adds a new row valid from that day. Each saved day is judged against the targets in force that day, and records the guideline version in force.
+- **Alternatives:** judge the past against today's targets; copy targets into every saved day.
+- **Why:** raising a target in March shouldn't make February look like a failure, and trends (F13) need the targets that applied. Dated rows avoid copying targets into every day.
+- **Given up:** finding a day's target is a lookup by date, and a mistyped target can't be fixed for the past by editing it (a new row only applies from its date).
+- **Affects:** I1, F10, F13.
+
+## 2026-12-19: Past days can be corrected, with frozen per-100 g values and weights only
+- **Decision:** on a saved day, who ate an entry, how many grams, and which entries there were can be corrected. Each dish's saved nutrition per 100 g never changes; an entry added later uses the values of the moment it's added. Corrections never touch stock. Snapshots store each dish's per-100 g values and each person's grams. Everything in the plan, its snapshots and the guideline's food-group rules is a weight; there are no portion counts anywhere.
+- **Alternatives:** past days read-only; corrections re-saved with today's recipes and stock.
+- **Why:** the plan is the only record, so it must be fixable (Sam skipped Tuesday's dinner), but re-saving with today's data would bring back the recalculated past rejected earlier. Weights only, decided by the user, keeps one unit through the whole plan and history.
+- **Given up:** a past day can mix values from two moments (original dishes and ones added later). "5 a day" style guideline rules become gram amounts (400 g of fruit and veg), which may read less familiarly.
+- **Affects:** F7, F10, F10a, I2.
+
+## 2026-12-19: One built-in guideline, averaged from reliable guidelines (superseded: WHO's, above)
+- **Decision:** instead of a guideline per country (UK Eatwell, USDA MyPlate, …), the app has one built-in guideline made by averaging reliable dietary guidelines. Per-person goals and flags are filled from it and stay editable.
+- **Alternatives:** launch with UK Eatwell and add country presets (the earlier plan); let each person pick a preset.
+- **Why:** there's no need for different guidelines in different countries.
+- **Given up:** the built-in guideline won't match any one official guideline exactly, so a user can't say they follow "Eatwell" or "MyPlate" as published. Averaging guidelines that group foods differently needs care (open question in I).
+- **Affects:** A4, F7, I2, I3.
+
+## 2026-12-19: Past days are saved as they were, never recalculated
+- **Decision:** when a day ends, its plan entries' nutrition (values, ranges and the averages used for portions) is saved as a snapshot. Later changes to recipes, products, categories or stock never change it. Today and future days stay live.
+- **Alternatives:** recalculate history whenever a recipe or food is edited (the earlier plan); freeze ranges but still recalculate on edits; let everything follow today's stock.
+- **Why:** changing past values could get too complicated, and stock-based ranges would make history shift every time the household shops.
+- **Given up:** fixing a mistake (a wrong nutrient value, a mis-weighed finished weight) doesn't correct past days; only today onwards.
+- **Affects:** E4, F10.
+
+## 2026-12-19: Automatic portions balance on the average of the products in stock
+- **Decision:** when a meal's nutrition is a range, automatic portions use each category ingredient at the plain average of its products in stock, per nutrient (or of the products the range falls back to, B5a). Each product counts once, however much of it is in stock.
+- **Alternatives:** the middle of the min–max range; the cautious end per target (the maximum against kcal limits, the minimum against protein goals); an average weighted by the amount in stock.
+- **Why:** it is the safest bet. Assume users pick a product from what's in stock at random, so the average of those products is the best single guess. The middle of the range was considered first, but one outlier pulls it away from what most of the stock is like (chocolates at 510, 520 and 600 kcal: middle 555, average 543). Users who track nutrients carefully will make their recipes specific, and then there is no range. The full range is still shown in totals and target checks (F6, F6a), so the uncertainty isn't hidden.
+- **Given up:** on a day with wide ranges, portions can end up over or under target. A plain average ignores how much of each product is in stock. Weighting by amount was rejected because it would overcomplicate the rule for little gain.
+- **Affects:** F3.
+
+## By 2026-12-19: No portion limits
+- **Decision:** automatic portions have no upper or lower limit.
+- **Alternative:** cap portions at a sensible size.
+- **Why:** a day with one planned meal really does need a huge portion to meet targets, and showing that is the honest answer.
+- **Given up:** portions can look absurd on days that aren't fully planned.
+- **Affects:** F3.

@@ -1,0 +1,82 @@
+# Decisions: Product scope and principles
+
+What Gramstock is and isn't: the principles every feature follows, and what stays out of scope. Part of the [decisions log](README.md). Newest first.
+
+---
+
+## 2026-12-19: No custom fields or custom entities
+- **Decision:** Gramstock has no generic user-defined fields or entities. Every field has a stated meaning and a feature that uses it.
+- **Alternatives:** Grocy's userfields and userentities; a free-form key–value list per food.
+- **Why:** a Grocy pain point: the UI didn't make clear what userfields and userentities were for. Data with no defined meaning can't drive stock, recipes or nutrition, and makes the app harder to learn. Extending Gramstock is done with a new module that points at foods by ID (ERD section 10).
+- **Given up:** households can't record ad-hoc data (a store, a price, a note) without a code change.
+- **Affects:** PRD principles and section 7.
+
+## 2026-12-19: Phone camera only at launch
+- **Decision:** scanning is done with the phone camera only. Bluetooth/USB scanners and a kitchen kiosk stay out of scope at launch.
+- **Alternatives:** support a keyboard-style Bluetooth scanner on a shared kitchen tablet (the author's current plan for their household, so a partner can scan items out without an app).
+- **Why:** decided by the user: phone only to start, fewer features first.
+- **Given up:** members who won't use the app on their phone can't scan packages out, and scan-outs are what correct stock drift (D8). Expect more drift in households where only one person scans.
+- **Affects:** D1, D8, PRD section 7.
+
+## 2026-12-19: Non-food items stay out
+- **Decision:** Gramstock tracks food only. The author's household stops tracking non-food items rather than keeping Grocy for them.
+- **Alternatives:** products with no nutrition measured in pieces; a separate non-food module.
+- **Why:** decided by the user. Everything in Gramstock is grams or millilitres with nutrition, shelf life and food groups; non-food items fit none of that and would bend the food list.
+- **Given up:** foil, cleaning products, toiletries and medicine (in the author's Grocy today) aren't tracked anywhere; running out of them is noticed the old way.
+- **Affects:** PRD goal 1 and section 7.
+
+## 2026-12-19: Worldwide from the start: languages and regions are must-haves
+- **Decision:** translation, locale formats and regional differences are part of the launch (section L), not a later add-on. Translations (formerly J6, "later") are now L1, a must-have. Every contract carries codes instead of sentences, every string is a typed message, and CI runs the UI in a pseudo-locale and a right-to-left pseudo-locale.
+- **Alternatives:** English only at launch with translations later (the earlier plan); translate screens but leave regional data (labels, week start, energy units) for later.
+- **Why:** decided by the user: Gramstock is meant for people all over the world. Adding languages later means revisiting every screen, message and API error, and contracts that send English sentences would need breaking changes. Regional data matters as much as words: a carbohydrate value from a US label and one from an EU label mean different things.
+- **Given up:** more work before launch on every screen (no inline text, message files for each module, extra test runs), and a dependency on a message-compiling tool.
+- **Affects:** L (all), J1, J5, J6, A, B7, C3, F1, I1, the ERD overview (sections 1, 6, 11, 12, 13).
+
+## 2026-12-19: Launch in English and Dutch
+- **Decision:** the first release ships two complete languages, English and Dutch.
+- **Alternatives:** English only, with the translation machinery built but unused; more languages at launch.
+- **Why:** proposed while writing L and confirmed by the user. A second language proves the machinery in real use (untranslated strings, longer words, decimal commas, a Monday week). Dutch fits the author's household, which buys Dutch-labelled products.
+- **Given up:** every string is written twice before launch.
+- **Affects:** L1, goal 7.
+
+## 2026-12-19: Metric everywhere, also for international users
+- **Decision:** going worldwide doesn't bring imperial units back: every country uses g, kg, ml and L.
+- **Alternatives:** imperial display and entry for the US (and cups and ounces in recipes).
+- **Why:** follows the earlier "metric only" choice (J5), which the user confirmed for worldwide use, US households included. Weights are the core of the app (stock, finished weights, portions), and one unit system keeps every calculation and contract simple.
+- **Given up:** US households must weigh in grams and convert cup-based recipes, which will put some of them off.
+- **Affects:** J5, L, PRD section 7.
+
+## 2026-12-19: No hosted service at launch
+- **Decision:** the author doesn't run a hosted service at launch. The design stays ready for one (many separated households per instance, admin controls), and the question is decided after the author's household and a few test households have used Gramstock.
+- **Alternatives:** a hosted service at launch; a free, invite-only hosted trial without billing.
+- **Why:** "fewer features first": all effort goes into the app itself, with no servers to run, no support duty and no billing. A hosted service would store other households' nutrition targets and eating records (and later body weight), which may count as health data under UK/EU GDPR, with stricter rules; that needs checking before offering hosting.
+- **Given up:** no income at launch, and households that can't self-host can't use Gramstock yet.
+- **Affects:** PRD sections 7 and 8; J.
+
+## 2026-12-19: Strict, and loud about errors
+- **Decision:** a product principle: when something is ambiguous or inconsistent, refuse it and say exactly why rather than guess or quietly work around it. When in doubt, start with fewer features and stricter rules and widen them when real use shows the need.
+- **Alternative:** be forgiving: accept inconsistent input and handle it with hidden rules.
+- **Why:** decided by the user: it's easier to add than to take away.
+- **Given up:** users sometimes meet a refusal where a forgiving app would have carried on, and some features arrive later than they could have.
+- **Affects:** all features; PRD section 4.
+
+## 2026-12-19: Named Gramstock
+- **Decision:** the app is called **Gramstock**: stock kept in grams, with a pun on soup stock. It replaces the working name "Vittles".
+- **Alternatives:** Vittles (also a well-known London food newsletter); Demeter (a food certification mark since 1928, printed on real packaging, so confusing in a food app); Provender, Gramfare, Grampot (all clear); Tare, Grammage, Gramwise (already used by kitchen or nutrition tools, or close to one).
+- **Why:** focusing on metric food gives the name a clear idea, and Gramstock says the core of the app in one word. No app by that name was found (2026-12-19).
+- **Given up:** "gram" is common in cannabis apps and Instagram-style names, and Gramstock sounds less warm than Gramfare. The search was only for existing apps; a trademark check is still needed before a public release.
+- **Affects:** all docs.
+
+## By 2026-12-19: The plan is the record
+- **Decision:** what was planned, with each person's portions, is the nutrition history. No separate food diary; unplanned eating is out of scope for now.
+- **Alternative:** a diary of what was actually eaten.
+- **Why:** one record instead of two, and no daily logging chore.
+- **Given up:** snacks and meals outside the plan aren't counted.
+- **Affects:** F10, section 7.
+
+## By 2026-12-19: AI only suggests
+- **Decision:** AI helpers are optional, off by default, and never change stock, plans or recipes without the user confirming. Every feature works without AI.
+- **Alternative:** let AI act directly (e.g. plan the week, fix stock).
+- **Why:** the core stays deterministic and predictable, and households that don't want AI lose nothing.
+- **Given up:** helpers that save the most effort by acting on their own.
+- **Affects:** all of K.
