@@ -23,6 +23,8 @@ Part of the [contributing rules](README.md).
 
 Don't repeat a rule in two places. State it once and link to it.
 
+**Keep each doc under about 300 lines.** When one grows past that, split it by topic into a folder with a `README.md` that indexes the parts, as [decisions/](../decisions/README.md) is. Long files are hard to read and review, for people and agents alike.
+
 ## Requirements
 - **Numbers are permanent.** A requirement keeps its ID (B5, E1a) for life, so cross-references keep working. A new requirement between two others gets a letter suffix (B5a); a removed one is deleted, and its number is never reused.
 - **Each requirement has a priority:** **M** (must have at launch) or **L** (later).
