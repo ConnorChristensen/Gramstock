@@ -7,11 +7,11 @@ Newest first. Each entry names the requirements it affects.
 ---
 
 ## 2026-12-20: Reuse code under MIT-compatible licences; ported logic keeps its notice
-- **Decision:** Gramstock may use and copy code under any licence compatible with MIT (MIT, BSD, ISC, Apache-2.0, 0BSD, CC0, public domain), and may port logic from such projects into TypeScript, for example from Grocy's PHP. Ported or copied code keeps its original copyright and licence notice in the receiving module's `LICENSE` file; Apache-2.0 code also carries its `NOTICE` text. Code under AGPL, GPL, non-commercial or Commons Clause licences is not copied or ported; its ideas and data models may be, credited in the docs.
+- **Decision:** Gramstock may use and copy code under any licence compatible with MIT (MIT, BSD, ISC, Apache-2.0, 0BSD, CC0, public domain), and may port logic from such projects into TypeScript, for example from Grocy's PHP. Ported or copied code keeps its original copyright and licence notice in the receiving module's `LICENSE` file; Apache-2.0 code also carries its `NOTICE` text. Code under AGPL, GPL, non-commercial or Commons Clause licences is not copied or ported; its ideas and data models may be, credited in the docs. What has been checked is in [reuse.md](reuse.md).
 - **Alternatives:** MIT-licensed code only; write everything from scratch.
 - **Why:** decided by the user. These licences put no condition on Gramstock's MIT release beyond keeping notices, and porting logic that has been tested by real households (Grocy's stock rules) saves work and bugs. Ideas aren't covered by copyright, so learning from AGPL projects is fine as long as no code is copied.
 - **Given up:** module `LICENSE` files collect third-party notices that must be kept up to date; Apache-2.0 adds a `NOTICE` obligation; contributors must check where a snippet came from before pasting it.
-- **Affects:** [contributing/code.md](contributing/code.md#dependencies), every module's `LICENSE`.
+- **Affects:** [contributing/code.md](contributing/code.md#dependencies), [reuse.md](reuse.md), every module's `LICENSE`.
 
 ## 2026-12-19: A recipe line with no density assumes 1 g/ml ± 15 % (household setting), shown as a range
 - **Decision:** when a recipe line crosses g and ml and the food has no density, the density is assumed to be 1 g/ml ± a margin: 15 % by default (0.85–1.15 g/ml), changeable per household from 0 % to 90 %. The line's nutrition counts as a min–max range marked "assumed density"; the middle (1 g/ml) is used where one number is needed (portions, deductions, cookable now, shopping). The food stays a data gap. Category ranges and stock totals still leave such products out.
