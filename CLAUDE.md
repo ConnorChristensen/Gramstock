@@ -26,5 +26,7 @@ The docs matter as much as the code. **Someone new should be able to pick up thi
 - When the docs contradict each other, point it out and ask which is right rather than picking one silently.
 
 ## Repository notes
-- Commit, push or open pull requests only as [`docs/contributing/git.md`](docs/contributing/git.md) allows. There is no remote yet.
+- **Make atomic commits:** one logical change per commit, with everything it needs and nothing unrelated. When a task covers several changes, commit each one separately, not as one batch at the end.
+- **Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) messages** (`docs(stock): …`, `feat(catalog): …`). Types, scopes and examples are in [`docs/contributing/git.md`](docs/contributing/git.md).
+- Commit, push or open pull requests only as `git.md` allows. There is no remote yet.
 - Comparisons with Grocy, Tandoor and others are in `docs/comparisons/`; they explain why Gramstock exists, not how to integrate with those apps (compatibility with their APIs is out of scope).
