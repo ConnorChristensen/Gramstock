@@ -34,7 +34,9 @@ Choose Gramstock only if several of these matter to you together. If one matters
 | Different gram portions of one meal per person | ✔ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ◐ |
 | Multi-parent, any-depth food categories | ✔ | ✘ | ◐ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ |
 | Self-hostable | ✔ | ✔ | ✔ | ✔ | ✔ | ✘ | ✘ | ✔ | ✘ | ✘ |
-| Open source | ✔ | ✔ | ✔ | ✔ | ✔ | ✘ | ✘ | ✔ | ✘ | ✘ |
+| Open source | ✔ (MIT) | ✔ (MIT) | ◐ (AGPL + Commons Clause) | ✔ (AGPL) | ✔ (AGPL) | ✘ | ✘ | ◐ (non-commercial) | ✘ | ✘ |
+
+**Licences** (checked 2026-12-20, from each repository's licence file): Tandoor adds the Commons Clause to the AGPL, which forbids selling the software or hosting it for a fee; SparkyFitness has its own licence that allows non-commercial use only. Both publish their source, but neither is open source in the usual (OSI) sense.
 
 Those matrix cells are summaries and carry the caveats in each app's file. Where a cell is ◐ or ?, read the file.
 

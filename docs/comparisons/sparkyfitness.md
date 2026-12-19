@@ -1,6 +1,6 @@
 # SparkyFitness
 
-Open source, self-hosted nutrition and fitness tracker, positioned as a MyFitnessPal alternative. Logs meals and custom foods, hydration, exercise, body measurements, sleep and mood; goals and reports; multiple user profiles on one instance; Apple Health, Health Connect and Fitbit sync; AI features in beta. Docker Compose; the project is in active development with possible breaking changes ([docs](https://codewithcj.github.io/SparkyFitness)).
+Self-hosted nutrition and fitness tracker, with source published under its own licence that allows non-commercial use only ([LICENSE](https://github.com/CodeWithCJ/SparkyFitness/blob/main/LICENSE), checked 2026-12-20), positioned as a MyFitnessPal alternative. Logs meals and custom foods, hydration, exercise, body measurements, sleep and mood; goals and reports; multiple user profiles on one instance; Apple Health, Health Connect and Fitbit sync; AI features in beta. Docker Compose; the project is in active development with possible breaking changes ([docs](https://codewithcj.github.io/SparkyFitness)).
 
 ## Choose SparkyFitness if
 - You want **a self-hosted nutrition and fitness diary**, including exercise and body data, and device sync.

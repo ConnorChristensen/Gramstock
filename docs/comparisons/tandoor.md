@@ -8,7 +8,7 @@
 * If I wanted to include the output of one ingredient as an ingredient of another, it had to be measured in servings.
 
 ## What it is
-Open source (Python/Django), self-hosted recipe manager with a meal plan, shopping lists, web recipe import, a foods and units model, and some nutrition support (including Open Food Facts lookup in recent versions, *per third-party description; verify*).
+Self-hosted recipe manager (Python/Django), source published under the AGPL with the Commons Clause added, which forbids selling it or hosting it for a fee ([LICENSE.md](https://github.com/TandoorRecipes/recipes/blob/develop/LICENSE.md), checked 2026-12-20), with a meal plan, shopping lists, web recipe import, a foods and units model, and some nutrition support (including Open Food Facts lookup in recent versions, *per third-party description; verify*).
 
 ## Choose Tandoor if
 - You mostly **collect and cook recipes**: web import, sharing, a large cookbook, books and keywords. Gramstock has no web import at launch (E9 is later).

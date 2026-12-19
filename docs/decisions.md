@@ -356,7 +356,7 @@ Newest first. Each entry names the requirements it affects.
 
 ## 2026-12-19: MIT licence
 - **Decision:** release under the MIT licence.
-- **Alternative:** AGPL, which would make hosts who change the code share their changes (Tandoor and Mealie use AGPL; Grocy uses MIT).
+- **Alternative:** AGPL, which would make hosts who change the code share their changes (Mealie uses AGPL, Tandoor AGPL with the Commons Clause; Grocy uses MIT).
 - **Why:** not stated.
 - **Given up:** a hosting provider can modify Gramstock and keep those changes private.
 - **Affects:** hosting (J), the provider use case in section 2.
