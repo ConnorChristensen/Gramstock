@@ -2,8 +2,8 @@
 
 Which existing open-source code Gramstock can use, port or learn from, and whether to start from scratch. It applies the licence rule in [decisions.md](decisions.md#2026-12-20-reuse-code-under-mit-compatible-licences-ported-logic-keeps-its-notice) to the architecture in the [ERD](erd.md). Product comparisons are in [comparisons/](comparisons/README.md); this file is about code.
 
-## Recommendation (proposed, not yet decided)
-**Start the application and its architecture from scratch, build on libraries, and port two pieces of logic** (Grocy's stock rules and openplate's USDA data build). No existing app is worth forking.
+## Decision
+**Start the application and its architecture from scratch, build on libraries, and port two pieces of logic** (Grocy's stock rules and openplate's USDA data build). No existing app is worth forking. Decided by the user ([decision](decisions.md#2026-12-20-build-from-scratch-on-libraries-port-grocys-stock-rules-and-openplates-usda-build)).
 
 Why: no candidate matches the architecture (modules that meet only at oRPC + Zod contracts, a storage port per module, separable module folders: ERD sections 2, 3, 10) or the domain (everything in grams, packages as facts, recipes with a finished weight). Adapting one would mean rewriting most of it while also taking out behaviour Gramstock rules out, such as units per product, storage locations or guessed values. The parts that do carry over are small and self-contained, and they're listed below.
 
@@ -45,6 +45,3 @@ These are candidates, named without versions. Versions are pinned when the build
 
 ## Starter template
 [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack) (MIT) generates a TypeScript monorepo. Its README (checked 2026-12-20) lists oRPC, Drizzle, SQLite and Postgres, Better Auth and a PWA add-on among its options. It lays a project out by app (server, web), not by module, so it can't give the layout in ERD section 10. **Use it once to compare how it wires oRPC, Drizzle and auth together, not as the base.** Whether its output passes Gramstock's compiler and lint settings is *unverified*.
-
-## Open questions
-1. **Does the product owner accept the recommendation above?** When decided, it goes in [decisions.md](decisions.md).
