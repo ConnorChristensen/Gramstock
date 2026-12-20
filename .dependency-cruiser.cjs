@@ -1,0 +1,42 @@
+// Module boundaries (ERD section 10, rule 2): a module may import `shared/` and other
+// modules' `contract/` packages, nothing else in the repo.
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: "module-uses-only-foreign-contracts",
+      comment: "A module may use another module's contract/ package, never its src, adapters, ui or tests.",
+      severity: "error",
+      from: { path: "^modules/([^/]+)/" },
+      to: { path: "^modules/[^/]+/(?!contract/)", pathNot: "^modules/$1/" },
+    },
+    {
+      name: "module-does-not-use-apps",
+      comment: "Modules never import the host, the web app, sources, data or scripts.",
+      severity: "error",
+      from: { path: "^modules/" },
+      to: { path: "^(host|web|sources|data|deploy|scripts)/" },
+    },
+    {
+      name: "contract-is-standalone",
+      comment: "A contract package never imports its own module's implementation.",
+      severity: "error",
+      from: { path: "^modules/([^/]+)/contract/" },
+      to: { path: "^modules/$1/(src|adapters|ui|tests)/" },
+    },
+    {
+      name: "shared-is-a-leaf",
+      comment: "shared/ depends on no module and no app.",
+      severity: "error",
+      from: { path: "^shared/" },
+      to: { path: "^(modules|host|web|sources|data|deploy|scripts)/" },
+    },
+    { name: "no-circular", severity: "error", from: {}, to: { circular: true } },
+    { name: "not-to-unresolvable", severity: "error", from: {}, to: { couldNotResolve: true } },
+  ],
+  options: {
+    doNotFollow: { path: "node_modules" },
+    exclude: { path: "(^|/)node_modules/" },
+    tsPreCompilationDeps: true,
+  },
+};
