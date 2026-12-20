@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-21: No barrel files; import from the file that defines the thing
+- **Decision:** no file exists only to re-export others (`index.ts` with `export * from …`). Code imports from the defining file, and a package's `exports` point at its files (`shared` exports `"./*": "./src/*.ts"`, so `@gramstock/shared/amounts/gram`). Lint enforces it with oxlint's `oxc/no-barrel-file` at threshold 0.
+- **Alternatives:** one public `index.ts` per package (the first version of `shared/`), which keeps import paths short and gives each package a single place that says what is public.
+- **Why:** decided by the user: a barrel mostly saves developers typing, and most imports are now written by AI agents or IDEs, so the saving is small. What a barrel costs stays: it hides where code lives, makes importers load every file behind it, and makes import cycles easier to create. The ERD's boundaries don't depend on it: they are enforced by package `exports` and dependency-cruiser on whole packages, and `shared/` is meant to be used in full.
+- **Given up:** a single list of what a package offers, and shorter import lines. oxlint's rule only catches `export *`; a file of named re-exports isn't detected, so review checks for it. Contract packages (ERD section 11) take the same rule when they are written: their `exports` name files.
+- **Affects:** [contributing/code.md](../contributing/code.md#imports-and-exports), [erd.md](../erd.md) section 11, `shared/`.
+
 ## 2026-12-21: No type assertions and no `any`, except with a reason argued case by case
 - **Decision:** the lint rules ban `any` and every type assertion (`as T`, `<T>x`, `as unknown as T`). `as const` is allowed. An exception is a lint-disable comment for that one rule on that one line, with a reason after ` -- ` of at least 20 characters; a test fails on a directive that names no rule, covers more than a line or has no reason, and lint fails on one that no longer suppresses anything.
 - **Alternatives:** typescript-eslint's usual setting (allow assertions, ban only unsafe ones, which is what the first version of the rules did); allow assertions in tests; a ban with no way to make an exception.

@@ -21,6 +21,7 @@
     "eslint/no-unused-expressions": "error",
     "eslint/no-unused-vars": "error",
     "eslint/no-useless-constructor": "error",
+    "oxc/no-barrel-file": ["error", { "threshold": 0 }],
     "typescript/await-thenable": "error",
     "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
     "typescript/ban-ts-comment": [

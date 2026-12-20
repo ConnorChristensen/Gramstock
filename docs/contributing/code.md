@@ -23,6 +23,11 @@ Part of the [contributing rules](README.md). These rules apply to all code, from
 - **Generated files (OpenAPI, JSON Schema, migrations) are never edited by hand.** Regenerate them.
 - **A breaking contract change** needs a new major version of that module.
 
+## Imports and exports
+- **No barrel files.** A barrel is a file that only re-exports other files (`index.ts` with `export * from "./x.ts"`). Import from the file that defines the thing (`@gramstock/shared/amounts/gram`, `../src/range.ts`), and give a package `exports` that point at its files, not at one index. Lint fails on `export *` barrels; a file of named re-exports (`export { x } from`) isn't detected, so a reviewer looks for those.
+- **Why it's fine to type the longer path:** editors and AI agents write imports, so a barrel saves almost nothing, while it hides where code lives, makes every importer load every file behind it, and makes cycles easier to create.
+- **A file groups what changes together.** Put code in a folder per concept (`amounts/`), with what its files share in `shared.ts`, rather than one big file or an index over many.
+
 ## Languages and regions (ERD section 13)
 - **No user-facing text in code.** Every string is in a message file and compiled to a typed function. APIs, events and errors carry codes and typed parameters, never sentences.
 - **Format with `Intl`,** using the locale from the request context. No hand-written number or date formats.

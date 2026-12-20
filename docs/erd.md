@@ -250,6 +250,7 @@ A type system only protects code inside one program. Between modules, the UI and
 4. **The same Zod schemas validate at runtime** (see below), so the checks at build time and at runtime can't disagree.
 5. **For other languages,** the build generates an OpenAPI 3.1 file per module (`@orpc/openapi`) and JSON Schema for events and export files (Zod's built-in conversion). These files are **generated, never edited**; CI regenerates them and fails if they differ from what's committed.
 6. **Every tool is pinned** to an exact version, so the same contract always gives the same output.
+7. **No barrel files.** A package's `exports` name its files, and code imports from the file that defines what it uses; lint rejects `export *` barrels.
 
 ### Types that catch Gramstock's likely bugs
 | Rule | Prevents |

@@ -7,7 +7,7 @@ The [PRD](../prd.md), the [ERD](../erd.md) and the [decisions](../decisions/READ
 | File | What it covers |
 |---|---|
 | [docs.md](docs.md) | Changing the PRD, the ERD, feature docs, decisions and comparisons; how the docs are written |
-| [code.md](code.md) | Rules for code, from the first line: modules, contracts, types, languages and regions, tests, dependencies |
+| [code.md](code.md) | Rules for code, from the first line: modules, contracts, types, imports and exports, languages and regions, tests, dependencies |
 | [git.md](git.md) | Commits, branches and pull requests |
 
 ## The rules that matter most
