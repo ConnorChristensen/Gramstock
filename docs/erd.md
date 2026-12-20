@@ -293,8 +293,10 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 | Schemas and runtime validation | **Zod 4** |
 | OpenAPI and JSON Schema output | `@orpc/openapi`, Zod's JSON Schema conversion |
 | Breaking-change check | **oasdiff** (GitHub Action) |
-| Storage | **Drizzle ORM** and drizzle-kit |
-| Host HTTP server | **Hono** on Node.js, mounting the modules' oRPC handlers |
+| Storage | **Drizzle ORM** and drizzle-kit; SQLite through Bun's built-in `bun:sqlite`. An adapter receives its Drizzle database from the host, so it also works with a Node.js SQLite driver |
+| Runtimes | **Bun** for the host, modules, adapters and scripts; **Node.js** (Active LTS at pin time) for the Next.js web app. `shared/` and contracts work on both |
+| Tests | **`bun test`** (backend: unit, storage, contract), **Vitest** (web app), **Playwright** (end-to-end, also in the pseudo-locales) |
+| Host HTTP server | **Hono** on Bun, mounting the modules' oRPC handlers |
 | Reference web app | **Next.js** (React) with server-side rendering; **TanStack Query** for fetching and refetching, through the oRPC client |
 | Messages and formatting | typed, compiled message functions (candidate: **Paraglide JS**); built-in `Intl` for formats; translation platform later (L14) |
 | Packages and boundaries | **pnpm workspaces** (dependencies a module hasn't declared can't be imported), package `exports` (other modules' internals can't be imported), **dependency-cruiser** (modules may use only `shared/` and other modules' contracts) |
