@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-20: Amounts are whole thousandths inside and JSON numbers on the wire
+- **Decision:** an amount in g or ml is held in code and storage as a **whole number of thousandths** (1.3 L is 1300 ml, held as 1300000), so the 0.001 precision of ERD section 9 is exact. The HTTP API carries it as a **JSON number in g or ml with at most 3 decimals** and refuses any other (`too_many_decimals`), never rounding it. The conversion happens in one place, `shared/`.
+- **Alternatives:** thousandths in the API too (exact end to end, but `1300` for 1.3 g is easy to misread and awkward for outside clients); decimal strings on the wire (exact, but clumsy for curl and other languages); plain floating-point numbers everywhere.
+- **Why:** decided by the user. Floating point gives 2 − 0.7 = 1.2999999999999998, and the stock rules subtract amounts all day (D8). Integers make sums and differences exact and compare with `===`; a JSON number keeps the API easy to read and call.
+- **Given up:** a conversion step at the edge, and a request such as `0.0005` is refused rather than rounded. Amounts stay below 10⁹ g or ml so thousandths stay whole numbers JavaScript holds exactly. Nutrient values may need more than 3 decimals; they are decided when the nutrition module is built.
+- **Affects:** every amount in a contract; [erd.md](../erd.md) sections 6 and 9.
+
 ## 2026-12-20: Lint with oxlint and its type-aware engine instead of typescript-eslint
 - **Decision:** linting uses **oxlint** with **`oxlint-tsgolint`** for the rules that need types, warnings treated as errors. The rule set is the type-aware and strict rules of typescript-eslint's `strict-type-checked` preset (no `any`, no unsafe casts, exhaustive `switch`es, no floating promises), written out explicitly in the oxlint configuration because oxlint has no preset of that name. Type-checking and type-aware linting both run on TypeScript 7, so there is one compiler version.
 - **Alternatives:** typescript-eslint (`strict-type-checked`), which at the pin date (8.76.0) supports only TypeScript below 6.1, so it would need TypeScript 6 for linting while 7 type-checks; TypeScript 6 for everything; Biome (its type-aware rules are less complete, *unverified*).

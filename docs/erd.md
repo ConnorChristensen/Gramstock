@@ -113,7 +113,7 @@ The interface nutrition uses, provided by stock:
 3. **Archive, don't delete**, for anything other modules point at: foods, recipes, people. An archived row stays readable so history and references keep working; it disappears from pickers and lists. Modules hear about it through an event (`catalog.food.archived`, …).
 4. **`household_id` on every household-scoped row**, including child rows, so isolation (A6) is a simple filter and can be enforced by the storage adapter (e.g. row-level security in Postgres). Instance-wide reference data (the shelf-life table, the built-in guideline, nutrient definitions) has none.
 5. **Every row has `created_at` and `updated_at`** (UTC timestamps). They're left out of the diagrams.
-6. **Amounts are in the food's base unit.** Each food has a `measure` of `g` or `ml`. Amounts are decimals in that unit; nutrition is per 100 of it. Named portions (1 egg = 50 g) are a display and entry aid, stored as the base amount plus the portion used.
+6. **Amounts are in the food's base unit.** Each food has a `measure` of `g` or `ml`. Amounts are decimals in that unit (stored as whole thousandths, section 9); nutrition is per 100 of it. Named portions (1 egg = 50 g) are a display and entry aid, stored as the base amount plus the portion used.
 7. **Each module has its own settings** (household-level and per person) in its own tables, never in identity.
 8. **Each module tracks its own schema version** and runs its own migrations, so modules can be upgraded independently.
 9. **Every write is repeat-safe** when it carries an ID the caller chose: sending it twice has the same result as once. Workflows and event handling rely on this (section 12).
@@ -185,7 +185,7 @@ erDiagram
 | `id → table` | a foreign key to a table in the same module |
 | `ref → module.table` | the ID of a row in another module, no foreign key: `ref → catalog.food` means a row of `catalog_food` |
 | `text` | UTF-8 string |
-| `decimal` | exact decimal; amounts to 0.001 g/ml, nutrients to 0.001 |
+| `decimal` | exact decimal; amounts to 0.001 g/ml, nutrients to 0.001. An amount is held in code and storage as a whole number of thousandths (an integer, so sums and differences are exact); the HTTP API carries it as a JSON number in g or ml with at most 3 decimals, and refuses more |
 | `int` | integer |
 | `bool` | true / false |
 | `date` | calendar date, no time zone |
