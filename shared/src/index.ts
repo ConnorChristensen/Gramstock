@@ -4,3 +4,21 @@
 export { createUuidv7Generator, uuidv7 } from "./uuid.ts";
 export type { IdSource } from "./uuid.ts";
 export { EventId, FoodId, HouseholdId, MovementId, newId, PackageId, PersonId, UserId } from "./ids.ts";
+export {
+  addAmounts,
+  AmountError,
+  compareAmounts,
+  Grams,
+  grams,
+  GramsOnTheWire,
+  MAX_AMOUNT,
+  Measure,
+  Millilitres,
+  millilitres,
+  MillilitresOnTheWire,
+  subtractAmounts,
+  TABLESPOON,
+  TEASPOON,
+  toNumber,
+} from "./amounts.ts";
+export type { Amount, AmountErrorCode } from "./amounts.ts";
