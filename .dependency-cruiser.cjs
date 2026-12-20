@@ -1,5 +1,6 @@
-// Module boundaries (ERD section 10, rule 2): a module may import `shared/` and other
-// modules' `contract/` packages, nothing else in the repo.
+// Module-boundary rules, run by `bun run boundaries` (dependency-cruiser; ERD section 10, rule 2).
+// A module may import `shared/` and other modules' `contract/` packages, nothing else in the repo.
+// Tested by checks/tests/boundaries.test.ts.
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [

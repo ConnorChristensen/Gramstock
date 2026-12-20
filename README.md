@@ -15,3 +15,17 @@ Gramstock has its own repository: one repo, with modules anyone can take out (se
 | [docs/features/](docs/features/) | One folder per lettered section (A–L): `prd.md` holds its requirements (must-have or later) and open questions; `erd.md` holds the tables it needs |
 | [docs/comparisons/](docs/comparisons/README.md) | How Gramstock compares with Grocy, Tandoor and other apps, written as "choose this if you need…" in both directions; includes the author's pain points with Grocy and Tandoor |
 | [docs/contributing/](docs/contributing/README.md) | How to contribute: rules for the docs, code and git, for people and AI agents alike |
+
+## Repository layout
+| Path | What it is |
+|---|---|
+| `shared/` | Code every module may use: IDs, units, dates, the inheritance rule |
+| `checks/` | Tests of the repository's own checks (module boundaries, isolated installs) |
+| `docs/` | The documentation (table above) |
+| `package.json`, `bun.lock`, `bunfig.toml` | Bun workspace, exact dependency versions, isolated installs |
+| `tsconfig.base.json` | Compiler settings every package extends |
+| `.oxlintrc.json` | Lint rules (also type-checks) |
+| `.dependency-cruiser.cjs` | Module-boundary rules |
+| `CLAUDE.md` | Instructions for AI agents |
+
+`modules/`, `host/` and `web/` arrive with the milestones that need them (ERD section 10).

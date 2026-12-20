@@ -1,3 +1,6 @@
+// Test of the module-boundary check: runs dependency-cruiser on the fixtures next to this file
+// and requires exactly the four forbidden imports to be reported (and the allowed one not).
+
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { z } from "zod";

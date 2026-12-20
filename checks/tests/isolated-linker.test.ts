@@ -1,3 +1,6 @@
+// Test of the isolated linker (bunfig.toml): a package can import what it declares and nothing
+// else. It fails under a hoisted node_modules, which is how we know it tests something.
+
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 

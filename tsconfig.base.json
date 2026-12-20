@@ -1,3 +1,6 @@
+// Compiler settings shared by every package: strict mode and the extra flags of ERD section 11.
+// Each package's tsconfig.json extends this file and adds its own `types` and `include`.
+
 {
   "compilerOptions": {
     "target": "ES2023",

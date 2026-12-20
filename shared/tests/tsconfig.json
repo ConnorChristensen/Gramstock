@@ -1,3 +1,5 @@
+// Compiler settings for shared/tests: the same, plus Bun's types for bun:test.
+
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["bun"] },

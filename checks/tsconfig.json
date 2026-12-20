@@ -1,3 +1,5 @@
+// Compiler settings for checks/: the same as the base, plus Bun's types for bun:test and Bun.spawnSync.
+
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "types": ["bun"] },

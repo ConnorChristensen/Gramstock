@@ -1,3 +1,7 @@
+// Lint rules, run by `bun run lint` (oxlint). Type-aware: also reports TypeScript errors.
+// The rules are typescript-eslint's strict-type-checked preset written out one by one;
+// warnings fail the run. Every rule below is on purpose: don't switch one off to get a check through.
+
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": [

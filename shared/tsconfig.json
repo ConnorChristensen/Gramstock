@@ -1,3 +1,5 @@
+// Compiler settings for shared/src. `types: []` keeps Bun and Node APIs out of shared/.
+
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "types": [] },
