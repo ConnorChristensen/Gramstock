@@ -17,6 +17,7 @@ The [PRD](../prd.md), the [ERD](../erd.md) and the [decisions](../decisions/READ
 4. **Don't invent data.** No made-up products, nutrient values, shelf lives, densities, facts about other apps or numbers in examples presented as real. Every figure has a source, and anything unconfirmed is marked *unverified*.
 5. **Strict and loud** applies to contributors as well as to the app: when the docs contradict each other or a rule doesn't fit, stop and raise it, don't guess.
 6. **Keep it small.** One maintainer runs this. Prefer fewer features, fewer settings, fewer dependencies and fewer moving parts. It's easier to add than to take away.
+7. **Commits are atomic and conventional.** One logical change per commit, with everything it needs and nothing unrelated, and a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) message (`feat(catalog): …`, `docs(stock): …`). Details in [git.md](git.md).
 
 ## For AI agents
 Agents follow everything above and in the linked files. In addition:
