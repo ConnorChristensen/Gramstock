@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-20: Lint with oxlint and its type-aware engine instead of typescript-eslint
+- **Decision:** linting uses **oxlint** with **`oxlint-tsgolint`** for the rules that need types, warnings treated as errors. The rule set is the type-aware and strict rules of typescript-eslint's `strict-type-checked` preset (no `any`, no unsafe casts, exhaustive `switch`es, no floating promises), written out explicitly in the oxlint configuration because oxlint has no preset of that name. Type-checking and type-aware linting both run on TypeScript 7, so there is one compiler version.
+- **Alternatives:** typescript-eslint (`strict-type-checked`), which at the pin date (8.76.0) supports only TypeScript below 6.1, so it would need TypeScript 6 for linting while 7 type-checks; TypeScript 6 for everything; Biome (its type-aware rules are less complete, *unverified*).
+- **Why:** decided by the user. tsgolint runs on TypeScript 7's native compiler, so it needs no second compiler. It implements 61 of the 63 typescript-eslint type-aware rules it targets, including every `no-unsafe-*` rule, `switch-exhaustiveness-check`, `strict-boolean-expressions` and `no-floating-promises` (checked 2026-12-20, [tsgolint README](https://github.com/oxc-project/tsgolint)), and is much faster. Both are MIT.
+- **Given up:** typescript-eslint's larger plugin ecosystem and its named presets, so the rule list is kept by hand and compared with typescript-eslint's preset when either changes. The two rules tsgolint lacks (`naming-convention`, `prefer-destructuring`) are not used. How to enforce "no string literals in UI markup" (ERD section 13) is *unverified*: oxlint's support for ESLint plugins was alpha at the pin date, so it is checked when the web app is built.
+- **Affects:** [erd.md](../erd.md) section 11; [contributing/code.md](../contributing/code.md#types-erd-section-11).
+
 ## 2026-12-20: Bun installs packages, with isolated installs set explicitly
 - **Decision:** the workspace uses **Bun's package manager** (`bun install`, Bun workspaces) instead of pnpm, with the **isolated linker** set in `bunfig.toml` (`[install] linker = "isolated"`), so a package can import only the dependencies it declares. Package `exports` and dependency-cruiser keep the other boundary rules as before.
 - **Alternatives:** pnpm (the earlier choice), whose strict `node_modules` blocks undeclared imports by default; Bun's default hoisted linker.

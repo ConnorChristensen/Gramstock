@@ -288,7 +288,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 | Job | Tool |
 |---|---|
 | Language and compiler | **TypeScript 7**, with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature` |
-| Lint | **typescript-eslint**, `strict-type-checked`: bans `any`, unsafe casts and non-exhaustive `switch`es; warnings are errors |
+| Lint | **oxlint** with **oxlint-tsgolint** (type-aware, runs on TypeScript 7), with typescript-eslint's `strict-type-checked` rules listed explicitly: bans `any`, unsafe casts and non-exhaustive `switch`es; warnings are errors |
 | API contracts, servers, clients | **oRPC** (contract-first) |
 | Schemas and runtime validation | **Zod 4** |
 | OpenAPI and JSON Schema output | `@orpc/openapi`, Zod's JSON Schema conversion |
@@ -302,7 +302,8 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 | Packages and boundaries | **Bun workspaces** with isolated installs (dependencies a module hasn't declared can't be imported), package `exports` (other modules' internals can't be imported), **dependency-cruiser** (modules may use only `shared/` and other modules' contracts) |
 
 **To check when the build starts:**
-- TypeScript 7's programmatic API isn't stable yet (expected with 7.1). Some tools, typescript-eslint among them, may still need TypeScript 6 underneath; pin versions that work together, and type-check with 7 while linting with 6 if needed.
+- TypeScript 7's programmatic API isn't stable yet. Tools that need it may require TypeScript 6 underneath; pin versions that work together. oxlint's type-aware engine runs on TypeScript 7 itself, so lint needs no second compiler.
+- Check oxlint's rule list against typescript-eslint's `strict-type-checked` preset, and how it enforces the no-string-literals-in-markup rule (section 13).
 - Converting Zod 4 schemas to OpenAPI has had rough edges in some setups. Generate and inspect a real module's OpenAPI file early.
 - Drizzle 1.0 was at release-candidate stage in April 2026. Pin the newest stable release.
 - Check that Next.js, drizzle-kit and the lint and boundary tools work under Bun's isolated installs, which Bun warns some packages don't.
