@@ -1,0 +1,12 @@
+{
+  "name": "@gramstock/catalog-contract",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": { "./*": "./src/*.ts" },
+  "dependencies": {
+    "@gramstock/shared": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

@@ -19,6 +19,34 @@
         "zod": "4.6.7",
       },
     },
+    "modules/catalog": {
+      "name": "@gramstock/catalog",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@gramstock/catalog-memory": "workspace:*",
+      },
+    },
+    "modules/catalog/adapters/memory": {
+      "name": "@gramstock/catalog-memory",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+      },
+    },
+    "modules/catalog/contract": {
+      "name": "@gramstock/catalog-contract",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/shared": "workspace:*",
+        "zod": "4.6.7",
+      },
+    },
     "shared": {
       "name": "@gramstock/shared",
       "version": "0.0.0",
@@ -28,6 +56,12 @@
     },
   },
   "packages": {
+    "@gramstock/catalog": ["@gramstock/catalog@workspace:modules/catalog"],
+
+    "@gramstock/catalog-contract": ["@gramstock/catalog-contract@workspace:modules/catalog/contract"],
+
+    "@gramstock/catalog-memory": ["@gramstock/catalog-memory@workspace:modules/catalog/adapters/memory"],
+
     "@gramstock/checks": ["@gramstock/checks@workspace:checks"],
 
     "@gramstock/shared": ["@gramstock/shared@workspace:shared"],

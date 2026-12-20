@@ -6,11 +6,14 @@
   "packageManager": "bun@1.3.13",
   "workspaces": [
     "shared",
-    "checks"
+    "checks",
+    "modules/*",
+    "modules/*/contract",
+    "modules/*/adapters/*"
   ],
   "scripts": {
     "lint": "oxlint --report-unused-disable-directives",
-    "boundaries": "depcruise --config .dependency-cruiser.cjs shared",
+    "boundaries": "depcruise --config .dependency-cruiser.cjs shared modules",
     "test": "bun test",
     "check": "bun run lint && bun run boundaries && bun run test"
   },
