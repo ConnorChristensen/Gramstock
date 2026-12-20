@@ -1,6 +1,6 @@
 # Contributing code
 
-Part of the [contributing rules](README.md). There is no code yet; these rules apply from the first commit of code. They summarise the [ERD](../erd.md), which is the authority: where this file and the ERD disagree, the ERD wins, and this file gets fixed.
+Part of the [contributing rules](README.md). These rules apply to all code, from the first line. They summarise the [ERD](../erd.md), which is the authority: where this file and the ERD disagree, the ERD wins, and this file gets fixed.
 
 ## Before you write code
 - **The requirement exists.** Name the requirement IDs the change implements. If there's no requirement, change the docs first ([docs.md](docs.md)).

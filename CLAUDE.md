@@ -3,9 +3,9 @@
 Gramstock is a self-hostable, phone-first household food app: stock, recipes, the week plan, shopping and per-person nutrition around one shared food list, everything in grams and millilitres. See [README.md](README.md).
 
 ## Where the project is
-**Specification stage.** The product requirements (`docs/prd.md`, `docs/features/*/prd.md`) and the data model (`docs/erd.md`, `docs/features/*/erd.md`) are being iterated with the user. There is no code yet. **Don't write code, scaffold packages or pick versions unless the user asks for it**; the build starts once the PRD and ERD are agreed.
+**Build stage, first slice.** The product requirements (`docs/prd.md`, `docs/features/*/prd.md`) and the data model (`docs/erd.md`, `docs/features/*/erd.md`) are agreed enough to build from, and are still refined as the build teaches something. The code is built in milestones, each ending with something the user can try; don't start a milestone or a new package unless the user asks. The docs stay the authority: code that does something they don't describe is a bug or a missing doc change.
 
-Most work right now is editing the docs: refining requirements, resolving open questions, adjusting the data model, recording decisions and updating the comparisons.
+**Running the checks:** `bun install`, then `bun run check` (type-check with TypeScript 7, lint with oxlint, module-boundary check, tests). It must pass before every commit. Layout and tools: [ERD sections 10 and 11](docs/erd.md).
 
 ## The docs are the project
 The docs matter as much as the code. **Someone new should be able to pick up this repo and understand all of it from the docs and the code alone,** without asking the user anything: what Gramstock does, how it's built, and why it is the way it is.
