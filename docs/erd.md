@@ -294,6 +294,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 | OpenAPI and JSON Schema output | `@orpc/openapi`, Zod's JSON Schema conversion |
 | Breaking-change check | **oasdiff** (GitHub Action) |
 | Storage | **Drizzle ORM** and drizzle-kit |
+| Host HTTP server | **Hono** on Node.js, mounting the modules' oRPC handlers |
 | Reference web app | **Next.js** (React) with server-side rendering; **TanStack Query** for fetching and refetching, through the oRPC client |
 | Messages and formatting | typed, compiled message functions (candidate: **Paraglide JS**); built-in `Intl` for formats; translation platform later (L14) |
 | Packages and boundaries | **pnpm workspaces** (dependencies a module hasn't declared can't be imported), package `exports` (other modules' internals can't be imported), **dependency-cruiser** (modules may use only `shared/` and other modules' contracts) |

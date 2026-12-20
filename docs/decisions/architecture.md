@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-20: The host serves HTTP with Hono
+- **Decision:** the host's HTTP server is **Hono**, running on Node.js. It mounts each installed module's oRPC handlers and serves the event stream for live updates (J8). It is separate from the Next.js web app (`host/` and `web/` stay apart, ERD section 10).
+- **Alternatives:** Node's own HTTP server with oRPC's Node adapter; Express or Fastify; serving the module APIs from Next.js route handlers.
+- **Why:** decided by the user. Serving the APIs from Next.js would tie every module to the reference web app, when the APIs must work for any client and without the UI.
+- **Given up:** one more dependency than Node's own server, and a second process to run beside the web app.
+- **Affects:** [erd.md](../erd.md) sections 2, 11 and 12 (the host).
+
 ## 2026-12-20: The reference web app uses Next.js with server-side rendering, and TanStack Query
 - **Decision:** `web/` and each module's `ui/` are React, served by **Next.js** with server-side rendering. Data in the UI is fetched and cached with **TanStack Query**, through oRPC's typed client. Next.js's server is a client of the module APIs like the browser is: it never reads storage, and no Next.js server code bypasses a module's contract. No React Native code is written, but UI code keeps what a native app could reuse (contract clients, query hooks, formatting, messages) apart from web-only components.
 - **Alternatives:** React with Vite as a client-only app (the earlier proposal); Svelte or Solid; other ways to fetch, such as plain oRPC calls with hand-written caching.
