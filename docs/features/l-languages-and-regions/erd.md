@@ -39,7 +39,7 @@ Done in each source adapter in `sources/`, before anything is written; the user 
 Which basis a source uses is a fixed property of the adapter (USDA always includes fibre). For Open Food Facts it depends on the country whose label was entered, which the adapter reads from the product record; if that can't be told, carbohydrate is treated as unknown rather than guessed.
 
 ## Search (L12)
-Search compares a **folded** form of names: Unicode NFC, lower case, accents removed, and for scripts without word spaces, a substring match instead of a word match. Folding is the storage adapter's business (an index or a stored copy it keeps in step); the source of truth is the name as typed.
+Search compares a **folded** form of names: Unicode NFC, lower case, accents removed, and for scripts without word spaces, a substring match instead of a word match. Folding is the storage adapter's business (an index or a stored copy it keeps in step); the source of truth is the name as typed. The folding itself is one function in `shared/` (`foldText`), so every adapter folds the same way, and `foldedWords` splits a name into folded words. Limits: accents are removed only from Latin and Greek letters, because in other scripts the marks carry meaning (Devanagari vowel signs, Cyrillic й); letters that don't split into a base letter and a mark (ø, ł, đ, æ) are kept, so "Ørsted" doesn't match "Orsted" until a named source for such a mapping is chosen; and `foldedWords` relies on the runtime's word segmentation, which differs by runtime and has only been tried on Thai, in Bun.
 
 ## Not stored
 - Translations: message files in each module's `ui/messages/` and, for email, in `host/messages/`, one file per language.
