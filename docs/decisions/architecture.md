@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-20: Bun installs packages, with isolated installs set explicitly
+- **Decision:** the workspace uses **Bun's package manager** (`bun install`, Bun workspaces) instead of pnpm, with the **isolated linker** set in `bunfig.toml` (`[install] linker = "isolated"`), so a package can import only the dependencies it declares. Package `exports` and dependency-cruiser keep the other boundary rules as before.
+- **Alternatives:** pnpm (the earlier choice), whose strict `node_modules` blocks undeclared imports by default; Bun's default hoisted linker.
+- **Why:** decided by the user: the backend already runs on Bun, so one tool installs, runs and tests it. Bun's isolated installs block undeclared imports the way pnpm does (checked 2026-12-20, [Bun docs](https://bun.com/docs/pm/isolated-installs)). Bun's docs describe when isolated is the default differently on different pages, so it's set explicitly rather than relied on.
+- **Given up:** pnpm's longer record with large workspaces. Bun's docs warn that some packages assume a flat `node_modules` and may break under isolated installs; whether Next.js and the other tools work under it is *unverified* until the workspace is set up.
+- **Affects:** [erd.md](../erd.md) section 11; supersedes the pnpm part of "Contracts as oRPC + Zod TypeScript packages", below.
+
 ## 2026-12-20: The backend runs on Bun with `bun test` and `bun:sqlite`; the web app runs on Node.js with Vitest; Playwright end to end
 - **Decision:** the host, the modules, their storage adapters and the data-building scripts run on **Bun**, and their unit, storage and contract tests use **`bun test`**. The SQLite adapters use Bun's built-in **`bun:sqlite`** through Drizzle (`drizzle-orm/bun-sqlite`, checked 2026-12-20, [Drizzle docs](https://orm.drizzle.team/docs/connect-bun-sqlite)). A storage adapter **receives a Drizzle database from the host** and never opens a connection itself, so a module taken out of Gramstock can be used on Node.js with another Drizzle SQLite driver (such as better-sqlite3). The Next.js web app runs on the **Node.js Active LTS** release and its tests use **Vitest**. End-to-end tests, including the pseudo-locale and right-to-left runs (ERD section 13), use **Playwright**. `shared/` and the `contract/` packages are used by both sides, so they use nothing specific to either runtime.
 - **Alternatives:** Node.js everywhere, with better-sqlite3 or `node:sqlite` and Vitest for all tests; Bun with Vitest run under Bun (support *unverified*); Bun for the web app too; Deno; Jest or Cypress.
@@ -60,7 +67,7 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 - **Given up:** a little delay compared with push, unless the connection is held open. Each module stores its own events, which are deleted after 30 days (see the retention entry above). Receivers make an extra API call when they need the new state. A provider needing a broker at scale must add one behind the host.
 - **Affects:** all modules' events; [erd.md](../erd.md) sections 3 and 12.
 
-## 2026-12-19: Contracts as oRPC + Zod TypeScript packages
+## 2026-12-19: Contracts as oRPC + Zod TypeScript packages (package manager: superseded by [Bun installs packages](#2026-12-20-bun-installs-packages-with-isolated-installs-set-explicitly))
 - **Decision:** each module's contract is a TypeScript package written before the code: oRPC routes (contract-first) with Zod schemas for every input, output, event and export file. Server, clients and validators all take their types from it. OpenAPI and JSON Schema are generated from it for other languages and for oasdiff's breaking-change check. Storage uses Drizzle ORM; boundaries are kept by pnpm workspaces, package `exports` and dependency-cruiser.
 - **Alternatives:**
   - **TypeSpec** (the earlier plan): a contract language that compiles to OpenAPI. Its TypeScript server generator was still a preview, and its Zod generators are small projects, so types would come from a generation step that can lag behind.

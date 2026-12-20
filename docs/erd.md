@@ -299,12 +299,13 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 | Host HTTP server | **Hono** on Bun, mounting the modules' oRPC handlers |
 | Reference web app | **Next.js** (React) with server-side rendering; **TanStack Query** for fetching and refetching, through the oRPC client |
 | Messages and formatting | typed, compiled message functions (candidate: **Paraglide JS**); built-in `Intl` for formats; translation platform later (L14) |
-| Packages and boundaries | **pnpm workspaces** (dependencies a module hasn't declared can't be imported), package `exports` (other modules' internals can't be imported), **dependency-cruiser** (modules may use only `shared/` and other modules' contracts) |
+| Packages and boundaries | **Bun workspaces** with isolated installs (dependencies a module hasn't declared can't be imported), package `exports` (other modules' internals can't be imported), **dependency-cruiser** (modules may use only `shared/` and other modules' contracts) |
 
 **To check when the build starts:**
 - TypeScript 7's programmatic API isn't stable yet (expected with 7.1). Some tools, typescript-eslint among them, may still need TypeScript 6 underneath; pin versions that work together, and type-check with 7 while linting with 6 if needed.
 - Converting Zod 4 schemas to OpenAPI has had rough edges in some setups. Generate and inspect a real module's OpenAPI file early.
 - Drizzle 1.0 was at release-candidate stage in April 2026. Pin the newest stable release.
+- Check that Next.js, drizzle-kit and the lint and boundary tools work under Bun's isolated installs, which Bun warns some packages don't.
 - Check that Next.js can render each module's `ui/` package (a separate workspace package), that the message tool works with Next.js on the server and in the browser, and how the web app is made installable (service worker and manifest) under Next.js.
 - Pick the message tool by trying it on one module: messages must compile to typed functions, support plurals and selects, split per module package, and work on the server for email. Check `Intl.Locale` week info support in the target browsers; fall back to CLDR data from a pinned package if it's missing.
 
