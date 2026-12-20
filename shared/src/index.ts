@@ -37,3 +37,4 @@ export {
   TimeZone,
 } from "./dates.ts";
 export type { DateErrorCode } from "./dates.ts";
+export { exactRange, GramsRange, isExact, isInOrder, MillilitresRange, RANGE_OUT_OF_ORDER } from "./range.ts";
