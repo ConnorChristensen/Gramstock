@@ -2,7 +2,7 @@
 
 Gramstock is a self-hostable, phone-first household food app. It covers stock, recipes, the week plan, shopping and per-person nutrition, all built around **one shared food list**. Stock and recipes are in grams and millilitres, which is where the name comes from: your stock, in grams. Recipes have a weighed finished weight instead of servings, so one recipe's output can feed another, and each person gets a portion in grams. It is meant for other households too, not only this one: self-hosted, or run by a hosting provider for many households.
 
-**Status:** product requirements and a first-draft ERD (modules and data model), both being iterated. The build has started: the workspace and the `shared/` package exist; no module or app runs yet. Run the checks with `bun install && bun run check`.
+**Status:** product requirements and a first-draft ERD (modules and data model), both being iterated. The build has started: the workspace, the `shared/` package and the catalog module's logic (on an in-memory adapter) exist; no server or app runs yet. Run the checks with `bun install && bun run check`.
 
 Gramstock has its own repository: one repo, with modules anyone can take out (see [erd.md](docs/erd.md#10-repository-one-repo-modules-you-can-take-out)). The author's current Grocy + Tandoor + glue system stays in a separate repo; the [comparisons](docs/comparisons/README.md) record what was learned from it.
 

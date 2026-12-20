@@ -209,6 +209,7 @@ gramstock/
       adapters/
         sqlite/         storage adapter, with its migrations
         postgres/
+        memory/         in-memory adapter, for tests and for building on a module before a database exists
       ui/               the module's screens and components; messages/<language>.json
       tests/
       README.md  LICENSE  CHANGELOG.md

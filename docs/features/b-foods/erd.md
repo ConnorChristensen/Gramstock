@@ -18,6 +18,11 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Duplicate checks (B15) are computed** on create from the folded names (L12) and `catalog_external_ref`; nothing is stored, and confirming "it's different" just creates the food.
 - **One create screen across modules (B17).** A food's settings live in several modules (catalog, nutrition, stock), so the UI creates the food's ID itself (rule 6.1) and sends catalog's create, then each installed module's settings for that ID. Every write is repeat-safe, so if one fails the form stays open and saving again resends them all without duplicates. Until it succeeds, the missing settings show as data gaps (B11). No workflow is needed: the user is there to retry.
 - **Categories created in place (B16)** are an ordinary `catalog_food` row with `kind = category` and a membership edge to the food being set up, written in the same create call; `measure` comes from that food or the amount's unit. Membership is optional: a product with no edges is valid.
+- **The duplicate check is a query, not a refusal** (B15). The catalog offers `findDuplicates(name)`; the create screen calls it before saving and shows the matches. `create` never refuses for a duplicate, so confirming "it's different" is simply a create. The deterministic rule: the folded words of the two names (L12, punctuation dropped) are the same set once sorted. Archived foods and other households' foods are never matches.
+- **Names and barcodes are text with limits.** A name or brand is NFC, trimmed, 1 to 200 characters. A barcode is trimmed, 1 to 64 characters without spaces; no length or check digit is enforced, because shops also print their own codes.
+- **A loose product has no brand and no barcode** (B4): setting either on one is refused (`loose_product_has_no`), and so is making a product loose while it has one.
+- **Archived foods** (rule 6.3) can be read, but not edited and not added to a category or given a barcode. An archived category still counts as an ancestor, so settings set on it keep flowing down (the household archived the category, not what it said about its foods); foods inside it are listed at the top level of the tree, since their category is hidden. An archived product keeps its barcodes: they stay taken, and scanning one finds the archived product so the caller can say so.
+- **Pick of an inherited setting** (B6) must name a category that is above the food. A pick whose category later leaves the food's ancestors stays stored and is reported as stale by the shared rule, never applied.
 - **Data-gap reports (B11) are computed** by asking each installed module what it's missing for a food. No table.
 
 ```mermaid
@@ -178,3 +183,6 @@ A food listed here can have no packages, keep-stocked rule or shortfall: stock r
 - `catalog.food.created`, `catalog.food.updated`, `catalog.food.archived`, `catalog.food.merged` (later)
 - `catalog.membership.changed`: nutrition drops cached ranges; stock recomputes category totals.
 - `catalog.settings.changed`: nutrition drops cached recipe values that used an assumed density.
+
+## Open questions
+- **Near-miss duplicates (B15).** "Cumin" and "Cumin ground" should be flagged, but the docs define no matching rule: one name containing all the words of the other would also match "Pasta" with "Pasta sauce", which is a different food. Until the rule is chosen, only names with the same words are matched. A candidate rule needs examples from the household's real food list to judge.
