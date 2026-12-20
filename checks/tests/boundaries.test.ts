@@ -30,3 +30,19 @@ test("the boundary rules refuse exactly the forbidden imports", () => {
     "shared-is-a-leaf: shared/uses-module.ts -> modules/a/contract/index.ts",
   ]);
 });
+
+// Packages import each other by name (`@gramstock/shared/ids`). The rules only work if the check follows
+// such an import to the real file in the repository; if it didn't, every cross-package import would
+// look unresolvable or invisible to the rules.
+test("an import by package name resolves to the real file in the repository", () => {
+  const run = Bun.spawnSync(
+    ["bunx", "--no-install", "depcruise", "--config", join(root, ".dependency-cruiser.cjs"), "--output-type", "json", "modules/catalog/contract/src/errors.ts"],
+    { cwd: root, stdout: "pipe", stderr: "pipe" },
+  );
+  const resolved = z
+    .object({ modules: z.array(z.object({ dependencies: z.array(z.object({ module: z.string(), resolved: z.string() })) })) })
+    .parse(JSON.parse(run.stdout.toString()))
+    .modules.flatMap((module) => module.dependencies)
+    .find((dependency) => dependency.module === "@gramstock/shared/ids");
+  expect(resolved?.resolved).toBe("shared/src/ids.ts");
+});

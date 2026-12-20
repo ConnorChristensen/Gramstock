@@ -1,0 +1,107 @@
+// What callers send the catalog and what it returns, as Zod schemas. The module parses every input with
+// these before using it. Optional fields are optional on input and always present on output.
+// Amounts are plain numbers in g or ml with at most 3 decimals (ERD section 9); the module turns them
+// into the unit of the food's measure and refuses anything else.
+import { z } from "zod";
+import { Measure } from "@gramstock/shared/amounts/shared";
+import { Timestamp } from "@gramstock/shared/dates";
+import { FoodId } from "@gramstock/shared/ids";
+import {
+  Barcode,
+  BarcodeRecord,
+  FoodName,
+  FoodRecord,
+  PackagesPerScan,
+  ProductBrand,
+  ProductRecord,
+  SettingKey,
+} from "./records.ts";
+
+/** Where a new food goes (B2, B16): into an existing category, or into a category created in the same call. */
+export const ParentRef = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("existing"), id: FoodId }),
+  /** B16: the new category takes the measure of the food it is created for. */
+  z.object({ kind: z.literal("new"), id: FoodId, name: FoodName }),
+]);
+export type ParentRef = z.infer<typeof ParentRef>;
+
+/** B1, B16, B17. The ID is chosen by the caller, so sending the same request twice changes nothing (ERD rule 6.9). */
+export const CreateFoodInput = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("product"),
+    id: FoodId,
+    name: FoodName,
+    measure: Measure,
+    brand: ProductBrand.nullable().default(null),
+    /** In g or ml as the measure says; null for loose products bought by weight. */
+    package_size: z.number().nullable().default(null),
+    loose: z.boolean().default(false),
+    parents: z.array(ParentRef).default([]),
+  }),
+  z.object({
+    kind: z.literal("category"),
+    id: FoodId,
+    name: FoodName,
+    measure: Measure,
+    parents: z.array(ParentRef).default([]),
+  }),
+]);
+export type CreateFoodInput = z.input<typeof CreateFoodInput>;
+export type CreateFoodCommand = z.output<typeof CreateFoodInput>;
+
+/** An edit of what the user typed (ERD rule 6.13). A field left out is unchanged; `null` clears brand or package size. */
+export const UpdateFoodInput = z.object({
+  id: FoodId,
+  /** The `updated_at` the caller read; refused with `changed_since_read` if the food has changed since. */
+  expected_updated_at: Timestamp,
+  name: FoodName.optional(),
+  brand: ProductBrand.nullable().optional(),
+  package_size: z.number().nullable().optional(),
+  loose: z.boolean().optional(),
+});
+export type UpdateFoodInput = z.input<typeof UpdateFoodInput>;
+export type UpdateFoodCommand = z.output<typeof UpdateFoodInput>;
+
+export const FoodIdInput = z.object({ id: FoodId });
+export type FoodIdInput = z.input<typeof FoodIdInput>;
+
+export const MembershipInput = z.object({ category_id: FoodId, member_id: FoodId });
+export type MembershipInput = z.input<typeof MembershipInput>;
+
+export const SetBarcodeInput = z.object({
+  barcode: Barcode,
+  product_id: FoodId,
+  packages_per_scan: PackagesPerScan.default(PackagesPerScan.parse(1)),
+});
+export type SetBarcodeInput = z.input<typeof SetBarcodeInput>;
+
+export const BarcodeInput = z.object({ barcode: Barcode });
+export type BarcodeInput = z.input<typeof BarcodeInput>;
+
+export const ChooseInheritanceInput = z.object({
+  food_id: FoodId,
+  setting_key: SettingKey,
+  winning_category_id: FoodId,
+});
+export type ChooseInheritanceInput = z.input<typeof ChooseInheritanceInput>;
+
+export const ClearInheritanceInput = z.object({ food_id: FoodId, setting_key: SettingKey });
+export type ClearInheritanceInput = z.input<typeof ClearInheritanceInput>;
+
+export const FindDuplicatesInput = z.object({ name: FoodName });
+export type FindDuplicatesInput = z.input<typeof FindDuplicatesInput>;
+
+/** B10: the children of one category, or the top level when `category_id` is null. */
+export const BrowseInput = z.object({ category_id: FoodId.nullable() });
+export type BrowseInput = z.input<typeof BrowseInput>;
+
+/** A food as returned: a product with its extra fields, or a category. */
+export const FoodView = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("product"), food: FoodRecord, product: ProductRecord }),
+  z.object({ kind: z.literal("category"), food: FoodRecord }),
+]);
+export type FoodView = z.infer<typeof FoodView>;
+
+/** A barcode lookup: the barcode row and the product it belongs to. */
+export const BarcodeMatch = z.object({ barcode: BarcodeRecord, product: FoodView });
+export type BarcodeMatch = z.infer<typeof BarcodeMatch>;
