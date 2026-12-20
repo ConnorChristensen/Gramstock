@@ -1,5 +1,5 @@
 // The public entry of @gramstock/shared: everything every module may use (IDs, units, dates,
 // ranges, the inheritance rule, the request context, text folding) is exported from here.
-// Nothing is exported yet. Must not use Bun- or Node-only APIs.
-
-export {};
+// Must not use Bun- or Node-only APIs.
+export { createUuidv7Generator, uuidv7 } from "./uuid.ts";
+export type { IdSource } from "./uuid.ts";
