@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-20: The reference web app uses Next.js with server-side rendering, and TanStack Query
+- **Decision:** `web/` and each module's `ui/` are React, served by **Next.js** with server-side rendering. Data in the UI is fetched and cached with **TanStack Query**, through oRPC's typed client. Next.js's server is a client of the module APIs like the browser is: it never reads storage, and no Next.js server code bypasses a module's contract. No React Native code is written, but UI code keeps what a native app could reuse (contract clients, query hooks, formatting, messages) apart from web-only components.
+- **Alternatives:** React with Vite as a client-only app (the earlier proposal); Svelte or Solid; other ways to fetch, such as plain oRPC calls with hand-written caching.
+- **Why:** decided by the user: server-side rendering, and React keeps a later React Native app possible without writing one now. TanStack Query fits live updates (J8), which work by marking the data behind a screen stale and fetching it again.
+- **Given up:** Next.js is a larger framework than a client-only Vite app, and its own server features that read data directly can't be used, because the UI may only talk to the APIs (ERD section 2). The web app needs a running Node.js server rather than static files. vite-plugin-pwa doesn't apply, so installing as a web app needs a Next.js-compatible approach. Native apps stay out of scope ([PRD section 7](../prd.md#7-out-of-scope-for-now)); keeping code reusable for one is a guideline, not a promise.
+- **Affects:** [erd.md](../erd.md) sections 2 and 11, [reuse.md](../reuse.md#libraries), J8, L (messages and formatting in the UI).
+
 ## 2026-12-19: Every screen updates live; saving over a newer version is refused
 - **Decision:** every open screen shows household changes within a few seconds, at launch (J8), not only the shopping list (G1). The host streams the household's short events to the UI, which refetches what it shows. An edit carries the `updated_at` it read and is refused with `changed_since_read` if the row changed since; one-tap actions (scan, tick, open, freeze) aren't checked.
 - **Alternatives:** live only for the shopping list, with pull-to-refresh elsewhere; live updates as a later requirement; for edits, last write wins silently, or merging field by field.

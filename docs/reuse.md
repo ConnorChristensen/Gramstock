@@ -39,7 +39,7 @@ These are candidates, named without versions. Versions are pinned when the build
 | Barcode scanning with the phone camera | [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) or [barcode-detector-polyfill](https://github.com/undecaf/barcode-detector-polyfill) | MIT (zxing-wasm builds on ZXing-C++, Apache-2.0) | Use the browser's own barcode detection where it exists. Which phone browsers have it is *unverified*. |
 | Open Food Facts lookups | [openfoodfacts-js](https://github.com/openfoodfacts/openfoodfacts-js), or a small fetch adapter | Apache-2.0 | Either way, the adapter validates responses with Zod (ERD section 11). |
 | USDA FoodData Central | openplate's build script (above) | MIT | No library needed. |
-| Installable web app | [vite-plugin-pwa](https://github.com/vite-pwa/vite-plugin-pwa) | MIT | |
+| Installable web app | to be chosen: it must work with Next.js | | The web app uses Next.js ([decision](decisions/architecture.md#2026-12-20-the-reference-web-app-uses-nextjs-with-server-side-rendering-and-tanstack-query)), so vite-plugin-pwa doesn't apply. |
 | UUIDv7 IDs | [uuid](https://github.com/uuidjs/uuid) | MIT | v7 support in the pinned version is *unverified*. |
 | Ingredient-line parsing | none | | The TypeScript parsers found have very few users, and recipe import is out of scope at launch. |
 

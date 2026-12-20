@@ -36,7 +36,7 @@
 |---|---|---|
 | **Storage** | Each module defines a **storage port**: the reads and writes it needs, in its own terms. An adapter implements the port for one database and carries that database's table definitions and migrations. The database itself (a SQLite file, a Postgres server) isn't part of Gramstock: a self-hoster picks it with one setting (`DATABASE_URL`); a developer installs the adapter package they need. | The port interface, plus the logical tables in the feature ERDs. A new adapter must pass the module's storage test suite. |
 | **Backend** | Each module implements its business rules and exposes an HTTP API. A **host** process mounts whichever modules are installed. | The module's **contract** (oRPC routes and Zod schemas, published as OpenAPI) and **event schemas**. Any backend that passes the contract tests can replace a module, or the whole host. |
-| **UI** | Talks only to the public HTTP APIs. Never reads storage directly. | The same contracts: TypeScript clients get their types from the contract package; any other client uses the OpenAPI file. The reference UI shows features only for the modules the host reports as installed. |
+| **UI** | Talks only to the public HTTP APIs. Never reads storage directly. The reference app renders pages on its server (Next.js), which calls the APIs like any other client. | The same contracts: TypeScript clients get their types from the contract package; any other client uses the OpenAPI file. The reference UI shows features only for the modules the host reports as installed. |
 | **Data sources** | Adapters for Open Food Facts, USDA FoodData Central and the FoodKeeper-derived shelf-life table. They suggest data; the user confirms; the result is written through the module APIs. | A small "lookup" interface per kind of source (product by barcode, food by name, shelf life by category). |
 
 ## 3. Contracts
@@ -294,6 +294,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 | OpenAPI and JSON Schema output | `@orpc/openapi`, Zod's JSON Schema conversion |
 | Breaking-change check | **oasdiff** (GitHub Action) |
 | Storage | **Drizzle ORM** and drizzle-kit |
+| Reference web app | **Next.js** (React) with server-side rendering; **TanStack Query** for fetching and refetching, through the oRPC client |
 | Messages and formatting | typed, compiled message functions (candidate: **Paraglide JS**); built-in `Intl` for formats; translation platform later (L14) |
 | Packages and boundaries | **pnpm workspaces** (dependencies a module hasn't declared can't be imported), package `exports` (other modules' internals can't be imported), **dependency-cruiser** (modules may use only `shared/` and other modules' contracts) |
 
@@ -301,6 +302,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 - TypeScript 7's programmatic API isn't stable yet (expected with 7.1). Some tools, typescript-eslint among them, may still need TypeScript 6 underneath; pin versions that work together, and type-check with 7 while linting with 6 if needed.
 - Converting Zod 4 schemas to OpenAPI has had rough edges in some setups. Generate and inspect a real module's OpenAPI file early.
 - Drizzle 1.0 was at release-candidate stage in April 2026. Pin the newest stable release.
+- Check that Next.js can render each module's `ui/` package (a separate workspace package), that the message tool works with Next.js on the server and in the browser, and how the web app is made installable (service worker and manifest) under Next.js.
 - Pick the message tool by trying it on one module: messages must compile to typed functions, support plurals and selects, split per module package, and work on the server for email. Check `Intl.Locale` week info support in the target browsers; fall back to CLDR data from a pinned package if it's missing.
 
 ### Tools and scripts
