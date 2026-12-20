@@ -22,3 +22,18 @@ export {
   toNumber,
 } from "./amounts.ts";
 export type { Amount, AmountErrorCode } from "./amounts.ts";
+export {
+  addDays,
+  compareDates,
+  DateError,
+  earlierDate,
+  lastDayOfMonth,
+  localDate,
+  LocalDate,
+  localDateOf,
+  Timestamp,
+  timestampFromMillis,
+  timestampToMillis,
+  TimeZone,
+} from "./dates.ts";
+export type { DateErrorCode } from "./dates.ts";
