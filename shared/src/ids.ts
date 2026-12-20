@@ -1,0 +1,32 @@
+// One distinct ID type per table (ERD section 11): a FoodId can't be passed where a PackageId belongs,
+// though both are UUIDv7 underneath. Each is a Zod schema (validates at runtime) whose inferred type is
+// branded (checked at build time). Only tables of the first slice exist so far; others are added
+// with their module.
+import { z } from "zod";
+import { uuidv7 } from "./uuid.ts";
+
+export const UserId = z.uuidv7().brand<"UserId">();
+export type UserId = z.infer<typeof UserId>;
+
+export const HouseholdId = z.uuidv7().brand<"HouseholdId">();
+export type HouseholdId = z.infer<typeof HouseholdId>;
+
+export const PersonId = z.uuidv7().brand<"PersonId">();
+export type PersonId = z.infer<typeof PersonId>;
+
+export const FoodId = z.uuidv7().brand<"FoodId">();
+export type FoodId = z.infer<typeof FoodId>;
+
+export const PackageId = z.uuidv7().brand<"PackageId">();
+export type PackageId = z.infer<typeof PackageId>;
+
+export const MovementId = z.uuidv7().brand<"MovementId">();
+export type MovementId = z.infer<typeof MovementId>;
+
+export const EventId = z.uuidv7().brand<"EventId">();
+export type EventId = z.infer<typeof EventId>;
+
+/** Makes a new ID of the given type: `newId(FoodId)`. */
+export function newId<Schema extends z.ZodType<string>>(schema: Schema): z.output<Schema> {
+  return schema.parse(uuidv7());
+}
