@@ -1,20 +1,7 @@
 // Tests of LocalDate, Timestamp and TimeZone: real calendar days only, date arithmetic, and the
 // household's "today" at the edges of the day (midnight, half-hour zones, daylight saving).
 import { expect, test } from "bun:test";
-import {
-  addDays,
-  compareDates,
-  DateError,
-  earlierDate,
-  lastDayOfMonth,
-  localDate,
-  LocalDate,
-  localDateOf,
-  Timestamp,
-  timestampFromMillis,
-  timestampToMillis,
-  TimeZone,
-} from "../src/index.ts";
+import { addDays, compareDates, DateError, earlierDate, lastDayOfMonth, localDate, LocalDate, localDateOf, Timestamp, timestampFromMillis, timestampToMillis, TimeZone } from "../src/dates.ts";
 
 const zone = (name: string): TimeZone => TimeZone.parse(name);
 const at = (iso: string): Timestamp => Timestamp.parse(iso);

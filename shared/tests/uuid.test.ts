@@ -1,7 +1,7 @@
 // Tests of the UUIDv7 generator: format, the timestamp it carries, and that IDs keep increasing
 // within a millisecond, when the clock steps back and when the counter runs out.
 import { expect, test } from "bun:test";
-import { createUuidv7Generator, uuidv7 } from "../src/index.ts";
+import { createUuidv7Generator, uuidv7 } from "../src/uuid.ts";
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

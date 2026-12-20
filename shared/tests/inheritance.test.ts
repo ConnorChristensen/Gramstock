@@ -1,8 +1,9 @@
 // Tests of the inheritance rule (ERD section 7, B6): the four cases in order (own value, nearest category,
 // the household's pick among tied categories, unresolved conflict), plus the edges around them.
 import { expect, test } from "bun:test";
-import { FoodId, InheritanceError, resolveInherited } from "../src/index.ts";
-import type { Ancestor } from "../src/index.ts";
+import { FoodId } from "../src/ids.ts";
+import { InheritanceError, resolveInherited } from "../src/inheritance.ts";
+import type { Ancestor } from "../src/inheritance.ts";
 
 /** A food ID with a fixed, readable value: `id(7)` always sorts after `id(3)`. */
 const id = (n: number): FoodId => FoodId.parse(`01900000-0000-7000-8000-${String(n).padStart(12, "0")}`);

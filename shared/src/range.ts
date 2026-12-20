@@ -1,7 +1,8 @@
 // `Range` is `{min, avg, max}` as a type, not three loose numbers (ERD section 11): it stops a range's
 // ends being mixed up, and a range being treated as one exact value. The ends are always in order.
 import { z } from "zod";
-import { Grams, Millilitres } from "./amounts.ts";
+import { Grams } from "./amounts/gram.ts";
+import { Millilitres } from "./amounts/millilitre.ts";
 
 /** The code of the validation issue when the ends are out of order. */
 export const RANGE_OUT_OF_ORDER = "range_out_of_order";

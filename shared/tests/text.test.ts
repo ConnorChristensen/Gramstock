@@ -1,7 +1,7 @@
 // Tests of text handling (L12, L13): NFC storage, case- and accent-blind folding, the scripts where
 // marks must be kept, the known gap (ø), and splitting a name into folded words.
 import { expect, test } from "bun:test";
-import { foldedWords, foldText, normalizeText } from "../src/index.ts";
+import { foldedWords, foldText, normalizeText } from "../src/text.ts";
 
 test("text is normalised to NFC and otherwise left as typed", () => {
   const decomposed = "e\u0301"; // e + combining acute

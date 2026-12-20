@@ -1,5 +1,6 @@
-// Amounts with their unit (ERD section 11): `Grams` and `Millilitres` are different types, so adding ml to g
-// fails to compile, and converting between them needs a density, explicitly, elsewhere.
+// What grams and millilitres have in common (ERD section 11): the error codes, the measure, the
+// conversion between plain numbers and whole thousandths, and `makeUnit`, which builds each unit's
+// operations from its branded schema. The units themselves are in `gram.ts` and `millilitre.ts`.
 // Inside the program an amount is a whole number of thousandths (1.3 ml is 1300), so sums and
 // differences are exact. On the wire it is a JSON number in g or ml with at most 3 decimals, and
 // anything else is refused, never rounded (decision: amounts are whole thousandths).
@@ -26,15 +27,8 @@ export class AmountError extends Error {
 export const Measure = z.enum(["g", "ml"]);
 export type Measure = z.infer<typeof Measure>;
 
-/** Whole thousandths of a gram. */
-export const Grams = z.int().nonnegative().brand<"Grams">();
-export type Grams = z.infer<typeof Grams>;
-
-/** Whole thousandths of a millilitre. */
-export const Millilitres = z.int().nonnegative().brand<"Millilitres">();
-export type Millilitres = z.infer<typeof Millilitres>;
-
-export type Amount = Grams | Millilitres;
+/** An amount of any unit: a number branded with its unit, such as `Grams` or `Millilitres`. A bare number is not one. */
+export type Amount = number & z.core.$brand<string>;
 
 /** Whole thousandths of the plain number `value` (g or ml), or an AmountError. */
 function toThousandths(value: number): number {
@@ -54,21 +48,6 @@ function toThousandths(value: number): number {
   return Math.round(value * SCALE);
 }
 
-/** 1.3 g as `Grams`. Throws an AmountError for a negative, huge or more-than-3-decimals number. */
-export function grams(value: number): Grams {
-  return Grams.parse(toThousandths(value));
-}
-
-/** 500 ml as `Millilitres`. Throws like `grams`. */
-export function millilitres(value: number): Millilitres {
-  return Millilitres.parse(toThousandths(value));
-}
-
-/** The plain number in g or ml of an amount, as the API carries it. */
-export function toNumber(amount: Amount): number {
-  return amount / SCALE;
-}
-
 /** Whole thousandths of a sum or difference, checked against the largest amount. */
 function checkedThousandths(thousandths: number): number {
   if (thousandths < 0) {
@@ -80,27 +59,9 @@ function checkedThousandths(thousandths: number): number {
   return thousandths;
 }
 
-// Arithmetic has one function per unit rather than one generic one: building a `Grams` from a number
-// has to go through the `Grams` schema, and a generic function can't, without a type assertion.
-
-/** The sum of two amounts of grams. Throws `amount_too_large` over the maximum. */
-export function addGrams(a: Grams, b: Grams): Grams {
-  return Grams.parse(checkedThousandths(a + b));
-}
-
-/** The sum of two amounts of millilitres. Throws `amount_too_large` over the maximum. */
-export function addMillilitres(a: Millilitres, b: Millilitres): Millilitres {
-  return Millilitres.parse(checkedThousandths(a + b));
-}
-
-/** `a` minus `b`, in grams. Throws `negative_amount` if `b` is larger: the caller checks first. */
-export function subtractGrams(a: Grams, b: Grams): Grams {
-  return Grams.parse(checkedThousandths(a - b));
-}
-
-/** `a` minus `b`, in millilitres. Throws `negative_amount` if `b` is larger: the caller checks first. */
-export function subtractMillilitres(a: Millilitres, b: Millilitres): Millilitres {
-  return Millilitres.parse(checkedThousandths(a - b));
+/** The plain number in g or ml of an amount, as the API carries it. */
+export function toNumber(amount: Amount): number {
+  return amount / SCALE;
 }
 
 /** Negative if `a` is smaller than `b`, zero if equal, positive if larger. */
@@ -126,13 +87,20 @@ function encode(thousandths: number): number {
   return thousandths / SCALE;
 }
 
-/** The wire form of `Grams`: a JSON number in g, read into whole thousandths and written back as a number. */
-export const GramsOnTheWire = z.codec(z.number(), Grams, { decode, encode });
-
-/** The wire form of `Millilitres`: a JSON number in ml. */
-export const MillilitresOnTheWire = z.codec(z.number(), Millilitres, { decode, encode });
-
-/** A teaspoon is 5 ml, built in for every food (B7a). */
-export const TEASPOON: Millilitres = millilitres(5);
-/** A tablespoon is 15 ml, built in for every food (B7a). */
-export const TABLESPOON: Millilitres = millilitres(15);
+/**
+ * Everything a unit of amount can do, built from its branded schema. One factory serves every unit:
+ * the branded type comes out of parsing with the schema, so no type assertion is needed, and the
+ * units stay different types.
+ */
+export function makeUnit<A extends Amount>(schema: z.core.$ZodType<A, number>) {
+  return {
+    /** An amount from a plain number in g or ml, e.g. 1.3 g. Throws an AmountError for a negative, huge or more-than-3-decimals number. */
+    of: (value: number): A => z.parse(schema, toThousandths(value)),
+    /** The sum of two amounts. Throws `amount_too_large` over the maximum. */
+    add: (a: A, b: A): A => z.parse(schema, checkedThousandths(a + b)),
+    /** `a` minus `b`. Throws `negative_amount` if `b` is larger: the caller checks first. */
+    subtract: (a: A, b: A): A => z.parse(schema, checkedThousandths(a - b)),
+    /** The wire form: a JSON number, read into whole thousandths and written back as a number. */
+    onTheWire: z.codec(z.number(), schema, { decode, encode }),
+  };
+}

@@ -1,7 +1,8 @@
 // Tests of the request context schema: a valid context is accepted, anything missing or malformed is refused,
 // and permissions are explicit (write does not imply read).
 import { expect, test } from "bun:test";
-import { hasPermission, HouseholdId, Locale, newId, PersonId, RequestContext, UserId } from "../src/index.ts";
+import { HouseholdId, newId, PersonId, UserId } from "../src/ids.ts";
+import { hasPermission, Locale, RequestContext } from "../src/request-context.ts";
 
 function validContext(): Record<string, unknown> {
   return {

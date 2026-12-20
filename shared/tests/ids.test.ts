@@ -1,7 +1,8 @@
 // Tests of the branded ID types: runtime validation, newly made IDs, and (checked by the compiler,
 // which fails on an unused `@ts-expect-error`) that one table's ID can't be used as another's.
 import { expect, test } from "bun:test";
-import { FoodId, newId, PackageId, uuidv7 } from "../src/index.ts";
+import { FoodId, newId, PackageId } from "../src/ids.ts";
+import { uuidv7 } from "../src/uuid.ts";
 
 function describeFood(_id: FoodId): void {}
 

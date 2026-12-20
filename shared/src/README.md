@@ -1,3 +1,5 @@
 # shared/src/
 
-The code of `@gramstock/shared`. Other packages import only what `index.ts` exports.
+The code of `@gramstock/shared`. There is no `index.ts`: import from the file that defines what you need, such as `@gramstock/shared/ids` or `@gramstock/shared/amounts/gram`.
+
+`amounts/` holds the units: `shared.ts` has what grams and millilitres share (error codes, the measure, `makeUnit`), and `gram.ts` and `millilitre.ts` build each unit.
