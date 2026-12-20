@@ -1,5 +1,5 @@
 // Tests of barcodes (B3): unique per household, several per product, packages per scan of at least 1
-// (a multipack's outer barcode adds several packages), and only on products that aren't loose.
+// (a multipack's outer barcode adds several packages), and also on loose products (B4: a shop may label loose goods).
 import { expect, test } from "bun:test";
 import { FoodId, newId } from "@gramstock/shared/ids";
 import { makeCategory, makeProduct, newFixture, refusal } from "./support.ts";
@@ -88,18 +88,10 @@ test("an unknown barcode is not found, and a barcode with a space in it is refus
   });
 });
 
-test("barcodes go only on products that are not loose and not archived", async () => {
+test("barcodes go only on products that are not archived", async () => {
   const fixture = newFixture();
   const category = await makeCategory(fixture, "Test Pasta");
   expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "1", product_id: category }))).toEqual({ code: "not_a_product", food_id: category });
-
-  const loose = newId(FoodId);
-  await fixture.catalog.createFood(fixture.home, { kind: "product", id: loose, name: "Test Bananas", measure: "g", loose: true });
-  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "2", product_id: loose }))).toEqual({
-    code: "loose_product_has_no",
-    food_id: loose,
-    field: "barcode",
-  });
 
   const old = await makeProduct(fixture, "Test Old");
   await fixture.catalog.archiveFood(fixture.home, { id: old });
@@ -115,4 +107,23 @@ test("the barcode of an archived product still resolves to it, and stays taken",
   const found = await fixture.catalog.findByBarcode(fixture.home, { barcode: "4000000000001" });
   expect(found?.product.food.archived_at).not.toBeNull();
   expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: fresh }))).toMatchObject({ code: "barcode_taken" });
+});
+
+test("B4: a loose product can have a barcode, and a scan finds it marked loose", async () => {
+  const fixture = newFixture();
+  const loose = newId(FoodId);
+  await fixture.catalog.createFood(fixture.home, { kind: "product", id: loose, name: "Test Bananas", measure: "g", loose: true });
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "2000000000017", product_id: loose });
+  const found = await fixture.catalog.findByBarcode(fixture.home, { barcode: "2000000000017" });
+  expect(found?.product.kind === "product" && found.product.product.loose).toBe(true);
+});
+
+test("B4: a product with barcodes can be made loose, and a product can be made loose without a barcode", async () => {
+  const fixture = newFixture();
+  const id = newId(FoodId);
+  const made = await fixture.catalog.createFood(fixture.home, { kind: "product", id, name: "Test Beans", measure: "g" });
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: id });
+  const edited = await fixture.catalog.updateFood(fixture.home, { id, expected_updated_at: made.food.updated_at, loose: true });
+  expect(edited.kind === "product" && edited.product.loose).toBe(true);
+  expect(await fixture.catalog.listBarcodes(fixture.home, { id })).toHaveLength(1);
 });

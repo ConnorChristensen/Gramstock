@@ -20,7 +20,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Categories created in place (B16)** are an ordinary `catalog_food` row with `kind = category` and a membership edge to the food being set up, written in the same create call; `measure` comes from that food or the amount's unit. Membership is optional: a product with no edges is valid.
 - **The duplicate check is a query, not a refusal** (B15). The catalog offers `findDuplicates(name)`; the create screen calls it before saving and shows the matches. `create` never refuses for a duplicate, so confirming "it's different" is simply a create. The deterministic rule: the folded words of the two names (L12, punctuation dropped) are the same set once sorted. Archived foods and other households' foods are never matches.
 - **Names and barcodes are text with limits.** A name or brand is NFC, trimmed, 1 to 200 characters. A barcode is trimmed, 1 to 64 characters without spaces; no length or check digit is enforced, because shops also print their own codes.
-- **A loose product has no brand and no barcode** (B4): setting either on one is refused (`loose_product_has_no`), and so is making a product loose while it has one.
+- **A loose product has no brand but may have barcodes** (B4): a brand on one is refused (`loose_product_has_no_brand`). A loose product has no fixed package size, so scanning its barcode means "ask how many g or ml" (D1): the catalog marks the product `loose`, stock and the UI do the asking. `packages_per_scan` has no meaning for it and is not used.
 - **Archived foods** (rule 6.3) can be read, but not edited and not added to a category or given a barcode. An archived category still counts as an ancestor, so settings set on it keep flowing down (the household archived the category, not what it said about its foods); foods inside it are listed at the top level of the tree, since their category is hidden. An archived product keeps its barcodes: they stay taken, and scanning one finds the archived product so the caller can say so.
 - **Pick of an inherited setting** (B6) must name a category that is above the food. A pick whose category later leaves the food's ancestors stays stored and is reported as stale by the shared rule, never applied.
 - **Data-gap reports (B11) are computed** by asking each installed module what it's missing for a food. No table.
@@ -64,7 +64,7 @@ Extra fields for `kind = product`.
 | food_id | id → catalog_food | primary key |
 | brand | text, null | |
 | package_size | decimal, null | in the food's measure (B3); null for loose products bought by weight |
-| loose | bool | B4: no barcode or brand |
+| loose | bool | B4: no brand; scanned in by entering an amount |
 | prepared | bool | the finished output of a recipe; recipes knows which one |
 
 ### catalog_membership

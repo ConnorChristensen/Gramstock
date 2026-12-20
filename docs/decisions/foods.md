@@ -4,6 +4,13 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-21: A loose product can have barcodes; scanning one asks for the amount
+- **Decision:** loose products (B4) may have barcodes. A scan of one asks how many g or ml to add. They still have no brand.
+- **Alternatives:** no barcodes on loose products (the earlier rule); a separate "labelled loose" kind.
+- **Why:** decided by the user: their local shop prints a barcode for every product, loose ones included, so scanning is the fastest way to find the food. The amount can't come from a package size, so the app asks.
+- **Given up:** a loose product's barcode adds one package of a typed amount, so `packages_per_scan` means nothing for it, and the scan needs one more step than a packaged product.
+- **Affects:** B3, B4, D1, D13, `catalog_product.loose`, `catalog_barcode`. Supersedes the "no barcode" part of "Loose foods are products, with exact nutrition" below.
+
 ## 2026-12-19: A recipe line with no density assumes 1 g/ml ± 15 % (household setting), shown as a range
 - **Decision:** when a recipe line crosses g and ml and the food has no density, the density is assumed to be 1 g/ml ± a margin: 15 % by default (0.85–1.15 g/ml), changeable per household from 0 % to 90 %. The line's nutrition counts as a min–max range marked "assumed density"; the middle (1 g/ml) is used where one number is needed (portions, deductions, cookable now, shopping). The food stays a data gap. Category ranges and stock totals still leave such products out.
 - **Alternatives:** the earlier rule (no density: the recipe can't be calculated, every nutrient unknown); assume exactly 1 g/ml; a fixed margin built into the code.
@@ -82,8 +89,8 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** "category" sounds like a label rather than something you cook with ("200 g of Chocolate"). Gramstock's categories also differ from Open Food Facts': each household defines its own, and they carry nutrition ranges.
 - **Affects:** all of B; terminology everywhere.
 
-## 2026-12-19: Loose foods are products, with exact nutrition
-- **Decision:** loose foods with no barcode or brand count as products, with one exact set of nutrients from USDA or Open Food Facts. This covers fruit and veg sold loose, meat and fish from the counter, deli cheese, bakery bread, bulk-bin dry goods, home-grown food, and supermarket packs with a weighed price label.
+## 2026-12-19: Loose foods are products, with exact nutrition (barcode part superseded by [loose products can have barcodes](#2026-12-21-a-loose-product-can-have-barcodes-scanning-one-asks-for-the-amount))
+- **Decision:** loose foods with no brand count as products, with one exact set of nutrients from USDA or Open Food Facts. This covers fruit and veg sold loose, meat and fish from the counter, deli cheese, bakery bread, bulk-bin dry goods, home-grown food, and supermarket packs with a weighed price label.
 - **Alternative:** treat them as categories, with a range or an estimate.
 - **Why:** decided by the user; no reason was given.
 - **Given up:** foods that vary a lot (mince at 5% vs 20% fat, different deli cheeses, bakery bread) show one exact value that may not match what was bought. A household that cares can make the variable food a category with a product for each variant ("Beef mince" containing "5% mince" and "20% mince"), and the range rule then applies.

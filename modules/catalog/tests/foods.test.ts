@@ -48,7 +48,7 @@ test("B1: a category has a name and a measure and no product fields", async () =
   expect("product" in view).toBe(false);
 });
 
-test("B1: a loose product (B4) is a product with no brand and no package size", async () => {
+test("B1: a loose product (B4) is a product with no brand", async () => {
   const fixture = newFixture();
   const view = await fixture.catalog.createFood(fixture.home, { kind: "product", id: newId(FoodId), name: "Test Bananas", measure: "g", loose: true });
   expect(view.kind === "product" && view.product.loose).toBe(true);
@@ -61,7 +61,7 @@ test("B4: a loose product with a brand is refused", async () => {
   const error = await refusal(() =>
     fixture.catalog.createFood(fixture.home, { kind: "product", id, name: "Test Bananas", measure: "g", loose: true, brand: "Test Brand" }),
   );
-  expect(error).toEqual({ code: "loose_product_has_no", food_id: id, field: "brand" });
+  expect(error).toEqual({ code: "loose_product_has_no_brand", food_id: id });
 });
 
 test("a name is stored in NFC without surrounding spaces, and an empty one is refused", async () => {
@@ -257,7 +257,7 @@ test("an edit that changes nothing keeps the version", async () => {
   expect(same.food.updated_at).toBe(created.food.updated_at);
 });
 
-test("product fields on a category are refused; making a product loose is refused while it has a brand or a barcode", async () => {
+test("product fields on a category are refused; making a product loose is refused while it has a brand", async () => {
   const fixture = newFixture();
   const category = newId(FoodId);
   const made = await fixture.catalog.createFood(fixture.home, { kind: "category", id: category, name: "Test Pasta", measure: "g" });
@@ -269,18 +269,8 @@ test("product fields on a category are refused; making a product loose is refuse
   const branded = newId(FoodId);
   const brandedView = await fixture.catalog.createFood(fixture.home, { kind: "product", id: branded, name: "Test Rice", measure: "g", brand: "Test Brand" });
   expect(await refusal(() => fixture.catalog.updateFood(fixture.home, { id: branded, expected_updated_at: brandedView.food.updated_at, loose: true }))).toEqual({
-    code: "loose_product_has_no",
+    code: "loose_product_has_no_brand",
     food_id: branded,
-    field: "brand",
-  });
-
-  const barcoded = newId(FoodId);
-  const barcodedView = await fixture.catalog.createFood(fixture.home, { kind: "product", id: barcoded, name: "Test Beans", measure: "g" });
-  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: barcoded });
-  expect(await refusal(() => fixture.catalog.updateFood(fixture.home, { id: barcoded, expected_updated_at: barcodedView.food.updated_at, loose: true }))).toEqual({
-    code: "loose_product_has_no",
-    food_id: barcoded,
-    field: "barcode",
   });
 });
 

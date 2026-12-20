@@ -58,7 +58,7 @@ export interface Catalog {
   /** B10: what is inside one category, or the top level (foods in no category) when `category_id` is null. */
   browse(context: RequestContext, input: BrowseInput): Promise<FoodView[]>;
 
-  /** B3: gives a product a barcode, or changes how many packages a scan adds. Repeating it changes nothing. */
+  /** B3: gives a product a barcode (a loose product too, B4: scanning it means "ask how much", which is stock's job), or changes how many packages a scan adds. Repeating it changes nothing. */
   setBarcode(context: RequestContext, input: SetBarcodeInput): Promise<BarcodeRecord>;
   /** Removes a barcode. Repeating it changes nothing. */
   removeBarcode(context: RequestContext, input: BarcodeInput): Promise<void>;
@@ -198,7 +198,7 @@ export function createCatalog(options: CatalogOptions): Catalog {
       const household = context.household;
       const size = input.kind === "product" ? packageSizeOf(input.measure, input.package_size) : null;
       if (input.kind === "product" && input.loose && input.brand !== null) {
-        fail({ code: "loose_product_has_no", food_id: input.id, field: "brand" });
+        fail({ code: "loose_product_has_no_brand", food_id: input.id });
       }
 
       return storage.transaction(async (tx) => {
@@ -282,10 +282,7 @@ export function createCatalog(options: CatalogOptions): Catalog {
         const size = input.package_size === undefined ? (product?.package_size ?? null) : packageSizeOf(food.measure, input.package_size);
         const loose = input.loose ?? product?.loose ?? false;
         if (loose && brand !== null) {
-          fail({ code: "loose_product_has_no", food_id: food.id, field: "brand" });
-        }
-        if (loose && (await tx.listBarcodes(household, food.id)).length > 0) {
-          fail({ code: "loose_product_has_no", food_id: food.id, field: "barcode" });
+          fail({ code: "loose_product_has_no_brand", food_id: food.id });
         }
 
         const foodChanged = name !== food.name;
@@ -404,10 +401,7 @@ export function createCatalog(options: CatalogOptions): Catalog {
       const input = parseInput(SetBarcodeInput, raw);
       const household = context.household;
       return storage.transaction(async (tx) => {
-        const { product } = await requireProduct(tx, household, input.product_id);
-        if (product.loose) {
-          return fail({ code: "loose_product_has_no", food_id: input.product_id, field: "barcode" });
-        }
+        await requireProduct(tx, household, input.product_id);
         const existing = await tx.getBarcode(household, input.barcode);
         if (existing === null) {
           const stamp = now();
