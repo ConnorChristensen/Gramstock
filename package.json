@@ -9,7 +9,7 @@
     "checks"
   ],
   "scripts": {
-    "lint": "oxlint",
+    "lint": "oxlint --report-unused-disable-directives",
     "boundaries": "depcruise --config .dependency-cruiser.cjs shared",
     "test": "bun test",
     "check": "bun run lint && bun run boundaries && bun run test"
