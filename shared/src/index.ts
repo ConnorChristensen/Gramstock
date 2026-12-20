@@ -40,3 +40,4 @@ export type { DateErrorCode } from "./dates.ts";
 export { exactRange, GramsRange, isExact, isInOrder, MillilitresRange, RANGE_OUT_OF_ORDER } from "./range.ts";
 export { InheritanceError, resolveInherited } from "./inheritance.ts";
 export type { Ancestor, Candidate, InheritanceErrorCode, Resolved, ResolveInput } from "./inheritance.ts";
+export { hasPermission, Locale, ModuleName, Permission, RequestContext, Role } from "./request-context.ts";
