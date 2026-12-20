@@ -17,15 +17,4 @@ Gramstock has its own repository: one repo, with modules anyone can take out (se
 | [docs/contributing/](docs/contributing/README.md) | How to contribute: rules for the docs, code and git, for people and AI agents alike |
 
 ## Repository layout
-| Path | What it is |
-|---|---|
-| `shared/` | Code every module may use: IDs, units, dates, the inheritance rule |
-| `checks/` | Tests of the repository's own checks (module boundaries, isolated installs) |
-| `docs/` | The documentation (table above) |
-| `package.json`, `bun.lock`, `bunfig.toml` | Bun workspace, exact dependency versions, isolated installs |
-| `tsconfig.base.json` | Compiler settings every package extends |
-| `.oxlintrc.json` | Lint rules (also type-checks) |
-| `.dependency-cruiser.cjs` | Module-boundary rules |
-| `CLAUDE.md` | Instructions for AI agents |
-
-`modules/`, `host/` and `web/` arrive with the milestones that need them (ERD section 10).
+Code lives in `shared/` (what every module may use) and, as the milestones need them, `modules/`, `host/` and `web/` ([ERD section 10](docs/erd.md#10-repository-one-repo-modules-you-can-take-out)). `checks/` tests the repository's own checks, and `docs/` holds the documentation. Each folder has a README saying what it is for.
