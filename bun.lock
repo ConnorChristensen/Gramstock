@@ -12,8 +12,8 @@
         "typescript": "7.1.2",
       },
     },
-    "scripts": {
-      "name": "@gramstock/scripts",
+    "checks": {
+      "name": "@gramstock/checks",
       "version": "0.0.0",
       "dependencies": {
         "zod": "4.6.7",
@@ -28,7 +28,7 @@
     },
   },
   "packages": {
-    "@gramstock/scripts": ["@gramstock/scripts@workspace:scripts"],
+    "@gramstock/checks": ["@gramstock/checks@workspace:checks"],
 
     "@gramstock/shared": ["@gramstock/shared@workspace:shared"],
 

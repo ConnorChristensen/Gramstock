@@ -12,10 +12,10 @@ module.exports = {
     },
     {
       name: "module-does-not-use-apps",
-      comment: "Modules never import the host, the web app, sources, data or scripts.",
+      comment: "Modules never import the host, the web app, sources, data or checks.",
       severity: "error",
       from: { path: "^modules/" },
-      to: { path: "^(host|web|sources|data|deploy|scripts)/" },
+      to: { path: "^(host|web|sources|data|deploy|checks)/" },
     },
     {
       name: "contract-is-standalone",
@@ -29,7 +29,7 @@ module.exports = {
       comment: "shared/ depends on no module and no app.",
       severity: "error",
       from: { path: "^shared/" },
-      to: { path: "^(modules|host|web|sources|data|deploy|scripts)/" },
+      to: { path: "^(modules|host|web|sources|data|deploy|checks)/" },
     },
     { name: "no-circular", severity: "error", from: {}, to: { circular: true } },
     { name: "not-to-unresolvable", severity: "error", from: {}, to: { couldNotResolve: true } },

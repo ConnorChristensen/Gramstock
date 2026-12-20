@@ -4,13 +4,15 @@
   "type": "module",
   "license": "MIT",
   "packageManager": "bun@1.3.13",
-  "workspaces": ["shared", "scripts"],
+  "workspaces": [
+    "shared",
+    "checks"
+  ],
   "scripts": {
-    "typecheck": "bun run scripts/typecheck.ts",
     "lint": "oxlint",
     "boundaries": "depcruise --config .dependency-cruiser.cjs shared",
     "test": "bun test",
-    "check": "bun run typecheck && bun run lint && bun run boundaries && bun run test"
+    "check": "bun run lint && bun run boundaries && bun run test"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

@@ -2,7 +2,7 @@
 
 These rules apply to everyone who changes this repository, **people and AI agents alike**. There is no separate, looser rulebook for either. If a rule here is wrong, change the rule in a commit of its own; don't work around it.
 
-The [PRD](../prd.md), the [ERD](../erd.md) and the [decisions](../decisions/README.md) are still being iterated while the first code is built, so a change to either may need both. The code rules below apply to all code. Run `bun install` and then `bun run check` (type-check, lint, module boundaries, tests) before every commit.
+The [PRD](../prd.md), the [ERD](../erd.md) and the [decisions](../decisions/README.md) are still being iterated while the first code is built, so a change to either may need both. The code rules below apply to all code. Run `bun install` and then `bun run check` (lint and type-check, module boundaries, tests) before every commit.
 
 | File | What it covers |
 |---|---|

@@ -6,7 +6,7 @@
   ],
   "options": {
     "typeAware": true,
-    "typeCheck": false,
+    "typeCheck": true,
     "denyWarnings": true
   },
   "categories": {
