@@ -1,0 +1,3 @@
+[install]
+# Packages can import only what they declare (ERD section 10). Set explicitly: Bun's default depends on the lockfile.
+linker = "isolated"
