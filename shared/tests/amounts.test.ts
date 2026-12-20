@@ -2,7 +2,8 @@
 // the wire form, the built-in spoons, and (compile-time) that grams and millilitres can't be mixed.
 import { expect, test } from "bun:test";
 import {
-  addAmounts,
+  addGrams,
+  addMillilitres,
   AmountError,
   compareAmounts,
   Grams,
@@ -12,11 +13,15 @@ import {
   Measure,
   millilitres,
   MillilitresOnTheWire,
-  subtractAmounts,
+  subtractGrams,
+  subtractMillilitres,
   TABLESPOON,
   TEASPOON,
   toNumber,
 } from "../src/index.ts";
+
+/** Type-only checks: the compiler type-checks the callback, but it never runs. */
+function compileOnly(_check: () => void): void {}
 
 function codeOf(run: () => unknown): string | undefined {
   try {
@@ -28,20 +33,20 @@ function codeOf(run: () => unknown): string | undefined {
 }
 
 test("2 L minus 700 ml is 1.3 L, and minus the 300 ml package that is scanned out is 1 L (D8)", () => {
-  const left = subtractAmounts(millilitres(2000), millilitres(700));
+  const left = subtractMillilitres(millilitres(2000), millilitres(700));
   expect(left).toBe(millilitres(1300));
   expect(toNumber(left)).toBe(1300);
-  expect(subtractAmounts(left, millilitres(300))).toBe(millilitres(1000));
+  expect(subtractMillilitres(left, millilitres(300))).toBe(millilitres(1000));
 });
 
 test("0.1 plus 0.2 g is exactly 0.3 g, where floating point gives 0.30000000000000004", () => {
   expect(0.1 + 0.2).not.toBe(0.3);
-  expect(addAmounts(grams(0.1), grams(0.2))).toBe(grams(0.3));
+  expect(addGrams(grams(0.1), grams(0.2))).toBe(grams(0.3));
 });
 
 test("1 g minus 0.9 g is exactly 0.1 g, where floating point gives 0.09999999999999998", () => {
   expect(1 - 0.9).not.toBe(0.1);
-  expect(subtractAmounts(grams(1), grams(0.9))).toBe(grams(0.1));
+  expect(subtractGrams(grams(1), grams(0.9))).toBe(grams(0.1));
 });
 
 test("an amount is held as whole thousandths and read back as the same number", () => {
@@ -76,7 +81,7 @@ test("NaN and infinity are refused", () => {
 });
 
 test("subtracting more than there is refuses instead of going negative", () => {
-  expect(codeOf(() => subtractAmounts(grams(1), grams(2)))).toBe("negative_amount");
+  expect(codeOf(() => subtractGrams(grams(1), grams(2)))).toBe("negative_amount");
 });
 
 test("compareAmounts orders amounts", () => {
@@ -91,10 +96,20 @@ test("a teaspoon is 5 ml and a tablespoon is 15 ml (B7a)", () => {
 });
 
 test("grams and millilitres can't be mixed", () => {
-  // @ts-expect-error millilitres are not grams: this line must fail to compile
-  addAmounts(grams(1), millilitres(1));
-  // @ts-expect-error a bare number is not an amount: this line must fail to compile
-  toNumber(1300);
+  compileOnly(() => {
+    // @ts-expect-error millilitres are not grams: this line must fail to compile
+    addGrams(grams(1), millilitres(1));
+    // @ts-expect-error grams are not millilitres: this line must fail to compile
+    subtractMillilitres(millilitres(1), grams(1));
+    // @ts-expect-error a bare number is not an amount: this line must fail to compile
+    toNumber(1300);
+  });
+});
+
+test("adding past the largest amount is refused", () => {
+  expect(codeOf(() => addGrams(grams(MAX_AMOUNT), grams(1)))).toBe("amount_too_large");
+  expect(codeOf(() => addMillilitres(millilitres(MAX_AMOUNT), millilitres(0.001)))).toBe("amount_too_large");
+  expect(addGrams(grams(MAX_AMOUNT - 1), grams(1))).toBe(grams(MAX_AMOUNT));
 });
 
 test("the wire form reads a JSON number into thousandths and writes it back", () => {

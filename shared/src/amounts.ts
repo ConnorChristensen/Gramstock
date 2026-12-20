@@ -69,17 +69,38 @@ export function toNumber(amount: Amount): number {
   return amount / SCALE;
 }
 
-/** The sum of two amounts of the same unit. */
-export function addAmounts<A extends Amount>(a: A, b: A): A {
-  return (a + b) as A;
-}
-
-/** `a` minus `b`, same unit. Throws `negative_amount` if `b` is larger: the caller checks first. */
-export function subtractAmounts<A extends Amount>(a: A, b: A): A {
-  if (b > a) {
+/** Whole thousandths of a sum or difference, checked against the largest amount. */
+function checkedThousandths(thousandths: number): number {
+  if (thousandths < 0) {
     throw new AmountError("negative_amount");
   }
-  return (a - b) as A;
+  if (thousandths > MAX_AMOUNT * SCALE) {
+    throw new AmountError("amount_too_large");
+  }
+  return thousandths;
+}
+
+// Arithmetic has one function per unit rather than one generic one: building a `Grams` from a number
+// has to go through the `Grams` schema, and a generic function can't, without a type assertion.
+
+/** The sum of two amounts of grams. Throws `amount_too_large` over the maximum. */
+export function addGrams(a: Grams, b: Grams): Grams {
+  return Grams.parse(checkedThousandths(a + b));
+}
+
+/** The sum of two amounts of millilitres. Throws `amount_too_large` over the maximum. */
+export function addMillilitres(a: Millilitres, b: Millilitres): Millilitres {
+  return Millilitres.parse(checkedThousandths(a + b));
+}
+
+/** `a` minus `b`, in grams. Throws `negative_amount` if `b` is larger: the caller checks first. */
+export function subtractGrams(a: Grams, b: Grams): Grams {
+  return Grams.parse(checkedThousandths(a - b));
+}
+
+/** `a` minus `b`, in millilitres. Throws `negative_amount` if `b` is larger: the caller checks first. */
+export function subtractMillilitres(a: Millilitres, b: Millilitres): Millilitres {
+  return Millilitres.parse(checkedThousandths(a - b));
 }
 
 /** Negative if `a` is smaller than `b`, zero if equal, positive if larger. */

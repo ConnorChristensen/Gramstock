@@ -5,7 +5,8 @@ export { createUuidv7Generator, uuidv7 } from "./uuid.ts";
 export type { IdSource } from "./uuid.ts";
 export { EventId, FoodId, HouseholdId, MovementId, newId, PackageId, PersonId, UserId } from "./ids.ts";
 export {
-  addAmounts,
+  addGrams,
+  addMillilitres,
   AmountError,
   compareAmounts,
   Grams,
@@ -16,7 +17,8 @@ export {
   Millilitres,
   millilitres,
   MillilitresOnTheWire,
-  subtractAmounts,
+  subtractGrams,
+  subtractMillilitres,
   TABLESPOON,
   TEASPOON,
   toNumber,
