@@ -15,7 +15,8 @@ Part of the [contributing rules](README.md). These rules apply to all code, from
 - **Follow the rules every module follows** (ERD section 6): UUIDv7 IDs, `household_id` on every household row, archive instead of delete for anything referenced, amounts in the food's base unit, repeat-safe writes, computed values not stored, an event for every visible change, edits checked with `updated_at`.
 
 ## Types (ERD section 11)
-- **TypeScript in strict mode everywhere,** with the compiler and lint settings in the ERD. No `any`, no unsafe casts, warnings are errors.
+- **TypeScript in strict mode everywhere,** with the compiler and lint settings in the ERD. Warnings are errors.
+- **No `as` and no `any`.** A type assertion (`as T`, `<T>x`, `as unknown as T`) tells the compiler something it hasn't checked, and `any` turns checking off: both hide a typing problem instead of fixing it. Give the value its real type: validate it with a Zod schema, narrow it with a type guard, or change the function's signature. `as const` is allowed, because it can't override a type. A real exception needs a good reason, argued case by case: a lint-disable comment for that rule on that line, with the reason after ` -- ` (at least 20 characters), which a test checks. "It was quicker" and "the compiler is wrong" aren't reasons until shown.
 - **Types come from Zod schemas in the contract,** never written twice by hand.
 - **Use the domain types:** a distinct ID type per table, amounts with their unit, `date` vs `timestamp`, ranges as `{min, avg, max}`, unknown nutrients as `Unknown`, never 0.
 - **Validate every input where it arrives:** requests, events, imports, external sources, configuration.

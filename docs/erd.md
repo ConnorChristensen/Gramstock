@@ -288,7 +288,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 | Job | Tool |
 |---|---|
 | Language and compiler | **TypeScript 7**, with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature` |
-| Lint | **oxlint** with **oxlint-tsgolint** (type-aware, runs on TypeScript 7), with typescript-eslint's `strict-type-checked` rules listed explicitly: bans `any`, unsafe casts and non-exhaustive `switch`es; warnings are errors |
+| Lint | **oxlint** with **oxlint-tsgolint** (type-aware, runs on TypeScript 7), with typescript-eslint's `strict-type-checked` rules listed explicitly: bans `any`, every type assertion (`as`, except `as const`) and non-exhaustive `switch`es; warnings are errors; an exception to the `as` and `any` bans needs a written reason on its line |
 | API contracts, servers, clients | **oRPC** (contract-first) |
 | Schemas and runtime validation | **Zod 4** |
 | OpenAPI and JSON Schema output | `@orpc/openapi`, Zod's JSON Schema conversion |

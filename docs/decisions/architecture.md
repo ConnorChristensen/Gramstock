@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-21: No type assertions and no `any`, except with a reason argued case by case
+- **Decision:** the lint rules ban `any` and every type assertion (`as T`, `<T>x`, `as unknown as T`). `as const` is allowed. An exception is a lint-disable comment for that one rule on that one line, with a reason after ` -- ` of at least 20 characters; a test fails on a directive that names no rule, covers more than a line or has no reason, and lint fails on one that no longer suppresses anything.
+- **Alternatives:** typescript-eslint's usual setting (allow assertions, ban only unsafe ones, which is what the first version of the rules did); allow assertions in tests; a ban with no way to make an exception.
+- **Why:** decided by the user: in their experience `as` and `any` are mostly a way to avoid typing a project properly, and Gramstock's whole design (ERD section 11) rests on the compiler catching mismatches. A value that must be a `Grams` should become one by passing through its schema, not by being declared one. The first cast in the code, in generic amount arithmetic, was replaced by one function per unit that builds its result through the unit's schema, which also added a check that a sum stays under the maximum amount.
+- **Given up:** a little more code in places (a function per unit instead of one generic function) and the occasional case where TypeScript can't express a true fact. Those cases take an exception with a written reason, which a reviewer reads.
+- **Affects:** [contributing/code.md](../contributing/code.md#types-erd-section-11), [erd.md](../erd.md) section 11.
+
 ## 2026-12-20: Amounts are whole thousandths inside and JSON numbers on the wire
 - **Decision:** an amount in g or ml is held in code and storage as a **whole number of thousandths** (1.3 L is 1300 ml, held as 1300000), so the 0.001 precision of ERD section 9 is exact. The HTTP API carries it as a **JSON number in g or ml with at most 3 decimals** and refuses any other (`too_many_decimals`), never rounding it. The conversion happens in one place, `shared/`.
 - **Alternatives:** thousandths in the API too (exact end to end, but `1300` for 1.3 g is easy to misread and awkward for outside clients); decimal strings on the wire (exact, but clumsy for curl and other languages); plain floating-point numbers everywhere.
