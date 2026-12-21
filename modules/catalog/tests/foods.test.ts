@@ -317,3 +317,18 @@ test("a context without the permission is refused, for writes and for reads", as
   expect(await refusal(() => fixture.catalog.getFood(writeOnly, { id }))).toEqual({ code: "permission_denied", permission: "catalog:read" });
 });
 
+
+test("B10, D13: several foods are read in one call, in the order asked, archived ones too, and an unknown ID is left out", async () => {
+  const fixture = newFixture();
+  const milk = await makeProduct(fixture, "Test Milk");
+  const rice = await makeProduct(fixture, "Test Rice");
+  const snacks = await makeCategory(fixture, "Test Snacks");
+  await fixture.catalog.archiveFood(fixture.home, { id: rice });
+  const unknown = newId(FoodId);
+
+  const views = await fixture.catalog.getFoods(fixture.home, { ids: [rice, unknown, snacks, milk] });
+  expect(idsOf(views)).toEqual([rice, snacks, milk]);
+  expect(namesOf(views)).toEqual(["Test Rice", "Test Snacks", "Test Milk"]);
+  expect(views.map((view) => view.kind)).toEqual(["product", "category", "product"]);
+  expect(await fixture.catalog.getFoods(fixture.home, { ids: [] })).toEqual([]);
+});

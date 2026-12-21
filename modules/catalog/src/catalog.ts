@@ -12,6 +12,7 @@ import {
   CreateFoodInput,
   FindDuplicatesInput,
   FoodIdInput,
+  GetFoodsInput,
   MembershipInput,
   SetBarcodeInput,
   UpdateFoodInput,
@@ -287,6 +288,21 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       requirePermission(context, "catalog:read");
       const { id } = parseInput(FoodIdInput, raw);
       return storage.transaction(async (tx) => viewOf(tx, await requireFood(tx, id)));
+    },
+
+    async getFoods(context, raw) {
+      requirePermission(context, "catalog:read");
+      const { ids } = parseInput(GetFoodsInput, raw);
+      return storage.transaction(async (tx) => {
+        const views: FoodView[] = [];
+        for (const id of ids) {
+          const food = await tx.getFood(id);
+          if (food !== null) {
+            views.push(await viewOf(tx, food));
+          }
+        }
+        return views;
+      });
     },
 
     async addMembership(context, raw) {

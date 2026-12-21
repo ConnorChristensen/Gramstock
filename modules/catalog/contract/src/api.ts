@@ -16,6 +16,7 @@ import type {
   FindDuplicatesInput,
   FoodIdInput,
   FoodView,
+  GetFoodsInput,
   MembershipInput,
   SetBarcodeInput,
   UpdateFoodInput,
@@ -30,6 +31,8 @@ export interface Catalog {
   /** Archives a food (ERD rule 6.3). Repeating it changes nothing. */
   archiveFood(context: RequestContext, input: FoodIdInput): Promise<FoodView>;
   getFood(context: RequestContext, input: FoodIdInput): Promise<FoodView>;
+  /** The foods with these IDs, archived ones too, in the order asked. An ID that is no food of the household is left out. */
+  getFoods(context: RequestContext, input: GetFoodsInput): Promise<FoodView[]>;
 
   /** B2: puts a member inside a category. Refused if it would make a loop. Repeating it changes nothing. */
   addMembership(context: RequestContext, input: MembershipInput): Promise<MembershipRecord>;

@@ -55,6 +55,7 @@ export function createCatalogRouter(catalog: Catalog) {
   return os.router({
     createFood: os.createFood.handler(async ({ input, context }) => foodViewToWire(await catalog.createFood(context.request, input))),
     getFood: os.getFood.handler(async ({ input, context }) => foodViewToWire(await catalog.getFood(context.request, input))),
+    getFoods: os.getFoods.handler(async ({ input, context }) => (await catalog.getFoods(context.request, input)).map(foodViewToWire)),
     updateFood: os.updateFood.handler(async ({ input, context }) => foodViewToWire(await catalog.updateFood(context.request, input))),
     archiveFood: os.archiveFood.handler(async ({ input, context }) => foodViewToWire(await catalog.archiveFood(context.request, input))),
 

@@ -65,6 +65,10 @@ export type UpdateFoodCommand = z.output<typeof UpdateFoodInput>;
 export const FoodIdInput = z.object({ id: FoodId });
 export type FoodIdInput = z.input<typeof FoodIdInput>;
 
+/** B10, D13: several foods at once, so a screen with hundreds of rows makes one call, not one per row. */
+export const GetFoodsInput = z.object({ ids: z.array(FoodId).max(5000) });
+export type GetFoodsInput = z.input<typeof GetFoodsInput>;
+
 export const MembershipInput = z.object({ category_id: FoodId, member_id: FoodId });
 export type MembershipInput = z.input<typeof MembershipInput>;
 
