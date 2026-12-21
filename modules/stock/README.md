@@ -7,6 +7,7 @@ Packages, dates and totals ([C](../../docs/features/c-expiry-defaults/prd.md), [
 | `contract/` | `@gramstock/stock-contract`: the tables as Zod schemas, the inputs, the refusal codes, the `Stock` interface, the storage port and its test suite |
 | `src/` | `@gramstock/stock`: the rules, `createStock({ storage, catalog, now? })` |
 | `adapters/memory/` | `@gramstock/stock-memory`: the storage port kept in memory |
+| `adapters/sqlite/` | `@gramstock/stock-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
 | `tests/` | the module's tests |
 
 ## What it does so far
@@ -18,19 +19,23 @@ Requirements C1, C2, C4, C5, C6 (the date typed from a package arrives as a date
 - **Totals** (`available`, `inStockProducts`): a product's or category's amount and package count, each product in a category counted once; probably-empty packages counted apart; products measured the other way left out and named.
 - **Expiry** (`expiryList`): overdue (best before passed), expired (use by passed), expiring soon, for the household's own day.
 - Every change writes a movement (`listMovements`). Actions carry a movement ID the caller chose: sending one twice changes nothing.
+- **Events:** every change saves an event in its transaction (`stock.package.changed`, `shelf_life.changed`, `not_stocked.changed`, `settings.changed`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.12).
+- **HTTP:** `createStockRouter(stock)` (`src/router.ts`) implements the contract's routes (`contract/src/routes.ts`, generated `contract/openapi.json`). The host mounts it at `/stock`, on the real catalog.
 
 Failures throw `StockFailure`, whose `error` is a code with typed parameters (`contract/src/errors.ts`).
 
 ## Not built yet
 - The shelf-life reference table, matching and caution (C3, C4's effect, C7, C8's FoodKeeper origin): until then a product with no setting for a package's state needs a typed date ([decision](../../docs/decisions/stock.md)). The settings table has no `reference_id`, `origin` or `confirmed` yet.
 - Deductions, shortfalls, leftovers and undoing a cook (D7, D11, D12, F8a): they come with recipes. Until then nothing lowers a package's remaining amount, so tests set it directly.
-- Keep-stocked rules (B9, `below_minimum`), the daily reminder, the history and drift report (D15), listing dated packages of a food that now never expires, events and the HTTP routes (milestone 3).
+- Keep-stocked rules (B9, `below_minimum`), the daily reminder, the history and drift report (D15), and listing dated packages of a food that now never expires.
 
 ## Using it
 ```ts
 const stock = createStock({ storage: createMemoryStorage(), catalog });
 await stock.addPackages(context, { ids: [newId(PackageId)], product_id, date: LocalDate.parse("2026-06-01") });
 ```
-`catalog` is anything that keeps the catalog's contract for the calls stock makes (`contract/src/catalog-port.ts`): the real module in one process. Stock's tests wire a small fake (`tests/fake-catalog.ts`) because a module may import another's contract only, never its code; the host's tests (milestone 3) run the two together.
+`catalog` is anything that keeps the catalog's contract for the calls stock makes (`contract/src/catalog-port.ts`): the real module in one process. Stock's tests wire a small fake (`tests/fake-catalog.ts`) because a module may import another's contract only, never its code; the host's tests (`host/tests/host.test.ts`) run the two together.
 
-A new adapter runs `storageTests(create)` from `contract/src/storage-suite.ts` with its own test runner. See `tests/memory-storage.test.ts`.
+A new adapter runs `storageTests(create)` from `contract/src/storage-suite.ts` with its own test runner. See `tests/memory-storage.test.ts` and `tests/sqlite-storage.test.ts` (a real file).
+
+After a change to `contract/src/routes.ts` or `events.ts`, run `bun run contracts` to rewrite the generated files; `bun run check` fails while they are out of date.

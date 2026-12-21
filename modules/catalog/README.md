@@ -7,6 +7,7 @@ The food list ([B](../../docs/features/b-foods/prd.md)): products and categories
 | `contract/` | `@gramstock/catalog-contract`: the tables as Zod schemas, the inputs, the refusal codes, the storage port and its test suite |
 | `src/` | `@gramstock/catalog`: the rules, `createCatalog({ storage })` |
 | `adapters/memory/` | `@gramstock/catalog-memory`: the storage port kept in memory |
+| `adapters/sqlite/` | `@gramstock/catalog-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
 | `tests/` | the module's tests |
 
 ## What it does so far
@@ -17,9 +18,11 @@ Requirements B1, B2, B3, B6, B10, B15 (exact part) and B16, and the version chec
 - **Barcodes:** unique per household, several per product, `packages_per_scan` of at least 1.
 - **Duplicates:** `findDuplicates` returns foods with the same words as a name, ignoring case, accents, punctuation and word order. The UI calls it before creating; `createFood` never refuses for a duplicate.
 - **Picks:** `chooseInheritance` records which category wins a setting for a food when categories at the same distance disagree.
+- **Events:** every change saves an event in its transaction (`catalog.food.created`, `food.changed`, `food.archived`, `membership.changed`, `barcode.changed`, `inheritance.changed`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.12).
+- **HTTP:** `createCatalogRouter(catalog)` (`src/router.ts`) implements the contract's routes (`contract/src/routes.ts`, generated `contract/openapi.json`). The host mounts it at `/catalog`.
 
 ## Not built yet
-Events and the HTTP routes (milestone 3), measure changes (B14), density, named portions, nutrition links, external references, merging, and the `prepared` flag recipes will need.
+Measure changes (B14), density, named portions, nutrition links, external references, merging, and the `prepared` flag recipes will need.
 
 ## Using it
 ```ts
@@ -28,4 +31,6 @@ await catalog.createFood(context, { kind: "product", id, name: "Test Milk 1 L", 
 ```
 Failures throw `CatalogFailure`, whose `error` is a code with typed parameters (`contract/src/errors.ts`).
 
-A new adapter runs `storageTests(create)` from `contract/src/storage-suite.ts` with its own test runner. See `tests/memory-storage.test.ts`.
+A new adapter runs `storageTests(create)` from `contract/src/storage-suite.ts` with its own test runner. See `tests/memory-storage.test.ts` and `tests/sqlite-storage.test.ts` (a real file; `tests/sqlite-on-node.test.ts` runs the suite on Node.js with better-sqlite3).
+
+After a change to `contract/src/routes.ts` or `events.ts`, run `bun run contracts` to rewrite the generated files; `bun run check` fails while they are out of date.
