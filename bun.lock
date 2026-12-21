@@ -232,6 +232,7 @@
       "dependencies": {
         "@gramstock/catalog-contract": "workspace:*",
         "@gramstock/catalog-ui": "workspace:*",
+        "@gramstock/shared": "workspace:*",
         "@gramstock/stock-contract": "workspace:*",
         "@gramstock/stock-ui": "workspace:*",
         "@gramstock/ui": "workspace:*",

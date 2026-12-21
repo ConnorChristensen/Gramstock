@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test";
 import en from "../messages/en.ts";
 import nl from "../messages/nl.ts";
-import { catalogMessages } from "../src/messages.ts";
+import { catalogMessages, resources } from "../src/messages.ts";
 
 /** The argument names of an ICU message: `{name}`, `{count, plural, ...}`, also inside cases. */
 function parametersOf(message: string): string[] {
@@ -29,4 +29,13 @@ test("plurals follow each language", () => {
   expect<string>(catalogMessages("nl")("categories_more", { count: 1 })).toBe("1 categorie meer: typ meer om te verfijnen.");
   expect<string>(catalogMessages("nl")("categories_more", { count: 3 })).toBe("3 categorieën meer: typ meer om te verfijnen.");
   expect<string>(catalogMessages("en")("categories_more", { count: 1 })).toBe("1 more category: type more to narrow down.");
+});
+
+test("the pseudo-locales keep every message's parameters, so they format like English", () => {
+  for (const locale of ["en-XA", "en-XB"] as const) {
+    for (const [key, message] of Object.entries(english)) {
+      const made: Record<string, string> = resources[locale].catalog;
+      expect({ locale, key, parameters: parametersOf(made[key] ?? "") }).toEqual({ locale, key, parameters: parametersOf(message) });
+    }
+  }
 });

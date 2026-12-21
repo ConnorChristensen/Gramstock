@@ -3,10 +3,17 @@ import ICU from "i18next-icu";
 import { createInstance, type TFunction } from "i18next";
 import en from "../messages/en.ts";
 import nl from "../messages/nl.ts";
+import { pseudoMessages, type PseudoLocale } from "@gramstock/shared/pseudo-locale";
 
-export type Locale = "en" | "nl";
+/** The pseudo-locales are test languages made from the English messages (ERD section 13, rule 8). */
+export type Locale = "en" | "nl" | PseudoLocale;
 
-export const resources = { en: { catalog: en }, nl: { catalog: nl } } as const;
+export const resources = {
+  en: { catalog: en },
+  nl: { catalog: nl },
+  "en-XA": { catalog: pseudoMessages(en, "en-XA") },
+  "en-XB": { catalog: pseudoMessages(en, "en-XB") },
+} as const;
 
 // Each module's UI package adds its own namespace to this map, so several modules' messages are typed together.
 declare module "i18next" {

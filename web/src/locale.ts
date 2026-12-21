@@ -5,7 +5,15 @@ import { headers } from "next/headers";
 import type { Locale } from "@gramstock/stock-ui/messages";
 
 function localeFrom(value: string): Locale | null {
-  const language = value.trim().toLowerCase().split(/[-_;]/u)[0];
+  const tag = value.trim().split(";")[0]?.toLowerCase() ?? "";
+  // The pseudo-locales are asked for by their full tag (ERD section 13, rule 8).
+  if (tag === "en-xa") {
+    return "en-XA";
+  }
+  if (tag === "en-xb") {
+    return "en-XB";
+  }
+  const language = tag.split(/[-_]/u)[0];
   return language === "en" || language === "nl" ? language : null;
 }
 
