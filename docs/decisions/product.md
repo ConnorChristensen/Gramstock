@@ -4,6 +4,14 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-21: One household per instance
+- **Decision:** an instance holds one household. A second household runs its own instance. A person can't belong to several households, and the app has no household switcher, household list or admin that removes households. Decided by the user. The reasoning is in [A's requirements](../features/a-accounts-and-households/prd.md#one-household-per-instance).
+- **Alternatives:** many households per instance with admin controls (the earlier A6 and A7), so a hosting provider could run one server for many customers; letting one person belong to several households (A9).
+- **Why:** the user pictures each household with its own app and database, whether self-hosted or set up by a provider, and sees few people wanting several households on one account. Each of those cases has a cheaper answer in a second instance, and keeping many households apart is where a mistake costs the most (nutrition data may be health data). Principle for the next similar question: **don't build something to run many customers in one place until someone hosts for others**; one instance per customer household is the default.
+- **Given up:** a provider can't share one server and one database between customers, so each household costs a deployment. Someone in two households needs two logins.
+- **Not decided:** whether `household_id` is removed from the stored rows. It stays for now, as one constant value: removing it touches every key, event and adapter, and putting it back later would mean migrating real data. The sign-up setting "open" (A7) and the admin's archive and purge of a household ([A's ERD](../features/a-accounts-and-households/erd.md)) were written for many households and are to be reviewed.
+- **Affects:** A2, A6, A7, A9 (removed), J; PRD sections 2, 3 and 7; [erd.md](../erd.md) rule 6.4.
+
 ## 2026-12-19: No custom fields or custom entities
 - **Decision:** Gramstock has no generic user-defined fields or entities. Every field has a stated meaning and a feature that uses it.
 - **Alternatives:** Grocy's userfields and userentities; a free-form key–value list per food.
@@ -47,7 +55,7 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 - **Affects:** J5, L, PRD section 7.
 
 ## 2026-12-19: No hosted service at launch
-- **Decision:** the author doesn't run a hosted service at launch. The design stays ready for one (many separated households per instance, admin controls), and the question is decided after the author's household and a few test households have used Gramstock.
+- **Decision:** the author doesn't run a hosted service at launch. If one is offered, it runs one instance per household (see "One household per instance" above), and the question is decided after the author's household and a few test households have used Gramstock.
 - **Alternatives:** a hosted service at launch; a free, invite-only hosted trial without billing.
 - **Why:** "fewer features first": all effort goes into the app itself, with no servers to run, no support duty and no billing. A hosted service would store other households' nutrition targets and eating records (and later body weight), which may count as health data under UK/EU GDPR, with stricter rules; that needs checking before offering hosting.
 - **Given up:** no income at launch, and households that can't self-host can't use Gramstock yet.

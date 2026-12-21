@@ -3,7 +3,7 @@
 Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Module: **identity**.
 
 ## Design notes
-- A **user** is a login. A **person** is a member of a household: someone who appears in the plan. A person may have no user (A5: a child with a gram portion); a user has one person row per household they belong to, which also covers A9 later without a schema change.
+- A **user** is a login. A **person** is a member of a household: someone who appears in the plan. A person may have no user (A5: a child with a gram portion); a user has one person row, in the instance's one household (A6).
 - **Credentials are separate from users** so the auth method can be swapped (password, magic link, OIDC later, A10) or replaced by a hosting provider's own sign-in. The host authenticates and passes a verified user, person and household to every module.
 - Nutrition on/off and targets (A4) belong to the **nutrition** module ([I](../i-targets-and-guidelines/erd.md)), not here. Identity knows nothing about food.
 - A household's **time zone** is stored here because several modules need "what day is it for this household" (planner days, day-end snapshots, expiry). The host puts it in every request context (`time_zone`), so modules never ask identity.
@@ -53,6 +53,7 @@ How a user proves who they are. Owned by the auth adapter in use.
 Sessions are the auth adapter's business and aren't part of the logical model.
 
 ### identity_household
+One row per instance (A6).
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |

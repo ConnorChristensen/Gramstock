@@ -24,7 +24,7 @@ A prior-art check (2026-12-19) found no app, self-hosted or hosted, that covers 
 |---|---|---|
 | **Household organiser** (sets it up, plans the week) | Plan meals quickly, shop once, waste less; often also hitting nutrition goals for themselves or others | Phone, sometimes a laptop |
 | **Household member** (partner, housemate, older kid) | Scan things in and out, see what's for dinner and how much to take, optionally see their own nutrition | Phone |
-| **Host / admin** (a self-hoster, or a provider running it for others) | Easy install and updates, many households on one instance kept apart, backups | Server |
+| **Host / admin** (a self-hoster, or a provider running it for others) | Easy install and updates, one instance per household, backups | Server |
 
 Two kinds of household use it: **everyday** (less waste, easier planning) and **nutrition-focused** (calorie/macro goals). The core works without nutrition. Nutrition features are switched on per person.
 
@@ -36,7 +36,7 @@ Two kinds of household use it: **everyday** (less waste, easier planning) and **
 5. **Plan a week in minutes.** *Measure:* a week planned and the shopping list ready in under 15 minutes.
 6. **Each person sees their own day** (when nutrition is on): their planned portions in grams vs their own targets.
 7. **Usable anywhere.** *Measure:* it launches in two languages (English and Dutch); a household in any country sees its own language (where translated), number and date formats, week start and date-label wording, and no screen shows untranslated or cut-off text in the pseudo-locale and right-to-left tests.
-8. **Easy to host.** *Measure:* a self-hoster installs and opens it in under 10 minutes; a provider can run many households on one instance.
+8. **Easy to host.** *Measure:* a self-hoster installs and opens it in under 10 minutes; a provider can set up one instance for each household.
 
 ## 4. Product principles
 - **One food list, flexibly connected.** Everything (stock, recipes, plan, shopping, nutrition) refers to the same list of foods.
@@ -110,7 +110,7 @@ Each lettered section has its own folder in [`features/`](features/), with its r
 - Compatibility with Grocy/Tandoor APIs.
 - Automatic whole-week meal generation (the shelved optimizer).
 - Payments and billing for hosting providers.
-- A hosted service run by the author: decided after the author's and a few test households' real use. The design stays ready for it (A6, A7).
+- A hosted service run by the author: decided after the author's and a few test households' real use. It would run one instance per household (A6).
 - Public recipe community.
 
 ## 8. Open questions
