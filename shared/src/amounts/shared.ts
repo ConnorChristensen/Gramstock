@@ -104,3 +104,11 @@ export function makeUnit<A extends Amount>(schema: z.core.$ZodType<A, number>) {
     onTheWire: z.codec(z.number(), schema, { decode, encode }),
   };
 }
+
+/**
+ * The wire form of an amount in a response: a JSON number in g or ml, at most 3 decimals. Requests are
+ * checked by the module itself, which names the refusal (`too_many_decimals`); this schema describes
+ * and checks what the module sends. `toNumber` makes one from an amount.
+ */
+export const WireAmount = z.number().min(0).max(MAX_AMOUNT);
+export type WireAmount = z.infer<typeof WireAmount>;
