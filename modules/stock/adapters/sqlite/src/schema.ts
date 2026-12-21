@@ -74,6 +74,7 @@ export const stockHouseholdSettings = sqliteTable(
     id: integer("id", { mode: "number" }).primaryKey(),
     caution: text("caution", { enum: ["cautious", "typical", "relaxed"] }).notNull(),
     reminder_time: text("reminder_time"),
+    printed_date_order: text("printed_date_order", { enum: ["dmy", "mdy"] }).notNull().default("dmy"),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },

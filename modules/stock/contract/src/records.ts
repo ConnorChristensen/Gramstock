@@ -8,6 +8,7 @@ import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { FoodId, MovementId, PackageId, PersonId } from "@gramstock/shared/ids";
+import { DateOrder } from "@gramstock/shared/printed-date";
 
 /** An amount of a package, in thousandths of the product's measure: grams for a food in g, millilitres for one in ml. */
 export const PackageAmount = z.union([Grams, Millilitres]);
@@ -112,6 +113,8 @@ export const HouseholdSettingsRecord = z.object({
   caution: Caution,
   /** D14: the local time of the daily expiry reminder; null for none. */
   reminder_time: ReminderTime.nullable(),
+  /** C6: the order a full printed date is typed in. */
+  printed_date_order: DateOrder,
   created_at: Timestamp,
   updated_at: Timestamp,
 });

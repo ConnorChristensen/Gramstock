@@ -7,6 +7,7 @@ import { z } from "zod";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
 import { Measure } from "@gramstock/shared/amounts/shared";
+import { DateOrder } from "@gramstock/shared/printed-date";
 import {
   Caution,
   DateType,
@@ -74,6 +75,8 @@ export type ShelfLifeView = z.infer<typeof ShelfLifeView>;
 export const HouseholdSettingsView = z.object({
   caution: Caution,
   reminder_time: ReminderTime.nullable(),
+  /** C6: the order a full printed date is typed in; `dmy` until the household changes it. */
+  printed_date_order: DateOrder,
   updated_at: Timestamp.nullable(),
 });
 export type HouseholdSettingsView = z.infer<typeof HouseholdSettingsView>;
@@ -83,6 +86,7 @@ export const UpdateHouseholdSettingsInput = z.object({
   expected_updated_at: Timestamp.nullable(),
   caution: Caution,
   reminder_time: ReminderTime.nullable().default(null),
+  printed_date_order: DateOrder,
 });
 export type UpdateHouseholdSettingsInput = z.input<typeof UpdateHouseholdSettingsInput>;
 

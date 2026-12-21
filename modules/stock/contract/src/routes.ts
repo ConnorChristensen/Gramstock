@@ -35,7 +35,7 @@ import { FoodShelfLifeRecord } from "./records.ts";
 import { AvailableWire, ExpiryListWire, MovementWire, PackageWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.1.0";
+export const STOCK_CONTRACT_VERSION = "0.2.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {

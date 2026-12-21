@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock stock",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "servers": [
     {
@@ -3426,6 +3426,13 @@
                         }
                       ]
                     },
+                    "printed_date_order": {
+                      "enum": [
+                        "dmy",
+                        "mdy"
+                      ],
+                      "type": "string"
+                    },
                     "updated_at": {
                       "anyOf": [
                         {
@@ -3441,6 +3448,7 @@
                   "required": [
                     "caution",
                     "reminder_time",
+                    "printed_date_order",
                     "updated_at"
                   ]
                 }
@@ -3807,11 +3815,19 @@
                       }
                     ],
                     "default": null
+                  },
+                  "printed_date_order": {
+                    "enum": [
+                      "dmy",
+                      "mdy"
+                    ],
+                    "type": "string"
                   }
                 },
                 "required": [
                   "expected_updated_at",
-                  "caution"
+                  "caution",
+                  "printed_date_order"
                 ]
               }
             }
@@ -3844,6 +3860,13 @@
                         }
                       ]
                     },
+                    "printed_date_order": {
+                      "enum": [
+                        "dmy",
+                        "mdy"
+                      ],
+                      "type": "string"
+                    },
                     "updated_at": {
                       "anyOf": [
                         {
@@ -3859,6 +3882,7 @@
                   "required": [
                     "caution",
                     "reminder_time",
+                    "printed_date_order",
                     "updated_at"
                   ]
                 }

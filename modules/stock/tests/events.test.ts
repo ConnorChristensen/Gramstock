@@ -72,7 +72,7 @@ test("shelf-life settings, household settings and not-stocked each publish one e
   expect(await published(fixture, clear)).toEqual(["stock.shelf_life.changed"]);
   expect(await published(fixture, clear)).toEqual([]);
 
-  const settings = () => fixture.stock.updateHouseholdSettings(fixture.home, { expected_updated_at: null, caution: "cautious" });
+  const settings = () => fixture.stock.updateHouseholdSettings(fixture.home, { expected_updated_at: null, caution: "cautious", printed_date_order: "dmy" });
   expect(await published(fixture, settings)).toEqual(["stock.settings.changed"]);
   expect(await published(fixture, settings)).toEqual([]);
 

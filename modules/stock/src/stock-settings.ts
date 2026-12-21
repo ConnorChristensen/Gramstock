@@ -104,7 +104,7 @@ export function settingsOperations({ storage, catalog, now }: SettingsDeps): Set
       return storage.transaction(async (tx) => {
         const existing = await tx.getHouseholdSettings();
         // The same settings again (a retry of an edit that went through) change nothing and need no version.
-        if (existing?.caution === input.caution && existing.reminder_time === input.reminder_time) {
+        if (existing?.caution === input.caution && existing.reminder_time === input.reminder_time && existing.printed_date_order === input.printed_date_order) {
           return settingsView(existing);
         }
         if ((existing?.updated_at ?? null) !== input.expected_updated_at) {
@@ -114,6 +114,7 @@ export function settingsOperations({ storage, catalog, now }: SettingsDeps): Set
         const row: HouseholdSettingsRecord = {
           caution: input.caution,
           reminder_time: input.reminder_time,
+          printed_date_order: input.printed_date_order,
           created_at: existing?.created_at ?? stamp,
           updated_at: existing === null ? stamp : nextVersion(stamp, existing.updated_at),
         };
@@ -136,9 +137,9 @@ function sameSettings(a: FoodShelfLifeRecord, b: FoodShelfLifeRecord): boolean {
   );
 }
 
-/** C4: a household that never changed its settings has the defaults: typical caution and no reminder. */
+/** C4: a household that never changed its settings has the defaults: typical caution, no reminder and printed dates typed day-month-year. */
 function settingsView(row: HouseholdSettingsRecord | null) {
   return row === null
-    ? { caution: "typical" as const, reminder_time: null, updated_at: null }
-    : { caution: row.caution, reminder_time: row.reminder_time, updated_at: row.updated_at };
+    ? { caution: "typical" as const, reminder_time: null, printed_date_order: "dmy" as const, updated_at: null }
+    : { caution: row.caution, reminder_time: row.reminder_time, printed_date_order: row.printed_date_order, updated_at: row.updated_at };
 }

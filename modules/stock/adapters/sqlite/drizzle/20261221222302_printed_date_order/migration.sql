@@ -1,0 +1,1 @@
+ALTER TABLE `stock_household_settings` ADD `printed_date_order` text DEFAULT 'dmy' NOT NULL;
