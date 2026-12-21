@@ -25,10 +25,16 @@ export function createHost(config: HostConfig, db: HostDatabase = openDatabase(c
   return { app, catalog, stock, db };
 }
 
+/** What the previous run of this file left to end, when `bun --hot` ran it again in the same process. */
+declare global {
+  var __gramstockRun: { end?: () => void } | undefined;
+}
+const previousRun = (globalThis.__gramstockRun ??= {});
+
 if (import.meta.main) {
   try {
     const config = loadConfig(Bun.env);
-    const { app, catalog, stock } = createHost(config);
+    const { app, catalog, stock, db } = createHost(config);
     // Events older than 30 days are deleted (ERD section 12): at start, then once a day.
     const prune = async () => {
       const deleted = (await catalog.pruneEvents()) + (await stock.pruneEvents());
@@ -37,7 +43,15 @@ if (import.meta.main) {
       }
     };
     await prune();
-    setInterval(() => void prune().catch(console.error), 86_400_000).unref();
+    const pruneTimer = setInterval(() => void prune().catch(console.error), 86_400_000);
+    pruneTimer.unref();
+    // `bun --hot` runs this file again on every change, in the same process: the previous run's timer and database connection
+    // are ended here, so they don't pile up. (Bun does not call `import.meta.hot.dispose` for the entry file.)
+    previousRun.end?.();
+    previousRun.end = () => {
+      clearInterval(pruneTimer);
+      db.$client.close();
+    };
     const server = Bun.serve({ hostname: config.host, port: config.port, fetch: app.fetch });
     console.log(`gramstock host (development mode: one fixed person, no sign-in) on http://${server.hostname ?? config.host}:${String(server.port)}, database ${config.databasePath}`);
   } catch (error) {

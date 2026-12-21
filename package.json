@@ -16,7 +16,7 @@
     "modules/*/ui"
   ],
   "scripts": {
-    "dev": "GRAMSTOCK_DEV_MODE=1 bun --watch host/src/main.ts",
+    "dev": "GRAMSTOCK_DEV_MODE=1 bun --hot host/src/main.ts",
     "lint": "oxlint --report-unused-disable-directives",
     "contracts": "bun checks/src/write-contracts.ts",
     "boundaries": "depcruise --config .dependency-cruiser.cjs shared ui host modules",
