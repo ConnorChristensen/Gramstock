@@ -18,4 +18,4 @@ Gramstock has its own repository: one repo, with modules anyone can take out (se
 | [docs/contributing/](docs/contributing/README.md) | How to contribute: rules for the docs, code and git, for people and AI agents alike |
 
 ## Repository layout
-Code lives in `shared/` (what every module may use) and, as the milestones need them, `modules/`, `host/` and `web/` ([ERD section 10](docs/erd.md#10-repository-one-repo-modules-you-can-take-out)). `checks/` tests the repository's own checks, and `docs/` holds the documentation. Each folder has a README saying what it is for.
+Code lives in `shared/` (what every module may use), `ui/` (the components every module's screens use) and, as the milestones need them, `modules/`, `host/` and `web/` ([ERD section 10](docs/erd.md#10-repository-one-repo-modules-you-can-take-out)). `checks/` tests the repository's own checks, and `docs/` holds the documentation. Each folder has a README saying what it is for.

@@ -1,5 +1,5 @@
 // Module-boundary rules, run by `bun run boundaries` (dependency-cruiser; ERD section 10, rule 2).
-// A module may import `shared/` and other modules' `contract/` packages, nothing else in the repo.
+// A module may import `shared/` and other modules' `contract/` packages, nothing else in the repo; its `ui/` package may also import the shared `ui/`.
 // Tested by checks/tests/boundaries.test.ts.
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -17,6 +17,20 @@ module.exports = {
       severity: "error",
       from: { path: "^modules/" },
       to: { path: "^(host|web|sources|data|deploy|checks)/" },
+    },
+    {
+      name: "only-module-screens-use-ui",
+      comment: "The shared ui/ package (shadcn components) is for screens: a module's contract, logic, adapters and tests never import it.",
+      severity: "error",
+      from: { path: "^modules/[^/]+/(?!ui/)" },
+      to: { path: "^ui/" },
+    },
+    {
+      name: "ui-is-a-leaf",
+      comment: "ui/ depends on no module and no app.",
+      severity: "error",
+      from: { path: "^ui/" },
+      to: { path: "^(modules|host|web|sources|data|deploy|checks)/" },
     },
     {
       name: "contract-is-standalone",

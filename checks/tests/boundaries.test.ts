@@ -1,5 +1,5 @@
 // Test of the module-boundary check: runs dependency-cruiser on the fixtures next to this file
-// and requires exactly the four forbidden imports to be reported (and the allowed one not).
+// and requires exactly the six forbidden imports to be reported (and the allowed one not).
 
 import { expect, test } from "bun:test";
 import { join } from "node:path";
@@ -27,7 +27,9 @@ test("the boundary rules refuse exactly the forbidden imports", () => {
     "contract-is-standalone: modules/a/contract/uses-own-src.ts -> modules/a/src/index.ts",
     "module-does-not-use-apps: modules/b/src/uses-host.ts -> host/index.ts",
     "module-uses-only-foreign-contracts: modules/b/src/uses-foreign-internals.ts -> modules/a/src/index.ts",
+    "only-module-screens-use-ui: modules/b/src/uses-ui.ts -> ui/button.ts",
     "shared-is-a-leaf: shared/uses-module.ts -> modules/a/contract/index.ts",
+    "ui-is-a-leaf: ui/uses-module.ts -> modules/a/contract/index.ts",
   ]);
 });
 

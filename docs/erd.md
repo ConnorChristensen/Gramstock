@@ -198,7 +198,8 @@ Gramstock is developed in **one repository**, so a change that crosses modules i
 ```
 gramstock/
   docs/                 PRD, ERD, decisions, features/, contributing/
-  shared/               IDs, units, the inheritance rule (section 7), locale and formatting helpers: the only code every module may use
+  shared/               IDs, units, the inheritance rule (section 7), locale and formatting helpers: the only code every module's logic may use
+  ui/                   shadcn/ui components and the Tailwind theme, shared by every module's screens: the only code their ui/ packages may use besides shared/
   modules/
     stock/
       contract/         oRPC routes, Zod schemas for API, events and export; storage port + its test suite;
@@ -221,7 +222,7 @@ gramstock/
 
 ### Rules that keep modules separable
 1. **A module folder is complete on its own:** its contract, code, adapters, UI, tests, README, licence and changelog all live inside it. Copying the folder gives you everything.
-2. **Modules only use each other's contracts**, never each other's code. A module may depend on `shared/` and on another module's `contract/` package, and nothing else in the repo. A check in CI fails the build if a module imports another's internals.
+2. **Modules only use each other's contracts**, never each other's code. A module may depend on `shared/` and on another module's `contract/` package, and nothing else in the repo; its `ui/` package may also use the shared `ui/`, and no other part of a module may. A check in CI fails the build if a module imports another's internals.
 3. **Optional dependencies have fallbacks** (section 5), so a module works with only its required dependencies installed.
 4. **Each module is tested alone.** CI installs each module from its built package, with only its required dependencies and fakes for the rest, and runs its tests. Every storage adapter runs its module's storage test suite.
 5. **Each piece is published as its own package** with its own semantic version: the module, each storage adapter, the contract, and the module's UI package. Breaking a contract means a new major version of that module only.
@@ -298,6 +299,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 | Runtimes | **Bun** for the host, modules, adapters and scripts; **Node.js** (Active LTS at pin time) for the Next.js web app. `shared/` and contracts work on both |
 | Tests | **`bun test`** (backend: unit, storage, contract), **Vitest** (web app), **Playwright** (end-to-end, also in the pseudo-locales) |
 | Host HTTP server | **Hono** on Bun, mounting the modules' oRPC handlers |
+| Components and styling | **shadcn/ui** (style `radix-nova`, on Radix UI; its source is copied into the shared `ui/` package) and **Tailwind CSS 4**, with logical (start/end) classes so right-to-left works |
 | Reference web app | **Next.js** (React) with server-side rendering; **TanStack Query** for fetching and refetching, through the oRPC client |
 | Messages and formatting | **i18next** with **i18next-icu**: ICU messages in typed message files, checked down to their parameters; built-in `Intl` for formats; translation platform later (L14) |
 | Packages and boundaries | **Bun workspaces** with isolated installs (dependencies a module hasn't declared can't be imported), package `exports` (other modules' internals can't be imported), **dependency-cruiser** (modules may use only `shared/` and other modules' contracts) |
