@@ -21,7 +21,7 @@ Five people who show how the general personas combine in real households. Each i
 | [Kim](kim.md) | Host, Member | Runs a second instance for an elderly parent's household and does their shopping |
 
 ## How the personas fit together
-- **One household, one instance.** Every persona belongs to the same household on the same instance ([A6](../features/a-accounts-and-households/prd.md)). There is no persona who looks after several households from one place.
+- **One household, one instance.** Every persona acts within one household's instance at a time ([A6](../features/a-accounts-and-households/prd.md)). Someone in two households, like [Kim](kim.md), has a separate login in each instance; no persona looks after several households from one place.
 - **A person can be several personas.** In a typical self-hosting household one person is the host, the organiser and a nutrition tracker at once; their partner is a member, and may also be a nutrition tracker.
 - **Nutrition tracker is a role on top of another.** The organiser or a member turns nutrition on for themselves ([A4](../features/a-accounts-and-households/prd.md)). Households where nobody does are **everyday households**: they never see a calorie and lose nothing.
 - **Any country, any language.** Every persona can live anywhere and read Gramstock in their own language ([L](../features/l-languages-and-regions/prd.md)). This is a trait of all of them, not a persona of its own.
