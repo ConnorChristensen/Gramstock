@@ -41,7 +41,9 @@ Part of the [contributing rules](README.md). These rules apply to all code, from
 
 ## Tests
 - **Every change has tests** that would fail without it.
-- Storage adapters pass their module's storage test suite; servers pass contract tests that validate every response.
+- Storage adapters pass their module's storage test suite on a real database; servers pass contract tests that validate every response.
+- **Generated contract files are checked in** (`contract/openapi.json`, `events.schema.json`). After changing a module's routes or events, run `bun run contracts`; `bun run check` fails while they are out of date.
+- Every write publishes its event (ERD rule 6.12), and each module's `events.test.ts` checks it.
 - UI changes pass the end-to-end tests, including the pseudo-locale and right-to-left runs.
 - **Run the checks before you commit:** type-check, lint, tests, and the boundary check. Don't commit with a failing check, and don't disable a check to get past it.
 

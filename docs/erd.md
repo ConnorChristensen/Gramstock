@@ -279,7 +279,8 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 
 ### Storage
 - **Queries are typed with Drizzle ORM.** Each adapter declares its tables once in TypeScript (a SQLite schema in `adapters/sqlite/`, a Postgres one in `adapters/postgres/`); the query types and the migrations (drizzle-kit) are both generated from that schema, so they can't drift apart. A renamed column breaks the build of every query that uses it.
-- Each adapter runs its module's storage test suite against a real database in CI.
+- - Each adapter runs its module's storage test suite against a real database in CI. Each module has its own migrations (`adapters/sqlite/drizzle/`, made by drizzle-kit) and its own record of which ran (`<module>_migrations`); the host applies them on start and records each module's contract version and applied-migration count in `host_module`.
+- A SQLite adapter is given its Drizzle database, with foreign keys on, and runs its transactions through the shared `Serializer` of that connection (decisions/architecture.md). The catalog's suite also passes on Node.js with better-sqlite3 (`modules/catalog/tests/sqlite-on-node.test.ts`), so the adapters aren't tied to Bun.
 
 ### Catching contract changes
 - **Breaking-change check:** CI compares each module's generated OpenAPI file with its last release using **oasdiff**. A breaking change (a removed field, a narrowed type, a new required field) fails unless the module's major version goes up.
@@ -306,9 +307,9 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 **To check when the build starts:**
 - TypeScript 7's programmatic API isn't stable yet. Tools that need it may require TypeScript 6 underneath; pin versions that work together. oxlint's type-aware engine runs on TypeScript 7 itself, so lint needs no second compiler.
 - Check oxlint's rule list against typescript-eslint's `strict-type-checked` preset, and how it enforces the no-string-literals-in-markup rule (section 13).
-- Converting Zod 4 schemas to OpenAPI has had rough edges in some setups. Generate and inspect a real module's OpenAPI file early.
-- Drizzle 1.0 was at release-candidate stage in April 2026. Pin the newest stable release.
-- Check that Next.js, drizzle-kit and the lint and boundary tools work under Bun's isolated installs, which Bun warns some packages don't.
+- Zod 4 to OpenAPI works for the catalog and stock contracts (paths, query and path parameters, defaults, `uuid` and `date-time` formats), with two rules it needs: a void result is `z.null()` (`z.void()` converts to nonsense), and the shared error union is referenced, not inlined (`commonSchemas`, output side). Inspect each new module's generated file when its routes are written.
+- Drizzle: 0.45.4 is pinned because 1.0 was only in beta on 2026-12-21; move when 1.0 is stable.
+- drizzle-kit, oRPC and the lint and boundary tools work under Bun's isolated installs. Whether Next.js does is still to check, as Bun warns some packages don't.
 - Check that Next.js can render each module's `ui/` package (a separate workspace package), that the message tool works with Next.js on the server and in the browser, and how the web app is made installable (service worker and manifest) under Next.js.
 - Pick the message tool by trying it on one module: messages must compile to typed functions, support plurals and selects, split per module package, and work on the server for email. Check `Intl.Locale` week info support in the target browsers; fall back to CLDR data from a pinned package if it's missing.
 
@@ -323,9 +324,9 @@ The choices rest on a few facts: the load is tiny (a household makes a few hundr
 ### Events: saved with the change, fetched by the receiver
 1. **Outbox.** Each module saves its events in its own `<module>_event` table **in the same transaction as the change**, so a crash can never save a change and lose its event.
 2. **Fetched by the receiver.** Each module offers `GET /events?after=<event id>` (with an option to hold the connection open for new events). A receiver stores the last event it handled per source module in its own `<module>_subscription` table, and catches up from there after being down, restarted or upgraded. A module installed later can read back through the events still kept (rule 7).
-3. **In one process,** the host reads the same tables and hands events to the receivers directly. No other transport exists by default.
+3. **In one process,** the host reads the same tables and hands events to the receivers directly. No other transport exists by default. The host's own `GET /events?after=&limit=` merges the household's events from every installed module in ID order, for clients and for the live stream.
 4. **Short events.** An event says what changed, not the new state: `{ type: "stock.package.changed", subject: <package id> }`. A receiver that needs more fetches the current state through the typed API. This keeps the event contracts small and makes duplicates and out-of-order delivery harmless.
-5. **CloudEvents envelope:** `id` (UUIDv7, which also orders them), `source` (module), `type`, `subject`, `time`, `specversion`, and the short `data`. Validated by Zod like everything else.
+5. **CloudEvents envelope:** `id` (UUIDv7, which also orders them), `source` (module), `household` (an extension attribute: whose change it was), `type`, `subject`, `time`, `specversion`, and the short `data`, a flat map of strings. Each module's event types are a Zod union in its contract, with a generated JSON Schema (`events.schema.json`); a contract test checks that every write publishes its event (rule 6.12). A repeated request that changes nothing publishes nothing.
 6. **Receivers are repeat-safe.** Delivery is at least once; handling an event twice must change nothing.
 7. **Kept for 30 days.** Each module deletes its events older than 30 days. A receiver that was down longer, or a module installed later, can't replay what's gone: it fills itself in from the module's API first, then follows events from the newest one. Each module's README says how.
 8. **Later, if wanted:** webhooks (push) built on the same tables, or a provider feeding the tables into a message broker behind the host. Neither changes a module.
@@ -337,7 +338,7 @@ The choices rest on a few facts: the load is tiny (a household makes a few hundr
 
 ### Request context: signed short-lived tokens
 1. **One typed context.** `shared/` defines `RequestContext`: user, person, household, locale, time zone, role, and permissions (e.g. `stock:read`, `planner:write`). Every module handler receives it; every module filters by its household and checks its role and permissions itself.
-2. **In one process,** the host checks the login and passes the context directly.
+2. **In one process,** the host checks the login and passes the context directly. Until sign-in exists the host runs in **development mode** (`GRAMSTOCK_DEV_MODE=1`, or it refuses to start): every request gets one fixed household, person and user with every permission, so only the host's `contextOf` changes when sign-in arrives (decisions/architecture.md).
 3. **Across processes,** the host puts the same context in a **signed token** (JWT) that expires after **5 minutes**. Modules verify it with the host's **public** key, which the host publishes; they never hold a secret, so a module can't create tokens. Exactly one signing algorithm is accepted (EdDSA), using a well-tested library. After checking the signature the claims are validated with the same Zod schema as the in-process context.
 4. **Module-to-module calls** made for a user (planner asking nutrition for portions) pass the user's token on. Calls a module makes for itself (the day-end snapshot) use a token the host issues for that module, limited to what the job needs.
 5. **Permissions enforce product rules:** the ai module gets read-only permissions, so "AI only suggests" (K) holds even if its code is wrong.
