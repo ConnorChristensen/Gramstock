@@ -328,7 +328,8 @@ test("C6: the date box names the format and an example, and shows how the digits
   await chooseProduct("milk", "Test Milk 1 L");
   expect(await screen.findByText(/Format DDMMYY, for example 150327/)).toBeTruthy();
   await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "150327");
-  expect(screen.getByText(/Format DDMMYY, for example 150327\. .*Read as Mar 15, 2027\./)).toBeTruthy();
+  expect(screen.getByText(/Format DDMMYY, for example 150327/)).toBeTruthy();
+  expect(screen.getByText("Read as Mar 15, 2027.")).toBeTruthy();
 });
 
 test("C6: an invalid date is explained as it is typed and blocks the Add button until it is fixed or emptied", async () => {
@@ -346,6 +347,9 @@ test("C6: an invalid date is explained as it is typed and blocks the Add button 
   await userEvent.clear(box);
   await userEvent.type(box, "9");
   expect(add.hasAttribute("disabled")).toBe(true);
+  // Too few digits is a quiet note, not a red alert, so it does not flash while someone is still typing.
+  expect(screen.getByText("Type a day, month and year, or a month and year.")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
   await userEvent.clear(box);
   expect(add.hasAttribute("disabled")).toBe(false);
   expect(calls.some((call) => call.path === "addPackages")).toBe(false);
@@ -358,7 +362,7 @@ test("C6: with the household set to month-day-year the format, the example and t
   await userEvent.click(await screen.findByRole("button", { name: /Test Milk 1 L/ }));
   expect(await screen.findByText(/Notatie MMDDJJ, bijvoorbeeld 031527/)).toBeTruthy();
   await userEvent.type(screen.getByRole("textbox", { name: /Datum op het pak/ }), "031527");
-  expect(screen.getByText(/Gelezen als 15 mrt 2027/)).toBeTruthy();
+  expect(screen.getByText("Gelezen als 15 mrt 2027.")).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Toevoegen" }));
   await screen.findByText(/toegevoegd/);
   expect(calls.find((call) => call.path === "addPackages")?.input).toMatchObject({ date: "2027-03-15" });

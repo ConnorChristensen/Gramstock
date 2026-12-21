@@ -130,6 +130,12 @@ function PackageForm(props: AddPackagesProps & { product: Choice; onChange: () =
   const countResult = needsAmount ? ({ ok: true, value: 1 } as const) : parseCount(count);
   const amountResult = needsAmount ? parseAmount(amount) : ({ ok: true, value: null } as const);
   const dateResult = parseDateText(date, order);
+  // While the digits are still too few the line says so quietly, and turns red only for a date that cannot be right.
+  const dateStatus: Status | null = !dateResult.ok
+    ? { text: t(`add_date_error_${dateResult.error}`), tone: dateResult.error === "wrong_length" ? "note" : "error" }
+    : dateResult.value === null
+      ? null
+      : { text: t("add_date_read", { date: formatDate(dateResult.value, locale) }), tone: "note" };
   const send = () => {
     setSubmitted(true);
     setFailure(null);
@@ -162,22 +168,22 @@ function PackageForm(props: AddPackagesProps & { product: Choice; onChange: () =
         </Alert>
       )}
       {needsAmount ? (
-        <Field label={t("add_amount_label", { unit })} hint={t("add_amount_hint")} error={submitted && !amountResult.ok ? t("add_amount_invalid") : null}>
+        <Field label={t("add_amount_label", { unit })} hint={t("add_amount_hint")} status={submitted && !amountResult.ok ? { text: t("add_amount_invalid"), tone: "error" } : null}>
           <Input inputMode="decimal" value={amount} autoFocus onChange={(event) => { setAmount(event.target.value); }} />
         </Field>
       ) : (
         <Field
           label={t("add_count_label")}
           hint={t("add_count_hint", { size: formatAmount(size, product.measure, locale) })}
-          error={submitted && !countResult.ok ? t("add_count_invalid", { max: MAX_PACKAGES_PER_CALL }) : null}
+          status={submitted && !countResult.ok ? { text: t("add_count_invalid", { max: MAX_PACKAGES_PER_CALL }), tone: "error" } : null}
         >
           <Input inputMode="numeric" value={count} autoFocus onChange={(event) => { setCount(event.target.value); }} />
         </Field>
       )}
       <Field
         label={t("add_date_label")}
-        hint={`${t("add_date_hint", { format: t(`date_format_${order}`), example: t(`date_example_${order}`) })}${dateResult.ok && dateResult.value !== null ? ` ${t("add_date_read", { date: formatDate(dateResult.value, locale) })}` : ""}`}
-        error={dateResult.ok ? null : t(`add_date_error_${dateResult.error}`)}
+        hint={t("add_date_hint", { format: t(`date_format_${order}`), example: t(`date_example_${order}`) })}
+        status={dateStatus}
       >
         <Input inputMode="numeric" value={date} onChange={(event) => { setDate(event.target.value); }} />
       </Field>
@@ -189,17 +195,26 @@ function PackageForm(props: AddPackagesProps & { product: Choice; onChange: () =
   );
 }
 
-/** A labelled input with a hint under it, or an error in its place. The label is tied to the input by being around it. */
-function Field(props: { label: string; hint: string | null; error: string | null; children: ReactNode }) {
+/** What a field says about what was typed: an error, or a plain note such as how a date was read. */
+interface Status {
+  readonly text: string;
+  readonly tone: "error" | "note";
+}
+
+/**
+ * A labelled input with its hint, which stays as it is, and a line for what is said about the typing. That line has a fixed
+ * height, so the form does not move as the text under the box changes while someone types. The label is tied to the input by being around it.
+ */
+function Field(props: { label: string; hint: string | null; status: Status | null; children: ReactNode }) {
+  const { status } = props;
   return (
     <label className="flex flex-col gap-1 text-sm font-medium">
       {props.label}
       {props.children}
-      {props.error === null ? (
-        props.hint === null ? null : <span className="text-sm font-normal text-muted-foreground">{props.hint}</span>
-      ) : (
-        <span role="alert" className="text-sm font-normal text-destructive">{props.error}</span>
-      )}
+      {props.hint === null ? null : <span className="text-sm font-normal text-muted-foreground">{props.hint}</span>}
+      <span role={status?.tone === "error" ? "alert" : undefined} className={`min-h-5 text-sm font-normal ${status?.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}>
+        {status?.text}
+      </span>
     </label>
   );
 }
