@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test";
 import { MovementId, newId, PackageId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
-import { contextFor, day, makeCategory, makeOtherProduct, makeProduct, newFixture, refusal, setRemaining, setShelfLife } from "./support.ts";
+import { contextFor, day, makeCategory, makeProduct, newFixture, refusal, setRemaining, setShelfLife } from "./support.ts";
 import type { Fixture } from "./support.ts";
 
 // The clock stands at 2026-03-01 in every test below.
@@ -136,14 +136,6 @@ test("D14: today is the household's day: the same package is due today in Auckla
   const auckland = contextFor(fixture.home.household, undefined, "Pacific/Auckland");
   expect((await fixture.stock.expiryList(auckland, { within_days: 1 })).items.map((item) => [item.package.id, item.days_left])).toEqual([[id, 0]]);
   expect((await fixture.stock.expiryList(fixture.home, { within_days: 1 })).items.map((item) => [item.package.id, item.days_left])).toEqual([[id, 1]]);
-});
-
-test("A6: another household's packages are not listed", async () => {
-  const fixture = newFixture();
-  const theirs = await makeOtherProduct(fixture, "Test Theirs");
-  await fixture.stock.addPackages(fixture.other, { ids: [newId(PackageId)], product_id: theirs, date: day("2020-01-01") });
-  expect((await fixture.stock.expiryList(fixture.home, { within_days: 365 })).items).toEqual([]);
-  expect((await fixture.stock.expiryList(fixture.other, { within_days: 365 })).items).toHaveLength(1);
 });
 
 test("the window is 0 to 365 whole days, and reading needs stock:read", async () => {

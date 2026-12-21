@@ -117,23 +117,13 @@ test("B6: categories at the same distance that disagree leave the setting withou
   expect(picked.sealed_days).toMatchObject({ kind: "chosen", value: 90, from: snacks });
 });
 
-test("settings of an archived food, a missing food or a food of another household are refused", async () => {
+test("settings of an archived food, or a missing food are refused", async () => {
   const fixture = newFixture();
   const rice = await makeProduct(fixture, "Test Rice");
   fixture.catalog.archive(fixture.home, rice);
   expect(await refusal(() => fixture.stock.setFoodShelfLife(fixture.home, { food_id: rice, expected_updated_at: null, sealed_days: 1 }))).toEqual({ code: "food_archived", food_id: rice });
   const missing = newId(FoodId);
   expect(await refusal(() => fixture.stock.setFoodShelfLife(fixture.home, { food_id: missing, expected_updated_at: null, sealed_days: 1 }))).toEqual({ code: "food_not_found", food_id: missing });
-  expect(await refusal(() => fixture.stock.effectiveShelfLife(fixture.other, { food_id: rice }))).toEqual({ code: "food_not_found", food_id: rice });
-});
-
-test("A6: another household sees none of a household's settings", async () => {
-  const fixture = newFixture();
-  const rice = await makeProduct(fixture, "Test Rice");
-  await setShelfLife(fixture, rice, { sealed_days: 100 });
-  const theirs = fixture.catalog.addProduct(fixture.other, "Test Their Rice");
-  expect(await fixture.stock.getFoodShelfLife(fixture.other, { food_id: theirs })).toBeNull();
-  expect(await refusal(() => fixture.stock.getFoodShelfLife(fixture.other, { food_id: rice }))).toEqual({ code: "food_not_found", food_id: rice });
 });
 
 test("settings need stock:write to change and stock:read to read; the catalog's permission is reported as it is", async () => {

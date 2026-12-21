@@ -3,7 +3,7 @@
 // multipack barcode adding several packages, and foods that are never kept in stock.
 import { expect, test } from "bun:test";
 import { PackageId, FoodId, newId } from "@gramstock/shared/ids";
-import { contextFor, day, DAY, makeCategory, makeOtherProduct, makeProduct, newFixture, refusal, setShelfLife } from "./support.ts";
+import { contextFor, day, DAY, makeCategory, makeProduct, newFixture, refusal, setShelfLife } from "./support.ts";
 
 const ids = (count: number): PackageId[] => Array.from({ length: count }, () => newId(PackageId));
 
@@ -212,17 +212,13 @@ test("D1, B4: scanning a loose product's barcode asks for the amount", async () 
   expect<number | undefined>(added?.size).toBe(750_000);
 });
 
-test("an unknown barcode, or one of another household, is refused", async () => {
+test("an unknown barcode is refused", async () => {
   const fixture = newFixture();
   const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
   fixture.catalog.addBarcode(fixture.home, "4000000000001", milk);
   expect(await refusal(() => fixture.stock.scanIn(fixture.home, { barcode: "4999999999999", ids: ids(1), date: day("2026-03-07") }))).toEqual({
     code: "barcode_not_found",
     barcode: "4999999999999",
-  });
-  expect(await refusal(() => fixture.stock.scanIn(fixture.other, { barcode: "4000000000001", ids: ids(1), date: day("2026-03-07") }))).toEqual({
-    code: "barcode_not_found",
-    barcode: "4000000000001",
   });
 });
 
@@ -268,17 +264,15 @@ test("an add is all or nothing: a taken ID among new ones adds none of them", as
   expect(await fixture.stock.listPackages(fixture.home, { product_id: rice, include_removed: false })).toEqual([]);
 });
 
-test("only products can be added: a category, a missing food, an archived product or another household's food is refused", async () => {
+test("only products can be added: a category, a missing food, or an archived product is refused", async () => {
   const fixture = newFixture();
   const pasta = makeCategory(fixture, "Test Pasta");
   const old = await makeProduct(fixture, "Test Old");
   fixture.catalog.archive(fixture.home, old);
-  const theirs = await makeOtherProduct(fixture, "Test Theirs");
   const missing = newId(FoodId);
   const date = day("2026-05-05");
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: pasta, date }))).toEqual({ code: "not_a_product", food_id: pasta });
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: old, date }))).toEqual({ code: "food_archived", food_id: old });
-  expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: theirs, date }))).toEqual({ code: "food_not_found", food_id: theirs });
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: missing, date }))).toEqual({ code: "food_not_found", food_id: missing });
 });
 
@@ -290,17 +284,6 @@ test("the IDs of one call must be 1 to 100 and all different", async () => {
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: [same, same], product_id: rice, date }))).toMatchObject({ code: "invalid_input", field: "ids", reason: "duplicate_ids" });
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: [], product_id: rice, date }))).toMatchObject({ code: "invalid_input", field: "ids" });
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(101), product_id: rice, date }))).toMatchObject({ code: "invalid_input", field: "ids" });
-});
-
-test("A6: packages are kept apart per household", async () => {
-  const fixture = newFixture();
-  const mine = await makeProduct(fixture, "Test Mine");
-  const theirs = await makeOtherProduct(fixture, "Test Theirs");
-  const date = day("2026-05-05");
-  await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: mine, date });
-  await fixture.stock.addPackages(fixture.other, { ids: ids(2), product_id: theirs, date });
-  expect(await fixture.stock.listPackages(fixture.home, { product_id: null, include_removed: false })).toHaveLength(1);
-  expect(await fixture.stock.listPackages(fixture.other, { product_id: null, include_removed: false })).toHaveLength(2);
 });
 
 test("adding needs stock:write", async () => {

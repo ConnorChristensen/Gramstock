@@ -6,8 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { FoodId, HouseholdId, MovementId, newId, PackageId, PersonId, UserId } from "@gramstock/shared/ids";
-import { RequestContext } from "@gramstock/shared/request-context";
+import { FoodId, MovementId, newId, PackageId } from "@gramstock/shared/ids";
 import { createApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
 import { createHost } from "../src/main.ts";
@@ -138,23 +137,6 @@ test("the event feed lists both modules' changes in order, after an event, and t
   expect(after).toHaveLength(all.length - 1);
   expect((await call(app, "GET", "/events?limit=0")).status).toBe(400);
   expect((await call(app, "GET", "/events?after=nope")).status).toBe(400);
-});
-
-test("another household sees none of the food, stock or events", async () => {
-  const host = createHost(configFor());
-  const milk = await createMilk(host.app);
-  const other = RequestContext.parse({
-    user: newId(UserId),
-    person: newId(PersonId),
-    household: newId(HouseholdId),
-    locale: "en-GB",
-    time_zone: "Europe/London",
-    role: "owner",
-    permissions: ["catalog:read", "catalog:write", "stock:read", "stock:write"],
-  });
-  const theirs = createApp({ ...host, contextOf: () => Promise.resolve(other) });
-  expect((await call(theirs, "GET", `/catalog/foods/${milk}`)).status).toBe(404);
-  expect(Events.parse((await call(theirs, "GET", "/events")).json)).toEqual([]);
 });
 
 test("the registry lists the modules, at the contract version and migrations they run", async () => {

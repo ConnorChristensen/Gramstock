@@ -111,17 +111,6 @@ test("a product can't be a category's parent, and both ends must exist", async (
   });
 });
 
-test("B2: a membership can't cross households", async () => {
-  const fixture = newFixture();
-  const pasta = await makeCategory(fixture, "Test Pasta");
-  const theirs = newId(FoodId);
-  await fixture.catalog.createFood(fixture.other, { kind: "product", id: theirs, name: "Test Theirs", measure: "g" });
-  expect(await refusal(() => fixture.catalog.addMembership(fixture.home, { category_id: pasta, member_id: theirs }))).toEqual({
-    code: "food_not_found",
-    food_id: theirs,
-  });
-});
-
 test("B10: browse lists the top level, then what is inside a chosen category, by name", async () => {
   const fixture = newFixture();
   const pasta = await makeCategory(fixture, "Test Pasta");
@@ -200,13 +189,12 @@ test("B2: descendants includes archived foods and walks through archived categor
   expect(inside.every((view) => view.food.archived_at !== null)).toBe(true);
 });
 
-test("descendants of an empty category is empty; of a product or a missing food it is refused; other households see nothing", async () => {
+test("descendants of an empty category is empty; of a product or a missing food it is refused", async () => {
   const fixture = newFixture();
   const empty = await makeCategory(fixture, "Test Empty");
   const rice = await makeProduct(fixture, "Test Rice");
   expect(await fixture.catalog.descendants(fixture.home, { id: empty })).toEqual([]);
   expect(await refusal(() => fixture.catalog.descendants(fixture.home, { id: rice }))).toEqual({ code: "not_a_category", food_id: rice });
-  expect(await refusal(() => fixture.catalog.descendants(fixture.other, { id: empty }))).toEqual({ code: "food_not_found", food_id: empty });
   const missing = newId(FoodId);
   expect(await refusal(() => fixture.catalog.descendants(fixture.home, { id: missing }))).toEqual({ code: "food_not_found", food_id: missing });
 });

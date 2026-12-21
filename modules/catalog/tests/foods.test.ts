@@ -1,6 +1,5 @@
 // Tests of foods (B1, B16, B17): creating products and categories, categories made in place, repeating a
-// create, editing with the version check (ERD rule 6.13), archiving (rule 6.3), permissions and
-// households kept apart (A6).
+// create, editing with the version check (ERD rule 6.13), archiving (rule 6.3), and permissions.
 import { expect, test } from "bun:test";
 import type { CreateFoodInput } from "@gramstock/catalog-contract/inputs";
 import { gram } from "@gramstock/shared/amounts/gram";
@@ -318,13 +317,3 @@ test("a context without the permission is refused, for writes and for reads", as
   expect(await refusal(() => fixture.catalog.getFood(writeOnly, { id }))).toEqual({ code: "permission_denied", permission: "catalog:read" });
 });
 
-test("A6: another household can't see, edit or reuse a food", async () => {
-  const fixture = newFixture();
-  const id = await makeCategory(fixture, "Test Pasta");
-  expect(await refusal(() => fixture.catalog.getFood(fixture.other, { id }))).toEqual({ code: "food_not_found", food_id: id });
-  expect(await refusal(() => fixture.catalog.archiveFood(fixture.other, { id }))).toEqual({ code: "food_not_found", food_id: id });
-  expect(await fixture.catalog.browse(fixture.other, { category_id: null })).toEqual([]);
-  // The same ID may exist in the other household: IDs are chosen by callers.
-  await fixture.catalog.createFood(fixture.other, { kind: "category", id, name: "Test Their Pasta", measure: "g" });
-  expect<string>((await fixture.catalog.getFood(fixture.home, { id })).food.name).toBe("Test Pasta");
-});

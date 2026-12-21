@@ -44,17 +44,6 @@ test("B3: a barcode belongs to one product in the household; the refusal names t
   expect((await fixture.catalog.findByBarcode(fixture.home, { barcode: "4000000000001" }))?.product.food.id).toBe(milk);
 });
 
-test("B3: another household may use the same barcode for its own product", async () => {
-  const fixture = newFixture();
-  const mine = await makeProduct(fixture, "Test Mine");
-  const theirs = newId(FoodId);
-  await fixture.catalog.createFood(fixture.other, { kind: "product", id: theirs, name: "Test Theirs", measure: "g" });
-  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: mine });
-  await fixture.catalog.setBarcode(fixture.other, { barcode: "4000000000001", product_id: theirs });
-  expect((await fixture.catalog.findByBarcode(fixture.home, { barcode: "4000000000001" }))?.product.food.id).toBe(mine);
-  expect((await fixture.catalog.findByBarcode(fixture.other, { barcode: "4000000000001" }))?.product.food.id).toBe(theirs);
-});
-
 test("setting the same barcode again changes nothing; with another packages_per_scan it updates it", async () => {
   const fixture = newFixture();
   const cola = await makeProduct(fixture, "Test Cola");

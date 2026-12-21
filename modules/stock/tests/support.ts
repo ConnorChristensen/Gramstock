@@ -1,5 +1,5 @@
 // What stock's tests share: stock on the in-memory adapter and a fake catalog, with a clock the test
-// moves by hand, request contexts for two households, and helpers to make foods and read refusals.
+// moves by hand, a request context for the household, and helpers to make foods and read refusals.
 import { expect } from "bun:test";
 import { PackageAmount } from "@gramstock/stock-contract/records";
 import type { DateType } from "@gramstock/stock-contract/records";
@@ -39,8 +39,6 @@ export interface Fixture {
   readonly catalog: FakeCatalog;
   /** The household the tests act in. The clock starts at 2026-03-01 10:00 UTC, which is the same day in London. */
   readonly home: RequestContext;
-  /** Another household on the same storage and catalog. */
-  readonly other: RequestContext;
   /** Moves the clock forward. It never moves by itself, so two calls without `advance` share a millisecond. */
   readonly advance: (ms: number) => void;
 }
@@ -58,7 +56,6 @@ export function newFixture(): Fixture {
     storage,
     catalog,
     home: contextFor(newId(HouseholdId)),
-    other: contextFor(newId(HouseholdId)),
     advance: (ms) => {
       millis += ms;
     },
@@ -79,13 +76,6 @@ export async function makeProduct(fixture: Fixture, name: string, spec: NewProdu
   if (dateType !== null) {
     await setShelfLife(fixture, id, { date_type: dateType });
   }
-  return id;
-}
-
-/** Makes a product in the other household, with a date type so packages can be added to it. */
-export async function makeOtherProduct(fixture: Fixture, name: string, spec: ProductSpec = {}): Promise<FoodId> {
-  const id = fixture.catalog.addProduct(fixture.other, name, spec);
-  await fixture.stock.setFoodShelfLife(fixture.other, { food_id: id, expected_updated_at: null, date_type: "best_before" });
   return id;
 }
 

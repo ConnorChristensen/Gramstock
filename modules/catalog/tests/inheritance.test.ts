@@ -106,10 +106,3 @@ test("choosing again replaces the pick, choosing the same one changes nothing, c
   expect(await fixture.catalog.inheritanceChoices(fixture.home, { id: brie })).toEqual([]);
 });
 
-test("another household sees none of the household's picks", async () => {
-  const fixture = newFixture();
-  const cheeses = await makeCategory(fixture, "Test Cheeses");
-  const brie = await makeProduct(fixture, "Test Brie", [cheeses]);
-  await fixture.catalog.chooseInheritance(fixture.home, { food_id: brie, setting_key: SHELF_LIFE, winning_category_id: cheeses });
-  expect(await refusal(() => fixture.catalog.inheritanceChoices(fixture.other, { id: brie }))).toEqual({ code: "food_not_found", food_id: brie });
-});

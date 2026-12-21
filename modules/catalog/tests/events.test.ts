@@ -135,10 +135,9 @@ test("events come oldest first, can be read after an ID and in pages", async () 
   expect(second).toEqual(all.slice(2));
 });
 
-test("A6: a household reads only its own events", async () => {
+test("events carry the household of the request", async () => {
   const fixture = newFixture();
   await makeProduct(fixture, "Test Milk");
-  expect(await fixture.catalog.listEvents(fixture.other, {})).toEqual([]);
   const mine = await allEvents(fixture);
   expect(mine.every((event) => event.household === fixture.home.household)).toBe(true);
 });

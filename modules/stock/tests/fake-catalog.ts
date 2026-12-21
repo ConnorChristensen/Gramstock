@@ -1,7 +1,7 @@
 // A small stand-in for the catalog, implementing the part of its contract that stock calls
 // (`CatalogForStock`). Stock may import only the catalog's contract, never its code (ERD section 10), so
 // its tests wire this instead of the real module; the host's tests (milestone 3) run both together.
-// Households are kept apart as in the real catalog: a food of another household is "not found".
+// Like the real catalog, it finds a food only in the household of the request.
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import { BarcodeRecord, FoodRecord, InheritanceChoiceRecord, ProductRecord } from "@gramstock/catalog-contract/records";

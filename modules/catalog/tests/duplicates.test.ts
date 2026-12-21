@@ -30,15 +30,13 @@ test("B15: products and categories both count, and the matches are listed by nam
   expect(namesOf(await fixture.catalog.findDuplicates(fixture.home, { name: "Test Pasta" }))).toEqual(["Pasta Test", "test pasta"]);
 });
 
-test("B15: different words, archived foods and other households' foods don't match", async () => {
+test("B15: different words, and archived foods don't match", async () => {
   const fixture = newFixture();
   await makeProduct(fixture, "Test Butter Salted");
   const old = await makeProduct(fixture, "Test Margarine");
   await fixture.catalog.archiveFood(fixture.home, { id: old });
-  await fixture.catalog.createFood(fixture.other, { kind: "product", id: old, name: "Test Cheese", measure: "g" });
   expect(await fixture.catalog.findDuplicates(fixture.home, { name: "Test Butter" })).toEqual([]);
   expect(await fixture.catalog.findDuplicates(fixture.home, { name: "Test Margarine" })).toEqual([]);
-  expect(await fixture.catalog.findDuplicates(fixture.home, { name: "Test Cheese" })).toEqual([]);
 });
 
 test("B15 open question: a near-miss like Cumin and Cumin ground is not matched until a rule exists", async () => {

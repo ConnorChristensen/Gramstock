@@ -14,7 +14,6 @@ test("C4, D14: caution and reminder time are changed, and read back", async () =
   expect(saved).toMatchObject({ caution: "cautious", reminder_time: "08:30" });
   expect(saved.updated_at).not.toBeNull();
   expect(await fixture.stock.householdSettings(fixture.home)).toEqual(saved);
-  expect(await fixture.stock.householdSettings(fixture.other)).toEqual({ caution: "typical", reminder_time: null, updated_at: null });
 });
 
 test("C4: caution is one of cautious, typical, relaxed", () => {

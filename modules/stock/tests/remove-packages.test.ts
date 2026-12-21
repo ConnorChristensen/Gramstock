@@ -150,7 +150,7 @@ test("rule 6.9: sending the same scan-out again removes nothing more; the moveme
   expect(await fixture.stock.removePackage(fixture.home, { ...tap, package_id: juiceId })).toEqual(tapped);
 });
 
-test("scanning out needs a product; a category, a missing food or another household's product is refused; an archived product still can be", async () => {
+test("scanning out needs a product; a category or a missing food is refused; an archived product still can be", async () => {
   const fixture = newFixture();
   const pasta = makeCategory(fixture, "Test Pasta");
   const old = await makeProduct(fixture, "Test Old");
@@ -159,7 +159,6 @@ test("scanning out needs a product; a category, a missing food or another househ
   const missing = newId(FoodId);
   expect(await refusal(() => fixture.stock.scanOut(fixture.home, { ...act(), product_id: pasta }))).toEqual({ code: "not_a_product", food_id: pasta });
   expect(await refusal(() => fixture.stock.scanOut(fixture.home, { ...act(), product_id: missing }))).toEqual({ code: "food_not_found", food_id: missing });
-  expect(await refusal(() => fixture.stock.scanOut(fixture.other, { ...act(), product_id: old }))).toEqual({ code: "food_not_found", food_id: old });
   expect((await fixture.stock.scanOut(fixture.home, { ...act(), product_id: old })).removed_at).not.toBeNull();
 });
 

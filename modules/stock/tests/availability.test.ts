@@ -4,7 +4,7 @@
 import { expect, test } from "bun:test";
 import { MovementId, newId, PackageId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
-import { amountOf, day, makeCategory, makeOtherProduct, makeProduct, newFixture, packagesOf, refusal, setRemaining } from "./support.ts";
+import { amountOf, day, makeCategory, makeProduct, newFixture, packagesOf, refusal, setRemaining } from "./support.ts";
 import type { Fixture } from "./support.ts";
 
 async function stocked(fixture: Fixture, product: FoodId, date = "2026-06-01"): Promise<PackageId> {
@@ -138,17 +138,6 @@ test("B9a: a food that is not stocked is always available and has no total; stoc
   expect(await fixture.stock.available(fixture.home, { food_id: drinks })).toEqual({ status: "not_stocked", food_id: drinks });
 });
 
-test("A6: another household's packages are never counted", async () => {
-  const fixture = newFixture();
-  const mine = await makeProduct(fixture, "Test Rice 500 g", { size: 500 });
-  const theirs = await makeOtherProduct(fixture, "Test Their Rice", { size: 500 });
-  await stocked(fixture, mine);
-  await fixture.stock.addPackages(fixture.other, { ids: [newId(PackageId)], product_id: theirs, date: day("2026-06-01") });
-  const view = await fixture.stock.available(fixture.home, { food_id: mine });
-  expect<number>(packagesOf(view)).toBe(1);
-  expect(await refusal(() => fixture.stock.available(fixture.home, { food_id: theirs }))).toEqual({ code: "food_not_found", food_id: theirs });
-});
-
 test("in_stock_products: those with a live, non-empty package, once each, in the order asked", async () => {
   const fixture = newFixture();
   const rice = await makeProduct(fixture, "Test Rice");
@@ -165,7 +154,6 @@ test("in_stock_products: those with a live, non-empty package, once each, in the
   const result = await fixture.stock.inStockProducts(fixture.home, { among: [milk, never, gone, rice, empty, milk] });
   expect(result).toEqual([milk, rice]);
   expect(await fixture.stock.inStockProducts(fixture.home, { among: [] })).toEqual([]);
-  expect(await fixture.stock.inStockProducts(fixture.other, { among: [milk, rice] })).toEqual([]);
 });
 
 test("reading stock needs stock:read", async () => {

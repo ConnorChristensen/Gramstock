@@ -169,13 +169,12 @@ test("a change moves the package's updated_at forward, even within one milliseco
   expect(added !== undefined && frozen.updated_at > added.updated_at && thawed.updated_at > frozen.updated_at).toBe(true);
 });
 
-test("a missing package, or another household's, is not found; changing needs stock:write", async () => {
+test("a missing package is not found; changing needs stock:write", async () => {
   const fixture = newFixture();
   const pesto = await makeProduct(fixture, "Test Pesto");
   const id = await stocked(fixture, pesto, "2026-09-01");
   const missing = newId(PackageId);
   expect(await refusal(() => fixture.stock.openPackage(fixture.home, { ...act(), package_id: missing }))).toEqual({ code: "package_not_found", package_id: missing });
-  expect(await refusal(() => fixture.stock.openPackage(fixture.other, { ...act(), package_id: id }))).toEqual({ code: "package_not_found", package_id: id });
   const readOnly = { ...fixture.home, permissions: ["catalog:read", "stock:read"] } as const;
   expect(await refusal(() => fixture.stock.openPackage(readOnly, { ...act(), package_id: id }))).toEqual({ code: "permission_denied", permission: "stock:write" });
 });

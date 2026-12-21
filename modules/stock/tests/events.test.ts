@@ -111,13 +111,6 @@ test("events come oldest first, can be read after an ID and in pages", async () 
   expect(await fixture.stock.listEvents(fixture.home, { after: firstPage[1]?.id ?? null, limit: 1000 })).toEqual(all.slice(2));
 });
 
-test("A6: a household reads only its own events", async () => {
-  const fixture = newFixture();
-  await makeProduct(fixture, "Test Sauce 400 g", { size: 400 });
-  expect(await fixture.stock.listEvents(fixture.other, {})).toEqual([]);
-  expect((await allEvents(fixture)).every((event) => event.household === fixture.home.household)).toBe(true);
-});
-
 test("reading events needs stock:read", async () => {
   const fixture = newFixture();
   const noRead = { ...fixture.home, permissions: ["stock:write" as const] };

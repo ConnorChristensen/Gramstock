@@ -1,5 +1,5 @@
 // What the catalog's tests share: a catalog on the in-memory adapter with a clock the test moves by
-// hand, request contexts for households, and a way to read the code of a refusal.
+// hand, a request context for the household, and a way to read the code of a refusal.
 import { expect } from "bun:test";
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import type { CatalogError } from "@gramstock/catalog-contract/errors";
@@ -28,8 +28,6 @@ export interface Fixture {
   readonly catalog: CatalogModule;
   /** The household the tests act in. */
   readonly home: RequestContext;
-  /** Another household on the same storage. */
-  readonly other: RequestContext;
   /** Moves the clock forward. It never moves by itself, so two calls without `advance` share a millisecond. */
   readonly advance: (ms: number) => void;
 }
@@ -40,7 +38,6 @@ export function newFixture(): Fixture {
   return {
     catalog,
     home: contextFor(newId(HouseholdId)),
-    other: contextFor(newId(HouseholdId)),
     advance: (ms) => {
       millis += ms;
     },
