@@ -29,7 +29,7 @@ import { BarcodeRecord, InheritanceChoiceRecord, MembershipRecord } from "./reco
 import { AncestorWire, BarcodeMatchWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.2.0";
+export const CATALOG_CONTRACT_VERSION = "0.3.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -79,6 +79,9 @@ export const catalogContract = {
   getFoods: procedure
     .route({ method: "POST", path: "/foods/lookup", tags, summary: "Read several foods in one call, archived or not, in the order asked; an unknown ID is left out. A read, sent as POST because the list of IDs can be long (B10, D13)." })
     .input(GetFoodsInput)
+    .output(z.array(FoodViewWire)),
+  listFoods: procedure
+    .route({ method: "GET", path: "/foods", tags, summary: "Every food that is not archived, products and categories, by name (B10, D1): what a screen searches when someone picks a food." })
     .output(z.array(FoodViewWire)),
   updateFood: procedure
     .route({ method: "PATCH", path: "/foods/{id}", tags, summary: "Edit what was typed. Refused with changed_since_read if the food changed after expected_updated_at." })

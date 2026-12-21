@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.3.0: `listFoods` reads every food that is not archived, by name (B10, D1), for a screen that lets someone pick a food. Additive.
 - Contract version 0.2.0: `getFoods` reads several foods in one call (B10, D13), so a screen with hundreds of rows makes one request. Additive: nothing existing changes.
 - First slice: foods (products and categories), membership with loops refused, barcodes, inheritance choices, duplicate check by name, in-memory storage adapter.
 - Events (ERD section 12), HTTP routes with a generated OpenAPI file (contract version 0.1.0), and a SQLite storage adapter with its migration.

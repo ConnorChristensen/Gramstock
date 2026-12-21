@@ -305,6 +305,11 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       });
     },
 
+    async listFoods(context) {
+      requirePermission(context, "catalog:read");
+      return storage.transaction(async (tx) => viewsOf(tx, (await tx.listFoods()).filter((food) => food.archived_at === null)));
+    },
+
     async addMembership(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(MembershipInput, raw);
