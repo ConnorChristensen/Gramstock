@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@gramstock/ui/components/empty";
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
+import { AddPackagesDialog } from "./add-packages.tsx";
 import { useStockApi } from "./api.tsx";
 import { errorMessage } from "./errors.ts";
 import { stockMessages, type Locale, type StockMessages } from "./messages.ts";
@@ -37,6 +38,8 @@ export function StockView(props: { locale: Locale }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [sortBy, setSortBy] = useState<SortBy>("name");
   const [selected, setSelected] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const wide = useMediaQuery(WIDE);
 
   const packages = useQuery(api.stock.listPackages.queryOptions({ input: {} }));
@@ -72,6 +75,18 @@ export function StockView(props: { locale: Locale }) {
     setActionError(null);
     await Promise.all([queryClient.invalidateQueries({ queryKey: api.stock.listPackages.key() }), queryClient.invalidateQueries({ queryKey: api.stock.expiryList.key() })]);
   };
+  const added = async (name: string, count: number) => {
+    await refresh();
+    setAdding(false);
+    setNotice(t("added", { name, count }));
+  };
+  const addDialog = adding ? <AddPackagesDialog t={t} locale={locale} onClose={() => { setAdding(false); }} onAdded={added} /> : null;
+  const header = (
+    <div className="flex items-center justify-between gap-2">
+      <h1 className="text-xl font-semibold">{t("title")}</h1>
+      <Button type="button" className="h-11 px-4" onClick={() => { setNotice(null); setAdding(true); }}>{t("add_button")}</Button>
+    </div>
+  );
   const onError = (error: unknown) => {
     setActionError(errorMessage(t, error));
   };
@@ -112,13 +127,14 @@ export function StockView(props: { locale: Locale }) {
   if (packages.data.length === 0) {
     return (
       <section className={PAGE}>
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
+        {header}
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
             <EmptyDescription>{t("empty_body")}</EmptyDescription>
           </EmptyHeader>
         </Empty>
+        {addDialog}
       </section>
     );
   }
@@ -136,7 +152,8 @@ export function StockView(props: { locale: Locale }) {
   );
   return (
     <section className={PAGE}>
-      <h1 className="text-xl font-semibold">{t("title")}</h1>
+      {header}
+      {notice === null ? null : <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
       <Toolbar t={t} locale={locale} search={search} onSearch={setSearch} filter={filter} onFilter={setFilter} counts={counts} />
       {actionError === null || (!wide && chosenFood !== undefined) ? null : (
         <Alert variant="destructive">
@@ -183,6 +200,7 @@ export function StockView(props: { locale: Locale }) {
           </DialogContent>
         </Dialog>
       ) : null}
+      {addDialog}
     </section>
   );
 }

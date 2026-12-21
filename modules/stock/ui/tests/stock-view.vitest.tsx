@@ -19,6 +19,8 @@ afterEach(() => {
 
 const MILK = "01900000-0000-7000-8000-000000000001";
 const RICE = "01900000-0000-7000-8000-000000000002";
+const LOOSE = "01900000-0000-7000-8000-000000000003";
+const CATEGORY = "01900000-0000-7000-8000-000000000004";
 
 interface Pack {
   id: string;
@@ -53,6 +55,26 @@ function fakeHost(packs: Pack[], options: { refuse?: string; statuses?: Record<s
           return Promise.resolve(
             ids.map((id) => ({ kind: "product", food: { id, name: id === MILK ? "Test Milk 1 L" : "Test Rice", measure: id === MILK ? "ml" : "g" }, product: {} })),
           );
+        }
+        case "listFoods":
+          return Promise.resolve([
+            { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml" }, product: { package_size: 1000, loose: false } },
+            { kind: "product", food: { id: LOOSE, name: "Test Loose Rice", measure: "g" }, product: { package_size: null, loose: true } },
+            { kind: "category", food: { id: CATEGORY, name: "Test Dairy", measure: "ml" } },
+          ]);
+        case "addPackages": {
+          if (options.refuse !== undefined) {
+            return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuse, product_id: MILK } }));
+          }
+          const body = typeof input === "object" && input !== null ? input : {};
+          const ids: unknown[] = "ids" in body && Array.isArray(body.ids) ? body.ids : [];
+          const product = "product_id" in body ? String(body.product_id) : MILK;
+          const amount = "amount" in body && typeof body.amount === "number" ? body.amount : 1000;
+          const date = "date" in body && typeof body.date === "string" ? body.date : null;
+          for (const id of ids) {
+            packs.push({ id: String(id), product_id: product, size: amount, remaining: amount, opened_at: null, frozen: false, date });
+          }
+          return Promise.resolve(ids.map((id) => ({ id })));
         }
         case "effectiveShelfLife":
           return Promise.resolve({ date_type: { kind: "own", value: "best_before" } });
@@ -223,4 +245,66 @@ test("a list of 300 foods is read with one call for the names, not one per food"
   await screen.findByRole("heading", { name: /In the cupboard and fridge/ });
   expect(calls.filter((call) => call.path === "getFoods")).toHaveLength(1);
   expect(calls.filter((call) => call.path === "effectiveShelfLife")).toHaveLength(0);
+});
+
+/** Choose a product in the add dialog by typing part of its name. */
+async function chooseProduct(search: string, name: string) {
+  await userEvent.click(await screen.findByRole("button", { name: "Add packages" }));
+  await userEvent.type(await screen.findByRole("searchbox", { name: "Find a product" }), search);
+  await userEvent.click(await screen.findByRole("button", { name: new RegExp(name) }));
+}
+
+test("D1: adding packages by hand sends one ID per package, the typed date read for the locale, and shows the new stock", async () => {
+  const { api, calls } = fakeHost(packs());
+  show(api, "en");
+  await chooseProduct("milk", "Test Milk 1 L");
+  const count = screen.getByRole("textbox", { name: /Number of packages/ });
+  await userEvent.clear(count);
+  await userEvent.type(count, "3");
+  await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "031527");
+  expect(screen.getByText("Read as Mar 15, 2027.")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Add" }));
+  expect(await screen.findByText("3 packages of Test Milk 1 L added.")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  const sent = calls.find((call) => call.path === "addPackages")?.input;
+  expect(sent).toMatchObject({ product_id: MILK, date: "2027-03-15", added_via: "manual" });
+  expect(sent).toHaveProperty("ids");
+  expect(new Set(typeof sent === "object" && sent !== null && "ids" in sent && Array.isArray(sent.ids) ? sent.ids : []).size).toBe(3);
+});
+
+test("D1, B4: a loose product asks how much there is and adds one package of that amount", async () => {
+  const { api, calls } = fakeHost(packs());
+  show(api, "en");
+  await chooseProduct("loose", "Test Loose Rice");
+  expect(screen.queryByRole("textbox", { name: /Number of packages/ })).toBeNull();
+  await userEvent.type(screen.getByRole("textbox", { name: /Amount in grams/ }), "250,5");
+  await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "0327");
+  await userEvent.click(screen.getByRole("button", { name: "Add" }));
+  await screen.findByText("1 package of Test Loose Rice added.");
+  expect(calls.find((call) => call.path === "addPackages")?.input).toMatchObject({ product_id: LOOSE, amount: 250.5, date: "2027-03-31" });
+});
+
+test("a wrong amount or date is explained before anything is sent, and categories are not offered", async () => {
+  const { api, calls } = fakeHost(packs());
+  show(api, "en");
+  await userEvent.click(await screen.findByRole("button", { name: "Add packages" }));
+  expect(await screen.findByRole("button", { name: /Test Milk 1 L/ })).toBeTruthy();
+  expect(screen.queryByText("Test Dairy")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: /Test Loose Rice/ }));
+  await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "9999");
+  await userEvent.click(screen.getByRole("button", { name: "Add" }));
+  const alerts = (await screen.findAllByRole("alert")).map((alert) => alert.textContent);
+  expect(alerts).toContain("Type an amount above zero, such as 250.");
+  expect(alerts).toContain("That date does not exist.");
+  expect(calls.some((call) => call.path === "addPackages")).toBe(false);
+});
+
+test("a refusal when adding stays in the dialog as a message in the person's language", async () => {
+  const { api } = fakeHost(packs(), { refuse: "date_required" });
+  show(api, "nl");
+  await userEvent.click(await screen.findByRole("button", { name: "Pakken toevoegen" }));
+  await userEvent.click(await screen.findByRole("button", { name: /Test Milk 1 L/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Toevoegen" }));
+  expect((await screen.findAllByRole("alert")).map((alert) => alert.textContent)).toContain("Typ de datum van de verpakking.");
+  expect(screen.getByRole("dialog")).toBeTruthy();
 });

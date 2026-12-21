@@ -7,6 +7,8 @@ The stock screens ([D](../../../docs/features/d-stock/prd.md)), as React compone
 | `src/stock-view.tsx` | **The stock view (D13):** the data, the search box and filters, and the two sections |
 | `src/stock-table.tsx` | A section as a dense table: a row per food, coloured by its worst status; choosing a row selects the food (D13, D14) |
 | `src/stock-details.tsx` | The selected food's packages with their marks, dates and actions, in a side panel (wide screens) or a modal (D4, D5, D6, D8, D9, D10) |
+| `src/add-packages.tsx` | **Adding packages by hand (D1, D13):** a dialog to pick a product (searched by name, accents ignored; categories are not offered), then the number of packages and the date typed as printed (read for the locale, C6, with the result shown before sending); a loose product asks for the amount instead and adds one package |
+| `src/add-form.ts` | What is typed there (count, amount, date) read into what the API takes, as pure functions with a code for each failure |
 | `src/stock-display.ts` | The package actions and the wording of dates and statuses that table and details share |
 | `src/use-media-query.ts` | Whether the screen is wide enough for the side panel |
 | `src/stock-model.ts` | The rows, sorting, search and filters, as plain functions (tested without a screen) |
@@ -14,10 +16,10 @@ The stock screens ([D](../../../docs/features/d-stock/prd.md)), as React compone
 | `src/errors.ts` | A refusal's code as a message. An exhaustive `switch`, so a new code in the contract does not compile until it has one |
 | `src/format.ts` | Amounts and dates through `Intl`; g and ml become kg and L from 1000 |
 | `src/messages.ts`, `messages/` | The messages (English and Dutch), typed down to their parameters: [decision](../../../docs/decisions/architecture.md) |
-| `tests/` | `messages.test.ts`, `format.test.ts` and `stock-model.test.ts` run with `bun test`; `*.vitest.tsx` run with Vitest (`bun run test:web`): the view in a DOM against an in-memory stand-in for the APIs |
+| `tests/` | `messages.test.ts`, `format.test.ts`, `add-form.test.ts` and `stock-model.test.ts` run with `bun test`; `*.vitest.tsx` run with Vitest (`bun run test:web`): the view in a DOM against an in-memory stand-in for the APIs |
 
 It is built from the shared [`ui/`](../../../ui/README.md) components (cards, badges, buttons, alerts) with Tailwind classes, and uses start/end directions only, so right-to-left works.
 
 An action sends a movement ID the component chose (ERD rule 6.8), so sending it twice changes nothing, and refreshes the lists on success. A refusal appears as a message in the person's language.
 
-Built for hundreds of foods: one catalog call for every name, what a date means looked up only for an opened row. Not built yet: adding packages and foods from the screen, the food tree, the expiring list as its own screen, paging for very long lists, and live updates (milestones 4 and 5).
+Built for hundreds of foods: one catalog call for every name, what a date means looked up only for an opened row. Not built yet: creating foods from the screen (the food form, B17), the food tree, the expiring list as its own screen, paging for very long lists, and live updates (milestones 4 and 5).
