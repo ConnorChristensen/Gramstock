@@ -110,10 +110,6 @@ export const FoodShelfLifeRecord = z.object({
 });
 export type FoodShelfLifeRecord = z.infer<typeof FoodShelfLifeRecord>;
 
-/** The settings that inherit down the food tree, one at a time (ERD section 7). */
-export const ShelfLifeField = z.enum(["date_type", "sealed_days", "opened_days", "frozen_days", "thawed_days", "usually_frozen"]);
-export type ShelfLifeField = z.infer<typeof ShelfLifeField>;
-
 /** stock_household_settings (C4). A household with no row has the defaults. */
 export const HouseholdSettingsRecord = z.object({
   household_id: HouseholdId,

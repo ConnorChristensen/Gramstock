@@ -4,7 +4,6 @@ import { z } from "zod";
 import { Timestamp } from "@gramstock/shared/dates";
 import { FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
 import { Permission } from "@gramstock/shared/request-context";
-import { ShelfLifeField } from "./records.ts";
 
 /** Why an amount was refused; the same codes as `AmountErrorCode` in shared/. */
 export const AmountReason = z.enum(["not_a_number", "negative_amount", "too_many_decimals", "amount_too_large"]);
@@ -48,8 +47,6 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("date_required"), product_id: FoodId }),
   /** C1: the product doesn't expire (date type `none`), so a typed date is refused. */
   z.object({ code: z.literal("food_does_not_expire"), product_id: FoodId }),
-  /** B6: the categories above the food disagree about a shelf-life setting and nobody has picked, so it has no value. */
-  z.object({ code: z.literal("shelf_life_conflict"), food_id: FoodId, field: ShelfLifeField }),
   /** D1: a loose product (or one with no package size) has no size of its own, so the amount must be given. */
   z.object({ code: z.literal("amount_required"), product_id: FoodId }),
   /** D1: the product has a package size, which is the amount added; no other amount is accepted. */
