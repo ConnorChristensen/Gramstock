@@ -9,19 +9,12 @@ import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId } from "@gramstock/shared/ids";
 import type { FoodShelfLifeRecord } from "@gramstock/stock-contract/records";
 import type { CatalogApi } from "./api.tsx";
-import { hasShelfLife, type Kind, type ParsedForm, type ShelfLifeValues } from "./food-form-model.ts";
-
-/** A category the food is to be in: one that exists, or one created in place by typing its name (B16). */
-export interface ParentChoice {
-  readonly kind: "existing" | "new";
-  readonly id: FoodId;
-  readonly name: string;
-}
+import type { Changes } from "./food-graph.ts";
+import { cleanText, hasShelfLife, parseSize, type Kind, type ParsedForm, type ShelfLifeValues } from "./food-form-model.ts";
 
 /** What the food was when the form opened an edit, so only what changed is sent. */
 export interface Original {
   readonly view: FoodViewWire;
-  readonly parents: readonly FoodId[];
   readonly barcodes: readonly BarcodeRecord[];
   /** Null when stock is not installed, or has no row for the food. */
   readonly shelfLife: FoodShelfLifeRecord | null;
@@ -34,7 +27,8 @@ export interface SaveInput {
   readonly measure: Measure;
   readonly loose: boolean;
   readonly form: ParsedForm;
-  readonly parents: readonly ParentChoice[];
+  /** The cards around the food: what is created, renamed, joined or separated (B2, B16). */
+  readonly changes: Changes;
   /** Null when creating. */
   readonly original: Original | null;
 }
@@ -45,10 +39,12 @@ export interface Progress {
   foodVersion: Timestamp | null;
   /** `undefined` until the first write, then the version stock last returned (null if it has no row). */
   shelfLifeVersion: Timestamp | null | undefined;
+  /** The version of each renamed food after its rename, so a second try is not refused as stale. */
+  readonly renameVersions: Map<FoodId, Timestamp>;
 }
 
 export function newProgress(): Progress {
-  return { foodSaved: false, foodVersion: null, shelfLifeVersion: undefined };
+  return { foodSaved: false, foodVersion: null, shelfLifeVersion: undefined, renameVersions: new Map() };
 }
 
 const NONE: ShelfLifeValues = { date_type: null, sealed_days: null, opened_days: null, frozen_days: null, thawed_days: null, usually_frozen: null };
@@ -90,16 +86,16 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
   const size = input.loose ? null : form.packageSize;
 
   if (original === null) {
-    // Create: the food with the categories it is put in, in one call (B16), then what hangs off it.
-    const parents = input.parents.map((parent) => (parent.kind === "new" ? { kind: "new", id: parent.id, name: parent.name } as const : { kind: "existing", id: parent.id } as const));
+    // Create: the food itself first. Its categories and what it holds are joined after, once they all exist.
     const created = product
-      ? await catalog.createFood.call({ kind: "product", id, name: form.name, measure: input.measure, brand, package_size: size, loose: input.loose, parents })
-      : await catalog.createFood.call({ kind: "category", id, name: form.name, measure: input.measure, parents });
+      ? await catalog.createFood.call({ kind: "product", id, name: form.name, measure: input.measure, brand, package_size: size, loose: input.loose, parents: [] })
+      : await catalog.createFood.call({ kind: "category", id, name: form.name, measure: input.measure, parents: [] });
     progress.foodSaved = true;
     progress.foodVersion = versionOf(created.food);
   } else {
     await editFood(api, input, original, progress);
   }
+  await saveCards(api, input, progress);
 
   if (product) {
     const had = new Map<string, number>((original?.barcodes ?? []).map((barcode) => [barcode.barcode, barcode.packages_per_scan]));
@@ -140,13 +136,6 @@ async function editFood(api: CatalogApi, input: SaveInput, original: Original, p
   const food = original.view.food;
   const before = original.view.kind === "product" ? original.view.product : null;
 
-  // A category the person made in place is created first, so it can then take the food in.
-  for (const parent of input.parents) {
-    if (parent.kind === "new") {
-      await catalog.createFood.call({ kind: "category", id: parent.id, name: parent.name, measure: input.measure, parents: [] });
-    }
-  }
-
   const brand = input.loose ? null : form.brand;
   const size = input.loose ? null : form.packageSize;
   const changed =
@@ -162,16 +151,33 @@ async function editFood(api: CatalogApi, input: SaveInput, original: Original, p
     progress.foodVersion = versionOf(updated.food);
   }
   progress.foodSaved = true;
+}
 
-  const wanted = new Set(input.parents.map((parent) => parent.id));
-  for (const parent of input.parents) {
-    if (!original.parents.includes(parent.id)) {
-      await catalog.addMembership.call({ category_id: parent.id, member_id: id });
+/** The other cards: foods made in place (B16), renames, then the lines between them. Every write is repeat-safe. */
+async function saveCards(api: CatalogApi, input: SaveInput, progress: Progress): Promise<void> {
+  const { catalog } = api;
+  const { created, renamed, added, removed } = input.changes;
+  for (const node of created) {
+    const name = cleanText(node.name);
+    if (node.kind === "product") {
+      const size = parseSize(node.packageSize);
+      await catalog.createFood.call({ kind: "product", id: node.key, name, measure: node.measure, package_size: size.ok ? size.value : null, loose: false, parents: [] });
+    } else {
+      await catalog.createFood.call({ kind: "category", id: node.key, name, measure: node.measure, parents: [] });
     }
   }
-  for (const parent of original.parents) {
-    if (!wanted.has(parent)) {
-      await catalog.removeMembership.call({ category_id: parent, member_id: id });
+  for (const node of renamed) {
+    const version = progress.renameVersions.get(node.key) ?? node.version;
+    if (version === null) {
+      continue;
     }
+    const updated = await catalog.updateFood.call({ id: node.key, expected_updated_at: version, name: cleanText(node.name) });
+    progress.renameVersions.set(node.key, updated.food.updated_at);
+  }
+  for (const link of added) {
+    await catalog.addMembership.call({ category_id: link.category, member_id: link.member });
+  }
+  for (const link of removed) {
+    await catalog.removeMembership.call({ category_id: link.category, member_id: link.member });
   }
 }

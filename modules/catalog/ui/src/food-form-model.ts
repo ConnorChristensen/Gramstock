@@ -106,7 +106,8 @@ export type FormErrorCode =
   | "barcode_invalid"
   | "barcode_repeated"
   | "per_scan_invalid"
-  | "days_invalid";
+  | "days_invalid"
+  | "slot_empty";
 
 /** The problems found, by field: `name`, `brand`, `size`, `sealed`, `opened`, `frozen`, `thawed`, and `barcode:<key>` or `per_scan:<key>` for a barcode row. */
 export type FormErrors = Readonly<Record<string, FormErrorCode>>;

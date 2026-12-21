@@ -66,7 +66,9 @@ function fakeHost(options: Options = {}) {
         case "updateFood":
           return Promise.resolve({ ...milk, food: { ...milk.food, name: body["name"], updated_at: "2026-12-21T09:30:00.000Z" } });
         case "parents":
-          return Promise.resolve([{ kind: "category", food: { id: DAIRY, name: "Test Dairy", measure: "ml" } }]);
+          return Promise.resolve(body["id"] === MILK ? [{ kind: "category", food: { id: DAIRY, name: "Test Dairy", measure: "ml", updated_at: VERSION } }] : []);
+        case "browse":
+          return Promise.resolve([]);
         case "listBarcodes":
           return Promise.resolve([{ barcode: "4000", product_id: MILK, packages_per_scan: 1 }, { barcode: "4001", product_id: MILK, packages_per_scan: 6 }]);
         case "getFoodShelfLife":
@@ -83,7 +85,7 @@ function fakeHost(options: Options = {}) {
   const catalog = createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link));
   const stock = createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof stockContract>>(link));
   const api: CatalogApi = { catalog, stock: options.stock === false ? null : stock };
-  return { api, calls, names: () => calls.map((call) => call.path).filter((path) => !["listFoods", "findDuplicates", "getFood", "parents", "listBarcodes", "getFoodShelfLife", "available"].includes(path)) };
+  return { api, calls, names: () => calls.map((call) => call.path).filter((path) => !["listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "getFoodShelfLife", "available"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string) {
@@ -93,6 +95,14 @@ function show(api: CatalogApi, locale: Locale, foodId?: string) {
       <CatalogApiProvider api={api}>{foodId === undefined ? <FoodForm locale={locale} /> : <FoodForm locale={locale} foodId={foodId} />}</CatalogApiProvider>
     </QueryClientProvider>,
   );
+}
+
+/** An element a query found, or a failure that says there was none. */
+function present(element: HTMLElement | undefined): HTMLElement {
+  if (element === undefined) {
+    throw new Error("the form has fewer name boxes than expected");
+  }
+  return element;
 }
 
 /** Saving waits for the check for look-alike names (B15) to answer, so the button is pressed once it is ready. */
@@ -113,20 +123,75 @@ test("creates a product with a category made in place, a barcode and a date type
   await user.clear(screen.getByLabelText("Packages per scan, barcode 1"));
   await user.type(screen.getByLabelText("Packages per scan, barcode 1"), "4");
   await user.selectOptions(screen.getByLabelText(/^What the date on the package means/), "best_before");
-  // A category is made by typing its name, with no other screen.
+  // The plus on top of the food's card adds a card above it; a category is made by typing its name in that card.
+  await user.click(screen.getByRole("button", { name: "Add a category above Test Yoghurt 500 g" }));
   await user.type(screen.getByLabelText("Add to a category"), "Test Cultured");
   await user.click(await screen.findByRole("button", { name: "Create the category “Test Cultured”" }));
   expect(screen.getByText("New")).toBeTruthy();
+  expect(screen.getAllByLabelText(/^Name/)).toHaveLength(2);
   await pressSave(user);
 
   expect(await screen.findByText("Test Yoghurt 500 g was saved.")).toBeTruthy();
-  expect(names()).toEqual(["createFood", "setBarcode", "setFoodShelfLife"]);
-  const created = calls.find((call) => call.path === "createFood")?.input;
-  expect(created).toMatchObject({ kind: "product", name: "Test Yoghurt 500 g", measure: "g", package_size: 500, loose: false, brand: null });
-  expect(created?.["parents"]).toMatchObject([{ kind: "new", name: "Test Cultured" }]);
+  expect(names()).toEqual(["createFood", "createFood", "addMembership", "setBarcode", "setFoodShelfLife"]);
+  const creates = calls.filter((call) => call.path === "createFood");
+  expect(creates[0]?.input).toMatchObject({ kind: "product", name: "Test Yoghurt 500 g", measure: "g", package_size: 500, loose: false, brand: null, parents: [] });
+  expect(creates[1]?.input).toMatchObject({ kind: "category", name: "Test Cultured", measure: "g" });
+  expect(calls.find((call) => call.path === "addMembership")?.input).toEqual({ category_id: creates[1]?.input["id"], member_id: creates[0]?.input["id"] });
   const barcode = calls.find((call) => call.path === "setBarcode")?.input;
-  expect(barcode).toMatchObject({ barcode: "5000", packages_per_scan: 4, product_id: created?.["id"] });
-  expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toMatchObject({ food_id: created?.["id"], expected_updated_at: null, date_type: "best_before", sealed_days: null });
+  expect(barcode).toMatchObject({ barcode: "5000", packages_per_scan: 4, product_id: creates[0]?.input["id"] });
+  expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toMatchObject({ food_id: creates[0]?.input["id"], expected_updated_at: null, date_type: "best_before", sealed_days: null });
+});
+
+test("a category's plus underneath adds a food inside it: an existing one, or a new product with its size", async () => {
+  const user = userEvent.setup();
+  const { api, calls, names } = fakeHost();
+  show(api, "en");
+  await user.click(await screen.findByRole("radio", { name: /^Category/ }));
+  await user.type(screen.getByLabelText(/^Name/), "Test Pasta");
+  await user.click(screen.getByRole("button", { name: "Add a food inside Test Pasta" }));
+  await user.type(screen.getByLabelText("Add a food inside"), "Test Penne");
+  await user.click(await screen.findByRole("button", { name: "Create the product “Test Penne”" }));
+  await user.type(screen.getByLabelText(/^Package size/), "500");
+  // A second card inside it takes a food that exists.
+  await user.click(screen.getByRole("button", { name: "Add a food inside Test Pasta" }));
+  await user.type(screen.getByLabelText("Add a food inside"), "Test Milk");
+  await user.click(await screen.findByRole("button", { name: /Test Milk 1 L/ }));
+  await pressSave(user);
+  expect(await screen.findByText("Test Pasta was saved.")).toBeTruthy();
+  expect(names()).toEqual(["createFood", "createFood", "addMembership", "addMembership"]);
+  const creates = calls.filter((call) => call.path === "createFood");
+  expect(creates[0]?.input).toMatchObject({ kind: "category", name: "Test Pasta" });
+  expect(creates[1]?.input).toMatchObject({ kind: "product", name: "Test Penne", package_size: 500, loose: false });
+  const joins = calls.filter((call) => call.path === "addMembership").map((call) => call.input);
+  expect(joins).toContainEqual({ category_id: creates[0]?.input["id"], member_id: creates[1]?.input["id"] });
+  expect(joins).toContainEqual({ category_id: creates[0]?.input["id"], member_id: MILK });
+});
+
+test("a product's plus underneath is greyed out and says why when hovered", async () => {
+  const user = userEvent.setup();
+  const { api } = fakeHost();
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Rice");
+  const plus = screen.getByRole("button", { name: "Add a food inside Test Rice" });
+  expect(plus.getAttribute("aria-disabled")).toBe("true");
+  expect(plus.parentElement?.getAttribute("title")).toBe("A product can't contain other foods. Only a category can.");
+  await user.click(plus);
+  expect(screen.queryByLabelText("Add a food inside")).toBeNull();
+});
+
+test("an empty card must be filled or removed before saving", async () => {
+  const user = userEvent.setup();
+  const { api, names } = fakeHost();
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Salt");
+  await user.type(screen.getByLabelText(/^Package size/), "100");
+  await user.click(screen.getByRole("button", { name: "Add a category above Test Salt" }));
+  await pressSave(user);
+  expect(await screen.findByText("Choose a food here, or remove this card.")).toBeTruthy();
+  expect(names()).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Remove the card of this food" }));
+  await pressSave(user);
+  expect(await screen.findByText("Test Salt was saved.")).toBeTruthy();
 });
 
 test("checks the boxes before sending anything, and says what is wrong", async () => {
@@ -199,17 +264,19 @@ test("when a later write is refused the form stays open, and saving again sends 
   expect(names()).toEqual(["createFood", "setBarcode", "createFood", "setBarcode"]);
 });
 
-test("an edit opens with the food filled in, keeps its measure fixed, and sends only what changed", async () => {
+test("an edit opens with the food and its categories filled in, keeps its measure fixed, and sends only what changed", async () => {
   const user = userEvent.setup();
   const { api, calls, names } = fakeHost();
   show(api, "en", MILK);
-  const name = await screen.findByLabelText(/^Name/);
+  const boxes = await screen.findAllByLabelText(/^Name/);
+  const parentName = present(boxes[0]);
+  const name = present(boxes[1]);
+  expect(parentName).toHaveProperty("value", "Test Dairy");
   expect(name).toHaveProperty("value", "Test Milk 1 L");
   expect(screen.getByLabelText(/^Brand/)).toHaveProperty("value", "Test Dairy Co");
   expect(screen.getByLabelText(/^Package size/)).toHaveProperty("value", "1000");
   expect(screen.getByText(/Measured in millilitres/)).toBeTruthy();
   expect(screen.queryByRole("radio")).toBeNull();
-  expect(screen.getByText("Test Dairy")).toBeTruthy();
   expect(screen.getByLabelText("Barcode 2")).toHaveProperty("value", "4001");
   expect(screen.getByLabelText("Packages per scan, barcode 2")).toHaveProperty("value", "6");
   expect(screen.getByLabelText(/^What the date on the package means/)).toHaveProperty("value", "best_before");
@@ -217,7 +284,8 @@ test("an edit opens with the food filled in, keeps its measure fixed, and sends 
   await user.clear(name);
   await user.type(name, "Test Milk 1 L Whole");
   await user.click(screen.getByRole("button", { name: "Remove barcode 2" }));
-  await user.click(screen.getByRole("button", { name: "Take out of Test Dairy" }));
+  await user.click(screen.getByRole("button", { name: "Remove the card of Test Dairy" }));
+  await user.click(screen.getByRole("button", { name: "Add a category above Test Milk 1 L Whole" }));
   await user.type(screen.getByLabelText("Add to a category"), "Milk drinks");
   await user.click(await screen.findByRole("button", { name: "Test Milk drinks" }));
   await pressSave(user, "Save changes");
@@ -228,6 +296,20 @@ test("an edit opens with the food filled in, keeps its measure fixed, and sends 
   expect(calls.find((call) => call.path === "addMembership")?.input).toEqual({ category_id: OTHER_MILK, member_id: MILK });
   expect(calls.find((call) => call.path === "removeMembership")?.input).toEqual({ category_id: DAIRY, member_id: MILK });
   expect(calls.find((call) => call.path === "removeBarcode")?.input).toEqual({ barcode: "4001" });
+});
+
+test("a category above can be renamed from the food's form, and keeps growing upward", async () => {
+  const user = userEvent.setup();
+  const { api, calls, names } = fakeHost();
+  show(api, "en", MILK);
+  const parentName = present((await screen.findAllByLabelText(/^Name/))[0]);
+  expect(screen.getByRole("button", { name: "Add a category above Test Dairy" })).toBeTruthy();
+  await user.clear(parentName);
+  await user.type(parentName, "Test Dairy Foods");
+  await pressSave(user, "Save changes");
+  expect(await screen.findByText("Changes to Test Milk 1 L were saved.")).toBeTruthy();
+  expect(names()).toEqual(["updateFood"]);
+  expect(calls.find((call) => call.path === "updateFood")?.input).toMatchObject({ id: DAIRY, name: "Test Dairy Foods", expected_updated_at: VERSION });
 });
 
 test("a food whose address is not an ID is not found", async () => {
@@ -241,5 +323,4 @@ test("speaks Dutch", async () => {
   show(api, "nl");
   expect(await screen.findByRole("heading", { name: "Nieuw voedsel" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Voedsel opslaan" })).toBeTruthy();
-  await waitFor(() => { expect(screen.getByLabelText("Aan een categorie toevoegen")).toBeTruthy(); });
 });

@@ -4,6 +4,15 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-22: Categories are shown as cards in a family tree on the food form
+- **Decision:** decided by the user. On the food form (B17) the food is a card with a plus on top that adds a category card above it, joined by a line, and a plus underneath that adds a food inside it, greyed out for a product with a hover note that a product can't contain other foods. A category card above is picked from the existing ones or named new, is fully editable there (renamed, given categories of its own, any depth), and a card inside is an existing food or a new category or product with a name (and a product's measure and size). One floating Save button saves everything on the screen.
+- **Alternatives:** a list of category chips with a picker (the earlier form); pickers only, with no editing of a category from a food's form; the whole food form nested inside every new card.
+- **Why:** the parent-child relationship is the core of the food list (B1, B2, B6) and is easier to understand drawn than listed. Allowing several parents and any depth matches what the catalog stores.
+- **Given up:** a wide layout (horizontal scrolling on a phone when cards sit side by side). A food made in a card has only its name (and a product's size and measure) until it is opened. The tree shows a category's direct members but not other members of the categories above.
+- **Affects:** B2, B10, B16, B17, `modules/catalog/ui`.
+
+---
+
 ## 2026-12-21: The food form lives in the catalog's UI package, and a packaged product needs a size
 - **Decision:** the food form (B17) is the screen of `modules/catalog/ui`, not of stock's. It reads and writes stock's shelf life and "not stocked" through stock's contract, and leaves them out when stock isn't installed. The form creates the food's ID and sends one repeat-safe write per module in order; on a failure it stays open and saving again resends everything. It asks for a package size for every non-loose product. Proposed by the agent, not yet confirmed by the user.
 - **Alternatives:** put the form in stock's UI, which already holds a catalog client for its product picker; a server-side workflow that writes all modules at once; letting a product be saved with no size.

@@ -4,9 +4,11 @@ The food form ([B17](../../../docs/features/b-foods/prd.md)): one screen that cr
 
 | File | What it holds |
 |---|---|
-| `src/food-form.tsx` | **The form (B1, B3, B4, B16, B17, B15):** kind, name, measure, loose, brand, package size, barcodes with packages per scan, categories (chosen, or made in place by typing a name, with one line on what a category does), what the date means and shelf lives, "never kept in stock"; the look-alike check before a new food is saved |
+| `src/food-form.tsx` | **The form (B1, B3, B4, B15, B17):** the food as one card: kind, name, measure, loose, brand, package size, barcodes with packages per scan, what the date means and shelf lives, "never kept in stock"; the look-alike check before a new food is saved; a floating Save button that saves the whole screen |
+| `src/food-tree.tsx` | **The family tree (B2, B10, B16):** the food's card in the middle with the categories above it and the foods inside it as more cards, joined by lines. A plus on top of a card adds a category above it, a plus under a category adds a food inside it; each new card starts empty and takes an existing food or the name of a new one, with one line on what a category does. A product's plus underneath is greyed out and says why |
+| `src/food-graph.ts` | The tree's state as pure functions: cards, lines, the lines read from the server, and what a save has to write |
 | `src/food-form-model.ts` | What is typed, read into values, as pure functions with a code for each failure |
-| `src/food-save.ts` | The writes of a save, in order: catalog's create or edit, categories and barcodes, then stock's shelf life and "not stocked"; only what changed in an edit |
+| `src/food-save.ts` | The writes of a save, in order: the food, the foods made in place, renames, the lines, then barcodes, then stock's shelf life and "not stocked"; only what changed in an edit |
 | `src/errors.ts` | A refusal's code as a message. An exhaustive `switch` over the catalog's codes |
 | `src/api.tsx` | The provider and hook that carry the API utilities; `stock` is null when stock is not installed |
 | `src/messages.ts`, `messages/` | The messages (English and Dutch), typed down to their parameters |
@@ -15,9 +17,11 @@ The food form ([B17](../../../docs/features/b-foods/prd.md)): one screen that cr
 How it behaves, and why:
 - **One screen, nothing only after saving.** Rarely needed boxes (shelf life in days, "never kept in stock") are folded in `<details>`, not moved to another step. The date meaning stays visible because a product can't take a package until it has one ([decision](../../../docs/decisions/stock.md)).
 - **Several modules, no workflow.** The form chooses the food's ID once and sends one repeat-safe write per module. If one fails, it says so, notes that the food itself is saved, and saving again resends them all without adding anything twice (the version-checked writes carry the version the previous try returned). See [decision](../../../docs/decisions/foods.md).
+- **Cards, not a separate screen (decided by the user).** A category above can be picked or made in place, and an existing one is fully editable there: renamed, and given categories of its own (a plus on every card above, to any depth). A card inside a category is an existing food, or a new category or product with a name (and a product's measure and size); other details of a new food are filled in by opening it. Only the food in the middle has both pluses; the cards above only grow upward and the cards inside only downward, so every card is on screen.
+- **One save for the whole screen.** Nothing is sent until Save. Only the lines the form read are compared, so a category's other children and parents that were never shown are never touched. A card that is empty when Save is pressed is refused with a message on it (remove it or fill it). Switching the food to a product removes the cards inside it.
 - **Stock is optional.** Without the stock API the dates and "not stocked" are left out.
 - **A packaged product needs a package size** here, because stock refuses to add a package without one; the catalog itself allows none. A loose product has no brand, size or packages per scan (B4).
 - **The measure is fixed once saved** (B14 is not built), shown as text on an edit.
 - **A new name is checked against the foods that exist** (`findDuplicates`, B15) after a pause in typing; matches are listed with links, and saving needs "This food is different". A failed check does not stop saving.
 
-Not built yet: nutrition, density, named portions, keep-stocked, pre-filling from Open Food Facts or USDA (the camera and lookups come later), the food tree and archiving from the screen.
+Not built yet: nutrition, density, named portions, keep-stocked, pre-filling from Open Food Facts or USDA (the camera and lookups come later), browsing the whole food list as a tree (B10) and archiving from the screen. The tree shows the food's direct members only, and a card inside a category never shows that card's other members.

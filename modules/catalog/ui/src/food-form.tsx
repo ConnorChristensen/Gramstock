@@ -6,11 +6,10 @@
 // are left out when stock is not installed.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { FoodId as FoodIdSchema, newId, type FoodId } from "@gramstock/shared/ids";
-import { foldText } from "@gramstock/shared/text";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
-import { Badge } from "@gramstock/ui/components/badge";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
@@ -30,12 +29,14 @@ import {
   type FormState,
   type Kind,
 } from "./food-form-model.ts";
-import { newProgress, saveFood, type Original, type ParentChoice } from "./food-save.ts";
+import { changesOf, dropChildren, existingNode, readGraph, startGraph, type Graph, type GraphNode } from "./food-graph.ts";
+import { FoodTree } from "./food-tree.tsx";
+import { newProgress, saveFood, type Original } from "./food-save.ts";
 import { catalogMessages, type CatalogMessages, type Locale } from "./messages.ts";
 
 const PAGE = "mx-auto flex w-full max-w-xl flex-col gap-5 p-2 sm:p-4";
-/** The most categories offered at once: past it, the person types more. */
-const MOST_LISTED = 8;
+/** The form's page is wider than one card, so cards side by side in the tree have room. */
+const TREE_PAGE = "mx-auto flex w-full max-w-5xl flex-col gap-4 p-2 pb-28 sm:p-4 sm:pb-28";
 const SELECT =
   "h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
 
@@ -71,7 +72,9 @@ function EditLoader(props: { t: CatalogMessages; locale: Locale; id: FoodId; onA
   const food = useQuery(catalog.getFood.queryOptions({ input: { id: props.id } }));
   const parents = useQuery(catalog.parents.queryOptions({ input: { id: props.id } }));
   const barcodes = useQuery(catalog.listBarcodes.queryOptions({ input: { id: props.id } }));
-  if (food.isError || parents.isError || barcodes.isError) {
+  // What a category holds is read too, so the cards below it can be shown (a product holds nothing).
+  const members = useQuery({ ...catalog.browse.queryOptions({ input: { category_id: props.id } }), enabled: food.data?.kind === "category" });
+  if (food.isError || parents.isError || barcodes.isError || members.isError) {
     return (
       <Failed
         t={t}
@@ -79,23 +82,24 @@ function EditLoader(props: { t: CatalogMessages; locale: Locale; id: FoodId; onA
           void food.refetch();
           void parents.refetch();
           void barcodes.refetch();
+          void members.refetch();
         }}
       />
     );
   }
-  if (food.data === undefined || parents.data === undefined || barcodes.data === undefined) {
+  if (food.data === undefined || parents.data === undefined || barcodes.data === undefined || (food.data.kind === "category" && members.data === undefined)) {
     return <Loading t={t} />;
   }
-  const original = { view: food.data, parents: parents.data.map((parent) => parent.food.id), barcodes: barcodes.data, shelfLife: null, notStocked: false };
-  const names = parents.data.map((parent) => ({ kind: "existing", id: parent.food.id, name: parent.food.name }) as const);
+  const original = { view: food.data, barcodes: barcodes.data, shelfLife: null, notStocked: false };
+  const around = { parentViews: parents.data, memberViews: members.data ?? [] };
   if (stock === null) {
-    return <FoodFormBody t={t} locale={props.locale} original={original} parents={names} onAgain={props.onAgain} />;
+    return <FoodFormBody t={t} locale={props.locale} original={original} {...around} onAgain={props.onAgain} />;
   }
-  return <WithStockSettings {...props} stock={stock} original={original} parents={names} />;
+  return <WithStockSettings {...props} stock={stock} original={original} {...around} />;
 }
 
 /** The part of an edit that stock keeps: the food's own shelf-life settings and whether it is never kept in stock. */
-function WithStockSettings(props: { t: CatalogMessages; locale: Locale; id: FoodId; stock: NonNullable<CatalogApi["stock"]>; original: Original; parents: readonly ParentChoice[]; onAgain: () => void }) {
+function WithStockSettings(props: { t: CatalogMessages; locale: Locale; id: FoodId; stock: NonNullable<CatalogApi["stock"]>; original: Original; parentViews: readonly FoodViewWire[]; memberViews: readonly FoodViewWire[]; onAgain: () => void }) {
   const { t, stock } = props;
   const shelfLife = useQuery(stock.getFoodShelfLife.queryOptions({ input: { food_id: props.id } }));
   const available = useQuery(stock.available.queryOptions({ input: { food_id: props.id } }));
@@ -114,7 +118,7 @@ function WithStockSettings(props: { t: CatalogMessages; locale: Locale; id: Food
     return <Loading t={t} />;
   }
   const original = { ...props.original, shelfLife: shelfLife.data, notStocked: available.data.status === "not_stocked" };
-  return <FoodFormBody t={t} locale={props.locale} original={original} parents={props.parents} onAgain={props.onAgain} />;
+  return <FoodFormBody t={t} locale={props.locale} original={original} parentViews={props.parentViews} memberViews={props.memberViews} onAgain={props.onAgain} />;
 }
 
 function Loading(props: { t: CatalogMessages }) {
@@ -133,7 +137,9 @@ interface BodyProps {
   readonly locale: Locale;
   /** The food as it was read, or null for a new one. */
   readonly original: Original | null;
-  readonly parents?: readonly ParentChoice[];
+  /** The categories above the food and the foods inside it, as read, for an edit. */
+  readonly parentViews?: readonly FoodViewWire[];
+  readonly memberViews?: readonly FoodViewWire[];
   readonly onAgain: () => void;
 }
 
@@ -159,24 +165,36 @@ function stateOf(original: Original, locale: Locale): FormState {
   };
 }
 
+/** The food itself as the middle card of the tree. */
+function mainNodeOf(original: Original | null, id: FoodId): GraphNode {
+  if (original !== null) {
+    return existingNode(original.view);
+  }
+  return { key: id, kind: "product", existing: false, name: "", originalName: "", version: null, measure: "g", packageSize: "", side: null };
+}
+
 function FoodFormBody(props: BodyProps) {
   const { t, locale, original } = props;
+  // Chosen once, before anything else uses it.
+  const [id0] = useState<FoodId>(() => original?.view.food.id ?? newId(FoodIdSchema));
   const editing = original !== null;
   const api = useCatalogApi();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<FormState>(() => (original === null ? emptyForm("product") : stateOf(original, locale)));
-  const [parents, setParents] = useState<readonly ParentChoice[]>(props.parents ?? []);
   const [submitted, setSubmitted] = useState(false);
+  // The cards around the food (B2): the categories above it and the foods inside it, and what changes when the form is saved.
+  const [graph, setGraph] = useState<Graph>(() => startGraph(mainNodeOf(original, id0), props.parentViews ?? [], props.memberViews ?? []));
   const [failure, setFailure] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   // The ID is chosen here, once, so saving twice never makes two foods (ERD rule 6.8); the barcode rows get their own keys.
-  const [id] = useState<FoodId>(() => original?.view.food.id ?? newId(FoodIdSchema));
+  const [id] = useState<FoodId>(() => id0);
   const [started, setStarted] = useState(false);
   const progress = useRef(newProgress());
   const nextKey = useRef(0);
   const change = (patch: Partial<FormState>) => { setForm((current) => ({ ...current, ...patch })); };
 
   const read = readForm(form);
+  const graphErrors = readGraph(graph);
   const errors: FormErrors = read.ok ? {} : read.errors;
   const shown = (field: string): FormErrorCode | null => (submitted ? (errors[field] ?? null) : null);
 
@@ -195,7 +213,7 @@ function FoodFormBody(props: BodyProps) {
   const checking = !editing && typed !== "" && typed.length <= MAX_NAME && (checked !== typed || (checkable && duplicates.isPending));
   const blockedByMatches = matches.length > 0 && different !== typed;
 
-  const categoriesQuery = useQuery(api.catalog.listFoods.queryOptions());
+  const foodsQuery = useQuery(api.catalog.listFoods.queryOptions());
   const save = useMutation({
     mutationFn: async () => {
       if (!read.ok) {
@@ -203,7 +221,7 @@ function FoodFormBody(props: BodyProps) {
       }
       await saveFood(
         api,
-        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, parents, original },
+        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes: changesOf(graph), original },
         progress.current,
       );
     },
@@ -239,12 +257,11 @@ function FoodFormBody(props: BodyProps) {
   const send = () => {
     setSubmitted(true);
     setFailure(null);
-    if (!read.ok || checking || blockedByMatches) {
+    if (!read.ok || Object.keys(graphErrors).length > 0 || checking || blockedByMatches) {
       return;
     }
     save.mutate();
   };
-  const categories = (categoriesQuery.data ?? []).flatMap((view) => (view.kind === "category" && view.food.id !== id ? [{ id: view.food.id, name: view.food.name }] : []));
   const addBarcode = () => {
     const row: BarcodeRow = { key: `new-${String(nextKey.current)}`, code: "", perScan: "1" };
     nextKey.current += 1;
@@ -254,24 +271,29 @@ function FoodFormBody(props: BodyProps) {
     change({ barcodes: form.barcodes.map((row) => (row.key === key ? { ...row, ...patch } : row)) });
   };
 
-  return (
-    <form
-      className={PAGE}
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        send();
-      }}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{t(editing ? "title_edit" : "title_create")}</h1>
-        <a href="/stock" className="text-sm underline">{t("back_to_stock")}</a>
-      </div>
-
+  const alerts = (
+    <>
+      {submitted && (!read.ok || Object.keys(graphErrors).length > 0) ? (
+        <Alert variant="destructive">
+          <AlertDescription>{t("error_form_invalid")}</AlertDescription>
+        </Alert>
+      ) : null}
+      {failure === null ? null : (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {failure}
+            {started && !editing ? <span className="mt-1 block">{t("save_partly")}</span> : null}
+          </AlertDescription>
+        </Alert>
+      )}
+    </>
+  );
+  const mainCard = (
+    <div className="flex flex-col gap-5">
       {editing ? null : (
         <fieldset className="flex flex-col gap-2">
           <legend className="font-medium">{t("kind_legend")}</legend>
-          <Choice name="kind" checked={product} label={t("kind_product")} hint={t("kind_product_hint")} onSelect={() => { change({ kind: "product" satisfies Kind }); }} />
+          <Choice name="kind" checked={product} label={t("kind_product")} hint={t("kind_product_hint")} onSelect={() => { change({ kind: "product" satisfies Kind }); setGraph((current) => dropChildren(current, id)); }} />
           <Choice name="kind" checked={!product} label={t("kind_category")} hint={t("kind_category_hint")} onSelect={() => { change({ kind: "category" satisfies Kind, loose: false }); }} />
         </fieldset>
       )}
@@ -370,8 +392,6 @@ function FoodFormBody(props: BodyProps) {
         </>
       ) : null}
 
-      <CategoryPicker t={t} categories={categories} parents={parents} onChange={setParents} loaded={categoriesQuery.data !== undefined} />
-
       {stock ? (
         <>
           <fieldset className="flex flex-col gap-3">
@@ -423,21 +443,25 @@ function FoodFormBody(props: BodyProps) {
         </>
       ) : null}
 
-      {submitted && !read.ok ? (
-        <Alert variant="destructive">
-          <AlertDescription>{t("error_form_invalid")}</AlertDescription>
-        </Alert>
-      ) : null}
-      {failure === null ? null : (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {failure}
-            {started && !editing ? <span className="mt-1 block">{t("save_partly")}</span> : null}
-          </AlertDescription>
-        </Alert>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button type="submit" className="h-11 px-4" disabled={save.isPending || checking}>{t(save.isPending ? "saving" : editing ? "save_edit" : "save_create")}</Button>
+    </div>
+  );
+  return (
+    <form
+      className={TREE_PAGE}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        send();
+      }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">{t(editing ? "title_edit" : "title_create")}</h1>
+        <a href="/stock" className="text-sm underline">{t("back_to_stock")}</a>
+      </div>
+      {alerts}
+      <FoodTree t={t} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={submitted ? graphErrors : {}} />
+      <div className="fixed bottom-4 end-4 z-30">
+        <Button type="submit" size="lg" className="h-12 px-6 shadow-lg" disabled={save.isPending || checking}>{t(save.isPending ? "saving" : editing ? "save_edit" : "save_create")}</Button>
       </div>
     </form>
   );
@@ -474,6 +498,8 @@ function fieldError(t: CatalogMessages, code: FormErrorCode | null): string | nu
       return t("error_per_scan_invalid");
     case "days_invalid":
       return t("error_days_invalid", { max: MAX_DAYS });
+    case "slot_empty":
+      return t("error_slot_empty");
   }
 }
 
@@ -503,83 +529,4 @@ function Field(props: { label: string; hint: string | null; error: string | null
 
 function FieldError(props: { text: string | null }) {
   return props.text === null ? null : <span role="alert" className="text-sm font-normal text-destructive">{props.text}</span>;
-}
-
-interface CategoryChoice {
-  readonly id: FoodId;
-  readonly name: string;
-}
-
-/**
- * The categories the food is in (B2, B16): chosen from the existing ones by typing part of a name, or made in place by typing a new
- * one, with no separate screen. One line says what a category does, wherever one can be made.
- */
-function CategoryPicker(props: {
-  t: CatalogMessages;
-  categories: readonly CategoryChoice[];
-  parents: readonly ParentChoice[];
-  loaded: boolean;
-  onChange: (parents: readonly ParentChoice[]) => void;
-}) {
-  const { t, parents } = props;
-  const [text, setText] = useState("");
-  const wanted = foldText(cleanText(text));
-  const chosen = new Set(parents.map((parent) => parent.id));
-  const matches = wanted === "" ? [] : props.categories.filter((category) => !chosen.has(category.id) && foldText(category.name).includes(wanted));
-  // A name that is already a category, chosen or not, is picked, not made again.
-  const exists = [...props.categories, ...parents].some((category) => foldText(category.name) === wanted);
-  const nameOk = cleanText(text).length >= 1 && cleanText(text).length <= MAX_NAME;
-  const add = (parent: ParentChoice) => {
-    props.onChange([...parents, parent]);
-    setText("");
-  };
-  return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className="font-medium">{t("categories_legend")}</legend>
-      <p className="text-sm text-muted-foreground">{t("categories_hint")}</p>
-      {parents.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("categories_none")}</p>
-      ) : (
-        <ul className="flex flex-wrap gap-2">
-          {parents.map((parent) => (
-            <li key={parent.id} className="flex items-center gap-1 rounded-md border py-1 ps-3 pe-1">
-              <span>{parent.name}</span>
-              {parent.kind === "new" ? <Badge variant="secondary">{t("categories_new_badge")}</Badge> : null}
-              <Button type="button" variant="ghost" size="sm" className="h-9 px-2" aria-label={t("categories_remove", { name: parent.name })} onClick={() => { props.onChange(parents.filter((other) => other.id !== parent.id)); }}>
-                <span aria-hidden="true">{"×"}</span>
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Input
-        type="search"
-        className="h-11"
-        value={text}
-        aria-label={t("categories_search_label")}
-        placeholder={t("categories_search_placeholder")}
-        disabled={!props.loaded}
-        onChange={(event) => { setText(event.target.value); }}
-      />
-      {matches.length === 0 && (exists || !nameOk || wanted === "") ? null : (
-        <ul className="flex flex-col divide-y overflow-hidden rounded-md border">
-          {matches.slice(0, MOST_LISTED).map((category) => (
-            <li key={category.id}>
-              <button type="button" className="flex min-h-11 w-full items-center px-3 py-2 text-start hover:bg-muted" onClick={() => { add({ kind: "existing", id: category.id, name: category.name }); }}>
-                {category.name}
-              </button>
-            </li>
-          ))}
-          {exists || !nameOk || wanted === "" ? null : (
-            <li>
-              <button type="button" className="flex min-h-11 w-full items-center px-3 py-2 text-start font-medium hover:bg-muted" onClick={() => { add({ kind: "new", id: newId(FoodIdSchema), name: cleanText(text) }); }}>
-                {t("categories_create", { name: cleanText(text) })}
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
-      {matches.length > MOST_LISTED ? <p className="text-sm text-muted-foreground">{t("categories_more", { count: matches.length - MOST_LISTED })}</p> : null}
-    </fieldset>
-  );
 }
