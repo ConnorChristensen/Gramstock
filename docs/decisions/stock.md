@@ -4,6 +4,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-21: "Binned" is recorded from launch, before anything reports it
+- **Decision:** a scan-out can be marked "binned" from launch (D9), and the stock module stores it, but nothing shows it until the waste overview (D15, later) is built. Decided by the user.
+- **Alternatives:** make D9 later too, with D15; or bring the waste overview forward to launch.
+- **Why:** the choice is already built into the stock module, and recording it from the first day means a later waste overview has the household's whole history to report on.
+- **Given up:** the "used up or binned" choice is asked for before the household gets anything back from it.
+- **Affects:** D9, D15; `stock_package.removed_as` in [D's ERD](../features/d-stock/erd.md).
+
 ## 2026-12-21: A food needs a date type before it can be stocked
 - **Decision:** adding a package is refused with `date_type_required` while the food has no date type: never set on the food or a category above it, or the categories disagree and nobody has picked (B6). With a date type, the person either types the printed date or accepts the food's default shelf life; with neither, the add is refused with `date_required` (see the entry below, which this refines). The date type "doesn't expire" is a date type, so such foods need no date.
 - **Alternatives:** accept a typed date for a food with no date type and list the package as `unknown_type` once its date passes; assume best before for foods with no date type.

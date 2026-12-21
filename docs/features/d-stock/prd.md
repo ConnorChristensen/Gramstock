@@ -50,7 +50,7 @@ Cooking (F8) subtracts amounts, taking from opened packages first, then the soon
 ### D9. Binned
 **M** · For: [Organiser], [Member]
 
-Scan out can optionally be marked "binned" (thrown away, not used up) for the waste overview.
+Scan out can optionally be marked "binned" (thrown away, not used up) for the waste overview. **Recorded from launch, shown later:** nothing reports binned packages until the waste overview (D15) is built, so its history is complete from the first day.
 
 ### D10. Probably empty
 **M** · For: [Organiser], [Member]
