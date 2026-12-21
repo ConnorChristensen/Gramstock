@@ -3,7 +3,8 @@
 // only through the storage port, so any adapter that passes the storage suite works.
 // Every operation takes the request context (ERD section 12): it works on the context's household only
 // and needs `catalog:read` or `catalog:write`. Every write is repeat-safe where the caller chose the ID
-// (ERD rule 6.9) and runs in one transaction. Events come with the HTTP server (milestone 3).
+// (ERD rule 6.9) and runs in one transaction. Every change a household can see saves an event in that
+// same transaction (rule 6.12); a repeated request that changes nothing saves none.
 import {
   BarcodeInput,
   BrowseInput,
@@ -30,10 +31,12 @@ import { gram } from "@gramstock/shared/amounts/gram";
 import { millilitre } from "@gramstock/shared/amounts/millilitre";
 import { AmountError } from "@gramstock/shared/amounts/shared";
 import type { Measure } from "@gramstock/shared/amounts/shared";
-import { timestampFromMillis } from "@gramstock/shared/dates";
+import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
+import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
 import type { FoodId, HouseholdId } from "@gramstock/shared/ids";
 import { duplicateKey } from "./duplicates.ts";
+import { eventOf, publish } from "./events.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 import { ancestorsOf, byName, descendantsOf } from "./tree.ts";
 
@@ -127,6 +130,7 @@ async function link(
   }
   const edge: MembershipRecord = { household_id: household, category_id: categoryId, member_id: memberId, created_at: stamp, updated_at: stamp };
   await tx.insertMembership(edge);
+  await publish(tx, household, stamp, { type: "catalog.membership.changed", subject: categoryId, data: { member_id: memberId } });
   return edge;
 }
 
@@ -139,6 +143,7 @@ async function ensureNewCategory(
   const existing = await tx.getFood(household, wanted.id);
   if (existing === null) {
     await tx.insertFood(wanted);
+    await publish(tx, household, wanted.created_at, { type: "catalog.food.created", subject: wanted.id, data: {} });
     return;
   }
   const same =
@@ -148,7 +153,13 @@ async function ensureNewCategory(
   }
 }
 
-export function createCatalog(options: CatalogOptions): Catalog {
+/** The catalog, plus what only the host calls: the retention of events (ERD section 12, rule 7). */
+export interface CatalogModule extends Catalog {
+  /** Deletes the events of every household older than 30 days; returns how many. */
+  pruneEvents(): Promise<number>;
+}
+
+export function createCatalog(options: CatalogOptions): CatalogModule {
   const { storage } = options;
   const now = options.now ?? systemNow;
 
@@ -185,6 +196,7 @@ export function createCatalog(options: CatalogOptions): Catalog {
           if (wantedProduct !== null) {
             await tx.insertProduct(wantedProduct);
           }
+          await publish(tx, household, stamp, { type: "catalog.food.created", subject: input.id, data: {} });
         } else {
           // The same request sent again: fine if it describes the food that exists, a clash otherwise.
           const product = await tx.getProduct(household, input.id);
@@ -257,6 +269,7 @@ export function createCatalog(options: CatalogOptions): Catalog {
         if (product !== null) {
           await tx.updateProduct({ ...product, brand, package_size: size, loose, updated_at: stamp });
         }
+        await publish(tx, household, stamp, { type: "catalog.food.changed", subject: food.id, data: {} });
         return viewOf(tx, updated);
       });
     },
@@ -272,6 +285,7 @@ export function createCatalog(options: CatalogOptions): Catalog {
         const stamp = nextVersion(now(), food.updated_at);
         const archived: FoodRecord = { ...food, archived_at: stamp, updated_at: stamp };
         await tx.updateFood(archived);
+        await publish(tx, context.household, stamp, { type: "catalog.food.archived", subject: food.id, data: {} });
         return viewOf(tx, archived);
       });
     },
@@ -291,7 +305,11 @@ export function createCatalog(options: CatalogOptions): Catalog {
     async removeMembership(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(MembershipInput, raw);
-      await storage.transaction((tx) => tx.deleteMembership(context.household, input.category_id, input.member_id));
+      await storage.transaction(async (tx) => {
+        if (await tx.deleteMembership(context.household, input.category_id, input.member_id)) {
+          await publish(tx, context.household, now(), { type: "catalog.membership.changed", subject: input.category_id, data: { member_id: input.member_id } });
+        }
+      });
     },
 
     async ancestors(context, raw) {
@@ -392,6 +410,7 @@ export function createCatalog(options: CatalogOptions): Catalog {
             updated_at: stamp,
           };
           await tx.insertBarcode(created);
+          await publish(tx, household, stamp, { type: "catalog.barcode.changed", subject: input.product_id, data: { barcode: input.barcode } });
           return created;
         }
         if (existing.product_id !== input.product_id) {
@@ -402,6 +421,7 @@ export function createCatalog(options: CatalogOptions): Catalog {
         }
         const changed: BarcodeRecord = { ...existing, packages_per_scan: input.packages_per_scan, updated_at: nextVersion(now(), existing.updated_at) };
         await tx.updateBarcode(changed);
+        await publish(tx, household, changed.updated_at, { type: "catalog.barcode.changed", subject: input.product_id, data: { barcode: input.barcode } });
         return changed;
       });
     },
@@ -409,7 +429,12 @@ export function createCatalog(options: CatalogOptions): Catalog {
     async removeBarcode(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(BarcodeInput, raw);
-      await storage.transaction((tx) => tx.deleteBarcode(context.household, input.barcode));
+      await storage.transaction(async (tx) => {
+        const existing = await tx.getBarcode(context.household, input.barcode);
+        if (existing !== null && (await tx.deleteBarcode(context.household, input.barcode))) {
+          await publish(tx, context.household, now(), { type: "catalog.barcode.changed", subject: existing.product_id, data: { barcode: input.barcode } });
+        }
+      });
     },
 
     async findByBarcode(context, raw) {
@@ -468,6 +493,7 @@ export function createCatalog(options: CatalogOptions): Catalog {
           updated_at: existing === null ? stamp : nextVersion(stamp, existing.updated_at),
         };
         await tx.putInheritanceChoice(choice);
+        await publish(tx, household, stamp, { type: "catalog.inheritance.changed", subject: input.food_id, data: { setting_key: input.setting_key } });
         return choice;
       });
     },
@@ -475,7 +501,11 @@ export function createCatalog(options: CatalogOptions): Catalog {
     async clearInheritance(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(ClearInheritanceInput, raw);
-      await storage.transaction((tx) => tx.deleteInheritanceChoice(context.household, input.food_id, input.setting_key));
+      await storage.transaction(async (tx) => {
+        if (await tx.deleteInheritanceChoice(context.household, input.food_id, input.setting_key)) {
+          await publish(tx, context.household, now(), { type: "catalog.inheritance.changed", subject: input.food_id, data: { setting_key: input.setting_key } });
+        }
+      });
     },
 
     async inheritanceChoices(context, raw) {
@@ -485,6 +515,18 @@ export function createCatalog(options: CatalogOptions): Catalog {
         await requireFood(tx, context.household, id);
         return (await tx.listInheritanceChoices(context.household, id)).sort((a, b) => (a.setting_key < b.setting_key ? -1 : 1));
       });
+    },
+
+    async listEvents(context, raw) {
+      requirePermission(context, "catalog:read");
+      const input = parseInput(ListEventsInput, raw);
+      const rows = await storage.transaction((tx) => tx.listEvents(context.household, input.after, input.limit));
+      return rows.map(eventOf);
+    },
+
+    pruneEvents() {
+      const cutoff = timestampFromMillis(timestampToMillis(now()) - EVENT_RETENTION_DAYS * 86_400_000);
+      return storage.transaction((tx) => tx.deleteEventsBefore(cutoff));
     },
   };
 }

@@ -4,7 +4,8 @@
 // `create` must return an empty storage each time it is called. Failures throw `SuiteFailure`.
 import { gram } from "@gramstock/shared/amounts/gram";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, HouseholdId, newId } from "@gramstock/shared/ids";
+import type { EventRecord } from "@gramstock/shared/events";
+import { EventId, FoodId, HouseholdId, newId } from "@gramstock/shared/ids";
 import { Barcode, FoodName, PackagesPerScan, ProductBrand, SettingKey } from "./records.ts";
 import type {
   BarcodeRecord,
@@ -97,6 +98,10 @@ function barcodeOf(household: HouseholdId, code: string, product: FoodRecord, pe
     created_at: T1,
     updated_at: T1,
   };
+}
+
+function eventOf(household: HouseholdId | null, subject: FoodId, at: Timestamp, type = "catalog.food.created"): EventRecord {
+  return { id: newId(EventId), household_id: household, type, subject, data: {}, occurred_at: at };
 }
 
 function choiceOf(household: HouseholdId, foodRow: FoodRecord, category: FoodRecord, key = "stock.shelf_life"): InheritanceChoiceRecord {
@@ -249,6 +254,11 @@ export function storageTests(create: () => CatalogStorage): StorageTest[] {
     const penne = food(HOME, "product", "Test Penne");
     const pasta = food(HOME, "category", "Test Pasta");
     const grain = food(HOME, "category", "Test Grain");
+    await storage.transaction(async (tx) => {
+      for (const row of [penne, pasta, grain]) {
+        await tx.insertFood(row);
+      }
+    });
     const first = choiceOf(HOME, penne, pasta);
     await storage.transaction((tx) => tx.putInheritanceChoice(first));
     const second = { ...choiceOf(HOME, penne, grain), updated_at: T2 };
@@ -288,6 +298,77 @@ export function storageTests(create: () => CatalogStorage): StorageTest[] {
       return tx.getFood(HOME, row.id);
     });
     expectData(seen, row, "food read inside the transaction that wrote it");
+  });
+
+  add("events are saved, listed oldest first, after an ID and up to a limit", async (storage) => {
+    const subject = newId(FoodId);
+    const events = [eventOf(HOME, subject, T1), eventOf(HOME, subject, T1), eventOf(HOME, subject, T2)];
+    await storage.transaction(async (tx) => {
+      for (const event of events) {
+        await tx.insertEvent(event);
+      }
+    });
+    expectData(await storage.transaction((tx) => tx.listEvents(HOME, null, 10)), events, "all events");
+    expectData(await storage.transaction((tx) => tx.listEvents(HOME, events[0]?.id ?? null, 10)), events.slice(1), "events after the first");
+    expectData(await storage.transaction((tx) => tx.listEvents(HOME, null, 2)), events.slice(0, 2), "a page of two");
+    expectData(await storage.transaction((tx) => tx.listEvents(HOME, events[2]?.id ?? null, 10)), [], "events after the last");
+  });
+
+  add("event data comes back as written", async (storage) => {
+    const event: EventRecord = { ...eventOf(HOME, newId(FoodId), T1, "catalog.membership.changed"), data: { member_id: newId(FoodId) } };
+    await storage.transaction((tx) => tx.insertEvent(event));
+    expectData(await storage.transaction((tx) => tx.listEvents(HOME, null, 10)), [event], "listEvents");
+  });
+
+  add("households can't see each other's events", async (storage) => {
+    const mine = eventOf(HOME, newId(FoodId), T1);
+    const theirs = eventOf(OTHER, newId(FoodId), T1);
+    const everyones = eventOf(null, newId(FoodId), T1);
+    await storage.transaction(async (tx) => {
+      await tx.insertEvent(mine);
+      await tx.insertEvent(theirs);
+      await tx.insertEvent(everyones);
+    });
+    expectData(await storage.transaction((tx) => tx.listEvents(HOME, null, 10)), [mine], "events of one household");
+  });
+
+  add("an event ID can be saved once", async (storage) => {
+    const event = eventOf(HOME, newId(FoodId), T1);
+    await storage.transaction((tx) => tx.insertEvent(event));
+    await expectThrows(() => storage.transaction((tx) => tx.insertEvent(event)), StorageConflict, "second insert");
+  });
+
+  add("an event is kept or lost with the change it was saved with", async (storage) => {
+    const row = food(HOME, "category", "Test Pasta");
+    const kept = eventOf(HOME, row.id, T1);
+    await storage.transaction(async (tx) => {
+      await tx.insertFood(row);
+      await tx.insertEvent(kept);
+    });
+    const lost = eventOf(HOME, row.id, T2);
+    await expectThrows(
+      () =>
+        storage.transaction(async (tx) => {
+          await tx.insertEvent(lost);
+          throw new SuiteFailure("on purpose");
+        }),
+      SuiteFailure,
+      "the transaction",
+    );
+    expectData(await storage.transaction((tx) => tx.listEvents(HOME, null, 10)), [kept], "events after a failed transaction");
+  });
+
+  add("old events of every household are deleted and counted", async (storage) => {
+    const old = [eventOf(HOME, newId(FoodId), T1), eventOf(OTHER, newId(FoodId), T1), eventOf(null, newId(FoodId), T1)];
+    const recent = eventOf(HOME, newId(FoodId), T2);
+    await storage.transaction(async (tx) => {
+      for (const event of [...old, recent]) {
+        await tx.insertEvent(event);
+      }
+    });
+    check((await storage.transaction((tx) => tx.deleteEventsBefore(T2))) === 3, "number deleted");
+    expectData(await storage.transaction((tx) => tx.listEvents(HOME, null, 10)), [recent], "events left");
+    check((await storage.transaction((tx) => tx.deleteEventsBefore(T2))) === 0, "deleting again");
   });
 
   return tests;

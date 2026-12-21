@@ -3,7 +3,9 @@
 // the food list (stock) depends on this interface, or the part of it it uses, and never on the code.
 // Every operation takes the request context and works on its household only.
 import type { Ancestor } from "@gramstock/shared/inheritance";
+import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
+import type { CatalogEvent } from "./events.ts";
 import type {
   BarcodeInput,
   BarcodeMatch,
@@ -58,4 +60,7 @@ export interface Catalog {
   clearInheritance(context: RequestContext, input: ClearInheritanceInput): Promise<void>;
   /** The picks made for a food, by setting. */
   inheritanceChoices(context: RequestContext, input: FoodIdInput): Promise<InheritanceChoiceRecord[]>;
+
+  /** ERD section 12: the household's events after `after`, oldest first. */
+  listEvents(context: RequestContext, input: ListEventsInput): Promise<CatalogEvent[]>;
 }

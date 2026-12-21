@@ -1,7 +1,6 @@
 // What the catalog's tests share: a catalog on the in-memory adapter with a clock the test moves by
 // hand, request contexts for households, and a way to read the code of a refusal.
 import { expect } from "bun:test";
-import type { Catalog } from "@gramstock/catalog-contract/api";
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import type { CatalogError } from "@gramstock/catalog-contract/errors";
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
@@ -10,6 +9,7 @@ import { timestampFromMillis } from "@gramstock/shared/dates";
 import { FoodId, HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { createCatalog } from "../src/catalog.ts";
+import type { CatalogModule } from "../src/catalog.ts";
 
 /** A request context for `household` with the given permissions (both by default). */
 export function contextFor(household: HouseholdId, permissions: string[] = ["catalog:read", "catalog:write"]): RequestContext {
@@ -25,7 +25,7 @@ export function contextFor(household: HouseholdId, permissions: string[] = ["cat
 }
 
 export interface Fixture {
-  readonly catalog: Catalog;
+  readonly catalog: CatalogModule;
   /** The household the tests act in. */
   readonly home: RequestContext;
   /** Another household on the same storage. */

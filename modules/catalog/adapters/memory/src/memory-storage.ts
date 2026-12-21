@@ -12,6 +12,8 @@ import type {
 } from "@gramstock/catalog-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/catalog-contract/storage";
 import type { CatalogStorage, CatalogTransaction } from "@gramstock/catalog-contract/storage";
+import { timestampToMillis } from "@gramstock/shared/dates";
+import type { EventRecord } from "@gramstock/shared/events";
 import type { FoodId, HouseholdId } from "@gramstock/shared/ids";
 
 /** Every table, each a Map from the row's key to the row. Rows are flat, so `{ ...row }` copies one fully. */
@@ -21,14 +23,24 @@ interface Tables {
   memberships: Map<string, MembershipRecord>;
   barcodes: Map<string, BarcodeRecord>;
   choices: Map<string, InheritanceChoiceRecord>;
+  events: Map<string, EventRecord>;
 }
 
 function emptyTables(): Tables {
-  return { foods: new Map(), products: new Map(), memberships: new Map(), barcodes: new Map(), choices: new Map() };
+  return { foods: new Map(), products: new Map(), memberships: new Map(), barcodes: new Map(), choices: new Map(), events: new Map() };
 }
 
 function copyTable<Row extends object>(table: Map<string, Row>): Map<string, Row> {
   return new Map(Array.from(table, ([key, row]) => [key, { ...row }]));
+}
+
+/** An event's data is a nested object, so a copy of the row copies it too. */
+function copyEvent(row: EventRecord): EventRecord {
+  return { ...row, data: { ...row.data } };
+}
+
+function copyEvents(table: Map<string, EventRecord>): Map<string, EventRecord> {
+  return new Map(Array.from(table, ([key, row]) => [key, copyEvent(row)]));
 }
 
 function copyTables(tables: Tables): Tables {
@@ -38,6 +50,7 @@ function copyTables(tables: Tables): Tables {
     memberships: copyTable(tables.memberships),
     barcodes: copyTable(tables.barcodes),
     choices: copyTable(tables.choices),
+    events: copyEvents(tables.events),
   };
 }
 
@@ -137,6 +150,32 @@ function transactionOver(tables: Tables): CatalogTransaction {
       return Promise.resolve();
     },
     deleteInheritanceChoice: (household, foodId, key) => Promise.resolve(tables.choices.delete(choiceKey(household, foodId, key))),
+
+    insertEvent: (row) =>
+      done(() => {
+        if (tables.events.has(row.id)) {
+          throw new StorageConflict("catalog_event");
+        }
+        tables.events.set(row.id, copyEvent(row));
+      }),
+    listEvents: (household, after, limit) =>
+      Promise.resolve(
+        Array.from(tables.events.values())
+          .filter((row) => row.household_id === household && (after === null || row.id > after))
+          .sort((a, b) => (a.id < b.id ? -1 : 1))
+          .slice(0, limit)
+          .map(copyEvent),
+      ),
+    deleteEventsBefore: (cutoff) => {
+      let deleted = 0;
+      for (const [key, row] of tables.events) {
+        if (timestampToMillis(row.occurred_at) < timestampToMillis(cutoff)) {
+          tables.events.delete(key);
+          deleted += 1;
+        }
+      }
+      return Promise.resolve(deleted);
+    },
   };
 }
 

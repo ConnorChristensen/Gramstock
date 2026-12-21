@@ -5,7 +5,9 @@
 // Rules every adapter follows: rows of one household are invisible to the others; an `insert` of a row
 // that exists (same key) throws `StorageConflict`; an `update` or `delete` of a missing row throws
 // `StorageNotFound`; rows returned are copies, so changing one changes nothing stored.
-import type { FoodId, HouseholdId } from "@gramstock/shared/ids";
+import type { Timestamp } from "@gramstock/shared/dates";
+import type { EventRecord } from "@gramstock/shared/events";
+import type { EventId, FoodId, HouseholdId } from "@gramstock/shared/ids";
 import type {
   Barcode,
   BarcodeRecord,
@@ -65,6 +67,13 @@ export interface CatalogTransaction {
   putInheritanceChoice(row: InheritanceChoiceRecord): Promise<void>;
   /** Removes the choice; false if there was none. */
   deleteInheritanceChoice(household: HouseholdId, foodId: FoodId, key: SettingKey): Promise<boolean>;
+
+  /** Saves an event with the change that caused it (ERD section 12). */
+  insertEvent(row: EventRecord): Promise<void>;
+  /** The household's events after `after` (all of them if null), oldest first, at most `limit`. */
+  listEvents(household: HouseholdId, after: EventId | null, limit: number): Promise<EventRecord[]>;
+  /** Deletes the events of every household that happened before `cutoff`; returns how many (retention, ERD section 12). */
+  deleteEventsBefore(cutoff: Timestamp): Promise<number>;
 }
 
 export interface CatalogStorage {
