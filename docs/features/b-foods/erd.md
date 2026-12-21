@@ -45,7 +45,6 @@ erDiagram
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | kind | enum(product, category) | B1 |
 | name | text | as the household typed it, any script (L13); searched in a folded form (L12) |
 | measure | enum(g, ml) | the food's base unit; every amount and nutrient value for it uses this |
@@ -70,15 +69,13 @@ Extra fields for `kind = product`.
 ### catalog_membership
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | category_id | id → catalog_food | must be `kind = category` |
 | member_id | id → catalog_food | product or category; primary key with `category_id` |
 
 ### catalog_barcode
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
-| barcode | text | unique with `household_id` |
+| barcode | text | unique |
 | product_id | id → catalog_product | a product can have several (B3) |
 | packages_per_scan | int | ≥ 1, default 1; a multipack's outer barcode adds this many packages of the product (B3, D1) |
 
@@ -87,7 +84,6 @@ B7. Inheritable: a portion set on "Eggs" applies to every egg product.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | food_id | id → catalog_food | |
 | name | text | "egg", "clove", "tbsp", in the household's language |
 | plural_forms | json, null | the name per plural category of the household's language (`one`, `few`, `many`, `other`), L6; null = the name is used for every count |
@@ -99,7 +95,6 @@ Where a food's data was pre-filled from, so it can be refreshed or contributed b
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | food_id | id → catalog_food | |
 | source | enum(open_food_facts, usda_fdc) | |
 | external_id | text | barcode or FDC id |
@@ -110,14 +105,13 @@ Where a food's data was pre-filled from, so it can be refreshed or contributed b
 ### catalog_household_settings
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | primary key |
+| id | int | always 1: the instance's one household has one row |
 | assumed_density_margin_pct | int | B8a; 0–90, default 15; anything outside is refused |
 
 ### catalog_inheritance_choice
 The household's pick when two categories at the same distance disagree on a setting (B6).
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | food_id | id → catalog_food | |
 | setting_key | text | namespaced: `catalog.density`, `stock.shelf_life`, `nutrition.food_group`, … |
 | winning_category_id | id → catalog_food | primary key: `food_id` + `setting_key` |
@@ -140,7 +134,6 @@ Each code has one meaning everywhere (L11): `energy_kcal` is kcal (kJ is a displ
 Nutrient values per 100 of the food's measure.
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | food_id | ref → catalog.food | a product; or a category, for the B5a last-resort estimate |
 | nutrient_code | text → nutrition_nutrient | primary key with `food_id` |
 | per_100 | decimal | |
@@ -156,8 +149,7 @@ B9. On a category, any product inside it counts.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
-| food_id | ref → catalog.food | product or category; unique with `household_id` |
+| food_id | ref → catalog.food | product or category; unique |
 | min_amount | decimal, null | in the food's measure |
 | min_sealed_packages | int, null | ≥ 1; sealed, non-empty packages of the food (or of any product inside the category); 1 = "one sealed spare" |
 
@@ -167,8 +159,7 @@ Exactly one of `min_amount` and `min_sealed_packages` is set.
 B9a: foods never kept in stock. Set per food; not inherited.
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
-| food_id | ref → catalog.food | primary key with `household_id` |
+| food_id | ref → catalog.food | primary key |
 
 A food listed here can have no packages, keep-stocked rule or shortfall: stock refuses them with the reason.
 

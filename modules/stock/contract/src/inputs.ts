@@ -23,7 +23,7 @@ export type FoodIdInput = z.input<typeof FoodIdInput>;
 /**
  * C2, C5: the household's shelf-life settings for one food (product or category). It replaces the food's
  * row as a whole, and a field left out is unset, which means inherit (B6). `expected_updated_at` is the
- * `updated_at` the caller read, or null if the food had no row (ERD rule 6.13).
+ * `updated_at` the caller read, or null if the food had no row (ERD rule 6.12).
  */
 export const SetFoodShelfLifeInput = z.object({
   food_id: FoodId,
@@ -101,7 +101,7 @@ const PackageIds = z
 
 /**
  * D1: adds packages of a product, each with the ID the caller chose, so sending the same request twice
- * changes nothing (ERD rule 6.9). Each package gets the product's package size as its size and remaining
+ * changes nothing (ERD rule 6.8). Each package gets the product's package size as its size and remaining
  * amount. A **loose** product has no package size: `amount` (g or ml) is required and becomes the size.
  * `date` is the date printed on the package (C6); without it the default for the package's state is used.
  */

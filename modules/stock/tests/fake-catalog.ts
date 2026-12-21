@@ -1,7 +1,6 @@
 // A small stand-in for the catalog, implementing the part of its contract that stock calls
 // (`CatalogForStock`). Stock may import only the catalog's contract, never its code (ERD section 10), so
 // its tests wire this instead of the real module; the host's tests (milestone 3) run both together.
-// Like the real catalog, it finds a food only in the household of the request.
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import { BarcodeRecord, FoodRecord, InheritanceChoiceRecord, ProductRecord } from "@gramstock/catalog-contract/records";
@@ -11,7 +10,6 @@ import { millilitre } from "@gramstock/shared/amounts/millilitre";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { Timestamp } from "@gramstock/shared/dates";
 import { FoodId, newId } from "@gramstock/shared/ids";
-import type { HouseholdId } from "@gramstock/shared/ids";
 import type { Ancestor } from "@gramstock/shared/inheritance";
 import { hasPermission } from "@gramstock/shared/request-context";
 import type { RequestContext } from "@gramstock/shared/request-context";
@@ -28,26 +26,22 @@ export interface ProductSpec {
 
 export class FakeCatalog implements CatalogForStock {
   private readonly foods = new Map<string, FoodView>();
-  private readonly edges: { household: HouseholdId; category: FoodId; member: FoodId }[] = [];
+  private readonly edges: { category: FoodId; member: FoodId }[] = [];
   private readonly barcodes = new Map<string, BarcodeRecord>();
   private readonly choices: InheritanceChoiceRecord[] = [];
-
-  private key(household: HouseholdId, id: FoodId): string {
-    return `${household}|${id}`;
-  }
 
   private view(context: RequestContext, id: FoodId): FoodView {
     if (!hasPermission(context, "catalog:read")) {
       throw new CatalogFailure({ code: "permission_denied", permission: "catalog:read" });
     }
-    const found = this.foods.get(this.key(context.household, id));
+    const found = this.foods.get(id);
     if (found === undefined) {
       throw new CatalogFailure({ code: "food_not_found", food_id: id });
     }
     return found;
   }
 
-  /** Adds a product to the context's household. */
+  /** Adds a product. */
   addProduct(context: RequestContext, name: string, spec: ProductSpec = {}): FoodId {
     const id = newId(FoodId);
     const measure = spec.measure ?? "g";
@@ -55,7 +49,6 @@ export class FakeCatalog implements CatalogForStock {
     const size = sizeNumber === null ? null : measure === "g" ? gram.of(sizeNumber) : millilitre.of(sizeNumber);
     const food = FoodRecord.parse({
       id,
-      household_id: context.household,
       kind: "product",
       name,
       measure,
@@ -65,26 +58,24 @@ export class FakeCatalog implements CatalogForStock {
     });
     const product = ProductRecord.parse({
       food_id: id,
-      household_id: context.household,
       brand: null,
       package_size: size,
       loose: spec.loose ?? false,
       created_at: STAMP,
       updated_at: STAMP,
     });
-    this.foods.set(this.key(context.household, id), { kind: "product", food, product });
+    this.foods.set(id, { kind: "product", food, product });
     for (const parent of spec.parents ?? []) {
       this.link(context, parent, id);
     }
     return id;
   }
 
-  /** Adds a category to the context's household. */
+  /** Adds a category. */
   addCategory(context: RequestContext, name: string, spec: { measure?: Measure; parents?: readonly FoodId[] } = {}): FoodId {
     const id = newId(FoodId);
     const food = FoodRecord.parse({
       id,
-      household_id: context.household,
       kind: "category",
       name,
       measure: spec.measure ?? "g",
@@ -92,7 +83,7 @@ export class FakeCatalog implements CatalogForStock {
       created_at: STAMP,
       updated_at: STAMP,
     });
-    this.foods.set(this.key(context.household, id), { kind: "category", food });
+    this.foods.set(id, { kind: "category", food });
     for (const parent of spec.parents ?? []) {
       this.link(context, parent, id);
     }
@@ -100,26 +91,25 @@ export class FakeCatalog implements CatalogForStock {
   }
 
   link(context: RequestContext, category: FoodId, member: FoodId): void {
-    this.edges.push({ household: context.household, category, member });
+    this.edges.push({ category, member });
   }
 
   archive(context: RequestContext, id: FoodId): void {
     const found = this.view(context, id);
     const archived = { ...found.food, archived_at: STAMP };
-    this.foods.set(this.key(context.household, id), found.kind === "product" ? { kind: "product", food: archived, product: found.product } : { kind: "category", food: archived });
+    this.foods.set(id, found.kind === "product" ? { kind: "product", food: archived, product: found.product } : { kind: "category", food: archived });
   }
 
   addBarcode(context: RequestContext, code: string, product: FoodId, packagesPerScan = 1): void {
     this.barcodes.set(
-      `${context.household}|${code}`,
-      BarcodeRecord.parse({ household_id: context.household, barcode: code, product_id: product, packages_per_scan: packagesPerScan, created_at: STAMP, updated_at: STAMP }),
+      code,
+      BarcodeRecord.parse({ barcode: code, product_id: product, packages_per_scan: packagesPerScan, created_at: STAMP, updated_at: STAMP }),
     );
   }
 
   choose(context: RequestContext, food: FoodId, settingKey: string, winner: FoodId): void {
     this.choices.push(
       InheritanceChoiceRecord.parse({
-        household_id: context.household,
         food_id: food,
         setting_key: settingKey,
         winning_category_id: winner,
@@ -132,7 +122,7 @@ export class FakeCatalog implements CatalogForStock {
   getFood: CatalogForStock["getFood"] = (context, input) => Promise.resolve(this.view(context, FoodId.parse(input.id)));
 
   findByBarcode: CatalogForStock["findByBarcode"] = (context, input) => {
-    const barcode = this.barcodes.get(`${context.household}|${input.barcode}`);
+    const barcode = this.barcodes.get(input.barcode);
     return Promise.resolve(barcode === undefined ? null : { barcode, product: this.view(context, barcode.product_id) });
   };
 
@@ -144,7 +134,7 @@ export class FakeCatalog implements CatalogForStock {
     for (let distance = 1; frontier.length > 0; distance += 1) {
       const next: FoodId[] = [];
       for (const edge of this.edges) {
-        if (edge.household === context.household && frontier.includes(edge.member) && edge.category !== start && !found.has(edge.category)) {
+        if (frontier.includes(edge.member) && edge.category !== start && !found.has(edge.category)) {
           found.set(edge.category, distance);
           next.push(edge.category);
         }
@@ -166,7 +156,7 @@ export class FakeCatalog implements CatalogForStock {
     while (frontier.length > 0) {
       const next: FoodId[] = [];
       for (const edge of this.edges) {
-        if (edge.household === context.household && frontier.includes(edge.category) && edge.member !== start && !found.has(edge.member)) {
+        if (frontier.includes(edge.category) && edge.member !== start && !found.has(edge.member)) {
           found.add(edge.member);
           next.push(edge.member);
         }
@@ -179,6 +169,6 @@ export class FakeCatalog implements CatalogForStock {
   inheritanceChoices: CatalogForStock["inheritanceChoices"] = (context, input) => {
     const food = FoodId.parse(input.id);
     this.view(context, food);
-    return Promise.resolve(this.choices.filter((choice) => choice.household_id === context.household && choice.food_id === food));
+    return Promise.resolve(this.choices.filter((choice) => choice.food_id === food));
   };
 }

@@ -275,10 +275,6 @@
                     "type": "string",
                     "format": "uuid"
                   },
-                  "household_id": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
                   "kind": {
                     "enum": [
                       "product",
@@ -320,7 +316,6 @@
                 },
                 "required": [
                   "id",
-                  "household_id",
                   "kind",
                   "name",
                   "measure",
@@ -333,10 +328,6 @@
                 "type": "object",
                 "properties": {
                   "food_id": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "household_id": {
                     "type": "string",
                     "format": "uuid"
                   },
@@ -378,7 +369,6 @@
                 },
                 "required": [
                   "food_id",
-                  "household_id",
                   "brand",
                   "package_size",
                   "loose",
@@ -403,10 +393,6 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "household_id": {
                     "type": "string",
                     "format": "uuid"
                   },
@@ -451,7 +437,6 @@
                 },
                 "required": [
                   "id",
-                  "household_id",
                   "kind",
                   "name",
                   "measure",
@@ -474,10 +459,6 @@
           "barcode": {
             "type": "object",
             "properties": {
-              "household_id": {
-                "type": "string",
-                "format": "uuid"
-              },
               "barcode": {
                 "type": "string",
                 "pattern": "^\\S{1,64}$"
@@ -501,7 +482,6 @@
               }
             },
             "required": [
-              "household_id",
               "barcode",
               "product_id",
               "packages_per_scan",
@@ -2157,10 +2137,6 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "household_id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
                     "category_id": {
                       "type": "string",
                       "format": "uuid"
@@ -2179,7 +2155,6 @@
                     }
                   },
                   "required": [
-                    "household_id",
                     "category_id",
                     "member_id",
                     "created_at",
@@ -4335,10 +4310,6 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "household_id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
                     "barcode": {
                       "type": "string",
                       "pattern": "^\\S{1,64}$"
@@ -4362,7 +4333,6 @@
                     }
                   },
                   "required": [
-                    "household_id",
                     "barcode",
                     "product_id",
                     "packages_per_scan",
@@ -5414,10 +5384,6 @@
                   "items": {
                     "type": "object",
                     "properties": {
-                      "household_id": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
                       "barcode": {
                         "type": "string",
                         "pattern": "^\\S{1,64}$"
@@ -5441,7 +5407,6 @@
                       }
                     },
                     "required": [
-                      "household_id",
                       "barcode",
                       "product_id",
                       "packages_per_scan",
@@ -6176,10 +6141,6 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "household_id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
                     "food_id": {
                       "type": "string",
                       "format": "uuid"
@@ -6202,7 +6163,6 @@
                     }
                   },
                   "required": [
-                    "household_id",
                     "food_id",
                     "setting_key",
                     "winning_category_id",
@@ -6913,10 +6873,6 @@
                   "items": {
                     "type": "object",
                     "properties": {
-                      "household_id": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
                       "food_id": {
                         "type": "string",
                         "format": "uuid"
@@ -6939,7 +6895,6 @@
                       }
                     },
                     "required": [
-                      "household_id",
                       "food_id",
                       "setting_key",
                       "winning_category_id",
@@ -7272,7 +7227,7 @@
     "/events": {
       "get": {
         "operationId": "listEvents",
-        "summary": "The household's events after one, oldest first (ERD section 12).",
+        "summary": "The events after one, oldest first (ERD section 12).",
         "tags": [
           "catalog"
         ],
@@ -7330,17 +7285,6 @@
                           "source": {
                             "const": "catalog"
                           },
-                          "household": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "type": {
                             "const": "catalog.food.created"
                           },
@@ -7366,7 +7310,6 @@
                           "specversion",
                           "id",
                           "source",
-                          "household",
                           "type",
                           "subject",
                           "time",
@@ -7385,17 +7328,6 @@
                           },
                           "source": {
                             "const": "catalog"
-                          },
-                          "household": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           },
                           "type": {
                             "const": "catalog.food.changed"
@@ -7422,7 +7354,6 @@
                           "specversion",
                           "id",
                           "source",
-                          "household",
                           "type",
                           "subject",
                           "time",
@@ -7441,17 +7372,6 @@
                           },
                           "source": {
                             "const": "catalog"
-                          },
-                          "household": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           },
                           "type": {
                             "const": "catalog.food.archived"
@@ -7478,7 +7398,6 @@
                           "specversion",
                           "id",
                           "source",
-                          "household",
                           "type",
                           "subject",
                           "time",
@@ -7497,17 +7416,6 @@
                           },
                           "source": {
                             "const": "catalog"
-                          },
-                          "household": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           },
                           "type": {
                             "const": "catalog.membership.changed"
@@ -7537,7 +7445,6 @@
                           "specversion",
                           "id",
                           "source",
-                          "household",
                           "type",
                           "subject",
                           "time",
@@ -7556,17 +7463,6 @@
                           },
                           "source": {
                             "const": "catalog"
-                          },
-                          "household": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           },
                           "type": {
                             "const": "catalog.barcode.changed"
@@ -7596,7 +7492,6 @@
                           "specversion",
                           "id",
                           "source",
-                          "household",
                           "type",
                           "subject",
                           "time",
@@ -7615,17 +7510,6 @@
                           },
                           "source": {
                             "const": "catalog"
-                          },
-                          "household": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           },
                           "type": {
                             "const": "catalog.inheritance.changed"
@@ -7655,7 +7539,6 @@
                           "specversion",
                           "id",
                           "source",
-                          "household",
                           "type",
                           "subject",
                           "time",

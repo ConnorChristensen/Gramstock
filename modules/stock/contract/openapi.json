@@ -475,10 +475,6 @@
             "type": "string",
             "format": "uuid"
           },
-          "household_id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "product_id": {
             "type": "string",
             "format": "uuid"
@@ -592,7 +588,6 @@
         },
         "required": [
           "id",
-          "household_id",
           "product_id",
           "size",
           "remaining",
@@ -613,10 +608,6 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "household_id": {
             "type": "string",
             "format": "uuid"
           },
@@ -697,7 +688,6 @@
         },
         "required": [
           "id",
-          "household_id",
           "package_id",
           "kind",
           "reverses_id",
@@ -988,10 +978,6 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "household_id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
                     "food_id": {
                       "type": "string",
                       "format": "uuid"
@@ -1079,7 +1065,6 @@
                     }
                   },
                   "required": [
-                    "household_id",
                     "food_id",
                     "date_type",
                     "sealed_days",
@@ -1783,10 +1768,6 @@
                     {
                       "type": "object",
                       "properties": {
-                        "household_id": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
                         "food_id": {
                           "type": "string",
                           "format": "uuid"
@@ -1874,7 +1855,6 @@
                         }
                       },
                       "required": [
-                        "household_id",
                         "food_id",
                         "date_type",
                         "sealed_days",
@@ -8977,7 +8957,7 @@
     "/events": {
       "get": {
         "operationId": "listEvents",
-        "summary": "The household's events after one, oldest first (ERD section 12).",
+        "summary": "The events after one, oldest first (ERD section 12).",
         "tags": [
           "stock"
         ],
@@ -9035,17 +9015,6 @@
                           "source": {
                             "const": "stock"
                           },
-                          "household": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "type": {
                             "const": "stock.package.changed"
                           },
@@ -9074,7 +9043,6 @@
                           "specversion",
                           "id",
                           "source",
-                          "household",
                           "type",
                           "subject",
                           "time",
@@ -9093,17 +9061,6 @@
                           },
                           "source": {
                             "const": "stock"
-                          },
-                          "household": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           },
                           "type": {
                             "const": "stock.shelf_life.changed"
@@ -9124,7 +9081,6 @@
                           "specversion",
                           "id",
                           "source",
-                          "household",
                           "type",
                           "subject",
                           "time",
@@ -9143,17 +9099,6 @@
                           },
                           "source": {
                             "const": "stock"
-                          },
-                          "household": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
                           },
                           "type": {
                             "const": "stock.not_stocked.changed"
@@ -9174,7 +9119,6 @@
                           "specversion",
                           "id",
                           "source",
-                          "household",
                           "type",
                           "subject",
                           "time",
@@ -9194,23 +9138,11 @@
                           "source": {
                             "const": "stock"
                           },
-                          "household": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "type": {
                             "const": "stock.settings.changed"
                           },
                           "subject": {
-                            "type": "string",
-                            "format": "uuid"
+                            "const": "settings"
                           },
                           "time": {
                             "type": "string",
@@ -9224,7 +9156,6 @@
                           "specversion",
                           "id",
                           "source",
-                          "household",
                           "type",
                           "subject",
                           "time",

@@ -6,7 +6,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Only host tables** (below). Instance settings (sign-ups) are in identity ([A](../a-accounts-and-households/erd.md)); household settings are in each module. First run (J1) is a UI flow that writes through the module APIs.
 - **The host keeps a module registry** it reports to the UI: which modules are installed, at which contract versions. The UI shows only features whose modules are there (J2's empty states included).
 - **Each module migrates its own schema** and records its version, so modules upgrade independently and a self-hoster's upgrade keeps data (J3).
-- **Live updates (J8)** are a host stream built on the modules' event tables; see the [overview](../../erd.md#live-updates-to-the-ui-j8). They need no table: the UI keeps its own last event ID, and stale saves are refused by each module comparing `updated_at` ([rule 6.13](../../erd.md#6-rules-every-module-follows)).
+- **Live updates (J8)** are a host stream built on the modules' event tables; see the [overview](../../erd.md#live-updates-to-the-ui-j8). They need no table: the UI keeps its own last event ID, and stale saves are refused by each module comparing `updated_at` ([rule 6.12](../../erd.md#6-rules-every-module-follows)).
 
 ## Host tables
 The host owns three small tables. How events, request context and workflows work is in the [overview](../../erd.md#12-running-across-processes-events-request-context-workflows).
@@ -26,7 +26,6 @@ One row per run of a multi-module workflow (cook, undo cook, put shopping away, 
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | kind | enum(cook, undo_cook, put_away, change_measure, purge_household, day_end_snapshot) | |
 | subject_id | text | the cook, household or date the run is about; unique with `kind` |
 | steps_done | json | names of the steps finished |

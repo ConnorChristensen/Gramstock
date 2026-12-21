@@ -1,14 +1,13 @@
 // Tests of the request context schema: a valid context is accepted, anything missing or malformed is refused,
 // and permissions are explicit (write does not imply read).
 import { expect, test } from "bun:test";
-import { HouseholdId, newId, PersonId, UserId } from "../src/ids.ts";
+import { newId, PersonId, UserId } from "../src/ids.ts";
 import { hasPermission, Locale, RequestContext } from "../src/request-context.ts";
 
 function validContext(): Record<string, unknown> {
   return {
     user: newId(UserId),
     person: newId(PersonId),
-    household: newId(HouseholdId),
     locale: "nl-NL",
     time_zone: "Europe/Amsterdam",
     role: "owner",
@@ -21,14 +20,14 @@ test("a complete context is accepted", () => {
 });
 
 test("a context missing any field is refused", () => {
-  for (const field of ["user", "person", "household", "locale", "time_zone", "role", "permissions"]) {
+  for (const field of ["user", "person", "locale", "time_zone", "role", "permissions"]) {
     const without = Object.fromEntries(Object.entries(validContext()).filter(([key]) => key !== field));
     expect(RequestContext.safeParse(without).success).toBe(false);
   }
 });
 
 test("IDs of the wrong kind of value are refused", () => {
-  expect(RequestContext.safeParse({ ...validContext(), household: "not-an-id" }).success).toBe(false);
+  expect(RequestContext.safeParse({ ...validContext(), person: "not-an-id" }).success).toBe(false);
 });
 
 test("an unknown role is refused", () => {

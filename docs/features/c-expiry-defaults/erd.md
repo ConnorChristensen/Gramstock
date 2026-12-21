@@ -52,8 +52,7 @@ Built-in rules for matching a food to a reference entry (C3).
 The household's shelf-life settings for one food (product or category). Every field except the keys may be unset, which means "inherit".
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
-| food_id | ref → catalog.food | primary key with `household_id` |
+| food_id | ref → catalog.food | primary key |
 | reference_id | id → stock_shelf_life_reference, null | the matched or chosen entry |
 | date_type | enum(best_before, use_by, none), null | overrides the reference |
 | sealed_days, opened_days, frozen_days, thawed_days | int, null | household overrides (C5); win over the reference and over caution |
@@ -64,7 +63,7 @@ The household's shelf-life settings for one food (product or category). Every fi
 ### stock_household_settings
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | primary key |
+| id | int | always 1: the instance's one household has one row |
 | caution | enum(cautious, typical, relaxed) | C4; default `typical` |
 | reminder_time | text, null | local time for the daily expiry reminder (D14), e.g. `08:00` |
 

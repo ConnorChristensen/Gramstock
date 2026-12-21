@@ -1,6 +1,6 @@
-// Tests of the catalog's events (ERD rule 6.12, section 12): every change a household can see saves one
+// Tests of the catalog's events (ERD rule 6.11, section 12): every change anyone can see saves one
 // event with the change, a repeated request that changes nothing saves none, a refused call saves none,
-// and each household reads only its own, oldest first, kept 30 days.
+// and they are read oldest first, kept 30 days.
 import { expect, test } from "bun:test";
 import { FoodId, newId } from "@gramstock/shared/ids";
 import type { CatalogEvent } from "@gramstock/catalog-contract/events";
@@ -133,13 +133,6 @@ test("events come oldest first, can be read after an ID and in pages", async () 
   expect(firstPage).toEqual(all.slice(0, 2));
   const second = await fixture.catalog.listEvents(fixture.home, { after: firstPage[1]?.id ?? null, limit: 2 });
   expect(second).toEqual(all.slice(2));
-});
-
-test("events carry the household of the request", async () => {
-  const fixture = newFixture();
-  await makeProduct(fixture, "Test Milk");
-  const mine = await allEvents(fixture);
-  expect(mine.every((event) => event.household === fixture.home.household)).toBe(true);
 });
 
 test("reading events needs catalog:read", async () => {

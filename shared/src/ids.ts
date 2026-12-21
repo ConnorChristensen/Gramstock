@@ -8,9 +8,6 @@ import { uuidv7 } from "./uuid.ts";
 export const UserId = z.uuidv7().brand<"UserId">();
 export type UserId = z.infer<typeof UserId>;
 
-export const HouseholdId = z.uuidv7().brand<"HouseholdId">();
-export type HouseholdId = z.infer<typeof HouseholdId>;
-
 export const PersonId = z.uuidv7().brand<"PersonId">();
 export type PersonId = z.infer<typeof PersonId>;
 

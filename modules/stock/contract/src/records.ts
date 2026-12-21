@@ -2,12 +2,12 @@
 // storage adapter keeps and what the module reads back. Fields are snake_case as in the ERD.
 // Only the fields of the first slice exist so far: no shelf-life reference table (so no `reference_id`,
 // `origin` or `confirmed` on the household's settings), and no cook links (`cook_id`) or shortfalls,
-// which arrive with recipes. Every row has household_id (ERD rule 6.4) and created_at / updated_at (rule 6.5).
+// which arrive with recipes. Every row has created_at / updated_at (ERD rule 6.4).
 import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { FoodId, HouseholdId, MovementId, PackageId, PersonId } from "@gramstock/shared/ids";
+import { FoodId, MovementId, PackageId, PersonId } from "@gramstock/shared/ids";
 
 /** An amount of a package, in thousandths of the product's measure: grams for a food in g, millilitres for one in ml. */
 export const PackageAmount = z.union([Grams, Millilitres]);
@@ -50,7 +50,6 @@ export type ReminderTime = z.infer<typeof ReminderTime>;
 /** stock_package (D). A package is a fact; totals are computed from live packages. */
 export const PackageRecord = z.object({
   id: PackageId,
-  household_id: HouseholdId,
   /** Must be a product of the catalog. */
   product_id: FoodId,
   /** The full amount when added. */
@@ -79,7 +78,6 @@ export type PackageRecord = z.infer<typeof PackageRecord>;
 /** stock_movement (D): the log. Append-only; `updated_at` equals `created_at`. */
 export const MovementRecord = z.object({
   id: MovementId,
-  household_id: HouseholdId,
   package_id: PackageId,
   kind: MovementKind,
   /** For `undo`: the movement it reverses. */
@@ -97,7 +95,6 @@ export type MovementRecord = z.infer<typeof MovementRecord>;
 
 /** stock_food_shelf_life (C): the household's settings for one food, product or category. A field left null is unset, which means inherit (B6). */
 export const FoodShelfLifeRecord = z.object({
-  household_id: HouseholdId,
   food_id: FoodId,
   date_type: DateType.nullable(),
   sealed_days: ShelfLifeDays.nullable(),
@@ -112,7 +109,6 @@ export type FoodShelfLifeRecord = z.infer<typeof FoodShelfLifeRecord>;
 
 /** stock_household_settings (C4). A household with no row has the defaults. */
 export const HouseholdSettingsRecord = z.object({
-  household_id: HouseholdId,
   caution: Caution,
   /** D14: the local time of the daily expiry reminder; null for none. */
   reminder_time: ReminderTime.nullable(),
@@ -123,7 +119,6 @@ export type HouseholdSettingsRecord = z.infer<typeof HouseholdSettingsRecord>;
 
 /** stock_untracked_food (B9a): a food never kept in stock. Set per food, not inherited. */
 export const UntrackedFoodRecord = z.object({
-  household_id: HouseholdId,
   food_id: FoodId,
   created_at: Timestamp,
   updated_at: Timestamp,

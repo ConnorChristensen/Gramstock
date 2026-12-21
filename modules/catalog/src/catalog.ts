@@ -1,10 +1,9 @@
 // The catalog module's rules (docs/features/b-foods): foods and categories, membership without loops,
 // barcodes, archiving, the duplicate check and the household's inheritance picks. It talks to storage
 // only through the storage port, so any adapter that passes the storage suite works.
-// Every operation takes the request context (ERD section 12): it works on the context's household only
-// and needs `catalog:read` or `catalog:write`. Every write is repeat-safe where the caller chose the ID
-// (ERD rule 6.9) and runs in one transaction. Every change a household can see saves an event in that
-// same transaction (rule 6.12); a repeated request that changes nothing saves none.
+// Every operation takes the request context (ERD section 12): it needs `catalog:read` or `catalog:write`. Every write is repeat-safe where the caller chose the ID
+// (ERD rule 6.8) and runs in one transaction. Every change anyone can see saves an event in that
+// same transaction (rule 6.11); a repeated request that changes nothing saves none.
 import {
   BarcodeInput,
   BrowseInput,
@@ -34,7 +33,7 @@ import type { Measure } from "@gramstock/shared/amounts/shared";
 import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
-import type { FoodId, HouseholdId } from "@gramstock/shared/ids";
+import type { FoodId } from "@gramstock/shared/ids";
 import { duplicateKey } from "./duplicates.ts";
 import { eventOf, publish } from "./events.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
@@ -68,19 +67,19 @@ function packageSizeOf(measure: Measure, value: number | null): ProductRecord["p
   }
 }
 
-async function requireFood(tx: CatalogTransaction, household: HouseholdId, id: FoodId): Promise<FoodRecord> {
-  const food = await tx.getFood(household, id);
+async function requireFood(tx: CatalogTransaction, id: FoodId): Promise<FoodRecord> {
+  const food = await tx.getFood(id);
   return food ?? fail({ code: "food_not_found", food_id: id });
 }
 
-async function requireActiveFood(tx: CatalogTransaction, household: HouseholdId, id: FoodId): Promise<FoodRecord> {
-  const food = await requireFood(tx, household, id);
+async function requireActiveFood(tx: CatalogTransaction, id: FoodId): Promise<FoodRecord> {
+  const food = await requireFood(tx, id);
   return food.archived_at === null ? food : fail({ code: "food_archived", food_id: id });
 }
 
-async function requireProduct(tx: CatalogTransaction, household: HouseholdId, id: FoodId): Promise<{ food: FoodRecord; product: ProductRecord }> {
-  const food = await requireActiveFood(tx, household, id);
-  const product = await tx.getProduct(household, id);
+async function requireProduct(tx: CatalogTransaction, id: FoodId): Promise<{ food: FoodRecord; product: ProductRecord }> {
+  const food = await requireActiveFood(tx, id);
+  const product = await tx.getProduct(id);
   if (food.kind !== "product" || product === null) {
     return fail({ code: "not_a_product", food_id: id });
   }
@@ -91,7 +90,7 @@ async function viewOf(tx: CatalogTransaction, food: FoodRecord): Promise<FoodVie
   if (food.kind === "category") {
     return { kind: "category", food };
   }
-  const product = await tx.getProduct(food.household_id, food.id);
+  const product = await tx.getProduct(food.id);
   if (product === null) {
     throw new Error(`product ${food.id} has no catalog_product row`);
   }
@@ -109,41 +108,39 @@ async function viewsOf(tx: CatalogTransaction, foods: readonly FoodRecord[]): Pr
 /** Puts `memberId` inside `categoryId` (B2). Refuses a loop; an edge that exists already is returned as it is. */
 async function link(
   tx: CatalogTransaction,
-  household: HouseholdId,
   categoryId: FoodId,
   memberId: FoodId,
   stamp: Timestamp,
 ): Promise<MembershipRecord> {
-  const category = await requireActiveFood(tx, household, categoryId);
+  const category = await requireActiveFood(tx, categoryId);
   if (category.kind !== "category") {
     return fail({ code: "not_a_category", food_id: categoryId });
   }
-  await requireActiveFood(tx, household, memberId);
-  const known = (await tx.listParents(household, memberId)).find((edge) => edge.category_id === categoryId);
+  await requireActiveFood(tx, memberId);
+  const known = (await tx.listParents(memberId)).find((edge) => edge.category_id === categoryId);
   if (known !== undefined) {
     return known;
   }
   // The edge closes a loop if the member is the category itself or already sits above it.
-  const above = await ancestorsOf(tx, household, categoryId);
+  const above = await ancestorsOf(tx, categoryId);
   if (categoryId === memberId || above.some((ancestor) => ancestor.category === memberId)) {
     return fail({ code: "membership_loop", category_id: categoryId, member_id: memberId });
   }
-  const edge: MembershipRecord = { household_id: household, category_id: categoryId, member_id: memberId, created_at: stamp, updated_at: stamp };
+  const edge: MembershipRecord = { category_id: categoryId, member_id: memberId, created_at: stamp, updated_at: stamp };
   await tx.insertMembership(edge);
-  await publish(tx, household, stamp, { type: "catalog.membership.changed", subject: categoryId, data: { member_id: memberId } });
+  await publish(tx, stamp, { type: "catalog.membership.changed", subject: categoryId, data: { member_id: memberId } });
   return edge;
 }
 
 /** B16: makes a category in place, or accepts the one a repeated call made before. */
 async function ensureNewCategory(
   tx: CatalogTransaction,
-  household: HouseholdId,
   wanted: FoodRecord,
 ): Promise<void> {
-  const existing = await tx.getFood(household, wanted.id);
+  const existing = await tx.getFood(wanted.id);
   if (existing === null) {
     await tx.insertFood(wanted);
-    await publish(tx, household, wanted.created_at, { type: "catalog.food.created", subject: wanted.id, data: {} });
+    await publish(tx, wanted.created_at, { type: "catalog.food.created", subject: wanted.id, data: {} });
     return;
   }
   const same =
@@ -155,7 +152,7 @@ async function ensureNewCategory(
 
 /** The catalog, plus what only the host calls: the retention of events (ERD section 12, rule 7). */
 export interface CatalogModule extends Catalog {
-  /** Deletes the events of every household older than 30 days; returns how many. */
+  /** Deletes the events older than 30 days; returns how many. */
   pruneEvents(): Promise<number>;
 }
 
@@ -167,7 +164,6 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
     async createFood(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(CreateFoodInput, raw);
-      const household = context.household;
       const size = input.kind === "product" ? packageSizeOf(input.measure, input.package_size) : null;
       if (input.kind === "product" && input.loose && input.brand !== null) {
         fail({ code: "loose_product_has_no_brand", food_id: input.id });
@@ -177,7 +173,6 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         const stamp = now();
         const wanted: FoodRecord = {
           id: input.id,
-          household_id: household,
           kind: input.kind,
           name: input.name,
           measure: input.measure,
@@ -187,19 +182,19 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         };
         const wantedProduct: ProductRecord | null =
           input.kind === "product"
-            ? { food_id: input.id, household_id: household, brand: input.brand, package_size: size, loose: input.loose, created_at: stamp, updated_at: stamp }
+            ? { food_id: input.id, brand: input.brand, package_size: size, loose: input.loose, created_at: stamp, updated_at: stamp }
             : null;
 
-        const existing = await tx.getFood(household, input.id);
+        const existing = await tx.getFood(input.id);
         if (existing === null) {
           await tx.insertFood(wanted);
           if (wantedProduct !== null) {
             await tx.insertProduct(wantedProduct);
           }
-          await publish(tx, household, stamp, { type: "catalog.food.created", subject: input.id, data: {} });
+          await publish(tx, stamp, { type: "catalog.food.created", subject: input.id, data: {} });
         } else {
           // The same request sent again: fine if it describes the food that exists, a clash otherwise.
-          const product = await tx.getProduct(household, input.id);
+          const product = await tx.getProduct(input.id);
           const sameFood =
             existing.kind === wanted.kind && existing.name === wanted.name && existing.measure === wanted.measure && existing.archived_at === null;
           const sameProduct =
@@ -217,9 +212,8 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         for (const parent of input.parents) {
           if (parent.kind === "new") {
             // B16: the new category takes the measure of the food it is made for.
-            await ensureNewCategory(tx, household, {
+            await ensureNewCategory(tx, {
               id: parent.id,
-              household_id: household,
               kind: "category",
               name: parent.name,
               measure: input.measure,
@@ -228,24 +222,23 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
               updated_at: stamp,
             });
           }
-          await link(tx, household, parent.id, input.id, stamp);
+          await link(tx, parent.id, input.id, stamp);
         }
-        return viewOf(tx, await requireFood(tx, household, input.id));
+        return viewOf(tx, await requireFood(tx, input.id));
       });
     },
 
     async updateFood(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(UpdateFoodInput, raw);
-      const household = context.household;
 
       return storage.transaction(async (tx) => {
-        const food = await requireActiveFood(tx, household, input.id);
+        const food = await requireActiveFood(tx, input.id);
         if (food.updated_at !== input.expected_updated_at) {
           fail({ code: "changed_since_read", food_id: food.id, current_updated_at: food.updated_at });
         }
         const touchesProduct = input.brand !== undefined || input.package_size !== undefined || input.loose !== undefined;
-        const product = await tx.getProduct(household, food.id);
+        const product = await tx.getProduct(food.id);
         if (touchesProduct && (food.kind !== "product" || product === null)) {
           return fail({ code: "not_a_product", food_id: food.id });
         }
@@ -269,7 +262,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         if (product !== null) {
           await tx.updateProduct({ ...product, brand, package_size: size, loose, updated_at: stamp });
         }
-        await publish(tx, household, stamp, { type: "catalog.food.changed", subject: food.id, data: {} });
+        await publish(tx, stamp, { type: "catalog.food.changed", subject: food.id, data: {} });
         return viewOf(tx, updated);
       });
     },
@@ -278,14 +271,14 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       requirePermission(context, "catalog:write");
       const { id } = parseInput(FoodIdInput, raw);
       return storage.transaction(async (tx) => {
-        const food = await requireFood(tx, context.household, id);
+        const food = await requireFood(tx, id);
         if (food.archived_at !== null) {
           return viewOf(tx, food);
         }
         const stamp = nextVersion(now(), food.updated_at);
         const archived: FoodRecord = { ...food, archived_at: stamp, updated_at: stamp };
         await tx.updateFood(archived);
-        await publish(tx, context.household, stamp, { type: "catalog.food.archived", subject: food.id, data: {} });
+        await publish(tx, stamp, { type: "catalog.food.archived", subject: food.id, data: {} });
         return viewOf(tx, archived);
       });
     },
@@ -293,21 +286,21 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
     async getFood(context, raw) {
       requirePermission(context, "catalog:read");
       const { id } = parseInput(FoodIdInput, raw);
-      return storage.transaction(async (tx) => viewOf(tx, await requireFood(tx, context.household, id)));
+      return storage.transaction(async (tx) => viewOf(tx, await requireFood(tx, id)));
     },
 
     async addMembership(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(MembershipInput, raw);
-      return storage.transaction((tx) => link(tx, context.household, input.category_id, input.member_id, now()));
+      return storage.transaction((tx) => link(tx, input.category_id, input.member_id, now()));
     },
 
     async removeMembership(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(MembershipInput, raw);
       await storage.transaction(async (tx) => {
-        if (await tx.deleteMembership(context.household, input.category_id, input.member_id)) {
-          await publish(tx, context.household, now(), { type: "catalog.membership.changed", subject: input.category_id, data: { member_id: input.member_id } });
+        if (await tx.deleteMembership(input.category_id, input.member_id)) {
+          await publish(tx, now(), { type: "catalog.membership.changed", subject: input.category_id, data: { member_id: input.member_id } });
         }
       });
     },
@@ -316,23 +309,22 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       requirePermission(context, "catalog:read");
       const { id } = parseInput(FoodIdInput, raw);
       return storage.transaction(async (tx) => {
-        await requireFood(tx, context.household, id);
-        return ancestorsOf(tx, context.household, id);
+        await requireFood(tx, id);
+        return ancestorsOf(tx, id);
       });
     },
 
     async descendants(context, raw) {
       requirePermission(context, "catalog:read");
       const { id } = parseInput(FoodIdInput, raw);
-      const household = context.household;
       return storage.transaction(async (tx) => {
-        const category = await requireFood(tx, household, id);
+        const category = await requireFood(tx, id);
         if (category.kind !== "category") {
           return fail({ code: "not_a_category", food_id: id });
         }
         const inside: FoodRecord[] = [];
-        for (const member of await descendantsOf(tx, household, id)) {
-          inside.push(await requireFood(tx, household, member));
+        for (const member of await descendantsOf(tx, id)) {
+          inside.push(await requireFood(tx, member));
         }
         return viewsOf(tx, inside);
       });
@@ -342,10 +334,10 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       requirePermission(context, "catalog:read");
       const { id } = parseInput(FoodIdInput, raw);
       return storage.transaction(async (tx) => {
-        await requireFood(tx, context.household, id);
+        await requireFood(tx, id);
         const categories: FoodRecord[] = [];
-        for (const edge of await tx.listParents(context.household, id)) {
-          const category = await requireFood(tx, context.household, edge.category_id);
+        for (const edge of await tx.listParents(id)) {
+          const category = await requireFood(tx, edge.category_id);
           if (category.archived_at === null) {
             categories.push(category);
           }
@@ -357,29 +349,28 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
     async browse(context, raw) {
       requirePermission(context, "catalog:read");
       const { category_id: categoryId } = parseInput(BrowseInput, raw);
-      const household = context.household;
       return storage.transaction(async (tx) => {
         const shown: FoodRecord[] = [];
         if (categoryId !== null) {
-          const category = await requireFood(tx, household, categoryId);
+          const category = await requireFood(tx, categoryId);
           if (category.kind !== "category") {
             return fail({ code: "not_a_category", food_id: categoryId });
           }
-          for (const edge of await tx.listMembers(household, categoryId)) {
-            const member = await requireFood(tx, household, edge.member_id);
+          for (const edge of await tx.listMembers(categoryId)) {
+            const member = await requireFood(tx, edge.member_id);
             if (member.archived_at === null) {
               shown.push(member);
             }
           }
         } else {
           // The top level: foods with no category that is still active, so an archived category never hides what was in it.
-          for (const food of await tx.listFoods(household)) {
+          for (const food of await tx.listFoods()) {
             if (food.archived_at !== null) {
               continue;
             }
             let inActiveCategory = false;
-            for (const edge of await tx.listParents(household, food.id)) {
-              if ((await requireFood(tx, household, edge.category_id)).archived_at === null) {
+            for (const edge of await tx.listParents(food.id)) {
+              if ((await requireFood(tx, edge.category_id)).archived_at === null) {
                 inActiveCategory = true;
               }
             }
@@ -395,14 +386,12 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
     async setBarcode(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(SetBarcodeInput, raw);
-      const household = context.household;
       return storage.transaction(async (tx) => {
-        await requireProduct(tx, household, input.product_id);
-        const existing = await tx.getBarcode(household, input.barcode);
+        await requireProduct(tx, input.product_id);
+        const existing = await tx.getBarcode(input.barcode);
         if (existing === null) {
           const stamp = now();
           const created: BarcodeRecord = {
-            household_id: household,
             barcode: input.barcode,
             product_id: input.product_id,
             packages_per_scan: input.packages_per_scan,
@@ -410,7 +399,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
             updated_at: stamp,
           };
           await tx.insertBarcode(created);
-          await publish(tx, household, stamp, { type: "catalog.barcode.changed", subject: input.product_id, data: { barcode: input.barcode } });
+          await publish(tx, stamp, { type: "catalog.barcode.changed", subject: input.product_id, data: { barcode: input.barcode } });
           return created;
         }
         if (existing.product_id !== input.product_id) {
@@ -421,7 +410,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         }
         const changed: BarcodeRecord = { ...existing, packages_per_scan: input.packages_per_scan, updated_at: nextVersion(now(), existing.updated_at) };
         await tx.updateBarcode(changed);
-        await publish(tx, household, changed.updated_at, { type: "catalog.barcode.changed", subject: input.product_id, data: { barcode: input.barcode } });
+        await publish(tx, changed.updated_at, { type: "catalog.barcode.changed", subject: input.product_id, data: { barcode: input.barcode } });
         return changed;
       });
     },
@@ -430,9 +419,9 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       requirePermission(context, "catalog:write");
       const input = parseInput(BarcodeInput, raw);
       await storage.transaction(async (tx) => {
-        const existing = await tx.getBarcode(context.household, input.barcode);
-        if (existing !== null && (await tx.deleteBarcode(context.household, input.barcode))) {
-          await publish(tx, context.household, now(), { type: "catalog.barcode.changed", subject: existing.product_id, data: { barcode: input.barcode } });
+        const existing = await tx.getBarcode(input.barcode);
+        if (existing !== null && (await tx.deleteBarcode(input.barcode))) {
+          await publish(tx, now(), { type: "catalog.barcode.changed", subject: existing.product_id, data: { barcode: input.barcode } });
         }
       });
     },
@@ -441,11 +430,11 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       requirePermission(context, "catalog:read");
       const input = parseInput(BarcodeInput, raw);
       return storage.transaction(async (tx) => {
-        const barcode = await tx.getBarcode(context.household, input.barcode);
+        const barcode = await tx.getBarcode(input.barcode);
         if (barcode === null) {
           return null;
         }
-        const product = await viewOf(tx, await requireFood(tx, context.household, barcode.product_id));
+        const product = await viewOf(tx, await requireFood(tx, barcode.product_id));
         return { barcode, product };
       });
     },
@@ -454,8 +443,8 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       requirePermission(context, "catalog:read");
       const { id } = parseInput(FoodIdInput, raw);
       return storage.transaction(async (tx) => {
-        await requireFood(tx, context.household, id);
-        return (await tx.listBarcodes(context.household, id)).sort((a, b) => (a.barcode < b.barcode ? -1 : 1));
+        await requireFood(tx, id);
+        return (await tx.listBarcodes(id)).sort((a, b) => (a.barcode < b.barcode ? -1 : 1));
       });
     },
 
@@ -464,7 +453,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       const input = parseInput(FindDuplicatesInput, raw);
       const key = duplicateKey(input.name);
       return storage.transaction(async (tx) => {
-        const matches = (await tx.listFoods(context.household)).filter((food) => food.archived_at === null && duplicateKey(food.name) === key);
+        const matches = (await tx.listFoods()).filter((food) => food.archived_at === null && duplicateKey(food.name) === key);
         return viewsOf(tx, matches);
       });
     },
@@ -472,20 +461,18 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
     async chooseInheritance(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(ChooseInheritanceInput, raw);
-      const household = context.household;
       return storage.transaction(async (tx) => {
-        await requireActiveFood(tx, household, input.food_id);
-        const above = await ancestorsOf(tx, household, input.food_id);
+        await requireActiveFood(tx, input.food_id);
+        const above = await ancestorsOf(tx, input.food_id);
         if (!above.some((ancestor) => ancestor.category === input.winning_category_id)) {
           return fail({ code: "not_an_ancestor", food_id: input.food_id, category_id: input.winning_category_id, setting_key: input.setting_key });
         }
-        const existing = await tx.getInheritanceChoice(household, input.food_id, input.setting_key);
+        const existing = await tx.getInheritanceChoice(input.food_id, input.setting_key);
         if (existing?.winning_category_id === input.winning_category_id) {
           return existing;
         }
         const stamp = now();
         const choice: InheritanceChoiceRecord = {
-          household_id: household,
           food_id: input.food_id,
           setting_key: input.setting_key,
           winning_category_id: input.winning_category_id,
@@ -493,7 +480,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
           updated_at: existing === null ? stamp : nextVersion(stamp, existing.updated_at),
         };
         await tx.putInheritanceChoice(choice);
-        await publish(tx, household, stamp, { type: "catalog.inheritance.changed", subject: input.food_id, data: { setting_key: input.setting_key } });
+        await publish(tx, stamp, { type: "catalog.inheritance.changed", subject: input.food_id, data: { setting_key: input.setting_key } });
         return choice;
       });
     },
@@ -502,8 +489,8 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       requirePermission(context, "catalog:write");
       const input = parseInput(ClearInheritanceInput, raw);
       await storage.transaction(async (tx) => {
-        if (await tx.deleteInheritanceChoice(context.household, input.food_id, input.setting_key)) {
-          await publish(tx, context.household, now(), { type: "catalog.inheritance.changed", subject: input.food_id, data: { setting_key: input.setting_key } });
+        if (await tx.deleteInheritanceChoice(input.food_id, input.setting_key)) {
+          await publish(tx, now(), { type: "catalog.inheritance.changed", subject: input.food_id, data: { setting_key: input.setting_key } });
         }
       });
     },
@@ -512,15 +499,15 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       requirePermission(context, "catalog:read");
       const { id } = parseInput(FoodIdInput, raw);
       return storage.transaction(async (tx) => {
-        await requireFood(tx, context.household, id);
-        return (await tx.listInheritanceChoices(context.household, id)).sort((a, b) => (a.setting_key < b.setting_key ? -1 : 1));
+        await requireFood(tx, id);
+        return (await tx.listInheritanceChoices(id)).sort((a, b) => (a.setting_key < b.setting_key ? -1 : 1));
       });
     },
 
     async listEvents(context, raw) {
       requirePermission(context, "catalog:read");
       const input = parseInput(ListEventsInput, raw);
-      const rows = await storage.transaction((tx) => tx.listEvents(context.household, input.after, input.limit));
+      const rows = await storage.transaction((tx) => tx.listEvents(input.after, input.limit));
       return rows.map(eventOf);
     },
 

@@ -1,6 +1,6 @@
-// Tests of stock's events (ERD rule 6.12, section 12): every change a household can see saves one event
+// Tests of stock's events (ERD rule 6.11, section 12): every change a household can see saves one event
 // with the change, a repeated request that changes nothing saves none, a refused call saves none, and
-// each household reads only its own, oldest first, kept 30 days.
+// they are read oldest first, kept 30 days.
 import { expect, test } from "bun:test";
 import type { StockEvent } from "@gramstock/stock-contract/events";
 import { MovementId, newId, PackageId } from "@gramstock/shared/ids";

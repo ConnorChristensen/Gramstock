@@ -29,7 +29,6 @@ erDiagram
 ### nutrition_person_settings
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | person_id | ref → identity.person | primary key |
 | tracking | bool | A4; off by default |
 | energy_unit | enum(kcal, kJ) | L5; display only, values stay in kcal; default from the household's country |
@@ -40,7 +39,6 @@ I1.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | person_id | ref → identity.person | |
 | nutrient_code | text → nutrition_nutrient | |
 | kind | enum(target, min, max) | kcal and macros are targets; fibre is a min; sugar, saturated fat and salt are maxima |
@@ -82,7 +80,6 @@ What the guideline flags (F7) and the default targets it fills (I2).
 ### nutrition_food_group_tag
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | food_id | ref → catalog.food | product or category; primary key with `food_group_id` |
 | food_group_id | id → nutrition_food_group | |
 | in_group | bool | false = the household removed a pre-filled tag; a later match doesn't bring it back |

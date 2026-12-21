@@ -1,22 +1,21 @@
 // What the catalog's tests share: a catalog on the in-memory adapter with a clock the test moves by
-// hand, a request context for the household, and a way to read the code of a refusal.
+// hand, a request context, and a way to read the code of a refusal.
 import { expect } from "bun:test";
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import type { CatalogError } from "@gramstock/catalog-contract/errors";
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import { createMemoryStorage } from "@gramstock/catalog-memory/memory-storage";
 import { timestampFromMillis } from "@gramstock/shared/dates";
-import { FoodId, HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
+import { FoodId, newId, PersonId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { createCatalog } from "../src/catalog.ts";
 import type { CatalogModule } from "../src/catalog.ts";
 
-/** A request context for `household` with the given permissions (both by default). */
-export function contextFor(household: HouseholdId, permissions: string[] = ["catalog:read", "catalog:write"]): RequestContext {
+/** A request context with the given permissions (both by default). */
+export function contextFor(permissions: string[] = ["catalog:read", "catalog:write"]): RequestContext {
   return RequestContext.parse({
     user: newId(UserId),
     person: newId(PersonId),
-    household,
     locale: "en-US",
     time_zone: "Europe/London",
     role: "owner",
@@ -26,7 +25,7 @@ export function contextFor(household: HouseholdId, permissions: string[] = ["cat
 
 export interface Fixture {
   readonly catalog: CatalogModule;
-  /** The household the tests act in. */
+  /** The context the tests act with. */
   readonly home: RequestContext;
   /** Moves the clock forward. It never moves by itself, so two calls without `advance` share a millisecond. */
   readonly advance: (ms: number) => void;
@@ -37,7 +36,7 @@ export function newFixture(): Fixture {
   const catalog = createCatalog({ storage: createMemoryStorage(), now: () => timestampFromMillis(millis) });
   return {
     catalog,
-    home: contextFor(newId(HouseholdId)),
+    home: contextFor(),
     advance: (ms) => {
       millis += ms;
     },

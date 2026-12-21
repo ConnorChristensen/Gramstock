@@ -12,7 +12,7 @@ Part of the [contributing rules](README.md). These rules apply to all code, from
 - **Modules use each other only through contracts.** A module may import `shared/` and other modules' `contract/` packages, nothing else. No foreign keys across modules; references are plain IDs, validated by the owning module's API.
 - **Optional dependencies need a fallback,** so a module works with only its required dependencies installed.
 - **A module folder is complete on its own:** contract, code, adapters, UI, tests, README, licence, changelog.
-- **Follow the rules every module follows** (ERD section 6): UUIDv7 IDs, `household_id` on every household row, archive instead of delete for anything referenced, amounts in the food's base unit, repeat-safe writes, computed values not stored, an event for every visible change, edits checked with `updated_at`.
+- **Follow the rules every module follows** (ERD section 6): UUIDv7 IDs, archive instead of delete for anything referenced, amounts in the food's base unit, repeat-safe writes, computed values not stored, an event for every visible change, edits checked with `updated_at`.
 
 ## Types (ERD section 11)
 - **TypeScript in strict mode everywhere,** with the compiler and lint settings in the ERD. Warnings are errors.
@@ -43,7 +43,7 @@ Part of the [contributing rules](README.md). These rules apply to all code, from
 - **Every change has tests** that would fail without it.
 - Storage adapters pass their module's storage test suite on a real database; servers pass contract tests that validate every response.
 - **Generated contract files are checked in** (`contract/openapi.json`, `events.schema.json`). After changing a module's routes or events, run `bun run contracts`; `bun run check` fails while they are out of date.
-- Every write publishes its event (ERD rule 6.12), and each module's `events.test.ts` checks it.
+- Every write publishes its event (ERD rule 6.11), and each module's `events.test.ts` checks it.
 - UI changes pass the end-to-end tests, including the pseudo-locale and right-to-left runs.
 - **Run the checks before you commit:** type-check, lint, tests, and the boundary check. Don't commit with a failing check, and don't disable a check to get past it.
 

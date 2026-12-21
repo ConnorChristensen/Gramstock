@@ -11,5 +11,5 @@ test("the storage suite passes on Node.js with better-sqlite3", () => {
   expect(output).toContain(" 0 failed on Node.js ");
   expect(output).toContain("with better-sqlite3");
   // Every test of the suite ran, not none.
-  expect(output.split("\n").filter((line) => line.startsWith("pass: ")).length).toBeGreaterThanOrEqual(20);
+  expect(output.split("\n").filter((line) => line.startsWith("pass: ")).length).toBeGreaterThanOrEqual(15);
 });

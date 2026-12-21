@@ -58,20 +58,19 @@ export function stateOperations({ storage, catalog, now }: StateDeps): StateOper
   async function change(context: RequestContext, raw: unknown, kind: StateChange): Promise<PackageRecord> {
     requirePermission(context, "stock:write");
     const input = parseInput(PackageActionInput, raw);
-    const household = context.household;
     // The product's settings come from the catalog's tree, so learn the product before the transaction.
-    const seen = await storage.transaction((tx) => tx.getPackage(household, input.package_id));
+    const seen = await storage.transaction((tx) => tx.getPackage(input.package_id));
     if (seen === null) {
       return fail({ code: "package_not_found", package_id: input.package_id });
     }
     const tree = await treeOf(catalog, context, seen.product_id);
 
     return storage.transaction(async (tx) => {
-      const row = await tx.getPackage(household, input.package_id);
+      const row = await tx.getPackage(input.package_id);
       if (row === null) {
         return fail({ code: "package_not_found", package_id: input.package_id });
       }
-      const earlier = await earlierMovement(tx, household, input.movement_id, (movement) => movement.package_id === row.id && movement.kind === kind);
+      const earlier = await earlierMovement(tx, input.movement_id, (movement) => movement.package_id === row.id && movement.kind === kind);
       if (earlier !== null) {
         return row;
       }
@@ -89,7 +88,7 @@ export function stateOperations({ storage, catalog, now }: StateDeps): StateOper
       }
 
       const stamp = now();
-      const plan = planDate(kind, row, await resolveShelfLife(tx, household, tree), todayFor(context, stamp));
+      const plan = planDate(kind, row, await resolveShelfLife(tx, tree), todayFor(context, stamp));
       const changed: PackageRecord = {
         ...row,
         date: plan.date,
@@ -103,7 +102,7 @@ export function stateOperations({ storage, catalog, now }: StateDeps): StateOper
       };
       await tx.updatePackage(changed);
       await tx.insertMovement(movementOf(context, stamp, { id: input.movement_id, package_id: row.id, kind, previous_date: row.date }));
-      await publish(tx, household, stamp, { type: "stock.package.changed", subject: row.id, data: { product_id: row.product_id } });
+      await publish(tx, stamp, { type: "stock.package.changed", subject: row.id, data: { product_id: row.product_id } });
       return changed;
     });
   }

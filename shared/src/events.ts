@@ -6,7 +6,7 @@
 // A module's own event types are in its `contract/src/events.ts`.
 import { z } from "zod";
 import { Timestamp } from "./dates.ts";
-import { EventId, HouseholdId } from "./ids.ts";
+import { EventId } from "./ids.ts";
 import type { ModuleName } from "./request-context.ts";
 
 /** Events are kept this long, then deleted (ERD section 12, rule 7). */
@@ -21,8 +21,7 @@ export type EventData = z.infer<typeof EventData>;
 
 /**
  * The schema of one event type: the CloudEvents attributes (`specversion`, `id`, `source`, `type`,
- * `subject`, `time`, `data`) and `household`, an extension attribute that says whose change it is, so the
- * host can send each household only its own events (A6). `id` is a UUIDv7, so it also orders events.
+ * `subject`, `time`, `data`). `id` is a UUIDv7, so it also orders events.
  */
 export function eventSchema<
   const Source extends ModuleName,
@@ -34,7 +33,6 @@ export function eventSchema<
     specversion: z.literal("1.0"),
     id: EventId,
     source: z.literal(source),
-    household: HouseholdId.nullable(),
     type: z.literal(type),
     subject,
     time: Timestamp,
@@ -42,10 +40,9 @@ export function eventSchema<
   });
 }
 
-/** A saved event: one row of a module's `<module>_event` table. `household_id` is null for instance-wide events. */
+/** A saved event: one row of a module's `<module>_event` table. */
 export const EventRecord = z.object({
   id: EventId,
-  household_id: HouseholdId.nullable(),
   type: z.string(),
   subject: z.string(),
   data: EventData,
@@ -59,7 +56,6 @@ export function envelopeOf(source: ModuleName, row: EventRecord) {
     specversion: "1.0",
     id: row.id,
     source,
-    household: row.household_id,
     type: row.type,
     subject: row.subject,
     time: row.occurred_at,
@@ -67,7 +63,7 @@ export function envelopeOf(source: ModuleName, row: EventRecord) {
   };
 }
 
-/** `GET /events?after=<id>`: the household's events after one, oldest first. Without `after`, from the oldest kept. */
+/** `GET /events?after=<id>`: the events after one, oldest first. Without `after`, from the oldest kept. */
 export const ListEventsInput = z.object({
   after: EventId.nullable().default(null),
   limit: z.int().min(1).max(MAX_EVENTS_PER_PAGE).default(100),

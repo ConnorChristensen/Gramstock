@@ -23,7 +23,7 @@ export function readOperations({ storage, catalog }: ReadDeps): ReadOperations {
         await foodOf(catalog, context, input.product_id);
       }
       const productIds = input.product_id === null ? null : [input.product_id];
-      const rows = await storage.transaction((tx) => tx.listPackages(context.household, { productIds, liveOnly: !input.include_removed }));
+      const rows = await storage.transaction((tx) => tx.listPackages({ productIds, liveOnly: !input.include_removed }));
       return rows.sort(drawOrder);
     },
 
@@ -31,10 +31,10 @@ export function readOperations({ storage, catalog }: ReadDeps): ReadOperations {
       requirePermission(context, "stock:read");
       const input = parseInput(PackageIdInput, raw);
       return storage.transaction(async (tx) => {
-        if ((await tx.getPackage(context.household, input.package_id)) === null) {
+        if ((await tx.getPackage(input.package_id)) === null) {
           return fail({ code: "package_not_found", package_id: input.package_id });
         }
-        return tx.listMovements(context.household, input.package_id);
+        return tx.listMovements(input.package_id);
       });
     },
   };

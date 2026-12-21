@@ -36,7 +36,6 @@ F1: configurable meal slots.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | name | text | the household's own text; the defaults (breakfast, lunch, dinner, snack) are created in the household's language (L8) |
 | position | int | |
 | archived_at | timestamp, null | |
@@ -45,7 +44,6 @@ F1: configurable meal slots.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | date | date | in the household's time zone |
 | slot_id | id → planner_slot | |
 | position | int | order within the slot |
@@ -62,7 +60,6 @@ Exactly one of `recipe_id`, `batch_entry_id`, `food_id` is set, matching `kind`.
 ### planner_portion
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | entry_id | id → planner_entry | |
 | person_id | ref → identity.person | primary key with `entry_id` (F2) |
 | grams | decimal | F3; the person's share as a weight (ml for a liquid food); never a portion count |
@@ -72,13 +69,12 @@ Exactly one of `recipe_id`, `batch_entry_id`, `food_id` is set, matching `kind`.
 ### planner_household_settings
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | primary key |
+| id | int | always 1: the instance's one household has one row |
 | week_start | enum(mon, tue, wed, thu, fri, sat, sun) | L4; default from the household's country |
 
 ### planner_person_settings
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | person_id | ref → identity.person | primary key |
 | default_portion_g | decimal | members without nutrition (F3) |
 | eats_by_default | bool | pre-ticks this person when a meal is added (F2) |
@@ -90,8 +86,7 @@ Saved when a household's day ends (F10). Per dish: its nutrition per 100 g. Per 
 ### nutrition_snapshot_day
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
-| date | date | primary key with `household_id`; makes the day-end workflow repeat-safe |
+| date | date | primary key; makes the day-end workflow repeat-safe |
 | guideline_id | id → nutrition_guideline | the guideline version in force that day, so past flags stay as they were (F2) |
 | saved_at | timestamp | |
 
@@ -100,7 +95,6 @@ One row per plan entry of the day.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | date | date | → `nutrition_snapshot_day` |
 | plan_entry_id | ref → planner.entry | unique |
 | label | text | the dish or food name at the time |
@@ -112,7 +106,6 @@ One row per plan entry of the day.
 ### nutrition_snapshot_value
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | dish_id | id → nutrition_snapshot_dish | |
 | nutrient_code | text → nutrition_nutrient | primary key with `dish_id` |
 | min, avg, max | decimal | per 100 g of the dish; equal when exact |
@@ -123,7 +116,6 @@ A nutrient with **no row** was unknown for that dish on that day (E6), and stays
 Food-group content for guideline flags (F7: grams of fruit and veg).
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | dish_id | id → nutrition_snapshot_dish | |
 | food_group_id | id → nutrition_food_group | primary key with `dish_id` |
 | grams_per_100 | decimal | |
@@ -131,7 +123,6 @@ Food-group content for guideline flags (F7: grams of fruit and veg).
 ### nutrition_snapshot_eaten
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | dish_id | id → nutrition_snapshot_dish | |
 | person_id | ref → identity.person | primary key with `dish_id` |
 | grams | decimal | can be corrected later (F10a) |

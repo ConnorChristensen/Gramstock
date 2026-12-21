@@ -25,7 +25,7 @@ export const ParentRef = z.discriminatedUnion("kind", [
 ]);
 export type ParentRef = z.infer<typeof ParentRef>;
 
-/** B1, B16, B17. The ID is chosen by the caller, so sending the same request twice changes nothing (ERD rule 6.9). */
+/** B1, B16, B17. The ID is chosen by the caller, so sending the same request twice changes nothing (ERD rule 6.8). */
 export const CreateFoodInput = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("product"),
@@ -49,7 +49,7 @@ export const CreateFoodInput = z.discriminatedUnion("kind", [
 export type CreateFoodInput = z.input<typeof CreateFoodInput>;
 export type CreateFoodCommand = z.output<typeof CreateFoodInput>;
 
-/** An edit of what the user typed (ERD rule 6.13). A field left out is unchanged; `null` clears brand or package size. */
+/** An edit of what the user typed (ERD rule 6.12). A field left out is unchanged; `null` clears brand or package size. */
 export const UpdateFoodInput = z.object({
   id: FoodId,
   /** The `updated_at` the caller read; refused with `changed_since_read` if the food has changed since. */

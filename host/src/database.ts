@@ -1,7 +1,7 @@
 // The host's database: one SQLite file, opened the way every storage adapter expects (foreign keys on,
 // write-ahead log, a wait for locks) and migrated on start: the host's own tables first, then each
 // module's, each with its own record of what it has applied, so modules upgrade independently (ERD rule
-// 6.8). The registry (`host_module`) is brought up to date with what is installed.
+// 6.7). The registry (`host_module`) is brought up to date with what is installed.
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";

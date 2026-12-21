@@ -11,7 +11,7 @@ Packages, dates and totals ([C](../../docs/features/c-expiry-defaults/prd.md), [
 | `tests/` | the module's tests |
 
 ## What it does so far
-Requirements C1, C2, C4, C5, C6 (the date typed from a package arrives as a date; reading the typed digits is `parsePrintedDate` in `shared/`), D1, D4, D5, D6, D8, D9, D10, D14 (the list, not the reminder), B3 and B9a as they reach stock, and the version check and repeat-safety of ERD rules 6.9 and 6.13. Every operation takes the request context and works on its household only (A6).
+Requirements C1, C2, C4, C5, C6 (the date typed from a package arrives as a date; reading the typed digits is `parsePrintedDate` in `shared/`), D1, D4, D5, D6, D8, D9, D10, D14 (the list, not the reminder), B3 and B9a as they reach stock, and the version check and repeat-safety of ERD rules 6.8 and 6.12. Every operation takes the request context.
 
 - **Shelf-life settings per food** (`setFoodShelfLife`, `effectiveShelfLife`): date type including "doesn't expire", sealed, opened, frozen and after-thawing days, "usually frozen". They flow down the food tree with the rule in `shared/` (B6), each setting on its own; a setting the categories disagree on has no value until the household picks. The household's caution and reminder time are kept (`householdSettings`) but have nothing to act on until the shelf-life table exists.
 - **Adding** (`addPackages`, `scanIn`): sealed, full size as remaining, frozen if the food is usually frozen. The food needs a date type first (`date_type_required`); the date is then the typed one, else today + the default for the state, else `date_required`. A loose product asks for the amount; a multipack barcode adds `packages_per_scan` packages, one caller-chosen ID each. Foods marked not stocked refuse (`setNotStocked`).
@@ -19,7 +19,7 @@ Requirements C1, C2, C4, C5, C6 (the date typed from a package arrives as a date
 - **Totals** (`available`, `inStockProducts`): a product's or category's amount and package count, each product in a category counted once; probably-empty packages counted apart; products measured the other way left out and named.
 - **Expiry** (`expiryList`): overdue (best before passed), expired (use by passed), expiring soon, for the household's own day.
 - Every change writes a movement (`listMovements`). Actions carry a movement ID the caller chose: sending one twice changes nothing.
-- **Events:** every change saves an event in its transaction (`stock.package.changed`, `shelf_life.changed`, `not_stocked.changed`, `settings.changed`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.12).
+- **Events:** every change saves an event in its transaction (`stock.package.changed`, `shelf_life.changed`, `not_stocked.changed`, `settings.changed`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.11).
 - **HTTP:** `createStockRouter(stock)` (`src/router.ts`) implements the contract's routes (`contract/src/routes.ts`, generated `contract/openapi.json`). The host mounts it at `/stock`, on the real catalog.
 
 Failures throw `StockFailure`, whose `error` is a code with typed parameters (`contract/src/errors.ts`).

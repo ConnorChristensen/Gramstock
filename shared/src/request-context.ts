@@ -1,12 +1,11 @@
-// The request context (ERD section 12): who is acting, for which household, in which language, with
-// which rights. Every module handler receives one and filters by its household and checks its role and
-// permissions itself. In one process the host builds it after checking the login; across processes it
+// The request context (ERD section 12): who is acting, in which language and time zone,
+// with which rights. Every module handler receives one and checks its role and permissions itself. In one process the host builds it after checking the login; across processes it
 // travels in a signed token and is validated with this same schema.
 // Only requests made for a person exist so far; the host-issued context a module uses for its own jobs
 // (the day-end snapshot) comes with the multi-process work.
 import { z } from "zod";
 import { TimeZone } from "./dates.ts";
-import { HouseholdId, PersonId, UserId } from "./ids.ts";
+import { PersonId, UserId } from "./ids.ts";
 
 /** What a person may do in a household: owners invite and remove members (A). */
 export const Role = z.enum(["owner", "member"]);
@@ -35,7 +34,6 @@ export type Locale = z.infer<typeof Locale>;
 export const RequestContext = z.object({
   user: UserId,
   person: PersonId,
-  household: HouseholdId,
   locale: Locale,
   /** The household's time zone: what day it is for the household (expiry, planner days), built with `localDateOf`. */
   time_zone: TimeZone,

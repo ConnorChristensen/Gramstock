@@ -6,7 +6,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **The list is plain entries.** "Add from plan" (G2) and "add keep-stocked" (G3) compute what's missing at the moment the user taps them and write ordinary entries. The list doesn't update itself afterwards, so what's in the shopping trolley doesn't change behind the user's back.
 - **Shopping needs only the catalog.** With the planner, recipes and stock installed it can add from the plan and from keep-stocked rules; without them it's a shared list of foods and free text.
 - **Putting away** (G5) calls stock's `add_package` for each checked entry with a product, using its package size and default date. Entries for a category or free text are scanned in instead.
-- **Live sharing** (G1) is the host's live stream that every screen uses ([J8](../../erd.md#live-updates-to-the-ui-j8)), driven by `shopping.entry.changed`; no extra data. Ticking is an action, so two people ticking the same entry both succeed (the first tick's time and person are kept); editing an entry's amount is checked like any edit (rule 6.13).
+- **Live sharing** (G1) is the host's live stream that every screen uses ([J8](../../erd.md#live-updates-to-the-ui-j8)), driven by `shopping.entry.changed`; no extra data. Ticking is an action, so two people ticking the same entry both succeed (the first tick's time and person are kept); editing an entry's amount is checked like any edit (rule 6.12).
 
 ```mermaid
 erDiagram
@@ -21,7 +21,6 @@ erDiagram
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | food_id | ref → catalog.food, null | a product or category ("Chocolate, any") |
 | free_text | text, null | G4; exactly one of `food_id` and `free_text` is set |
 | amount | decimal, null | in the food's measure |

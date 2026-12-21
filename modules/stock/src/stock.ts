@@ -1,9 +1,8 @@
 // The stock module's rules (docs/features/c-expiry-defaults, d-stock). It talks to its own storage only
 // through the storage port, and to the catalog only through the catalog's contract, so any adapter that
 // passes the storage suite and any catalog that keeps its contract work.
-// Every operation takes the request context (ERD section 12): it works on the context's household only
-// and needs `stock:read` or `stock:write`. Every write runs in one transaction and is repeat-safe: the
-// caller chooses the IDs (ERD rule 6.9). Every change a household can see saves an event in that same transaction (rule 6.12); a repeated request that changes nothing saves none.
+// Every operation takes the request context (ERD section 12): it needs `stock:read` or `stock:write`. Every write runs in one transaction and is repeat-safe: the
+// caller chooses the IDs (ERD rule 6.8). Every change anyone can see saves an event in that same transaction (rule 6.11); a repeated request that changes nothing saves none.
 import type { Stock } from "@gramstock/stock-contract/api";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
@@ -35,7 +34,7 @@ function systemNow(): Timestamp {
 
 /** Stock, plus what only the host calls: the retention of events (ERD section 12, rule 7). */
 export interface StockModule extends Stock {
-  /** Deletes the events of every household older than 30 days; returns how many. */
+  /** Deletes the events older than 30 days; returns how many. */
   pruneEvents(): Promise<number>;
 }
 
@@ -54,7 +53,7 @@ export function createStock(options: StockOptions): StockModule {
     async listEvents(context, raw) {
       requirePermission(context, "stock:read");
       const input = parseInput(ListEventsInput, raw);
-      const rows = await storage.transaction((tx) => tx.listEvents(context.household, input.after, input.limit));
+      const rows = await storage.transaction((tx) => tx.listEvents(input.after, input.limit));
       return rows.map(eventOf);
     },
 

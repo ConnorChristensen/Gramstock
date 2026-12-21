@@ -14,7 +14,7 @@ import { StorageConflict, StorageNotFound } from "@gramstock/catalog-contract/st
 import type { CatalogStorage, CatalogTransaction } from "@gramstock/catalog-contract/storage";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { FoodId, HouseholdId } from "@gramstock/shared/ids";
+import type { FoodId } from "@gramstock/shared/ids";
 
 /** Every table, each a Map from the row's key to the row. Rows are flat, so `{ ...row }` copies one fully. */
 interface Tables {
@@ -54,11 +54,11 @@ function copyTables(tables: Tables): Tables {
   };
 }
 
-// Keys: a household's rows are told apart by putting its ID first. IDs and barcodes contain no "|".
-const foodKey = (household: HouseholdId, id: FoodId): string => `${household}|${id}`;
-const edgeKey = (household: HouseholdId, category: FoodId, member: FoodId): string => `${household}|${category}|${member}`;
-const barcodeKey = (household: HouseholdId, barcode: Barcode): string => `${household}|${barcode}`;
-const choiceKey = (household: HouseholdId, food: FoodId, key: SettingKey): string => `${household}|${food}|${key}`;
+// Keys: a row's own key; the edge and choice keys join two parts with "|", which IDs and setting keys do not contain.
+const foodKey = (id: FoodId): string => id;
+const edgeKey = (category: FoodId, member: FoodId): string => `${category}|${member}`;
+const barcodeKey = (barcode: Barcode): string => barcode;
+const choiceKey = (food: FoodId, key: SettingKey): string => `${food}|${key}`;
 
 function insertNew<Row extends object>(table: Map<string, Row>, name: string, key: string, row: Row): void {
   if (table.has(key)) {
@@ -86,70 +86,70 @@ function done(change: () => void): Promise<void> {
 
 function transactionOver(tables: Tables): CatalogTransaction {
   return {
-    getFood: (household, id) => Promise.resolve(copyOrNull(tables.foods.get(foodKey(household, id)))),
-    listFoods: (household) =>
-      Promise.resolve(Array.from(tables.foods.values()).filter((row) => row.household_id === household).map((row) => ({ ...row }))),
+    getFood: (id) => Promise.resolve(copyOrNull(tables.foods.get(foodKey(id)))),
+    listFoods: () =>
+      Promise.resolve(Array.from(tables.foods.values()).map((row) => ({ ...row }))),
     insertFood: (row) => done(() => {
-      insertNew(tables.foods, "catalog_food", foodKey(row.household_id, row.id), row);
+      insertNew(tables.foods, "catalog_food", foodKey(row.id), row);
     }),
     updateFood: (row) => done(() => {
-      replaceExisting(tables.foods, "catalog_food", foodKey(row.household_id, row.id), row);
+      replaceExisting(tables.foods, "catalog_food", foodKey(row.id), row);
     }),
 
-    getProduct: (household, foodId) => Promise.resolve(copyOrNull(tables.products.get(foodKey(household, foodId)))),
+    getProduct: (foodId) => Promise.resolve(copyOrNull(tables.products.get(foodKey(foodId)))),
     insertProduct: (row) => done(() => {
-      insertNew(tables.products, "catalog_product", foodKey(row.household_id, row.food_id), row);
+      insertNew(tables.products, "catalog_product", foodKey(row.food_id), row);
     }),
     updateProduct: (row) => done(() => {
-      replaceExisting(tables.products, "catalog_product", foodKey(row.household_id, row.food_id), row);
+      replaceExisting(tables.products, "catalog_product", foodKey(row.food_id), row);
     }),
 
-    listParents: (household, memberId) =>
+    listParents: (memberId) =>
       Promise.resolve(
         Array.from(tables.memberships.values())
-          .filter((row) => row.household_id === household && row.member_id === memberId)
+          .filter((row) => row.member_id === memberId)
           .map((row) => ({ ...row })),
       ),
-    listMembers: (household, categoryId) =>
+    listMembers: (categoryId) =>
       Promise.resolve(
         Array.from(tables.memberships.values())
-          .filter((row) => row.household_id === household && row.category_id === categoryId)
+          .filter((row) => row.category_id === categoryId)
           .map((row) => ({ ...row })),
       ),
     insertMembership: (row) =>
       done(() => {
-      insertNew(tables.memberships, "catalog_membership", edgeKey(row.household_id, row.category_id, row.member_id), row);
+      insertNew(tables.memberships, "catalog_membership", edgeKey(row.category_id, row.member_id), row);
     }),
-    deleteMembership: (household, categoryId, memberId) =>
-      Promise.resolve(tables.memberships.delete(edgeKey(household, categoryId, memberId))),
+    deleteMembership: (categoryId, memberId) =>
+      Promise.resolve(tables.memberships.delete(edgeKey(categoryId, memberId))),
 
-    getBarcode: (household, barcode) => Promise.resolve(copyOrNull(tables.barcodes.get(barcodeKey(household, barcode)))),
-    listBarcodes: (household, productId) =>
+    getBarcode: (barcode) => Promise.resolve(copyOrNull(tables.barcodes.get(barcodeKey(barcode)))),
+    listBarcodes: (productId) =>
       Promise.resolve(
         Array.from(tables.barcodes.values())
-          .filter((row) => row.household_id === household && row.product_id === productId)
+          .filter((row) => row.product_id === productId)
           .map((row) => ({ ...row })),
       ),
     insertBarcode: (row) => done(() => {
-      insertNew(tables.barcodes, "catalog_barcode", barcodeKey(row.household_id, row.barcode), row);
+      insertNew(tables.barcodes, "catalog_barcode", barcodeKey(row.barcode), row);
     }),
     updateBarcode: (row) => done(() => {
-      replaceExisting(tables.barcodes, "catalog_barcode", barcodeKey(row.household_id, row.barcode), row);
+      replaceExisting(tables.barcodes, "catalog_barcode", barcodeKey(row.barcode), row);
     }),
-    deleteBarcode: (household, barcode) => Promise.resolve(tables.barcodes.delete(barcodeKey(household, barcode))),
+    deleteBarcode: (barcode) => Promise.resolve(tables.barcodes.delete(barcodeKey(barcode))),
 
-    getInheritanceChoice: (household, foodId, key) => Promise.resolve(copyOrNull(tables.choices.get(choiceKey(household, foodId, key)))),
-    listInheritanceChoices: (household, foodId) =>
+    getInheritanceChoice: (foodId, key) => Promise.resolve(copyOrNull(tables.choices.get(choiceKey(foodId, key)))),
+    listInheritanceChoices: (foodId) =>
       Promise.resolve(
         Array.from(tables.choices.values())
-          .filter((row) => row.household_id === household && row.food_id === foodId)
+          .filter((row) => row.food_id === foodId)
           .map((row) => ({ ...row })),
       ),
     putInheritanceChoice: (row) => {
-      tables.choices.set(choiceKey(row.household_id, row.food_id, row.setting_key), { ...row });
+      tables.choices.set(choiceKey(row.food_id, row.setting_key), { ...row });
       return Promise.resolve();
     },
-    deleteInheritanceChoice: (household, foodId, key) => Promise.resolve(tables.choices.delete(choiceKey(household, foodId, key))),
+    deleteInheritanceChoice: (foodId, key) => Promise.resolve(tables.choices.delete(choiceKey(foodId, key))),
 
     insertEvent: (row) =>
       done(() => {
@@ -158,10 +158,10 @@ function transactionOver(tables: Tables): CatalogTransaction {
         }
         tables.events.set(row.id, copyEvent(row));
       }),
-    listEvents: (household, after, limit) =>
+    listEvents: (after, limit) =>
       Promise.resolve(
         Array.from(tables.events.values())
-          .filter((row) => row.household_id === household && (after === null || row.id > after))
+          .filter((row) => (after === null || row.id > after))
           .sort((a, b) => (a.id < b.id ? -1 : 1))
           .slice(0, limit)
           .map(copyEvent),

@@ -39,7 +39,7 @@ if (import.meta.main) {
     await prune();
     setInterval(() => void prune().catch(console.error), 86_400_000).unref();
     const server = Bun.serve({ hostname: config.host, port: config.port, fetch: app.fetch });
-    console.log(`gramstock host (development mode: one fixed household, no sign-in) on http://${server.hostname ?? config.host}:${String(server.port)}, database ${config.databasePath}`);
+    console.log(`gramstock host (development mode: one fixed person, no sign-in) on http://${server.hostname ?? config.host}:${String(server.port)}, database ${config.databasePath}`);
   } catch (error) {
     if (error instanceof ConfigError) {
       console.error("gramstock host: not started, a setting is wrong:");

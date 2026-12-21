@@ -40,7 +40,7 @@ export function requirePermission(context: RequestContext, permission: Permissio
 
 /**
  * The `updated_at` for a change made at `now` to a row last changed at `previous`. If both fall in the
- * same millisecond the new one is a millisecond later, so "changed since read" (ERD rule 6.13) can
+ * same millisecond the new one is a millisecond later, so "changed since read" (ERD rule 6.12) can
  * never miss a change.
  */
 export function nextVersion(now: Timestamp, previous: Timestamp): Timestamp {

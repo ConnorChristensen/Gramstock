@@ -12,20 +12,21 @@ import { StorageConflict, StorageNotFound } from "@gramstock/stock-contract/stor
 import type { StockStorage, StockTransaction } from "@gramstock/stock-contract/storage";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { FoodId, HouseholdId, MovementId, PackageId } from "@gramstock/shared/ids";
+import type { FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
 
 /** Every table, each a Map from the row's key to the row. Rows are flat, so `{ ...row }` copies one fully. */
 interface Tables {
   packages: Map<string, PackageRecord>;
   movements: Map<string, MovementRecord>;
   shelfLives: Map<string, FoodShelfLifeRecord>;
-  settings: Map<string, HouseholdSettingsRecord>;
+  /** The one row of the instance's household, if it was ever saved. */
+  settings: HouseholdSettingsRecord | null;
   untracked: Map<string, UntrackedFoodRecord>;
   events: Map<string, EventRecord>;
 }
 
 function emptyTables(): Tables {
-  return { packages: new Map(), movements: new Map(), shelfLives: new Map(), settings: new Map(), untracked: new Map(), events: new Map() };
+  return { packages: new Map(), movements: new Map(), shelfLives: new Map(), settings: null, untracked: new Map(), events: new Map() };
 }
 
 function copyTable<Row extends object>(table: Map<string, Row>): Map<string, Row> {
@@ -42,16 +43,16 @@ function copyTables(tables: Tables): Tables {
     packages: copyTable(tables.packages),
     movements: copyTable(tables.movements),
     shelfLives: copyTable(tables.shelfLives),
-    settings: copyTable(tables.settings),
+    settings: tables.settings === null ? null : { ...tables.settings },
     untracked: copyTable(tables.untracked),
     events: new Map(Array.from(tables.events, ([key, row]) => [key, copyEvent(row)])),
   };
 }
 
-// Keys: a household's rows are told apart by putting its ID first. IDs contain no "|".
-const packageKey = (household: HouseholdId, id: PackageId): string => `${household}|${id}`;
-const movementKey = (household: HouseholdId, id: MovementId): string => `${household}|${id}`;
-const foodKey = (household: HouseholdId, id: FoodId): string => `${household}|${id}`;
+// Keys: a row's own ID.
+const packageKey = (id: PackageId): string => id;
+const movementKey = (id: MovementId): string => id;
+const foodKey = (id: FoodId): string => id;
 
 function insertNew<Row extends object>(table: Map<string, Row>, name: string, key: string, row: Row): void {
   if (table.has(key)) {
@@ -83,13 +84,12 @@ function byId<Row extends { id: string }>(a: Row, b: Row): number {
 
 function transactionOver(tables: Tables): StockTransaction {
   return {
-    getPackage: (household, id) => Promise.resolve(copyOrNull(tables.packages.get(packageKey(household, id)))),
-    listPackages: (household, query) =>
+    getPackage: (id) => Promise.resolve(copyOrNull(tables.packages.get(packageKey(id)))),
+    listPackages: (query) =>
       Promise.resolve(
         Array.from(tables.packages.values())
           .filter(
             (row) =>
-              row.household_id === household &&
               (query.productIds === null || query.productIds.includes(row.product_id)) &&
               (!query.liveOnly || row.removed_at === null),
           )
@@ -98,51 +98,51 @@ function transactionOver(tables: Tables): StockTransaction {
       ),
     insertPackage: (row) =>
       done(() => {
-        insertNew(tables.packages, "stock_package", packageKey(row.household_id, row.id), row);
+        insertNew(tables.packages, "stock_package", packageKey(row.id), row);
       }),
     updatePackage: (row) =>
       done(() => {
-        replaceExisting(tables.packages, "stock_package", packageKey(row.household_id, row.id), row);
+        replaceExisting(tables.packages, "stock_package", packageKey(row.id), row);
       }),
 
-    getMovement: (household, id) => Promise.resolve(copyOrNull(tables.movements.get(movementKey(household, id)))),
-    listMovements: (household, packageId) =>
+    getMovement: (id) => Promise.resolve(copyOrNull(tables.movements.get(movementKey(id)))),
+    listMovements: (packageId) =>
       Promise.resolve(
         Array.from(tables.movements.values())
-          .filter((row) => row.household_id === household && row.package_id === packageId)
+          .filter((row) => row.package_id === packageId)
           .sort(byId)
           .map((row) => ({ ...row })),
       ),
     insertMovement: (row) =>
       done(() => {
-        insertNew(tables.movements, "stock_movement", movementKey(row.household_id, row.id), row);
+        insertNew(tables.movements, "stock_movement", movementKey(row.id), row);
       }),
 
-    getFoodShelfLife: (household, foodId) => Promise.resolve(copyOrNull(tables.shelfLives.get(foodKey(household, foodId)))),
-    listFoodShelfLives: (household, foodIds) =>
+    getFoodShelfLife: (foodId) => Promise.resolve(copyOrNull(tables.shelfLives.get(foodKey(foodId)))),
+    listFoodShelfLives: (foodIds) =>
       Promise.resolve(
         Array.from(tables.shelfLives.values())
-          .filter((row) => row.household_id === household && foodIds.includes(row.food_id))
+          .filter((row) => foodIds.includes(row.food_id))
           .map((row) => ({ ...row })),
       ),
     putFoodShelfLife: (row) => {
-      tables.shelfLives.set(foodKey(row.household_id, row.food_id), { ...row });
+      tables.shelfLives.set(foodKey(row.food_id), { ...row });
       return Promise.resolve();
     },
-    deleteFoodShelfLife: (household, foodId) => Promise.resolve(tables.shelfLives.delete(foodKey(household, foodId))),
+    deleteFoodShelfLife: (foodId) => Promise.resolve(tables.shelfLives.delete(foodKey(foodId))),
 
-    getHouseholdSettings: (household) => Promise.resolve(copyOrNull(tables.settings.get(household))),
+    getHouseholdSettings: () => Promise.resolve(copyOrNull(tables.settings ?? undefined)),
     putHouseholdSettings: (row) => {
-      tables.settings.set(row.household_id, { ...row });
+      tables.settings = { ...row };
       return Promise.resolve();
     },
 
-    getUntrackedFood: (household, foodId) => Promise.resolve(copyOrNull(tables.untracked.get(foodKey(household, foodId)))),
+    getUntrackedFood: (foodId) => Promise.resolve(copyOrNull(tables.untracked.get(foodKey(foodId)))),
     insertUntrackedFood: (row) =>
       done(() => {
-        insertNew(tables.untracked, "stock_untracked_food", foodKey(row.household_id, row.food_id), row);
+        insertNew(tables.untracked, "stock_untracked_food", foodKey(row.food_id), row);
       }),
-    deleteUntrackedFood: (household, foodId) => Promise.resolve(tables.untracked.delete(foodKey(household, foodId))),
+    deleteUntrackedFood: (foodId) => Promise.resolve(tables.untracked.delete(foodKey(foodId))),
 
     insertEvent: (row) =>
       done(() => {
@@ -151,10 +151,10 @@ function transactionOver(tables: Tables): StockTransaction {
         }
         tables.events.set(row.id, copyEvent(row));
       }),
-    listEvents: (household, after, limit) =>
+    listEvents: (after, limit) =>
       Promise.resolve(
         Array.from(tables.events.values())
-          .filter((row) => row.household_id === household && (after === null || row.id > after))
+          .filter((row) => (after === null || row.id > after))
           .sort((a, b) => (a.id < b.id ? -1 : 1))
           .slice(0, limit)
           .map(copyEvent),

@@ -31,7 +31,6 @@ erDiagram
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | product_id | ref → catalog.food | must be a product |
 | size | decimal | amount when added, in the product's measure |
 | remaining | decimal | ≥ 0; never negative (D11) |
@@ -52,7 +51,6 @@ Opening, freezing and thawing set `date` from the shelf-life defaults (D5, D6); 
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | package_id | id → stock_package | |
 | kind | enum(add, deduct, open, freeze, thaw, set_date, remove, undo) | `undo` reverses one earlier movement of an undone cook |
 | reverses_id | id → stock_movement, null | for `undo`: the movement it reverses |
@@ -67,7 +65,6 @@ D11: a deduction needed more than was in stock.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | food_id | ref → catalog.food | the product or category asked for |
 | amount | decimal | how much was missing |
 | cook_id | ref → recipes.cook, null | |

@@ -36,7 +36,7 @@ async function call(app: { request: (path: string, init?: RequestInit) => Respon
 const Package = z.object({ id: PackageId, opened_at: z.string().nullable(), frozen: z.boolean(), date: z.string().nullable(), remaining: z.number() });
 const Packages = z.array(Package);
 const Available = z.object({ status: z.string(), amount: z.number().optional(), packages: z.number().optional() });
-const Events = z.array(z.object({ id: z.string(), type: z.string(), source: z.string(), household: z.string().nullable() }));
+const Events = z.array(z.object({ id: z.string(), type: z.string(), source: z.string() }));
 const Code = z.object({ defined: z.boolean(), code: z.string(), status: z.number(), data: z.object({ code: z.string() }).loose().optional() });
 
 /** Creates a milk product with its date type and shelf lives, returning its ID. */

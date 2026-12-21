@@ -1,5 +1,5 @@
 // What stock's tests share: stock on the in-memory adapter and a fake catalog, with a clock the test
-// moves by hand, a request context for the household, and helpers to make foods and read refusals.
+// moves by hand, a request context, and helpers to make foods and read refusals.
 import { expect } from "bun:test";
 import { PackageAmount } from "@gramstock/stock-contract/records";
 import type { DateType } from "@gramstock/stock-contract/records";
@@ -9,7 +9,7 @@ import type { AvailableView, SetFoodShelfLifeInput } from "@gramstock/stock-cont
 import type { StockStorage } from "@gramstock/stock-contract/storage";
 import { createMemoryStorage } from "@gramstock/stock-memory/memory-storage";
 import { LocalDate, timestampFromMillis } from "@gramstock/shared/dates";
-import { HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
+import { newId, PersonId, UserId } from "@gramstock/shared/ids";
 import type { FoodId, PackageId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { createStock } from "../src/stock.ts";
@@ -19,12 +19,11 @@ import type { ProductSpec } from "./fake-catalog.ts";
 
 const ALL = ["catalog:read", "catalog:write", "stock:read", "stock:write"];
 
-/** A request context for `household` with the given permissions (all four by default) and time zone. */
-export function contextFor(household: HouseholdId, permissions: string[] = ALL, timeZone = "Europe/London"): RequestContext {
+/** A request context with the given permissions (all four by default) and time zone. */
+export function contextFor(permissions: string[] = ALL, timeZone = "Europe/London"): RequestContext {
   return RequestContext.parse({
     user: newId(UserId),
     person: newId(PersonId),
-    household,
     locale: "en-GB",
     time_zone: timeZone,
     role: "owner",
@@ -37,7 +36,7 @@ export interface Fixture {
   /** The storage under stock, for tests that set up what only cooking will (deductions) make happen later. */
   readonly storage: StockStorage;
   readonly catalog: FakeCatalog;
-  /** The household the tests act in. The clock starts at 2026-03-01 10:00 UTC, which is the same day in London. */
+  /** The context the tests act with. The clock starts at 2026-03-01 10:00 UTC, which is the same day in London. */
   readonly home: RequestContext;
   /** Moves the clock forward. It never moves by itself, so two calls without `advance` share a millisecond. */
   readonly advance: (ms: number) => void;
@@ -55,7 +54,7 @@ export function newFixture(): Fixture {
     stock,
     storage,
     catalog,
-    home: contextFor(newId(HouseholdId)),
+    home: contextFor(),
     advance: (ms) => {
       millis += ms;
     },
@@ -119,7 +118,7 @@ export async function refusal(work: () => Promise<unknown>): Promise<StockError>
  */
 export async function setRemaining(fixture: Fixture, id: PackageId, amount: number): Promise<void> {
   await fixture.storage.transaction(async (tx) => {
-    const row = await tx.getPackage(fixture.home.household, id);
+    const row = await tx.getPackage(id);
     if (row === null) {
       throw new Error("no such package");
     }

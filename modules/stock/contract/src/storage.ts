@@ -2,13 +2,13 @@
 // nothing about any database. An adapter implements it for one database and must pass the storage test
 // suite (`storage-suite.ts`). Everything goes through `transaction`, so a call that writes several rows
 // (a multipack's packages and their movements) is all or nothing.
-// Rules every adapter follows: rows of one household are invisible to the others; an `insert` of a row
+// Rules every adapter follows: an `insert` of a row
 // that exists (same key) throws `StorageConflict`; an `update` of a missing row throws `StorageNotFound`;
 // rows returned are copies, so changing one changes nothing stored; lists come back ordered by ID, which
 // is creation order for UUIDv7.
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { EventId, FoodId, HouseholdId, MovementId, PackageId } from "@gramstock/shared/ids";
+import type { EventId, FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
 import type {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
@@ -47,38 +47,38 @@ export interface PackageQuery {
 
 /** The operations inside one transaction. */
 export interface StockTransaction {
-  getPackage(household: HouseholdId, id: PackageId): Promise<PackageRecord | null>;
-  listPackages(household: HouseholdId, query: PackageQuery): Promise<PackageRecord[]>;
+  getPackage(id: PackageId): Promise<PackageRecord | null>;
+  listPackages(query: PackageQuery): Promise<PackageRecord[]>;
   insertPackage(row: PackageRecord): Promise<void>;
   updatePackage(row: PackageRecord): Promise<void>;
 
-  getMovement(household: HouseholdId, id: MovementId): Promise<MovementRecord | null>;
+  getMovement(id: MovementId): Promise<MovementRecord | null>;
   /** A package's movements, oldest first. */
-  listMovements(household: HouseholdId, packageId: PackageId): Promise<MovementRecord[]>;
+  listMovements(packageId: PackageId): Promise<MovementRecord[]>;
   insertMovement(row: MovementRecord): Promise<void>;
 
-  getFoodShelfLife(household: HouseholdId, foodId: FoodId): Promise<FoodShelfLifeRecord | null>;
+  getFoodShelfLife(foodId: FoodId): Promise<FoodShelfLifeRecord | null>;
   /** The rows that exist for these foods; a food with none is missing from the result. */
-  listFoodShelfLives(household: HouseholdId, foodIds: readonly FoodId[]): Promise<FoodShelfLifeRecord[]>;
+  listFoodShelfLives(foodIds: readonly FoodId[]): Promise<FoodShelfLifeRecord[]>;
   /** Inserts or replaces the food's row. */
   putFoodShelfLife(row: FoodShelfLifeRecord): Promise<void>;
   /** Removes the row; false if there was none. */
-  deleteFoodShelfLife(household: HouseholdId, foodId: FoodId): Promise<boolean>;
+  deleteFoodShelfLife(foodId: FoodId): Promise<boolean>;
 
-  getHouseholdSettings(household: HouseholdId): Promise<HouseholdSettingsRecord | null>;
+  getHouseholdSettings(): Promise<HouseholdSettingsRecord | null>;
   /** Inserts or replaces the household's row. */
   putHouseholdSettings(row: HouseholdSettingsRecord): Promise<void>;
 
-  getUntrackedFood(household: HouseholdId, foodId: FoodId): Promise<UntrackedFoodRecord | null>;
+  getUntrackedFood(foodId: FoodId): Promise<UntrackedFoodRecord | null>;
   insertUntrackedFood(row: UntrackedFoodRecord): Promise<void>;
   /** Removes the row; false if there was none. */
-  deleteUntrackedFood(household: HouseholdId, foodId: FoodId): Promise<boolean>;
+  deleteUntrackedFood(foodId: FoodId): Promise<boolean>;
 
   /** Saves an event with the change that caused it (ERD section 12). */
   insertEvent(row: EventRecord): Promise<void>;
-  /** The household's events after `after` (all of them if null), oldest first, at most `limit`. */
-  listEvents(household: HouseholdId, after: EventId | null, limit: number): Promise<EventRecord[]>;
-  /** Deletes the events of every household that happened before `cutoff`; returns how many (retention, ERD section 12). */
+  /** The events after `after` (all of them if null), oldest first, at most `limit`. */
+  listEvents(after: EventId | null, limit: number): Promise<EventRecord[]>;
+  /** Deletes the events that happened before `cutoff`; returns how many (retention, ERD section 12). */
   deleteEventsBefore(cutoff: Timestamp): Promise<number>;
 }
 

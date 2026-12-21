@@ -1,14 +1,14 @@
 // The catalog's tables as Zod schemas (docs/features/b-foods/erd.md): what a storage adapter keeps and
 // what the module reads back. Fields are snake_case as in the ERD, which is also how they travel as JSON.
 // Only the fields of the first slice exist so far (no density, named portions, images, merging or the
-// `prepared` flag); each arrives with the requirement that needs it. Every row has household_id (ERD rule
-// 6.4) and created_at / updated_at (rule 6.5).
+// `prepared` flag); each arrives with the requirement that needs it. Every row has created_at / updated_at
+// (ERD rule 6.4).
 import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, HouseholdId } from "@gramstock/shared/ids";
+import { FoodId } from "@gramstock/shared/ids";
 import { normalizeText } from "@gramstock/shared/text";
 
 /** B1: a product is a specific thing you buy; a category collects products and other categories. */
@@ -53,7 +53,6 @@ export type SettingKey = z.infer<typeof SettingKey>;
 /** catalog_food */
 export const FoodRecord = z.object({
   id: FoodId,
-  household_id: HouseholdId,
   kind: FoodKind,
   name: FoodName,
   /** The unit every amount of this food is in. Never changes in this slice (B14 comes later). */
@@ -68,7 +67,6 @@ export type FoodRecord = z.infer<typeof FoodRecord>;
 /** catalog_product: the extra fields of a food whose kind is `product`. */
 export const ProductRecord = z.object({
   food_id: FoodId,
-  household_id: HouseholdId,
   brand: ProductBrand.nullable(),
   /** In the food's measure: grams when the food is in g, millilitres when in ml. Null for loose products bought by weight. */
   package_size: z.union([Grams, Millilitres]).nullable(),
@@ -81,7 +79,6 @@ export type ProductRecord = z.infer<typeof ProductRecord>;
 
 /** catalog_membership: an edge from a category to a food inside it (B2). */
 export const MembershipRecord = z.object({
-  household_id: HouseholdId,
   category_id: FoodId,
   member_id: FoodId,
   created_at: Timestamp,
@@ -89,9 +86,8 @@ export const MembershipRecord = z.object({
 });
 export type MembershipRecord = z.infer<typeof MembershipRecord>;
 
-/** catalog_barcode: unique per household (B3). */
+/** catalog_barcode: unique (B3). */
 export const BarcodeRecord = z.object({
-  household_id: HouseholdId,
   barcode: Barcode,
   product_id: FoodId,
   packages_per_scan: PackagesPerScan,
@@ -102,7 +98,6 @@ export type BarcodeRecord = z.infer<typeof BarcodeRecord>;
 
 /** catalog_inheritance_choice: the household's pick when categories at the same distance disagree (B6). */
 export const InheritanceChoiceRecord = z.object({
-  household_id: HouseholdId,
   food_id: FoodId,
   setting_key: SettingKey,
   winning_category_id: FoodId,

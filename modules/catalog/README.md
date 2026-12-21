@@ -11,14 +11,14 @@ The food list ([B](../../docs/features/b-foods/prd.md)): products and categories
 | `tests/` | the module's tests |
 
 ## What it does so far
-Requirements B1, B2, B3, B6, B10, B15 (exact part) and B16, and the version check and archiving of ERD rules 6.3 and 6.13. Every operation takes the request context and works on its household only (A6).
+Requirements B1, B2, B3, B6, B10, B15 (exact part) and B16, and the version check and archiving of ERD rules 6.3 and 6.12. Every operation takes the request context.
 
 - **Foods:** `createFood` makes a product or category, with its parents and any categories made in place, in one transaction. `updateFood` edits with `expected_updated_at`. `archiveFood` never deletes.
 - **Tree:** `addMembership` refuses loops of any length; `ancestors` returns every category above a food with its distance (the input of the inheritance rule in `shared/`); `descendants` returns every food inside a category, each once (stock's category totals); `parents` and `browse` list the tree.
-- **Barcodes:** unique per household, several per product, `packages_per_scan` of at least 1.
+- **Barcodes:** unique, several per product, `packages_per_scan` of at least 1.
 - **Duplicates:** `findDuplicates` returns foods with the same words as a name, ignoring case, accents, punctuation and word order. The UI calls it before creating; `createFood` never refuses for a duplicate.
 - **Picks:** `chooseInheritance` records which category wins a setting for a food when categories at the same distance disagree.
-- **Events:** every change saves an event in its transaction (`catalog.food.created`, `food.changed`, `food.archived`, `membership.changed`, `barcode.changed`, `inheritance.changed`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.12).
+- **Events:** every change saves an event in its transaction (`catalog.food.created`, `food.changed`, `food.archived`, `membership.changed`, `barcode.changed`, `inheritance.changed`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.11).
 - **HTTP:** `createCatalogRouter(catalog)` (`src/router.ts`) implements the contract's routes (`contract/src/routes.ts`, generated `contract/openapi.json`). The host mounts it at `/catalog`.
 
 ## Not built yet

@@ -68,8 +68,7 @@ A member of a household, with or without a login.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | id → identity_household | |
-| user_id | id → identity_user, null | null for members without a login (A5); unique with `household_id` |
+| user_id | id → identity_user, null | null for members without a login (A5); unique |
 | display_name | text | |
 | role | enum(owner, member) | owners invite and remove members |
 | archived_at | timestamp, null | left or removed (A2); kept so past plans still name them |
@@ -78,7 +77,6 @@ A member of a household, with or without a login.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | id → identity_household | |
 | invited_by | id → identity_person | |
 | email | text, null | null for a shareable link |
 | token_hash | text | |

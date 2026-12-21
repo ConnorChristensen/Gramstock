@@ -61,14 +61,13 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
     via: AddedVia,
   ): Promise<PackageRecord[]> {
     const productId = view.food.id;
-    const household = context.household;
     const size = sizeFor(view, amount);
     const tree = await treeOf(catalog, context, productId);
 
     return storage.transaction(async (tx) => {
       const existing = new Map<PackageId, PackageRecord>();
       for (const id of ids) {
-        const row = await tx.getPackage(household, id);
+        const row = await tx.getPackage(id);
         if (row !== null) {
           if (!isSameAdd(row, { product: productId, size, date: typedDate, via })) {
             fail({ code: "package_id_in_use", package_id: id });
@@ -81,11 +80,11 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
         return ids.flatMap((id) => existing.get(id) ?? []);
       }
 
-      if ((await tx.getUntrackedFood(household, productId)) !== null) {
+      if ((await tx.getUntrackedFood(productId)) !== null) {
         fail({ code: "food_not_stocked", food_id: productId });
       }
       const stamp = now();
-      const settings = await resolveShelfLife(tx, household, tree);
+      const settings = await resolveShelfLife(tx, tree);
       const frozen = valueOf(settings.usually_frozen) === true;
       const dateType = valueOf(settings.date_type);
       // Every package needs to know what its date means (C1), so the food needs a date type first.
@@ -115,7 +114,6 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
       for (const id of missing) {
         const row: PackageRecord = {
           id,
-          household_id: household,
           product_id: productId,
           size,
           remaining: size,
@@ -134,7 +132,6 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
         await tx.insertPackage(row);
         const movement: MovementRecord = {
           id: newId(MovementId),
-          household_id: household,
           package_id: id,
           kind: "add",
           reverses_id: null,
@@ -146,7 +143,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
           updated_at: stamp,
         };
         await tx.insertMovement(movement);
-        await publish(tx, household, stamp, { type: "stock.package.changed", subject: id, data: { product_id: productId } });
+        await publish(tx, stamp, { type: "stock.package.changed", subject: id, data: { product_id: productId } });
         made.set(id, row);
       }
       // Packages that were there already come back as they are, the new ones as made, in the order asked for.
@@ -180,7 +177,6 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
     async setNotStocked(context, raw) {
       requirePermission(context, "stock:write");
       const input = parseInput(SetNotStockedInput, raw);
-      const household = context.household;
       const view = await foodOf(catalog, context, input.food_id);
       // A category holds packages through the products inside it.
       const products: FoodId[] =
@@ -190,21 +186,21 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
 
       await storage.transaction(async (tx) => {
         if (!input.not_stocked) {
-          if (await tx.deleteUntrackedFood(household, input.food_id)) {
-            await publish(tx, household, now(), { type: "stock.not_stocked.changed", subject: input.food_id, data: {} });
+          if (await tx.deleteUntrackedFood(input.food_id)) {
+            await publish(tx, now(), { type: "stock.not_stocked.changed", subject: input.food_id, data: {} });
           }
           return;
         }
-        if ((await tx.getUntrackedFood(household, input.food_id)) !== null) {
+        if ((await tx.getUntrackedFood(input.food_id)) !== null) {
           return;
         }
-        const live = await tx.listPackages(household, { productIds: products, liveOnly: true });
+        const live = await tx.listPackages({ productIds: products, liveOnly: true });
         if (live.length > 0) {
           fail({ code: "food_has_packages", food_id: input.food_id });
         }
         const stamp = now();
-        await tx.insertUntrackedFood({ household_id: household, food_id: input.food_id, created_at: stamp, updated_at: stamp });
-        await publish(tx, household, stamp, { type: "stock.not_stocked.changed", subject: input.food_id, data: {} });
+        await tx.insertUntrackedFood({ food_id: input.food_id, created_at: stamp, updated_at: stamp });
+        await publish(tx, stamp, { type: "stock.not_stocked.changed", subject: input.food_id, data: {} });
       });
     },
   };

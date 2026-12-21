@@ -53,12 +53,12 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
   const serialize = options.serialize ?? createSerializer();
 
   const tx: CatalogTransaction = {
-    getFood: (household, id) =>
+    getFood: (id) =>
       run(() => {
-        const row = first(db.select().from(catalogFood).where(and(eq(catalogFood.household_id, household), eq(catalogFood.id, id))).all());
+        const row = first(db.select().from(catalogFood).where(eq(catalogFood.id, id)).all());
         return row === null ? null : FoodRecord.parse(row);
       }),
-    listFoods: (household) => run(() => db.select().from(catalogFood).where(eq(catalogFood.household_id, household)).all().map((row) => FoodRecord.parse(row))),
+    listFoods: () => run(() => db.select().from(catalogFood).all().map((row) => FoodRecord.parse(row))),
     insertFood: (row) =>
       run(() => {
         const made = db.insert(catalogFood).values(row).onConflictDoNothing().returning({ id: catalogFood.id }).all();
@@ -68,16 +68,16 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
       }),
     updateFood: (row) =>
       run(() => {
-        const { household_id: household, id, ...changes } = row;
-        const made = db.update(catalogFood).set(changes).where(and(eq(catalogFood.household_id, household), eq(catalogFood.id, id))).returning({ id: catalogFood.id }).all();
+        const { id, ...changes } = row;
+        const made = db.update(catalogFood).set(changes).where(eq(catalogFood.id, id)).returning({ id: catalogFood.id }).all();
         if (made.length === 0) {
           throw new StorageNotFound("catalog_food");
         }
       }),
 
-    getProduct: (household, foodId) =>
+    getProduct: (foodId) =>
       run(() => {
-        const row = first(db.select().from(catalogProduct).where(and(eq(catalogProduct.household_id, household), eq(catalogProduct.food_id, foodId))).all());
+        const row = first(db.select().from(catalogProduct).where(and(eq(catalogProduct.food_id, foodId))).all());
         return row === null ? null : ProductRecord.parse(row);
       }),
     insertProduct: (row) =>
@@ -89,11 +89,11 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
       }),
     updateProduct: (row) =>
       run(() => {
-        const { household_id: household, food_id: foodId, ...changes } = row;
+        const { food_id: foodId, ...changes } = row;
         const made = db
           .update(catalogProduct)
           .set(changes)
-          .where(and(eq(catalogProduct.household_id, household), eq(catalogProduct.food_id, foodId)))
+          .where(and(eq(catalogProduct.food_id, foodId)))
           .returning({ id: catalogProduct.food_id })
           .all();
         if (made.length === 0) {
@@ -101,21 +101,21 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         }
       }),
 
-    listParents: (household, memberId) =>
+    listParents: (memberId) =>
       run(() =>
         db
           .select()
           .from(catalogMembership)
-          .where(and(eq(catalogMembership.household_id, household), eq(catalogMembership.member_id, memberId)))
+          .where(and(eq(catalogMembership.member_id, memberId)))
           .all()
           .map((row) => MembershipRecord.parse(row)),
       ),
-    listMembers: (household, categoryId) =>
+    listMembers: (categoryId) =>
       run(() =>
         db
           .select()
           .from(catalogMembership)
-          .where(and(eq(catalogMembership.household_id, household), eq(catalogMembership.category_id, categoryId)))
+          .where(and(eq(catalogMembership.category_id, categoryId)))
           .all()
           .map((row) => MembershipRecord.parse(row)),
       ),
@@ -126,27 +126,27 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
           throw new StorageConflict("catalog_membership");
         }
       }),
-    deleteMembership: (household, categoryId, memberId) =>
+    deleteMembership: (categoryId, memberId) =>
       run(
         () =>
           db
             .delete(catalogMembership)
-            .where(and(eq(catalogMembership.household_id, household), eq(catalogMembership.category_id, categoryId), eq(catalogMembership.member_id, memberId)))
+            .where(and(eq(catalogMembership.category_id, categoryId), eq(catalogMembership.member_id, memberId)))
             .returning({ id: catalogMembership.member_id })
             .all().length > 0,
       ),
 
-    getBarcode: (household, barcode) =>
+    getBarcode: (barcode) =>
       run(() => {
-        const row = first(db.select().from(catalogBarcode).where(and(eq(catalogBarcode.household_id, household), eq(catalogBarcode.barcode, barcode))).all());
+        const row = first(db.select().from(catalogBarcode).where(and(eq(catalogBarcode.barcode, barcode))).all());
         return row === null ? null : BarcodeRecord.parse(row);
       }),
-    listBarcodes: (household, productId) =>
+    listBarcodes: (productId) =>
       run(() =>
         db
           .select()
           .from(catalogBarcode)
-          .where(and(eq(catalogBarcode.household_id, household), eq(catalogBarcode.product_id, productId)))
+          .where(and(eq(catalogBarcode.product_id, productId)))
           .all()
           .map((row) => BarcodeRecord.parse(row)),
       ),
@@ -159,44 +159,44 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
       }),
     updateBarcode: (row) =>
       run(() => {
-        const { household_id: household, barcode, ...changes } = row;
+        const { barcode, ...changes } = row;
         const made = db
           .update(catalogBarcode)
           .set(changes)
-          .where(and(eq(catalogBarcode.household_id, household), eq(catalogBarcode.barcode, barcode)))
+          .where(and(eq(catalogBarcode.barcode, barcode)))
           .returning({ id: catalogBarcode.barcode })
           .all();
         if (made.length === 0) {
           throw new StorageNotFound("catalog_barcode");
         }
       }),
-    deleteBarcode: (household, barcode) =>
+    deleteBarcode: (barcode) =>
       run(
         () =>
           db
             .delete(catalogBarcode)
-            .where(and(eq(catalogBarcode.household_id, household), eq(catalogBarcode.barcode, barcode)))
+            .where(and(eq(catalogBarcode.barcode, barcode)))
             .returning({ id: catalogBarcode.barcode })
             .all().length > 0,
       ),
 
-    getInheritanceChoice: (household, foodId, key) =>
+    getInheritanceChoice: (foodId, key) =>
       run(() => {
         const row = first(
           db
             .select()
             .from(catalogInheritanceChoice)
-            .where(and(eq(catalogInheritanceChoice.household_id, household), eq(catalogInheritanceChoice.food_id, foodId), eq(catalogInheritanceChoice.setting_key, key)))
+            .where(and(eq(catalogInheritanceChoice.food_id, foodId), eq(catalogInheritanceChoice.setting_key, key)))
             .all(),
         );
         return row === null ? null : InheritanceChoiceRecord.parse(row);
       }),
-    listInheritanceChoices: (household, foodId) =>
+    listInheritanceChoices: (foodId) =>
       run(() =>
         db
           .select()
           .from(catalogInheritanceChoice)
-          .where(and(eq(catalogInheritanceChoice.household_id, household), eq(catalogInheritanceChoice.food_id, foodId)))
+          .where(and(eq(catalogInheritanceChoice.food_id, foodId)))
           .all()
           .map((row) => InheritanceChoiceRecord.parse(row)),
       ),
@@ -205,17 +205,17 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         db.insert(catalogInheritanceChoice)
           .values(row)
           .onConflictDoUpdate({
-            target: [catalogInheritanceChoice.household_id, catalogInheritanceChoice.food_id, catalogInheritanceChoice.setting_key],
+            target: [catalogInheritanceChoice.food_id, catalogInheritanceChoice.setting_key],
             set: { winning_category_id: row.winning_category_id, created_at: row.created_at, updated_at: row.updated_at },
           })
           .run();
       }),
-    deleteInheritanceChoice: (household, foodId, key) =>
+    deleteInheritanceChoice: (foodId, key) =>
       run(
         () =>
           db
             .delete(catalogInheritanceChoice)
-            .where(and(eq(catalogInheritanceChoice.household_id, household), eq(catalogInheritanceChoice.food_id, foodId), eq(catalogInheritanceChoice.setting_key, key)))
+            .where(and(eq(catalogInheritanceChoice.food_id, foodId), eq(catalogInheritanceChoice.setting_key, key)))
             .returning({ id: catalogInheritanceChoice.food_id })
             .all().length > 0,
       ),
@@ -232,12 +232,12 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
           throw new StorageConflict("catalog_event");
         }
       }),
-    listEvents: (household, after, limit) =>
+    listEvents: (after, limit) =>
       run(() =>
         db
           .select()
           .from(catalogEvent)
-          .where(and(eq(catalogEvent.household_id, household), after === null ? undefined : gt(catalogEvent.id, after)))
+          .where(after === null ? undefined : gt(catalogEvent.id, after))
           .orderBy(asc(catalogEvent.id))
           .limit(limit)
           .all()

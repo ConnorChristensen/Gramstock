@@ -130,7 +130,7 @@ test("D8: scanning out a product with nothing to remove is refused", async () =>
   expect(await refusal(() => fixture.stock.scanOut(fixture.home, { ...act(), product_id: milk }))).toEqual({ code: "no_package_to_remove", product_id: milk });
 });
 
-test("rule 6.9: sending the same scan-out again removes nothing more; the movement ID can't be used for another product or action", async () => {
+test("rule 6.8: sending the same scan-out again removes nothing more; the movement ID can't be used for another product or action", async () => {
   const fixture = newFixture();
   const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
   const juice = await makeProduct(fixture, "Test Juice", { measure: "ml", size: 1000 });

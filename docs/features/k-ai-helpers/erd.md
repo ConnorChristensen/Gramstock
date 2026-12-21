@@ -29,7 +29,7 @@ Instance-wide, set by the admin.
 ### ai_household_settings
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | primary key |
+| id | int | always 1: the instance's one household has one row |
 | enabled | bool | off by default |
 | provider_id | id → ai_provider, null | |
 
@@ -37,7 +37,6 @@ Instance-wide, set by the admin.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | person_id | ref → identity.person, null | when it's for one person (K1) |
 | kind | enum(balance_week, drift, use_up, categorise, shelf_life, food_group) | K1, K2, K4 |
 | subject_module | text | the module the suggestion is about |

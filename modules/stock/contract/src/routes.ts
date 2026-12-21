@@ -170,7 +170,7 @@ export const stockContract = {
     .output(ExpiryListWire),
 
   listEvents: procedure
-    .route({ method: "GET", path: "/events", tags, summary: "The household's events after one, oldest first (ERD section 12)." })
+    .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })
     .input(ListEventsInput)
     .output(z.array(StockEvent)),
 };

@@ -1,6 +1,6 @@
 // Stock's operations as other code sees them (ERD section 3): what callers send and get back, in the
 // contract's own types. The module implements it (`createStock` in `src/`); the host and the UI call it.
-// Every operation takes the request context and works on its household only; reads need `stock:read`,
+// Every operation takes the request context; reads need `stock:read`,
 // writes `stock:write`, and a call that reads the catalog also needs `catalog:read`.
 import type { FoodId } from "@gramstock/shared/ids";
 import type { ListEventsInput } from "@gramstock/shared/events";
@@ -74,6 +74,6 @@ export interface Stock {
   /** C1, D14: what is overdue, expired or about to be, with the household's today. */
   expiryList(context: RequestContext, input: ExpiryListInput): Promise<ExpiryList>;
 
-  /** ERD section 12: the household's events after `after`, oldest first. */
+  /** ERD section 12: the events after `after`, oldest first. */
   listEvents(context: RequestContext, input: ListEventsInput): Promise<StockEvent[]>;
 }

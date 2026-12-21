@@ -1,5 +1,5 @@
 // The host's HTTP surface: each module's API mounted under its name (`/catalog`, `/stock`), the merged
-// household event feed (`/events`, ERD section 12) and the module registry (`/modules`). The host is the
+// event feed (`/events`, ERD section 12) and the module registry (`/modules`). The host is the
 // only place that knows which modules are installed and who is asking: it builds the request context for
 // each call (`contextOf`, development mode today, sign-in later) and hands it to the module's router.
 // Errors keep the shape oRPC gives refusals everywhere: `{ defined, code, status, message, data }`, where
@@ -29,7 +29,7 @@ export interface AppDependencies {
   readonly db: HostDatabase;
   readonly catalog: CatalogModule;
   readonly stock: StockModule;
-  /** Who is making this request (ERD section 12). Development mode answers with one fixed household and person. */
+  /** Who is making this request (ERD section 12). Development mode answers with one fixed person. */
   readonly contextOf: (request: Request) => Promise<RequestContext>;
 }
 

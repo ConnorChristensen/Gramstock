@@ -4,7 +4,7 @@ The catalog's storage port on SQLite through Drizzle (`@gramstock/catalog-sqlite
 
 | File | What it holds |
 |---|---|
-| `src/schema.ts` | the tables, declared once; every key starts with `household_id` |
+| `src/schema.ts` | the tables, declared once |
 | `src/sqlite-storage.ts` | the storage port: reads parsed with the contract's schemas, transactions one at a time through the shared `Serializer` |
 | `drizzle/` | the migrations, made by drizzle-kit from `schema.ts` (`bunx drizzle-kit generate --config drizzle.config.ts --name <what>`), never edited by hand; the host finds the folder beside `src/` and applies it with `migrationsTable: "catalog_migrations"` |
 

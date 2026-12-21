@@ -9,8 +9,8 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 - **Alternatives:** many households per instance with admin controls (the earlier A6 and A7), so a hosting provider could run one server for many customers; letting one person belong to several households (A9).
 - **Why:** the user pictures each household with its own app and database, whether self-hosted or set up by a provider, and sees few people wanting several households on one account. Each of those cases has a cheaper answer in a second instance, and keeping many households apart is where a mistake costs the most (nutrition data may be health data). Principle for the next similar question: **don't build something to run many customers in one place until someone hosts for others**; one instance per customer household is the default.
 - **Given up:** a provider can't share one server and one database between customers, so each household costs a deployment. Someone in two households needs two logins.
-- **Not decided:** whether `household_id` is removed from the stored rows. It stays for now, as one constant value: removing it touches every key, event and adapter, and putting it back later would mean migrating real data. The sign-up setting "open" (A7) and the admin's archive and purge of a household ([A's ERD](../features/a-accounts-and-households/erd.md)) were written for many households and are to be reviewed.
-- **Affects:** A2, A6, A7, A9 (removed), J; PRD sections 2, 3 and 7; [erd.md](../erd.md) rule 6.4.
+- **Not decided:** the sign-up setting "open" (A7) and the admin's archive and purge of a household ([A's ERD](../features/a-accounts-and-households/erd.md)) still have to be reviewed for one household per instance.
+- **Affects:** A2, A6, A7, A9 (removed), J; PRD sections 2, 3 and 7; [erd.md](../erd.md) section 6.
 
 ## 2026-12-19: No custom fields or custom entities
 - **Decision:** Gramstock has no generic user-defined fields or entities. Every field has a stated meaning and a feature that uses it.

@@ -32,7 +32,6 @@ erDiagram
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | output_food_id | ref → catalog.food | unique; the prepared product |
 | name | text | |
 | description | text, null | |
@@ -48,7 +47,6 @@ erDiagram
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | recipe_id | id → recipes_recipe | |
 | position | int | |
 | food_id | ref → catalog.food | product, category or recipe output |
@@ -64,7 +62,6 @@ erDiagram
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | recipe_id | id → recipes_recipe | |
 | position | int | |
 | text | text | |
@@ -72,7 +69,6 @@ erDiagram
 ### recipes_tag
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | recipe_id | id → recipes_recipe | |
 | tag | text | free text; the planner reads slot names and `main` / `side` (E1); primary key with `recipe_id` |
 
@@ -81,7 +77,6 @@ E2: saved pot and dish weights.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | name | text | "big pot" |
 | weight_g | decimal | |
 
@@ -90,7 +85,6 @@ A batch made.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| household_id | ref → identity.household | |
 | recipe_id | id → recipes_recipe | |
 | cooked_at | timestamp | |
 | person_id | ref → identity.person, null | |
@@ -117,7 +111,6 @@ Step 3 runs as the host's **cook workflow** ([overview](../../erd.md#12-running-
 A batch's nutrition per 100 g, saved when it's cooked (E4, D12), so leftovers keep it whatever happens to the recipe or the stock later.
 | Field | Type | Notes |
 |---|---|---|
-| household_id | ref → identity.household | |
 | cook_id | ref → recipes.cook | |
 | nutrient_code | text → nutrition_nutrient | primary key with `cook_id` |
 | min, avg, max | decimal | per 100 g of the finished dish; equal when exact |

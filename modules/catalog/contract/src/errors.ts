@@ -32,7 +32,7 @@ export const CatalogError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("loose_product_has_no_brand"), food_id: FoodId }),
   /** B3: the barcode already belongs to another product in the household. */
   z.object({ code: z.literal("barcode_taken"), barcode: Barcode, product_id: FoodId }),
-  /** Rule 6.13: the row changed after the caller read it; `current_updated_at` is its version now. */
+  /** Rule 6.12: the row changed after the caller read it; `current_updated_at` is its version now. */
   z.object({ code: z.literal("changed_since_read"), food_id: FoodId, current_updated_at: Timestamp }),
   /** B6: the picked category is not above the food in the tree. */
   z.object({ code: z.literal("not_an_ancestor"), food_id: FoodId, category_id: FoodId, setting_key: SettingKey }),

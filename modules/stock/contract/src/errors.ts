@@ -57,9 +57,9 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("package_count_mismatch"), expected: z.int(), given: z.int() }),
   /** D8: the product has no package to scan out. */
   z.object({ code: z.literal("no_package_to_remove"), product_id: FoodId }),
-  /** Rule 6.13: the shelf-life settings changed after the caller read them; `current_updated_at` is null if they were removed. */
+  /** Rule 6.12: the shelf-life settings changed after the caller read them; `current_updated_at` is null if they were removed. */
   z.object({ code: z.literal("shelf_life_changed_since_read"), food_id: FoodId, current_updated_at: Timestamp.nullable() }),
-  /** Rule 6.13: the household's stock settings changed after the caller read them; null if there were none. */
+  /** Rule 6.12: the household's stock settings changed after the caller read them; null if there were none. */
   z.object({ code: z.literal("settings_changed_since_read"), current_updated_at: Timestamp.nullable() }),
 ]);
 export type StockError = z.infer<typeof StockError>;

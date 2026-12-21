@@ -5,14 +5,14 @@ import { z } from "zod";
 import { TimeZone } from "@gramstock/shared/dates";
 import { Locale } from "@gramstock/shared/request-context";
 
-/** The machine's own time zone, the development household's unless `GRAMSTOCK_DEV_TIME_ZONE` says otherwise. */
+/** The machine's own time zone, the development person's unless `GRAMSTOCK_DEV_TIME_ZONE` says otherwise. */
 function machineTimeZone(): string {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
 const Settings = z.object({
   /**
-   * Until sign-in exists (milestone 8) every request is made by one fixed household and person, so
+   * Until sign-in exists (milestone 8) every request is made by one fixed person, so
    * nobody is kept out. The host starts only when this is "1", to make that a choice, never an accident.
    */
   GRAMSTOCK_DEV_MODE: z.literal("1", "dev_mode_required"),

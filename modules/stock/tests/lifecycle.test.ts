@@ -29,7 +29,7 @@ test("every package and movement stock returns is valid, and the rules between f
     expect(row.removed_at === null).toBe(row.removed_as === null);
     expect(row.remaining <= row.size).toBe(true);
   }
-  // Each change moves the version forward, even within one millisecond (ERD rule 6.13).
+  // Each change moves the version forward, even within one millisecond (ERD rule 6.12).
   for (const [index, state] of states.entries()) {
     const before = states[index - 1];
     if (before !== undefined && state !== undefined) {
@@ -40,5 +40,5 @@ test("every package and movement stock returns is valid, and the rules between f
   const log = (await fixture.stock.listMovements(fixture.home, { package_id: id })).map((movement) => MovementRecord.parse(movement));
   expect(log.map((movement) => movement.kind)).toEqual(["add", "open", "freeze", "thaw", "freeze", "remove"]);
   expect(new Set(log.map((movement) => movement.id)).size).toBe(6);
-  expect(log.every((movement) => movement.household_id === fixture.home.household && movement.person_id === fixture.home.person)).toBe(true);
+  expect(log.every((movement) => movement.person_id === fixture.home.person)).toBe(true);
 });

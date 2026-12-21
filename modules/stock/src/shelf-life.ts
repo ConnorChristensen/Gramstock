@@ -6,7 +6,7 @@ import type { FoodShelfLifeRecord } from "@gramstock/stock-contract/records";
 import type { DateType } from "@gramstock/stock-contract/records";
 import type { ShelfLifeView } from "@gramstock/stock-contract/inputs";
 import type { StockTransaction } from "@gramstock/stock-contract/storage";
-import type { FoodId, HouseholdId } from "@gramstock/shared/ids";
+import type { FoodId } from "@gramstock/shared/ids";
 import { resolveInherited } from "@gramstock/shared/inheritance";
 import type { Resolved } from "@gramstock/shared/inheritance";
 import type { FoodTree } from "./catalog-access.ts";
@@ -22,9 +22,9 @@ export interface ResolvedShelfLife {
 }
 
 /** Reads the rows of the food and of every category above it, and resolves each setting. */
-export async function resolveShelfLife(tx: StockTransaction, household: HouseholdId, tree: FoodTree): Promise<ResolvedShelfLife> {
+export async function resolveShelfLife(tx: StockTransaction, tree: FoodTree): Promise<ResolvedShelfLife> {
   const foods: FoodId[] = [tree.food, ...tree.ancestors.map((ancestor) => ancestor.category)];
-  const rows = await tx.listFoodShelfLives(household, foods);
+  const rows = await tx.listFoodShelfLives(foods);
 
   function resolve<Value>(read: (row: FoodShelfLifeRecord) => Value | null): Resolved<Value> {
     const values = new Map<FoodId, Value>();

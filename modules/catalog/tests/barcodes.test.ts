@@ -1,4 +1,4 @@
-// Tests of barcodes (B3): unique per household, several per product, packages per scan of at least 1
+// Tests of barcodes (B3): unique, several per product, packages per scan of at least 1
 // (a multipack's outer barcode adds several packages), and also on loose products (B4: a shop may label loose goods).
 import { expect, test } from "bun:test";
 import { FoodId, newId } from "@gramstock/shared/ids";

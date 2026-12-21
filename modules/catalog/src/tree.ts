@@ -3,7 +3,7 @@
 // more than one path, and each is listed once, at its shortest distance.
 import type { FoodRecord } from "@gramstock/catalog-contract/records";
 import type { CatalogTransaction } from "@gramstock/catalog-contract/storage";
-import type { FoodId, HouseholdId } from "@gramstock/shared/ids";
+import type { FoodId } from "@gramstock/shared/ids";
 import type { Ancestor } from "@gramstock/shared/inheritance";
 import { foldText } from "@gramstock/shared/text";
 
@@ -12,7 +12,7 @@ import { foldText } from "@gramstock/shared/text";
  * first and by ID within a distance. Archived categories are included: their settings still apply to what
  * is inside them. The food itself is never listed, even if the data were to contain a loop.
  */
-export async function ancestorsOf(tx: CatalogTransaction, household: HouseholdId, food: FoodId): Promise<Ancestor[]> {
+export async function ancestorsOf(tx: CatalogTransaction, food: FoodId): Promise<Ancestor[]> {
   const distances = new Map<FoodId, number>();
   let frontier: FoodId[] = [food];
   let distance = 0;
@@ -20,7 +20,7 @@ export async function ancestorsOf(tx: CatalogTransaction, household: HouseholdId
     distance += 1;
     const next: FoodId[] = [];
     for (const member of frontier) {
-      for (const edge of await tx.listParents(household, member)) {
+      for (const edge of await tx.listParents(member)) {
         if (edge.category_id !== food && !distances.has(edge.category_id)) {
           distances.set(edge.category_id, distance);
           next.push(edge.category_id);
@@ -39,13 +39,13 @@ export async function ancestorsOf(tx: CatalogTransaction, household: HouseholdId
  * foods and categories are included and categories are walked through: stock keeps packages of an archived
  * product, and an archived category still holds what is inside it. The category itself is never listed.
  */
-export async function descendantsOf(tx: CatalogTransaction, household: HouseholdId, category: FoodId): Promise<FoodId[]> {
+export async function descendantsOf(tx: CatalogTransaction, category: FoodId): Promise<FoodId[]> {
   const found = new Set<FoodId>();
   let frontier: FoodId[] = [category];
   while (frontier.length > 0) {
     const next: FoodId[] = [];
     for (const parent of frontier) {
-      for (const edge of await tx.listMembers(household, parent)) {
+      for (const edge of await tx.listMembers(parent)) {
         if (edge.member_id !== category && !found.has(edge.member_id)) {
           found.add(edge.member_id);
           next.push(edge.member_id);

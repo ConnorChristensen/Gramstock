@@ -1,7 +1,7 @@
 // What stock has of a food (D4, D10, B9a): the sum of the remaining amounts of its live packages that
 // aren't "probably empty". A category's stock is the sum over every product inside it, each counted once
 // however many sub-categories it sits in (the catalog's `descendants` lists each once). Nothing is stored:
-// totals are computed on read (ERD rule 6.10).
+// totals are computed on read (ERD rule 6.9).
 // A product measured the other way from its category (ml in a category of g) can't be added without a
 // density, and an assumed one is never used for stock totals (B ERD): it is left out and named.
 import { FoodIdInput, InStockProductsInput } from "@gramstock/stock-contract/inputs";
@@ -28,7 +28,6 @@ export function availabilityOperations({ storage, catalog }: AvailabilityDeps): 
     async available(context, raw) {
       requirePermission(context, "stock:read");
       const input = parseInput(FoodIdInput, raw);
-      const household = context.household;
       const view = await foodOf(catalog, context, input.food_id);
       const measure = view.food.measure;
       const products: { id: FoodId; measure: Measure }[] =
@@ -39,10 +38,10 @@ export function availabilityOperations({ storage, catalog }: AvailabilityDeps): 
               .map((inside) => ({ id: inside.food.id, measure: inside.food.measure }));
 
       return storage.transaction(async (tx): Promise<AvailableView> => {
-        if ((await tx.getUntrackedFood(household, input.food_id)) !== null) {
+        if ((await tx.getUntrackedFood(input.food_id)) !== null) {
           return { status: "not_stocked", food_id: input.food_id };
         }
-        const rows = await tx.listPackages(household, { productIds: products.map((product) => product.id), liveOnly: true });
+        const rows = await tx.listPackages({ productIds: products.map((product) => product.id), liveOnly: true });
         const sameMeasure = new Set(products.filter((product) => product.measure === measure).map((product) => product.id));
 
         let thousandths = 0;
@@ -77,7 +76,7 @@ export function availabilityOperations({ storage, catalog }: AvailabilityDeps): 
     async inStockProducts(context, raw) {
       requirePermission(context, "stock:read");
       const input = parseInput(InStockProductsInput, raw);
-      const rows = await storage.transaction((tx) => tx.listPackages(context.household, { productIds: input.among, liveOnly: true }));
+      const rows = await storage.transaction((tx) => tx.listPackages({ productIds: input.among, liveOnly: true }));
       const inStock = new Set(rows.filter(isInStock).map((row) => row.product_id));
       return Array.from(new Set(input.among)).filter((id) => inStock.has(id));
     },

@@ -20,7 +20,6 @@ test("D1: a package is added sealed, with its full size as the remaining amount,
   const [milkPackage] = added;
   expect(milkPackage).toMatchObject({
     id,
-    household_id: fixture.home.household,
     product_id: milk,
     opened_at: null,
     frozen: false,
@@ -70,7 +69,7 @@ test("D14: today is the household's day: late in the evening UTC it is already t
   const rice = await makeProduct(fixture, "Test Rice");
   await setShelfLife(fixture, rice, { date_type: "best_before", sealed_days: 10 });
   fixture.advance(10 * 3_600_000); // 2026-03-01 20:00 UTC = 2026-03-02 09:00 in Auckland (summer time)
-  const auckland = contextFor(fixture.home.household, undefined, "Pacific/Auckland");
+  const auckland = contextFor(undefined, "Pacific/Auckland");
   const [inAuckland] = await fixture.stock.addPackages(auckland, { ids: ids(1), product_id: rice });
   const [inLondon] = await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: rice });
   expect<string | null | undefined>(inAuckland?.date).toBe("2026-03-12");
@@ -222,7 +221,7 @@ test("an unknown barcode is refused", async () => {
   });
 });
 
-test("rule 6.9: sending the same add again returns the same packages and logs nothing twice; the same ID for a different package is refused", async () => {
+test("rule 6.8: sending the same add again returns the same packages and logs nothing twice; the same ID for a different package is refused", async () => {
   const fixture = newFixture();
   const rice = await makeProduct(fixture, "Test Rice");
   await setShelfLife(fixture, rice, { date_type: "best_before", sealed_days: 10 });

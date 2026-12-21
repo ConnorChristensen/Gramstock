@@ -140,7 +140,7 @@ test("D6: an opened package can be frozen and stays opened", async () => {
   expect(await fixture.stock.freezePackage(fixture.home, { ...act(), package_id: id })).toMatchObject({ frozen: true, opened_at: "2026-03-01T10:00:00.000Z", date: "2026-06-09" });
 });
 
-test("rule 6.9: sending the same action with the same movement ID again changes nothing; the ID can't be used for anything else", async () => {
+test("rule 6.8: sending the same action with the same movement ID again changes nothing; the ID can't be used for anything else", async () => {
   const fixture = newFixture();
   const pesto = await makeProduct(fixture, "Test Pesto");
   await setShelfLife(fixture, pesto, { opened_days: 5, frozen_days: 100 });

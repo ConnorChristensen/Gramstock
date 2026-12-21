@@ -4,14 +4,13 @@ import { expect, test } from "bun:test";
 import { z } from "zod";
 import { Timestamp } from "../src/dates.ts";
 import { envelopeOf, EventData, EventRecord, eventSchema, ListEventsInput, MAX_EVENTS_PER_PAGE } from "../src/events.ts";
-import { EventId, FoodId, HouseholdId, newId } from "../src/ids.ts";
+import { EventId, FoodId, newId } from "../src/ids.ts";
 
 const FoodCreated = eventSchema("catalog", "catalog.food.created", FoodId, EventData);
 
 function row(): EventRecord {
   return EventRecord.parse({
     id: newId(EventId),
-    household_id: newId(HouseholdId),
     type: "catalog.food.created",
     subject: newId(FoodId),
     data: {},
@@ -41,10 +40,6 @@ test("event data holds short texts only", () => {
   expect(EventData.safeParse({ member_id: "x" }).success).toBe(true);
   expect(EventData.safeParse({ nested: { a: "b" } }).success).toBe(false);
   expect(EventData.safeParse({ count: 3 }).success).toBe(false);
-});
-
-test("an event row may belong to no household (instance-wide events)", () => {
-  expect(EventRecord.safeParse({ ...row(), household_id: null }).success).toBe(true);
 });
 
 test("listing events needs no input, and refuses a page that is too big or empty", () => {

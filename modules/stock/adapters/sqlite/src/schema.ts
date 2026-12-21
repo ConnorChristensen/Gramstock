@@ -1,16 +1,15 @@
 // Stock's tables for SQLite (docs/features/c-expiry-defaults/erd.md and d-stock/erd.md), declared once with
 // Drizzle: the queries' types and the migrations (`drizzle/`, made by drizzle-kit from this file) both come
-// from it, so they can't drift apart. Rows of a household are told apart by `household_id` in every key
-// (ERD rule 6.4), and a row that refers to another of this module is tied to it with a foreign key; a food,
-// product or person of another module is a plain ID with none (rule 6.2).
+// from it, so they can't drift apart. A row that refers to another of this module is tied to it with a
+// foreign key; a food, product or person of another module is a plain ID with none (rule 6.2).
 // Amounts are whole thousandths in integers, dates `YYYY-MM-DD` text, timestamps UTC text that sorts,
 // booleans 0 and 1.
-import { foreignKey, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { check, foreignKey, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const stockPackage = sqliteTable(
   "stock_package",
   {
-    household_id: text("household_id").notNull(),
     id: text("id").notNull(),
     product_id: text("product_id").notNull(),
     size: integer("size", { mode: "number" }).notNull(),
@@ -27,13 +26,12 @@ export const stockPackage = sqliteTable(
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.household_id, table.id] }), index("stock_package_by_product").on(table.household_id, table.product_id)],
+  (table) => [primaryKey({ columns: [table.id] }), index("stock_package_by_product").on(table.product_id)],
 );
 
 export const stockMovement = sqliteTable(
   "stock_movement",
   {
-    household_id: text("household_id").notNull(),
     id: text("id").notNull(),
     package_id: text("package_id").notNull(),
     kind: text("kind", { enum: ["add", "deduct", "open", "freeze", "thaw", "set_date", "remove", "undo"] }).notNull(),
@@ -46,17 +44,16 @@ export const stockMovement = sqliteTable(
     updated_at: text("updated_at").notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.household_id, table.id] }),
-    foreignKey({ columns: [table.household_id, table.package_id], foreignColumns: [stockPackage.household_id, stockPackage.id] }),
-    foreignKey({ columns: [table.household_id, table.reverses_id], foreignColumns: [table.household_id, table.id] }),
-    index("stock_movement_by_package").on(table.household_id, table.package_id),
+    primaryKey({ columns: [table.id] }),
+    foreignKey({ columns: [table.package_id], foreignColumns: [stockPackage.id] }),
+    foreignKey({ columns: [table.reverses_id], foreignColumns: [table.id] }),
+    index("stock_movement_by_package").on(table.package_id),
   ],
 );
 
 export const stockFoodShelfLife = sqliteTable(
   "stock_food_shelf_life",
   {
-    household_id: text("household_id").notNull(),
     food_id: text("food_id").notNull(),
     date_type: text("date_type", { enum: ["best_before", "use_by", "none"] }),
     sealed_days: integer("sealed_days", { mode: "number" }),
@@ -67,38 +64,41 @@ export const stockFoodShelfLife = sqliteTable(
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.household_id, table.food_id] })],
+  (table) => [primaryKey({ columns: [table.food_id] })],
 );
 
-export const stockHouseholdSettings = sqliteTable("stock_household_settings", {
-  household_id: text("household_id").primaryKey(),
-  caution: text("caution", { enum: ["cautious", "typical", "relaxed"] }).notNull(),
-  reminder_time: text("reminder_time"),
-  created_at: text("created_at").notNull(),
-  updated_at: text("updated_at").notNull(),
-});
+/** The instance's household has one row, with `id` 1. */
+export const stockHouseholdSettings = sqliteTable(
+  "stock_household_settings",
+  {
+    id: integer("id", { mode: "number" }).primaryKey(),
+    caution: text("caution", { enum: ["cautious", "typical", "relaxed"] }).notNull(),
+    reminder_time: text("reminder_time"),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [check("stock_household_settings_one_row", sql`${table.id} = 1`)],
+);
 
 export const stockUntrackedFood = sqliteTable(
   "stock_untracked_food",
   {
-    household_id: text("household_id").notNull(),
     food_id: text("food_id").notNull(),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.household_id, table.food_id] })],
+  (table) => [primaryKey({ columns: [table.food_id] })],
 );
 
-/** The module's events (ERD section 12): saved in the transaction of the change, kept 30 days. `household_id` is null for instance-wide events. */
+/** The module's events (ERD section 12): saved in the transaction of the change, kept 30 days. */
 export const stockEvent = sqliteTable(
   "stock_event",
   {
     id: text("id").primaryKey(),
-    household_id: text("household_id"),
     type: text("type").notNull(),
     subject: text("subject").notNull(),
     data: text("data").notNull(),
     occurred_at: text("occurred_at").notNull(),
   },
-  (table) => [index("stock_event_by_household").on(table.household_id, table.id), index("stock_event_by_time").on(table.occurred_at)],
+  (table) => [index("stock_event_by_time").on(table.occurred_at)],
 );

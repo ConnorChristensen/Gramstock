@@ -1,10 +1,10 @@
 // Movements (D ERD): the log every change to a package writes, and the repeat-safety they give. An action
 // on a package carries a movement ID chosen by the caller: sending the same action again finds that
-// movement and changes nothing, and the same ID used for anything else is refused (ERD rule 6.9).
+// movement and changes nothing, and the same ID used for anything else is refused (ERD rule 6.8).
 import type { MovementKind, MovementRecord, PackageAmount } from "@gramstock/stock-contract/records";
 import type { StockTransaction } from "@gramstock/stock-contract/storage";
 import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import type { HouseholdId, MovementId, PackageId } from "@gramstock/shared/ids";
+import type { MovementId, PackageId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { fail } from "./support.ts";
 
@@ -22,7 +22,6 @@ export function movementOf(
 ): MovementRecord {
   return {
     id: movement.id,
-    household_id: context.household,
     package_id: movement.package_id,
     kind: movement.kind,
     reverses_id: null,
@@ -41,11 +40,10 @@ export function movementOf(
  */
 export async function earlierMovement(
   tx: StockTransaction,
-  household: HouseholdId,
   id: MovementId,
   isSame: (movement: MovementRecord) => boolean,
 ): Promise<MovementRecord | null> {
-  const existing = await tx.getMovement(household, id);
+  const existing = await tx.getMovement(id);
   if (existing === null) {
     return null;
   }

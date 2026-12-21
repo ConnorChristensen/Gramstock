@@ -28,7 +28,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 ## 2026-12-21: Each action on a package carries a movement ID the caller chose
 - **Decision:** opening, freezing, thawing, tapping out and scanning out each take a movement ID. Sending the same action with the same ID again returns the same result and writes nothing; the same ID used for any other action is refused (`movement_id_in_use`). Adding packages is repeat-safe through the package IDs the caller chose.
 - **Alternatives:** judging a repeat by the package's state (opening an open package does nothing), which makes a retry succeed but also hides a real second tap; a request ID in an HTTP header, which the module couldn't see; refusing every repeat.
-- **Why:** ERD rule 6.9 wants every write repeat-safe when it carries a caller-chosen ID, and a scan-out is the case that needs it most: a product-level scan-out repeated after a lost response would remove a second package, which is the drift the app exists to correct. The movement is already written for every change, so its ID costs nothing extra to store.
+- **Why:** ERD rule 6.8 wants every write repeat-safe when it carries a caller-chosen ID, and a scan-out is the case that needs it most: a product-level scan-out repeated after a lost response would remove a second package, which is the drift the app exists to correct. The movement is already written for every change, so its ID costs nothing extra to store.
 - **Given up:** the caller makes a second ID per action, and a person who really does want to open an already open package is told so (`package_already_open`) rather than silently accepted.
 - **Affects:** D5, D6, D8, D9; ERD section 6, rule 9.
 

@@ -1,5 +1,5 @@
 // Tests of foods (B1, B16, B17): creating products and categories, categories made in place, repeating a
-// create, editing with the version check (ERD rule 6.13), archiving (rule 6.3), and permissions.
+// create, editing with the version check (ERD rule 6.12), archiving (rule 6.3), and permissions.
 import { expect, test } from "bun:test";
 import type { CreateFoodInput } from "@gramstock/catalog-contract/inputs";
 import { gram } from "@gramstock/shared/amounts/gram";
@@ -164,7 +164,7 @@ test("a parent that is a product, or missing, is refused and nothing from the ca
   expect(notFound).toEqual({ code: "food_not_found", food_id: missing });
 });
 
-test("ERD 6.9: sending the same create again changes nothing; a different food with the same ID is refused", async () => {
+test("ERD 6.8: sending the same create again changes nothing; a different food with the same ID is refused", async () => {
   const fixture = newFixture();
   const id = newId(FoodId);
   const category = newId(FoodId);
@@ -226,7 +226,7 @@ test("editing with null clears the brand and the package size", async () => {
   expect(edited.kind === "product" && edited.product.package_size).toBeNull();
 });
 
-test("ERD 6.13: saving over a newer version is refused with the current version", async () => {
+test("ERD 6.12: saving over a newer version is refused with the current version", async () => {
   const fixture = newFixture();
   const id = newId(FoodId);
   const created = await fixture.catalog.createFood(fixture.home, { kind: "category", id, name: "Test Pasta", measure: "g" });
@@ -237,7 +237,7 @@ test("ERD 6.13: saving over a newer version is refused with the current version"
   expect<string>((await fixture.catalog.getFood(fixture.home, { id })).food.name).toBe("Test Noodles");
 });
 
-test("ERD 6.13: two edits in the same millisecond still get different versions", async () => {
+test("ERD 6.12: two edits in the same millisecond still get different versions", async () => {
   const fixture = newFixture();
   const id = newId(FoodId);
   const created = await fixture.catalog.createFood(fixture.home, { kind: "category", id, name: "Test Pasta", measure: "g" });
@@ -307,13 +307,13 @@ test("archiving twice changes nothing; a missing food is not found", async () =>
 test("a context without the permission is refused, for writes and for reads", async () => {
   const fixture = newFixture();
   const id = await makeCategory(fixture, "Test Pasta");
-  const readOnly = contextFor(fixture.home.household, ["catalog:read"]);
+  const readOnly = contextFor(["catalog:read"]);
   expect(await refusal(() => fixture.catalog.createFood(readOnly, { kind: "category", id: newId(FoodId), name: "Test X", measure: "g" }))).toEqual({
     code: "permission_denied",
     permission: "catalog:write",
   });
   expect<string>((await fixture.catalog.getFood(readOnly, { id })).food.name).toBe("Test Pasta");
-  const writeOnly = contextFor(fixture.home.household, ["catalog:write"]);
+  const writeOnly = contextFor(["catalog:write"]);
   expect(await refusal(() => fixture.catalog.getFood(writeOnly, { id }))).toEqual({ code: "permission_denied", permission: "catalog:read" });
 });
 

@@ -40,10 +40,9 @@ export function expiryOperations({ storage, catalog, now }: ExpiryDeps): ExpiryO
     async expiryList(context, raw) {
       requirePermission(context, "stock:read");
       const input = parseInput(ExpiryListInput, raw);
-      const household = context.household;
       const today = todayFor(context, now());
 
-      const rows = (await storage.transaction((tx) => tx.listPackages(household, { productIds: null, liveOnly: true }))).filter(
+      const rows = (await storage.transaction((tx) => tx.listPackages({ productIds: null, liveOnly: true }))).filter(
         (row) => isInStock(row) && row.date !== null,
       );
       const trees: FoodTree[] = [];
@@ -53,7 +52,7 @@ export function expiryOperations({ storage, catalog, now }: ExpiryDeps): ExpiryO
       const dateTypes = await storage.transaction(async (tx) => {
         const found = new Map<FoodId, DateType | null>();
         for (const tree of trees) {
-          found.set(tree.food, valueOf((await resolveShelfLife(tx, household, tree)).date_type));
+          found.set(tree.food, valueOf((await resolveShelfLife(tx, tree)).date_type));
         }
         return found;
       });

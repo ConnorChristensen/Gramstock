@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "c96f1660-20e0-4e98-ae48-afea7199dfa3",
+  "id": "de09b9f9-536d-4b93-8d05-bc9c93d7fa3f",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -29,16 +29,6 @@
     {
       "name": "catalog_product",
       "entityType": "tables"
-    },
-    {
-      "table": "catalog_barcode",
-      "name": "household_id",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
     },
     {
       "table": "catalog_barcode",
@@ -102,16 +92,6 @@
     },
     {
       "table": "catalog_event",
-      "name": "household_id",
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "catalog_event",
       "name": "type",
       "type": "text",
       "notNull": true,
@@ -143,16 +123,6 @@
     {
       "table": "catalog_event",
       "name": "occurred_at",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "catalog_food",
-      "name": "household_id",
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -232,16 +202,6 @@
     },
     {
       "table": "catalog_inheritance_choice",
-      "name": "household_id",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "catalog_inheritance_choice",
       "name": "food_id",
       "type": "text",
       "notNull": true,
@@ -292,16 +252,6 @@
     },
     {
       "table": "catalog_membership",
-      "name": "household_id",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "catalog_membership",
       "name": "category_id",
       "type": "text",
       "notNull": true,
@@ -333,16 +283,6 @@
     {
       "table": "catalog_membership",
       "name": "updated_at",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "catalog_product",
-      "name": "household_id",
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -415,29 +355,7 @@
       "name": "catalog_barcode_by_product",
       "columns": [
         {
-          "value": "household_id",
-          "isExpression": false
-        },
-        {
           "value": "product_id",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "entityType": "indexes"
-    },
-    {
-      "table": "catalog_event",
-      "name": "catalog_event_by_household",
-      "columns": [
-        {
-          "value": "household_id",
-          "isExpression": false
-        },
-        {
-          "value": "id",
           "isExpression": false
         }
       ],
@@ -465,10 +383,6 @@
       "name": "catalog_membership_by_member",
       "columns": [
         {
-          "value": "household_id",
-          "isExpression": false
-        },
-        {
           "value": "member_id",
           "isExpression": false
         }
@@ -480,14 +394,12 @@
     },
     {
       "table": "catalog_barcode",
-      "name": "fk_catalog_barcode_household_id_product_id_catalog_product_household_id_food_id_fk",
+      "name": "fk_catalog_barcode_product_id_catalog_product_food_id_fk",
       "columns": [
-        "household_id",
         "product_id"
       ],
       "tableTo": "catalog_product",
       "columnsTo": [
-        "household_id",
         "food_id"
       ],
       "onUpdate": "NO ACTION",
@@ -497,14 +409,12 @@
     },
     {
       "table": "catalog_inheritance_choice",
-      "name": "fk_catalog_inheritance_choice_household_id_food_id_catalog_food_household_id_id_fk",
+      "name": "fk_catalog_inheritance_choice_food_id_catalog_food_id_fk",
       "columns": [
-        "household_id",
         "food_id"
       ],
       "tableTo": "catalog_food",
       "columnsTo": [
-        "household_id",
         "id"
       ],
       "onUpdate": "NO ACTION",
@@ -514,14 +424,12 @@
     },
     {
       "table": "catalog_inheritance_choice",
-      "name": "fk_catalog_inheritance_choice_household_id_winning_category_id_catalog_food_household_id_id_fk",
+      "name": "fk_catalog_inheritance_choice_winning_category_id_catalog_food_id_fk",
       "columns": [
-        "household_id",
         "winning_category_id"
       ],
       "tableTo": "catalog_food",
       "columnsTo": [
-        "household_id",
         "id"
       ],
       "onUpdate": "NO ACTION",
@@ -531,14 +439,12 @@
     },
     {
       "table": "catalog_membership",
-      "name": "fk_catalog_membership_household_id_category_id_catalog_food_household_id_id_fk",
+      "name": "fk_catalog_membership_category_id_catalog_food_id_fk",
       "columns": [
-        "household_id",
         "category_id"
       ],
       "tableTo": "catalog_food",
       "columnsTo": [
-        "household_id",
         "id"
       ],
       "onUpdate": "NO ACTION",
@@ -548,14 +454,12 @@
     },
     {
       "table": "catalog_membership",
-      "name": "fk_catalog_membership_household_id_member_id_catalog_food_household_id_id_fk",
+      "name": "fk_catalog_membership_member_id_catalog_food_id_fk",
       "columns": [
-        "household_id",
         "member_id"
       ],
       "tableTo": "catalog_food",
       "columnsTo": [
-        "household_id",
         "id"
       ],
       "onUpdate": "NO ACTION",
@@ -565,14 +469,12 @@
     },
     {
       "table": "catalog_product",
-      "name": "fk_catalog_product_household_id_food_id_catalog_food_household_id_id_fk",
+      "name": "fk_catalog_product_food_id_catalog_food_id_fk",
       "columns": [
-        "household_id",
         "food_id"
       ],
       "tableTo": "catalog_food",
       "columnsTo": [
-        "household_id",
         "id"
       ],
       "onUpdate": "NO ACTION",
@@ -584,7 +486,6 @@
       "table": "catalog_barcode",
       "name": "catalog_barcode_pk",
       "columns": [
-        "household_id",
         "barcode"
       ],
       "nameExplicit": false,
@@ -594,7 +495,6 @@
       "table": "catalog_food",
       "name": "catalog_food_pk",
       "columns": [
-        "household_id",
         "id"
       ],
       "nameExplicit": false,
@@ -604,7 +504,6 @@
       "table": "catalog_inheritance_choice",
       "name": "catalog_inheritance_choice_pk",
       "columns": [
-        "household_id",
         "food_id",
         "setting_key"
       ],
@@ -615,7 +514,6 @@
       "table": "catalog_membership",
       "name": "catalog_membership_pk",
       "columns": [
-        "household_id",
         "category_id",
         "member_id"
       ],
@@ -626,7 +524,6 @@
       "table": "catalog_product",
       "name": "catalog_product_pk",
       "columns": [
-        "household_id",
         "food_id"
       ],
       "nameExplicit": false,

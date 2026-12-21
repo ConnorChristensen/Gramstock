@@ -35,7 +35,7 @@ test("D14: a reminder time is HH:MM on a 24-hour clock", async () => {
   expect(midnight.reminder_time).toBe("00:00");
 });
 
-test("rule 6.13: changing settings checks the version that was read; repeating a change that went through is fine", async () => {
+test("rule 6.12: changing settings checks the version that was read; repeating a change that went through is fine", async () => {
   const fixture = newFixture();
   const first = await fixture.stock.updateHouseholdSettings(fixture.home, { expected_updated_at: null, caution: "relaxed" });
   expect(await refusal(() => fixture.stock.updateHouseholdSettings(fixture.home, { expected_updated_at: null, caution: "cautious" }))).toEqual({

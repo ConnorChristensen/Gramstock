@@ -36,17 +36,15 @@ export function settingsOperations({ storage, catalog, now }: SettingsDeps): Set
     async setFoodShelfLife(context, raw) {
       requirePermission(context, "stock:write");
       const input = parseInput(SetFoodShelfLifeInput, raw);
-      const household = context.household;
       const food = await foodOf(catalog, context, input.food_id);
       if (food.food.archived_at !== null) {
         fail({ code: "food_archived", food_id: input.food_id });
       }
 
       return storage.transaction(async (tx) => {
-        const existing = await tx.getFoodShelfLife(household, input.food_id);
+        const existing = await tx.getFoodShelfLife(input.food_id);
         const stamp = now();
         const wanted: FoodShelfLifeRecord = {
-          household_id: household,
           food_id: input.food_id,
           date_type: input.date_type,
           sealed_days: input.sealed_days,
@@ -65,7 +63,7 @@ export function settingsOperations({ storage, catalog, now }: SettingsDeps): Set
           fail({ code: "shelf_life_changed_since_read", food_id: input.food_id, current_updated_at: existing?.updated_at ?? null });
         }
         await tx.putFoodShelfLife(wanted);
-        await publish(tx, household, stamp, { type: "stock.shelf_life.changed", subject: input.food_id, data: {} });
+        await publish(tx, stamp, { type: "stock.shelf_life.changed", subject: input.food_id, data: {} });
         return wanted;
       });
     },
@@ -74,8 +72,8 @@ export function settingsOperations({ storage, catalog, now }: SettingsDeps): Set
       requirePermission(context, "stock:write");
       const input = parseInput(FoodIdInput, raw);
       await storage.transaction(async (tx) => {
-        if (await tx.deleteFoodShelfLife(context.household, input.food_id)) {
-          await publish(tx, context.household, now(), { type: "stock.shelf_life.changed", subject: input.food_id, data: {} });
+        if (await tx.deleteFoodShelfLife(input.food_id)) {
+          await publish(tx, now(), { type: "stock.shelf_life.changed", subject: input.food_id, data: {} });
         }
       });
     },
@@ -84,7 +82,7 @@ export function settingsOperations({ storage, catalog, now }: SettingsDeps): Set
       requirePermission(context, "stock:read");
       const input = parseInput(FoodIdInput, raw);
       await foodOf(catalog, context, input.food_id);
-      return storage.transaction((tx) => tx.getFoodShelfLife(context.household, input.food_id));
+      return storage.transaction((tx) => tx.getFoodShelfLife(input.food_id));
     },
 
     async effectiveShelfLife(context, raw) {
@@ -92,20 +90,19 @@ export function settingsOperations({ storage, catalog, now }: SettingsDeps): Set
       const input = parseInput(FoodIdInput, raw);
       await foodOf(catalog, context, input.food_id);
       const tree = await treeOf(catalog, context, input.food_id);
-      return storage.transaction(async (tx) => viewOfShelfLife(input.food_id, await resolveShelfLife(tx, context.household, tree)));
+      return storage.transaction(async (tx) => viewOfShelfLife(input.food_id, await resolveShelfLife(tx, tree)));
     },
 
     async householdSettings(context) {
       requirePermission(context, "stock:read");
-      return storage.transaction(async (tx) => settingsView(await tx.getHouseholdSettings(context.household)));
+      return storage.transaction(async (tx) => settingsView(await tx.getHouseholdSettings()));
     },
 
     async updateHouseholdSettings(context, raw) {
       requirePermission(context, "stock:write");
       const input = parseInput(UpdateHouseholdSettingsInput, raw);
-      const household = context.household;
       return storage.transaction(async (tx) => {
-        const existing = await tx.getHouseholdSettings(household);
+        const existing = await tx.getHouseholdSettings();
         // The same settings again (a retry of an edit that went through) change nothing and need no version.
         if (existing?.caution === input.caution && existing.reminder_time === input.reminder_time) {
           return settingsView(existing);
@@ -115,14 +112,13 @@ export function settingsOperations({ storage, catalog, now }: SettingsDeps): Set
         }
         const stamp = now();
         const row: HouseholdSettingsRecord = {
-          household_id: household,
           caution: input.caution,
           reminder_time: input.reminder_time,
           created_at: existing?.created_at ?? stamp,
           updated_at: existing === null ? stamp : nextVersion(stamp, existing.updated_at),
         };
         await tx.putHouseholdSettings(row);
-        await publish(tx, household, stamp, { type: "stock.settings.changed", subject: household, data: {} });
+        await publish(tx, stamp, { type: "stock.settings.changed", subject: "settings", data: {} });
         return settingsView(row);
       });
     },

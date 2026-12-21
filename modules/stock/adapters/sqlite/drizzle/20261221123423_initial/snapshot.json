@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "e051ac3a-1b90-45cb-bf5c-561490146557",
+  "id": "6eb1080a-9a69-44ec-adf3-8d5e2d99b577",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -42,16 +42,6 @@
     },
     {
       "table": "stock_event",
-      "name": "household_id",
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "stock_event",
       "name": "type",
       "type": "text",
       "notNull": true,
@@ -83,16 +73,6 @@
     {
       "table": "stock_event",
       "name": "occurred_at",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "stock_food_shelf_life",
-      "name": "household_id",
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -192,8 +172,8 @@
     },
     {
       "table": "stock_household_settings",
-      "name": "household_id",
-      "type": "text",
+      "name": "id",
+      "type": "integer",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -233,16 +213,6 @@
     {
       "table": "stock_household_settings",
       "name": "updated_at",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "stock_movement",
-      "name": "household_id",
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -343,16 +313,6 @@
     {
       "table": "stock_movement",
       "name": "updated_at",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "stock_package",
-      "name": "household_id",
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -512,16 +472,6 @@
     },
     {
       "table": "stock_untracked_food",
-      "name": "household_id",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "stock_untracked_food",
       "name": "food_id",
       "type": "text",
       "notNull": true,
@@ -552,24 +502,6 @@
     },
     {
       "table": "stock_event",
-      "name": "stock_event_by_household",
-      "columns": [
-        {
-          "value": "household_id",
-          "isExpression": false
-        },
-        {
-          "value": "id",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "entityType": "indexes"
-    },
-    {
-      "table": "stock_event",
       "name": "stock_event_by_time",
       "columns": [
         {
@@ -587,10 +519,6 @@
       "name": "stock_movement_by_package",
       "columns": [
         {
-          "value": "household_id",
-          "isExpression": false
-        },
-        {
           "value": "package_id",
           "isExpression": false
         }
@@ -605,10 +533,6 @@
       "name": "stock_package_by_product",
       "columns": [
         {
-          "value": "household_id",
-          "isExpression": false
-        },
-        {
           "value": "product_id",
           "isExpression": false
         }
@@ -620,14 +544,12 @@
     },
     {
       "table": "stock_movement",
-      "name": "fk_stock_movement_household_id_package_id_stock_package_household_id_id_fk",
+      "name": "fk_stock_movement_package_id_stock_package_id_fk",
       "columns": [
-        "household_id",
         "package_id"
       ],
       "tableTo": "stock_package",
       "columnsTo": [
-        "household_id",
         "id"
       ],
       "onUpdate": "NO ACTION",
@@ -637,14 +559,12 @@
     },
     {
       "table": "stock_movement",
-      "name": "fk_stock_movement_household_id_reverses_id_stock_movement_household_id_id_fk",
+      "name": "fk_stock_movement_reverses_id_stock_movement_id_fk",
       "columns": [
-        "household_id",
         "reverses_id"
       ],
       "tableTo": "stock_movement",
       "columnsTo": [
-        "household_id",
         "id"
       ],
       "onUpdate": "NO ACTION",
@@ -656,7 +576,6 @@
       "table": "stock_food_shelf_life",
       "name": "stock_food_shelf_life_pk",
       "columns": [
-        "household_id",
         "food_id"
       ],
       "nameExplicit": false,
@@ -666,7 +585,6 @@
       "table": "stock_movement",
       "name": "stock_movement_pk",
       "columns": [
-        "household_id",
         "id"
       ],
       "nameExplicit": false,
@@ -676,7 +594,6 @@
       "table": "stock_package",
       "name": "stock_package_pk",
       "columns": [
-        "household_id",
         "id"
       ],
       "nameExplicit": false,
@@ -686,7 +603,6 @@
       "table": "stock_untracked_food",
       "name": "stock_untracked_food_pk",
       "columns": [
-        "household_id",
         "food_id"
       ],
       "nameExplicit": false,
@@ -705,10 +621,16 @@
       "table": "stock_household_settings",
       "name": "stock_household_settings_pk",
       "columns": [
-        "household_id"
+        "id"
       ],
       "nameExplicit": false,
       "entityType": "pks"
+    },
+    {
+      "table": "stock_household_settings",
+      "name": "stock_household_settings_one_row",
+      "value": "\"id\" = 1",
+      "entityType": "checks"
     }
   ],
   "renames": []

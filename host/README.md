@@ -13,7 +13,7 @@ One Hono process on Bun that mounts the installed modules (catalog and stock so 
 | `tests/` | Config checks, and the whole flow over HTTP |
 
 ## Development mode
-There is no sign-in yet. The host starts only with `GRAMSTOCK_DEV_MODE=1` (`bun run dev` sets it), and then every request is made by one fixed household and person with every permission. It listens on `127.0.0.1` only by default. Don't expose it: anyone who can reach the port is the household. Settings are in [`.env.example`](.env.example).
+There is no sign-in yet. The host starts only with `GRAMSTOCK_DEV_MODE=1` (`bun run dev` sets it), and then every request is made by one fixed person with every permission. It listens on `127.0.0.1` only by default. Don't expose it: anyone who can reach the port is the household. Settings are in [`.env.example`](.env.example).
 
 ## Try it
 ```sh
@@ -59,7 +59,7 @@ Stop and start the host: the data is still there. Every route, with its inputs a
 - **Success:** JSON; amounts are numbers in g or ml with at most 3 decimals.
 - **A refusal:** `{ "defined": true, "code": "REFUSED", "status": 422, "data": { "code": "no_package_to_remove", … } }`. `code` is one of `BAD_REQUEST` 400, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT` 409, `REFUSED` 422; `data.code` and its parameters say exactly what. Bad input is `BAD_REQUEST` with `data` `{ "code": "invalid_input", "field", "reason" }`.
 - **A bug:** 500 with no detail (it is logged).
-- **`GET /events?after=<event id>&limit=`:** the household's events from both modules, oldest first, as CloudEvents ([ERD section 12](../docs/erd.md#events-saved-with-the-change-fetched-by-the-receiver)). Kept 30 days.
+- **`GET /events?after=<event id>&limit=`:** the events from both modules, oldest first, as CloudEvents ([ERD section 12](../docs/erd.md#events-saved-with-the-change-fetched-by-the-receiver)). Kept 30 days.
 
 ## Settings
 | Variable | Default | |

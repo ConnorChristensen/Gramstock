@@ -43,7 +43,7 @@ test("C2: shelf-life days are whole numbers from 0 to 100 years", async () => {
   await setShelfLife(fixture, rice, { sealed_days: 0, opened_days: 36_500 });
 });
 
-test("rule 6.13: editing settings checks the version that was read; a retry of the same edit changes nothing", async () => {
+test("rule 6.12: editing settings checks the version that was read; a retry of the same edit changes nothing", async () => {
   const fixture = newFixture();
   const rice = await makeProduct(fixture, "Test Rice", { dateType: null });
   const first = await fixture.stock.setFoodShelfLife(fixture.home, { food_id: rice, expected_updated_at: null, sealed_days: 100 });

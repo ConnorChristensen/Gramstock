@@ -31,7 +31,7 @@ export function removeOperations({ storage, catalog, now }: RemoveDeps): RemoveO
     const removed: PackageRecord = { ...row, removed_at: stamp, removed_as: as, updated_at: nextVersion(stamp, row.updated_at) };
     await tx.updatePackage(removed);
     await tx.insertMovement(movementOf(context, stamp, { id: movement, package_id: row.id, kind: "remove", amount: row.remaining }));
-    await publish(tx, context.household, stamp, { type: "stock.package.changed", subject: row.id, data: { product_id: row.product_id } });
+    await publish(tx, stamp, { type: "stock.package.changed", subject: row.id, data: { product_id: row.product_id } });
     return removed;
   }
 
@@ -39,13 +39,12 @@ export function removeOperations({ storage, catalog, now }: RemoveDeps): RemoveO
     async removePackage(context, raw) {
       requirePermission(context, "stock:write");
       const input = parseInput(RemovePackageInput, raw);
-      const household = context.household;
       return storage.transaction(async (tx) => {
-        const row = await tx.getPackage(household, input.package_id);
+        const row = await tx.getPackage(input.package_id);
         if (row === null) {
           return fail({ code: "package_not_found", package_id: input.package_id });
         }
-        const earlier = await earlierMovement(tx, household, input.movement_id, (movement) => movement.package_id === row.id && movement.kind === "remove");
+        const earlier = await earlierMovement(tx, input.movement_id, (movement) => movement.package_id === row.id && movement.kind === "remove");
         if (earlier !== null) {
           return row;
         }
@@ -59,19 +58,18 @@ export function removeOperations({ storage, catalog, now }: RemoveDeps): RemoveO
     async scanOut(context, raw) {
       requirePermission(context, "stock:write");
       const input = parseInput(ScanOutInput, raw);
-      const household = context.household;
       // Archived products can still be scanned out: their packages are still on the shelf.
       const view = await foodOf(catalog, context, input.product_id);
       if (view.kind !== "product") {
         return fail({ code: "not_a_product", food_id: input.product_id });
       }
       return storage.transaction(async (tx) => {
-        const earlier = await earlierMovement(tx, household, input.movement_id, (movement) => movement.kind === "remove");
+        const earlier = await earlierMovement(tx, input.movement_id, (movement) => movement.kind === "remove");
         if (earlier !== null) {
-          const done = await tx.getPackage(household, earlier.package_id);
+          const done = await tx.getPackage(earlier.package_id);
           return done?.product_id === input.product_id ? done : fail({ code: "movement_id_in_use", movement_id: input.movement_id });
         }
-        const live = await tx.listPackages(household, { productIds: [input.product_id], liveOnly: true });
+        const live = await tx.listPackages({ productIds: [input.product_id], liveOnly: true });
         const [next] = live.sort(drawOrder);
         if (next === undefined) {
           return fail({ code: "no_package_to_remove", product_id: input.product_id });

@@ -133,7 +133,7 @@ test("D14: today is the household's day: the same package is due today in Auckla
   await setShelfLife(fixture, milk, { date_type: "use_by" });
   const id = await stocked(fixture, milk, "2026-03-02");
   fixture.advance(10 * 3_600_000); // 20:00 UTC: already 2026-03-02 in Auckland
-  const auckland = contextFor(fixture.home.household, undefined, "Pacific/Auckland");
+  const auckland = contextFor(undefined, "Pacific/Auckland");
   expect((await fixture.stock.expiryList(auckland, { within_days: 1 })).items.map((item) => [item.package.id, item.days_left])).toEqual([[id, 0]]);
   expect((await fixture.stock.expiryList(fixture.home, { within_days: 1 })).items.map((item) => [item.package.id, item.days_left])).toEqual([[id, 1]]);
 });
