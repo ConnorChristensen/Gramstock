@@ -4,7 +4,7 @@ import { expect } from "bun:test";
 import { PackageAmount } from "@gramstock/stock-contract/records";
 import { StockFailure } from "@gramstock/stock-contract/errors";
 import type { StockError } from "@gramstock/stock-contract/errors";
-import type { SetFoodShelfLifeInput } from "@gramstock/stock-contract/inputs";
+import type { AvailableView, SetFoodShelfLifeInput } from "@gramstock/stock-contract/inputs";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
 import { createMemoryStorage } from "@gramstock/stock-memory/memory-storage";
 import { LocalDate, timestampFromMillis } from "@gramstock/shared/dates";
@@ -108,4 +108,20 @@ export async function setRemaining(fixture: Fixture, id: PackageId, amount: numb
     }
     await tx.updatePackage({ ...row, remaining: PackageAmount.parse(Math.round(amount * 1000)) });
   });
+}
+
+/** The amount (whole thousandths) of a view that is stocked; fails the test for "not stocked". */
+export function amountOf(view: AvailableView): number {
+  if (view.status !== "stocked") {
+    throw new Error("the food is not stocked");
+  }
+  return view.amount;
+}
+
+/** The number of packages counted in a view that is stocked; fails the test for "not stocked". */
+export function packagesOf(view: AvailableView): number {
+  if (view.status !== "stocked") {
+    throw new Error("the food is not stocked");
+  }
+  return view.packages;
 }

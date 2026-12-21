@@ -10,6 +10,8 @@ import { timestampFromMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { addOperations } from "./add-packages.ts";
 import type { AddOperations } from "./add-packages.ts";
+import { availabilityOperations } from "./availability.ts";
+import type { AvailabilityOperations } from "./availability.ts";
 import { stateOperations } from "./change-state.ts";
 import type { StateOperations } from "./change-state.ts";
 import { readOperations } from "./read-packages.ts";
@@ -32,9 +34,9 @@ function systemNow(): Timestamp {
 }
 
 /** What is built so far; widens to `Stock` as the milestone's operations arrive. */
-export type StockSoFar = SettingsOperations & AddOperations & StateOperations & RemoveOperations & ReadOperations;
+export type StockSoFar = SettingsOperations & AddOperations & StateOperations & RemoveOperations & ReadOperations & AvailabilityOperations;
 
 export function createStock(options: StockOptions): StockSoFar {
   const deps = { storage: options.storage, catalog: options.catalog, now: options.now ?? systemNow };
-  return { ...settingsOperations(deps), ...addOperations(deps), ...stateOperations(deps), ...removeOperations(deps), ...readOperations(deps) };
+  return { ...settingsOperations(deps), ...addOperations(deps), ...stateOperations(deps), ...removeOperations(deps), ...readOperations(deps), ...availabilityOperations(deps) };
 }
