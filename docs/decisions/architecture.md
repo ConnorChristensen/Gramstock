@@ -4,6 +4,15 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-21: The web app is installable through its manifest only, and lint checks markup text only
+- **Decision:** the web app is made installable with Next.js's built-in `app/manifest.ts`, with no service worker and no extra dependency. The lint rule against user-facing text (ERD section 13, rule 8) is oxlint's `react/jsx-no-literals`, which checks text between tags; text in attributes (`title`, `alt`, `aria-label`, `placeholder`) is left to review.
+- **Alternatives:** Serwist 9.6.0 (`@serwist/next`, MIT) for offline caching and push, which no requirement of this slice needs; a custom lint rule or a longer list of attribute checks.
+- **Why:** decided by the user. Keep it small (contributing rule 6): the app shows live household data and is of little use offline, and the manifest alone is enough for "add to home screen". A custom rule is code to maintain for a gap a reviewer can see.
+- **Given up:** no offline use and no push notifications (the daily reminder, D14, will need a service worker when it is built). Chrome offers a true install only over HTTPS or on localhost, so over plain HTTP on the home network a phone gets "add to home screen" only. A hard-coded `title="..."` can get through lint.
+- **Affects:** [erd.md](../erd.md) sections 11 and 13, D14, J2, L.
+
+---
+
 ## 2026-12-21: Messages use i18next with ICU, in typed TypeScript files
 - **Decision:** the UI's messages use **i18next 27.2.16** with **i18next-icu 2.7.1** (MIT). Each module's UI package keeps its messages in `ui/messages/<language>.ts`, an object written `as const`, in ICU syntax (`{count, plural, one {# food} other {# foods}}`), in its own i18next namespace. i18next's types, with `parseInterpolation: "icu"` and `strictInterpolationChecks`, make a wrong key, a missing parameter and a wrong parameter type compile errors. Namespaces are added through i18next's `ResourceNamespaceMap`, so several modules' messages are typed together. The translate function is made per request and locale (`getFixedT`), with no global state. Checked 2026-12-21 on the catalog's UI package (`bun run lint`, `next build`, server-rendered pages in English and Dutch).
 - **Alternatives:** Paraglide JS 3.5.1 (the candidate in the ERD): compiles messages to typed functions and worked with Next.js through its CLI, but is built for Vite, has its own plural syntax instead of ICU, and is much less established. JSON message files with i18next: keys are checked but parameters are not, because TypeScript types a JSON import as plain `string`. JSON plus a generated TypeScript file: keeps JSON for translators but adds a build step.
