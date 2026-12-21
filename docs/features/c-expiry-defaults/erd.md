@@ -70,10 +70,10 @@ The household's shelf-life settings for one food (product or category). Every fi
 
 ## Working out a default
 For a food and a storage state (sealed, opened, frozen, thawed):
-1. Resolve the food's `stock_food_shelf_life` down the tree (B6).
+1. Resolve the food's `stock_food_shelf_life` down the tree (B6). A setting the nearest categories disagree on and nobody has picked has no value (B6), so the steps below treat it as unset.
 2. If the state's `*_days` override is set, use it.
 3. Otherwise take the reference entry's min/max for that state and apply caution: cautious = min, typical = the middle rounded down, relaxed = max.
-4. Nothing found: the matched group default, marked "rough default".
+4. Nothing found: the matched group default, marked "rough default". Until the reference table is built, nothing found means the date must be typed ([decisions/stock.md](../../decisions/stock.md)).
 
 ## Later
 - C9 (learn from use) needs no new table: it reads the scan-in history in `stock_movement` ([D](../d-stock/erd.md)), comparing typed dates with defaults.

@@ -4,6 +4,36 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-21: Until the shelf-life table exists, a package with no default needs a typed date
+- **Decision:** adding a package works out its date from the household's own shelf-life settings for the package's state (sealed, or frozen for a food usually frozen). If there is none and no date was typed, the add is refused with `date_required`; a typed date is always accepted, whether or not the food has a date type. A food whose date type is "doesn't expire" needs no date and refuses a typed one. The rule goes when the table is built (milestone 7), because its group defaults then give every food something.
+- **Alternatives:** a placeholder date such as today + a fixed number of days; leaving the date empty and listing the package as "date unknown"; typing the table's values by hand.
+- **Why:** decided by the user (2026-12-20) for the build before the table: an invented default is a silent guess against the strict principle, and typing FoodKeeper values by hand is forbidden (code.md: reference data comes from a named source). A refusal is loud and costs one typed date, which is what the author does in Grocy anyway (4 of 5 purchases).
+- **Given up:** until the table exists, adding a package without a date or a setting takes one more step. A package typed in for a food with no date type can't say which kind of date it is, so the expiry list shows it as `unknown_type` once the date has passed.
+- **Affects:** C1, C2, C6, C7, D1, D14.
+
+## 2026-12-21: The order packages are drawn in, and what a scan-out removes
+- **Decision:** one order serves scan-outs now and cooking's deductions later: a package that is probably empty (D10) first, then opened ones, then the soonest date, with frozen packages last of all. Packages with no date come after dated ones, and the oldest package (the smaller ID) settles any tie. A scan-out removes the first package in that order, whatever amount is left on it.
+- **Alternatives:** Grocy's order (opened first, then soonest date, then the oldest purchase), which has no frozen state and no probably-empty state; putting frozen packages first because they keep longest; letting the person pick the package on every scan-out.
+- **Why:** D7, D8 and D10 give the pieces: opened first, then soonest date, frozen last, and the probably-empty package is "the next package a scan-out removes". Combining them needed two choices the PRD doesn't state: probably-empty before opened (so a package at 0 never sits behind others), and no date after a date (a package that never expires is the last to worry about). Grocy's order is the proven base; the rest is what Gramstock's states add.
+- **Given up:** an opened but frozen package is drawn after every sealed unfrozen one, even a sealed one that expires later. Which package a scan-out removes is the app's choice, not the person's, as D8 intends.
+- **Affects:** D7, D8, D10; `modules/stock/src/order.ts`. Ported from Grocy's `stock_next_use` view (MIT, see `modules/stock/LICENSE`).
+
+## 2026-12-21: Each action on a package carries a movement ID the caller chose
+- **Decision:** opening, freezing, thawing, tapping out and scanning out each take a movement ID. Sending the same action with the same ID again returns the same result and writes nothing; the same ID used for any other action is refused (`movement_id_in_use`). Adding packages is repeat-safe through the package IDs the caller chose.
+- **Alternatives:** judging a repeat by the package's state (opening an open package does nothing), which makes a retry succeed but also hides a real second tap; a request ID in an HTTP header, which the module couldn't see; refusing every repeat.
+- **Why:** ERD rule 6.9 wants every write repeat-safe when it carries a caller-chosen ID, and a scan-out is the case that needs it most: a product-level scan-out repeated after a lost response would remove a second package, which is the drift the app exists to correct. The movement is already written for every change, so its ID costs nothing extra to store.
+- **Given up:** the caller makes a second ID per action, and a person who really does want to open an already open package is told so (`package_already_open`) rather than silently accepted.
+- **Affects:** D5, D6, D8, D9; ERD section 6, rule 9.
+
+## 2026-12-21: A frozen package is thawed before it is opened; a state with no shelf life leaves the date as it is
+- **Decision:** opening a frozen package is refused (`package_is_frozen`); thaw it first. Opening, freezing and thawing set the date from the shelf life of the new state; if the food has none for that state (or the setting is in conflict, B6), the date is left as it is. A package with no date keeps none. Freezing again forgets the earlier thaw.
+- **Alternatives:** allow opening a frozen package and treat it as thawed; refuse freezing, opening or thawing until the food has the setting.
+- **Why:** the PRD defines open, freeze and thaw separately and says nothing about opening a frozen package; refusing is loud where guessing would put a wrong date on it. Leaving the date alone when no data exists is what "don't invent data" asks for, and refusing a physical event because a setting is missing would stop the household using the app.
+- **Given up:** one more tap to open something frozen. A frozen package of a food with no frozen shelf life keeps its old date, which may read as overdue. *Proposed by the agent that built it; not yet confirmed by the user.*
+- **Affects:** D5, D6, B6.
+
+---
+
 ## 2026-12-19: No storage locations
 - **Decision:** packages are frozen or not, sealed or opened; there are no places such as pantry, fridge or spice drawer, and nothing moves on opening.
 - **Alternatives:** Grocy's locations, with a default location per product and a move on opening.

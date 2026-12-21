@@ -7,7 +7,11 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Every change is a movement.** Adding, deducting, opening, freezing, thawing and removing a package each write a `stock_movement`. Movements give the history and drift report (D15) and let a cook's deductions be listed and undone. A package's current fields are the latest state; movements are the log.
 - **"Probably empty" is derived:** a package with `remaining = 0` and no `removed_at` (D10). Not stored.
 - **Stock knows nothing about nutrition or recipes.** A cook's deductions and leftovers refer to `recipes.cook` by ID only. Leftovers are a package of the recipe's output product (a catalog product with `prepared = true`), so they behave like any other package.
-- **Deduction order** (D7) is a rule, not data: opened first, then soonest date, frozen last. For a category, the same order across every package of every product inside it.
+- **Draw order** (D7, D8, D10) is a rule, not data: a probably-empty package first, then opened ones, then the soonest date, frozen last; no date after a date, and the oldest package settles a tie. A scan-out removes the first package in this order; deductions use it too. For a category, the same order across every package of every product inside it. The reasoning is in [decisions/stock.md](../../decisions/stock.md).
+- **Actions are repeat-safe through the movement ID.** Open, freeze, thaw, tap out and scan out carry a movement ID the caller chose; the same action with the same ID again changes nothing, and the ID used for anything else is refused. Adding packages is repeat-safe through the package IDs.
+- **A package's date never carries its type.** Whether a passed date means overdue or expired is read from the product's date type when listed (D14), so changing a food's date type changes how its packages are listed. The expiry list leaves out packages with no date, packages that are probably empty, and foods that don't expire.
+- **"Today" is the household's day,** built from the request context's time zone, for new dates (today + shelf life) and for the expiry list.
+- **Opening a frozen package is refused** (thaw first), and a state with no shelf life set leaves the date as it is ([decisions/stock.md](../../decisions/stock.md)). Freezing a package again clears `thawed_at`, so a frozen package has `frozen_at` and no `thawed_at`.
 
 ```mermaid
 erDiagram
@@ -75,7 +79,7 @@ Keep-stocked rules (B9) are in [B](../b-foods/erd.md); shelf-life settings in [C
 | Call | Used by | Notes |
 |---|---|---|
 | `in_stock_products(household, among)` | nutrition | products with a live, non-empty package (B5, F3) |
-| `available(household, food) → amount, packages` or `not_stocked` | recipes, planner, shopping | category = all products inside it, each counted once; `not_stocked` (B9a) means always available, never deducted or bought |
+| `available(household, food) → amount, packages` or `not_stocked` | recipes, planner, shopping | category = all products inside it, each counted once; `not_stocked` (B9a) means always available, never deducted or bought. Also returns the probably-empty count (D10) and the products left out of a category total because they are measured the other way and have no density (B ERD) |
 | `plan_deductions(household, [(food, amount)]) → proposed deductions, shortfalls` | recipes | a dry run for the cook confirm step (F8) |
 | `apply_deductions(household, cook_id, [deduction])` | recipes | writes movements and shortfalls; repeat-safe: a second call with the same `cook_id` changes nothing |
 | `undo_cook(household, cook_id)` | recipes | see below; refuses with a reason if undo isn't allowed |
