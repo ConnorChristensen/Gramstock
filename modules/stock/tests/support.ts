@@ -2,6 +2,7 @@
 // moves by hand, request contexts for two households, and helpers to make foods and read refusals.
 import { expect } from "bun:test";
 import { PackageAmount } from "@gramstock/stock-contract/records";
+import type { Stock } from "@gramstock/stock-contract/api";
 import { StockFailure } from "@gramstock/stock-contract/errors";
 import type { StockError } from "@gramstock/stock-contract/errors";
 import type { AvailableView, SetFoodShelfLifeInput } from "@gramstock/stock-contract/inputs";
@@ -12,7 +13,6 @@ import { HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
 import type { FoodId, PackageId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { createStock } from "../src/stock.ts";
-import type { StockSoFar } from "../src/stock.ts";
 import { FakeCatalog } from "./fake-catalog.ts";
 import type { ProductSpec } from "./fake-catalog.ts";
 
@@ -32,7 +32,7 @@ export function contextFor(household: HouseholdId, permissions: string[] = ALL, 
 }
 
 export interface Fixture {
-  readonly stock: StockSoFar;
+  readonly stock: Stock;
   /** The storage under stock, for tests that set up what only cooking will (deductions) make happen later. */
   readonly storage: StockStorage;
   readonly catalog: FakeCatalog;
