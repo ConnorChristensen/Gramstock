@@ -7,11 +7,13 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "vitest run"
   },
   "dependencies": {
     "@gramstock/catalog-contract": "workspace:*",
-    "@gramstock/catalog-ui": "workspace:*",
+    "@gramstock/stock-contract": "workspace:*",
+    "@gramstock/stock-ui": "workspace:*",
     "@orpc/client": "1.17.4",
     "@orpc/contract": "1.17.4",
     "@orpc/openapi-client": "1.17.4",
@@ -26,6 +28,9 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "typescript": "7.1.2"
+    "jsdom": "31.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
   }
 }

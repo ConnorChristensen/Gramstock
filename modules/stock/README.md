@@ -8,6 +8,7 @@ Packages, dates and totals ([C](../../docs/features/c-expiry-defaults/prd.md), [
 | `src/` | `@gramstock/stock`: the rules, `createStock({ storage, catalog, now? })` |
 | `adapters/memory/` | `@gramstock/stock-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/stock-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
+| `ui/` | `@gramstock/stock-ui`: the stock screens (see its [README](ui/README.md)) |
 | `tests/` | the module's tests |
 
 ## What it does so far

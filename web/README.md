@@ -1,0 +1,24 @@
+# web
+
+The reference web app: a Next.js shell (React, server-side rendering) that shows the installed modules' screens (`modules/*/ui`) and nothing else (ERD section 10, rule 6). It is a client of the module APIs like any other: it never reads storage.
+
+| File | What it does |
+|---|---|
+| `src/app/stock/page.tsx` | Fetches what the stock view shows on the server, then hands it to TanStack Query in the browser |
+| `src/app/providers.tsx` | The query client and the API utilities the screens use |
+| `src/api/clients.ts` | Typed clients of the catalog and stock APIs, made from their contracts with oRPC |
+| `src/locale.ts` | The language of a request |
+| `src/app/manifest.ts` | Makes the app installable ("add to home screen"); there is no service worker |
+| `next.config.ts` | Compiles the workspace packages (they ship TypeScript); sends the browser's `/api/*` to the host, so the phone talks to one address and nothing needs CORS |
+| `vitest.config.ts` | Runs the `*.vitest.tsx` tests of the web app and of the modules' `ui/` packages |
+
+## Running it
+```sh
+bun install
+bun run dev                                  # the host, http://127.0.0.1:3000 (development mode)
+cd web && node node_modules/next/dist/bin/next build && node node_modules/next/dist/bin/next start -p 3001
+```
+Open `http://localhost:3001/stock`. The web app finds the host through `GRAMSTOCK_HOST_URL` (default `http://127.0.0.1:3000`). Next.js runs on Node.js; the host runs on Bun.
+
+## Language
+Until sign-in exists (milestone 8) the web app does not know the person's language, so it follows the browser's `Accept-Language` header, and `GRAMSTOCK_WEB_LOCALE` (`en` or `nl`) overrides it. Only languages with messages are offered; anything else is English.

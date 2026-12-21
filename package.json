@@ -20,7 +20,8 @@
     "contracts": "bun checks/src/write-contracts.ts",
     "boundaries": "depcruise --config .dependency-cruiser.cjs shared host modules",
     "test": "bun test",
-    "check": "bun run lint && bun run boundaries && bun run test"
+    "check": "bun run lint && bun run boundaries && bun run test && bun run test:web",
+    "test:web": "bun run --filter @gramstock/web test"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",
