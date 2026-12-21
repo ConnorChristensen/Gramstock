@@ -2,17 +2,52 @@
 
 Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later.
 
-| # | Requirement | P |
-|---|---|---|
-| A1 | Sign up and log in (email + password, or a magic link) | M |
-| A2 | The instance's household is created when the instance is set up; invite members by link or email; a member can leave or be removed | M |
-| A3 | Shared within the household: the food list, stock, recipes, plan, shopping list | M |
-| A4 | Per person: nutrition on/off, targets. **Visible to every household member by default** | M |
-| A5 | Members can be added without nutrition tracking or a login of their own (e.g. a child who appears in the plan with a gram portion) | M |
-| A6 | One instance holds one household. Another household runs its own instance | M |
-| A7 | Instance admin: sign-ups open, invite-only or closed | M |
-| A8 | Option to keep one's targets and totals private within the household | L |
-| A10 | Sign in with an external provider (Google, OIDC) | L |
+## Requirements
+
+### A1. Sign up and log in
+**M**
+
+Sign up and log in (email + password, or a magic link).
+
+### A2. The household and its members
+**M**
+
+The instance's household is created when the instance is set up; invite members by link or email; a member can leave or be removed.
+
+### A3. What the household shares
+**M**
+
+Shared within the household: the food list, stock, recipes, plan, shopping list.
+
+### A4. What each person has
+**M**
+
+Per person: nutrition on/off, targets. **Visible to every household member by default**.
+
+### A5. Members without nutrition or a login
+**M**
+
+Members can be added without nutrition tracking or a login of their own (e.g. a child who appears in the plan with a gram portion).
+
+### A6. One household per instance
+**M**
+
+One instance holds one household. Another household runs its own instance.
+
+### A7. Who can sign up
+**M**
+
+Instance admin: sign-ups open, invite-only or closed.
+
+### A8. Private targets and totals
+**L**
+
+Option to keep one's targets and totals private within the household.
+
+### A10. Sign in with an external provider
+**L**
+
+Sign in with an external provider (Google, OIDC).
 
 ## One household per instance
 An instance holds one household: the people who share one food list, one stock, one shopping list and one week plan. A person belongs to that household only. Someone who wants a second household, such as a second home or a relative they shop for, runs a second instance, or takes part in the other household's instance as a member of it. Nothing in Gramstock links two instances.

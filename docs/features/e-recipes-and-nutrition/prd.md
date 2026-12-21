@@ -2,22 +2,77 @@
 
 Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later.
 
-| # | Requirement | P |
-|---|---|---|
-| E1 | A recipe has a name, ingredients, steps, an image, time and tags (meal slot, main/side). **No servings field**. An ingredient is **any food from the food list, at any level** (a specific product, or a category like "Chocolate"), **or another recipe**, with an amount in g/ml, in spoons (B7a) or as a named portion (B7) | M |
-| E1a | **Generic ingredients:** using a category is always allowed. The category's **min–max range** (B5) is carried into the recipe, so the recipe's nutrition per 100 g is a range too: its minimum uses every generic ingredient at its minimum and its maximum uses them at their maximum (e.g. "390–440 kcal/100 g, 6–8 g protein"). The recipe says which generic ingredients the range comes from and how much each adds ("Chocolate, 200 g: up to 50 kcal/100 g of the range"). This is how the uncertainty is shown, without blocking anything | M |
-| E1b | **The user decides how specific a recipe is.** The app never asks which product to use and never prompts to make a recipe more specific, neither in the recipe nor when cooking. To narrow a range, the user edits the ingredient to a narrower category or a product, whenever they choose. Once every ingredient is a product (or a sub-recipe made of products), the recipe's nutrition is a single exact value. How closely they follow the recipe when cooking is also theirs: cooking never changes the recipe's nutrition | M |
-| E1c | **Ingredients without an amount** ("salt to taste", "oil for frying", "water for boiling") are allowed, but only when marked so explicitly; an ingredient with neither an amount nor that mark is refused. They're listed in the recipe and need to be in stock for cookable now (E8), but they are never deducted, never added to shopping from the plan (G2), and **left out of the recipe's nutrition and finished-weight estimate**. The recipe's nutrition says which ingredients it leaves out ("excludes: salt, to taste"), and so do the accuracy notes (F11) of any day that eats it | M |
-| E2 | A recipe has a **finished weight**: weighed **once** by the household and saved on the recipe. It can be updated any time, but the app never asks again on later cooks. Saved **container weights** ("big pot 1,840 g") can be subtracted when weighing it in the pot | M |
-| E3 | Until it's weighed, the finished weight is the sum of the ingredients, marked **"estimated"**, with a one-time hint to weigh it next time it's cooked. Recipes marked "no cooking" (salads, sandwiches) always use the ingredient sum | M |
-| E4 | Nutrition **per 100 g of finished dish** = the ingredients' nutrients ÷ the finished weight. Calculated live, through sub-recipes, and updated (for today and future plan entries; past days keep their saved values, F10) when a product, a category, a recipe or the stock behind a generic ingredient's range (B5) changes. A range from any generic ingredient carries through as a min–max. **A batch's nutrition is saved when it's cooked**, so its leftovers keep it (D12); the saved values are deleted once the leftovers are gone and every day that ate them has been saved | M |
-| E5 | **Recipes nest arbitrarily:** a recipe can use the finished output of **any number of other recipes**, which can themselves use others, **to any depth** (lasagne ← tomato sauce ← vegetable stock). **Loops are refused**, including loops through categories: a recipe can't use, at any depth, a category that contains its own output or the output of any recipe that uses it. If a later change to categories creates such a loop, every recipe in it shows an error naming the loop and can't be calculated, planned or cooked until the loop is removed. Nutrition, including any min–max range, flows up through every level. When cooking, each sub-recipe amount comes from its leftovers in stock if there are any, otherwise from its own ingredients scaled to the grams needed, level by level. The confirm step shows the whole tree | M |
-| E5a | A recipe's finished output can also belong to categories (e.g. "Tomato sauce (homemade)" inside "Pasta sauce"), so a recipe asking for "Pasta sauce" can be satisfied by jarred sauce or homemade leftovers | M |
-| E6 | **Each nutrient is calculated on its own.** A recipe's kcal is known when every ingredient (with an amount, E1c) has kcal, even if one lacks fibre. A nutrient some ingredient lacks is shown as **unknown, naming the ingredients that lack it** ("fibre: unknown, no value for Brand X pesto"), never as zero. A missing density never makes an ingredient's nutrition unknown: its amount uses the assumed density (B8a), so its nutrients count as a range. When the recipe can't be calculated at all (a count with no portion weight, a loop, E5), it says exactly which ingredient is missing what | M |
-| E7 | **Scale by target finished weight** ("make about 1.5 kg"): ingredients scale by target ÷ finished weight | M |
-| E8 | Filter by **cookable now** (stock covers every ingredient amount for the planned batch), **missing 1**, **missing 2**, and by slot or tag; per ingredient show "have 300 g of 500 g"; optional ingredients don't count, and an ingredient without an amount (E1c) only needs to be in stock | M |
-| E9 | Import a recipe from a web page (structured recipe data, no AI), with ingredient matching and conversion to g/ml | L |
-| E10 | Share a recipe as a link or file with another household | L |
+## Requirements
+
+### E1. A recipe
+**M**
+
+A recipe has a name, ingredients, steps, an image, time and tags (meal slot, main/side). **No servings field**. An ingredient is **any food from the food list, at any level** (a specific product, or a category like "Chocolate"), **or another recipe**, with an amount in g/ml, in spoons (B7a) or as a named portion (B7).
+
+### E1a. Generic ingredients
+**M**
+
+Using a category is always allowed. The category's **min–max range** (B5) is carried into the recipe, so the recipe's nutrition per 100 g is a range too: its minimum uses every generic ingredient at its minimum and its maximum uses them at their maximum (e.g. "390–440 kcal/100 g, 6–8 g protein"). The recipe says which generic ingredients the range comes from and how much each adds ("Chocolate, 200 g: up to 50 kcal/100 g of the range"). This is how the uncertainty is shown, without blocking anything.
+
+### E1b. The user decides how specific a recipe is
+**M**
+
+The app never asks which product to use and never prompts to make a recipe more specific, neither in the recipe nor when cooking. To narrow a range, the user edits the ingredient to a narrower category or a product, whenever they choose. Once every ingredient is a product (or a sub-recipe made of products), the recipe's nutrition is a single exact value. How closely they follow the recipe when cooking is also theirs: cooking never changes the recipe's nutrition.
+
+### E1c. Ingredients without an amount
+**M**
+
+**Ingredients without an amount** ("salt to taste", "oil for frying", "water for boiling") are allowed, but only when marked so explicitly; an ingredient with neither an amount nor that mark is refused. They're listed in the recipe and need to be in stock for cookable now (E8), but they are never deducted, never added to shopping from the plan (G2), and **left out of the recipe's nutrition and finished-weight estimate**. The recipe's nutrition says which ingredients it leaves out ("excludes: salt, to taste"), and so do the accuracy notes (F11) of any day that eats it.
+
+### E2. Finished weight
+**M**
+
+A recipe has a **finished weight**: weighed **once** by the household and saved on the recipe. It can be updated any time, but the app never asks again on later cooks. Saved **container weights** ("big pot 1,840 g") can be subtracted when weighing it in the pot.
+
+### E3. Estimated finished weight
+**M**
+
+Until it's weighed, the finished weight is the sum of the ingredients, marked **"estimated"**, with a one-time hint to weigh it next time it's cooked. Recipes marked "no cooking" (salads, sandwiches) always use the ingredient sum.
+
+### E4. Nutrition per 100 g of finished dish
+**M**
+
+Nutrition **per 100 g of finished dish** = the ingredients' nutrients ÷ the finished weight. Calculated live, through sub-recipes, and updated (for today and future plan entries; past days keep their saved values, F10) when a product, a category, a recipe or the stock behind a generic ingredient's range (B5) changes. A range from any generic ingredient carries through as a min–max. **A batch's nutrition is saved when it's cooked**, so its leftovers keep it (D12); the saved values are deleted once the leftovers are gone and every day that ate them has been saved.
+
+### E5. Recipes nest
+**M**
+
+**Recipes nest arbitrarily:** a recipe can use the finished output of **any number of other recipes**, which can themselves use others, **to any depth** (lasagne ← tomato sauce ← vegetable stock). **Loops are refused**, including loops through categories: a recipe can't use, at any depth, a category that contains its own output or the output of any recipe that uses it. If a later change to categories creates such a loop, every recipe in it shows an error naming the loop and can't be calculated, planned or cooked until the loop is removed. Nutrition, including any min–max range, flows up through every level. When cooking, each sub-recipe amount comes from its leftovers in stock if there are any, otherwise from its own ingredients scaled to the grams needed, level by level. The confirm step shows the whole tree.
+
+### E5a. A recipe's output in categories
+**M**
+
+A recipe's finished output can also belong to categories (e.g. "Tomato sauce (homemade)" inside "Pasta sauce"), so a recipe asking for "Pasta sauce" can be satisfied by jarred sauce or homemade leftovers.
+
+### E6. Each nutrient on its own
+**M**
+
+**Each nutrient is calculated on its own.** A recipe's kcal is known when every ingredient (with an amount, E1c) has kcal, even if one lacks fibre. A nutrient some ingredient lacks is shown as **unknown, naming the ingredients that lack it** ("fibre: unknown, no value for Brand X pesto"), never as zero. A missing density never makes an ingredient's nutrition unknown: its amount uses the assumed density (B8a), so its nutrients count as a range. When the recipe can't be calculated at all (a count with no portion weight, a loop, E5), it says exactly which ingredient is missing what.
+
+### E7. Scale to a target weight
+**M**
+
+**Scale by target finished weight** ("make about 1.5 kg"): ingredients scale by target ÷ finished weight.
+
+### E8. Cookable now
+**M**
+
+Filter by **cookable now** (stock covers every ingredient amount for the planned batch), **missing 1**, **missing 2**, and by slot or tag; per ingredient show "have 300 g of 500 g"; optional ingredients don't count, and an ingredient without an amount (E1c) only needs to be in stock.
+
+### E9. Import from a web page
+**L**
+
+Import a recipe from a web page (structured recipe data, no AI), with ingredient matching and conversion to g/ml.
+
+### E10. Share a recipe
+**L**
+
+Share a recipe as a link or file with another household.
 
 ## To watch in real use
 1. **Finished-weight drift (E2):** does a recipe's finished weight drift between cooks? Likely causes: a different batch size (evaporation depends on the pot and the time, not the amount, so scaling a batch scales its weight imperfectly), unweighed water (boiled rice, drained pasta), or a different pot or lid. For now the user updates the weight by hand. Revisit if it proves to be a problem in real use.

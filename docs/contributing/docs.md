@@ -26,6 +26,7 @@ Don't repeat a rule in two places. State it once and link to it.
 **Keep each doc under about 300 lines.** When one grows past that, split it by topic into a folder with a `README.md` that indexes the parts, as [decisions/](../decisions/README.md) is. Long files are hard to read and review, for people and agents alike.
 
 ## Requirements
+- **Each requirement is a heading, not a table row:** `### B5. A category's nutrition is a range`, then its priority on the next line, then the requirement in full. Chosen by the product owner over a table.
 - **Numbers are permanent.** A requirement keeps its ID (B5, E1a) for life, so cross-references keep working. A new requirement between two others gets a letter suffix (B5a); a removed one is deleted, and its number is never reused.
 - **Each requirement has a priority:** **M** (must have at launch) or **L** (later).
 - **One requirement, one behaviour,** testable as written. Give an example where the rule is easy to misread.
@@ -70,7 +71,7 @@ Match the existing docs:
 - **No em dashes.** Use a colon, a comma or a new sentence.
 - **Bold** the key phrase of a rule so the page can be skimmed; don't bold whole sentences.
 - **Use the glossary words consistently:** *food* (product or category), *product*, *category*, *package*, *household*, *person*, *module*. Don't introduce a synonym.
-- Tables for lists of comparable items; prose for reasoning.
+- Tables for short lists of comparable items (indexes, comparisons); prose for reasoning. Requirements are never a table.
 - Each doc starts with what it covers and links to its parent (the PRD or ERD).
 
 ## When you change a doc

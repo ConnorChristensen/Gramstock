@@ -2,9 +2,24 @@
 
 Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later.
 
-| # | Requirement | P |
-|---|---|---|
-| I1 | Per-person targets: kcal and protein/carbs/fat, with fibre, sugar, saturated fat and salt limits; all editable. **A change applies from that day on**; past days keep the targets they had (F10) | M |
-| I2 | **One built-in guideline for everyone: the WHO's healthy diet recommendations** for adults, rather than a different one per country. It fills each person's limits and food-group flags, which then stay editable. It covers only rules the app's data can check: salt, saturated fat and total fat as a share of energy, fibre, and grams of fruit and vegetables. **No sugar flag** while food data gives only total sugars (WHO limits free sugars); sugars are shown as a number. kcal, protein, carbohydrate and fat targets are each person's own (I1), not the guideline's. The values are for adults; the app says so | M |
-| I3 | Food groups come from the built-in guideline (at launch only fruit and vegetables, which by WHO's definition excludes potatoes and other starchy roots); products and categories carry the tags (a tag on a category applies to everything inside it, B6). **Tags are pre-filled**, like shelf life (C3): from the food's Open Food Facts categories, its USDA food category, or words in its name in the household's language (L10). A pre-filled tag counts straight away and is marked unconfirmed until the household confirms or removes it; a removed tag stays removed. Fruit-and-veg flags (F7) say how many unconfirmed tags they rest on, and unconfirmed tags are listed with the data gaps (B11) | M |
-| I4 | A target helper (estimate kcal/macros from goal, weight, activity) | L |
+## Requirements
+
+### I1. Per-person targets
+**M**
+
+Per-person targets: kcal and protein/carbs/fat, with fibre, sugar, saturated fat and salt limits; all editable. **A change applies from that day on**; past days keep the targets they had (F10).
+
+### I2. One built-in guideline: WHO
+**M**
+
+**One built-in guideline for everyone: the WHO's healthy diet recommendations** for adults, rather than a different one per country. It fills each person's limits and food-group flags, which then stay editable. It covers only rules the app's data can check: salt, saturated fat and total fat as a share of energy, fibre, and grams of fruit and vegetables. **No sugar flag** while food data gives only total sugars (WHO limits free sugars); sugars are shown as a number. kcal, protein, carbohydrate and fat targets are each person's own (I1), not the guideline's. The values are for adults; the app says so.
+
+### I3. Food groups
+**M**
+
+Food groups come from the built-in guideline (at launch only fruit and vegetables, which by WHO's definition excludes potatoes and other starchy roots); products and categories carry the tags (a tag on a category applies to everything inside it, B6). **Tags are pre-filled**, like shelf life (C3): from the food's Open Food Facts categories, its USDA food category, or words in its name in the household's language (L10). A pre-filled tag counts straight away and is marked unconfirmed until the household confirms or removes it; a removed tag stays removed. Fruit-and-veg flags (F7) say how many unconfirmed tags they rest on, and unconfirmed tags are listed with the data gaps (B11).
+
+### I4. Target helper
+**L**
+
+A target helper (estimate kcal/macros from goal, weight, activity).
