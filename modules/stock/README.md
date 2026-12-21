@@ -1,0 +1,36 @@
+# stock
+
+Packages, dates and totals ([C](../../docs/features/c-expiry-defaults/prd.md), [D](../../docs/features/d-stock/prd.md)): what the household has, when it goes off, and what a scan-out removes. The logic runs on a storage port, so it works with any adapter that passes the storage suite, and on the catalog through the catalog's contract, so it works with any catalog that keeps it.
+
+| Folder | What it holds |
+|---|---|
+| `contract/` | `@gramstock/stock-contract`: the tables as Zod schemas, the inputs, the refusal codes, the `Stock` interface, the storage port and its test suite |
+| `src/` | `@gramstock/stock`: the rules, `createStock({ storage, catalog, now? })` |
+| `adapters/memory/` | `@gramstock/stock-memory`: the storage port kept in memory |
+| `tests/` | the module's tests |
+
+## What it does so far
+Requirements C1, C2, C4, C5, C6 (the date typed from a package arrives as a date; reading the typed digits is `parsePrintedDate` in `shared/`), D1, D4, D5, D6, D8, D9, D10, D14 (the list, not the reminder), B3 and B9a as they reach stock, and the version check and repeat-safety of ERD rules 6.9 and 6.13. Every operation takes the request context and works on its household only (A6).
+
+- **Shelf-life settings per food** (`setFoodShelfLife`, `effectiveShelfLife`): date type including "doesn't expire", sealed, opened, frozen and after-thawing days, "usually frozen". They flow down the food tree with the rule in `shared/` (B6), each setting on its own; a setting the categories disagree on has no value until the household picks. The household's caution and reminder time are kept (`householdSettings`) but have nothing to act on until the shelf-life table exists.
+- **Adding** (`addPackages`, `scanIn`): sealed, full size as remaining, frozen if the food is usually frozen. The date is the typed one, else today + the default for the state, else `date_required`. A loose product asks for the amount; a multipack barcode adds `packages_per_scan` packages, one caller-chosen ID each. Foods marked not stocked refuse (`setNotStocked`).
+- **Open, freeze, thaw** (`openPackage`, `freezePackage`, `thawPackage`) and **removing** (`scanOut`, `removePackage`, used up or binned). A scan-out takes the package deductions would draw from next: probably empty first, then opened, then the soonest date, frozen last (`src/order.ts`).
+- **Totals** (`available`, `inStockProducts`): a product's or category's amount and package count, each product in a category counted once; probably-empty packages counted apart; products measured the other way left out and named.
+- **Expiry** (`expiryList`): overdue (best before passed), expired (use by passed), expiring soon, for the household's own day.
+- Every change writes a movement (`listMovements`). Actions carry a movement ID the caller chose: sending one twice changes nothing.
+
+Failures throw `StockFailure`, whose `error` is a code with typed parameters (`contract/src/errors.ts`).
+
+## Not built yet
+- The shelf-life reference table, matching and caution (C3, C4's effect, C7, C8's FoodKeeper origin): until then a product with no setting for a package's state needs a typed date ([decision](../../docs/decisions/stock.md)). The settings table has no `reference_id`, `origin` or `confirmed` yet.
+- Deductions, shortfalls, leftovers and undoing a cook (D7, D11, D12, F8a): they come with recipes. Until then nothing lowers a package's remaining amount, so tests set it directly.
+- Keep-stocked rules (B9, `below_minimum`), the daily reminder, the history and drift report (D15), listing dated packages of a food that now never expires, events and the HTTP routes (milestone 3).
+
+## Using it
+```ts
+const stock = createStock({ storage: createMemoryStorage(), catalog });
+await stock.addPackages(context, { ids: [newId(PackageId)], product_id, date: LocalDate.parse("2026-06-01") });
+```
+`catalog` is anything that keeps the catalog's contract for the calls stock makes (`contract/src/catalog-port.ts`): the real module in one process. Stock's tests wire a small fake (`tests/fake-catalog.ts`) because a module may import another's contract only, never its code; the host's tests (milestone 3) run the two together.
+
+A new adapter runs `storageTests(create)` from `contract/src/storage-suite.ts` with its own test runner. See `tests/memory-storage.test.ts`.
