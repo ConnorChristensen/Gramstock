@@ -7,7 +7,7 @@ import { makeCategory, makeProduct, newFixture, refusal, setShelfLife } from "./
 
 test("C2, C5: a food's settings are stored as typed and read back", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000, dateType: null });
   expect(await fixture.stock.getFoodShelfLife(fixture.home, { food_id: milk })).toBeNull();
   const saved = await fixture.stock.setFoodShelfLife(fixture.home, {
     food_id: milk,
@@ -24,7 +24,7 @@ test("C2, C5: a food's settings are stored as typed and read back", async () => 
 
 test("C1: the date type can be best before, use by or doesn't expire; anything else is refused", async () => {
   const fixture = newFixture();
-  const salt = makeProduct(fixture, "Test Salt");
+  const salt = await makeProduct(fixture, "Test Salt");
   expect(SetFoodShelfLifeInput.safeParse({ food_id: salt, expected_updated_at: null, date_type: "sometimes" }).success).toBe(false);
   for (const type of ["best_before", "use_by", "none"]) {
     expect(SetFoodShelfLifeInput.safeParse({ food_id: salt, expected_updated_at: null, date_type: type }).success).toBe(true);
@@ -35,7 +35,7 @@ test("C1: the date type can be best before, use by or doesn't expire; anything e
 
 test("C2: shelf-life days are whole numbers from 0 to 100 years", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   for (const [field, bad] of [["sealed_days", -1], ["opened_days", 1.5], ["frozen_days", 36_501], ["thawed_days", Number.NaN]] as const) {
     const error = await refusal(() => fixture.stock.setFoodShelfLife(fixture.home, { food_id: rice, expected_updated_at: null, [field]: bad }));
     expect(error).toMatchObject({ code: "invalid_input", field });
@@ -45,7 +45,7 @@ test("C2: shelf-life days are whole numbers from 0 to 100 years", async () => {
 
 test("rule 6.13: editing settings checks the version that was read; a retry of the same edit changes nothing", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice", { dateType: null });
   const first = await fixture.stock.setFoodShelfLife(fixture.home, { food_id: rice, expected_updated_at: null, sealed_days: 100 });
 
   // A second person who also read "no settings yet" is refused instead of overwriting.
@@ -70,7 +70,7 @@ test("rule 6.13: editing settings checks the version that was read; a retry of t
 test("C5: clearing a food's settings makes it inherit again; clearing twice is fine", async () => {
   const fixture = newFixture();
   const pasta = makeCategory(fixture, "Test Pasta");
-  const penne = makeProduct(fixture, "Test Penne", { parents: [pasta] });
+  const penne = await makeProduct(fixture, "Test Penne", { parents: [pasta] });
   await setShelfLife(fixture, pasta, { sealed_days: 365 });
   await setShelfLife(fixture, penne, { sealed_days: 30 });
   expect((await fixture.stock.effectiveShelfLife(fixture.home, { food_id: penne })).sealed_days).toMatchObject({ kind: "own", value: 30 });
@@ -83,7 +83,7 @@ test("B6, C8: the food's own value wins, then the nearest category, and each set
   const fixture = newFixture();
   const food = makeCategory(fixture, "Test Food");
   const dairy = makeCategory(fixture, "Test Dairy", [food]);
-  const yogurt = makeProduct(fixture, "Test Yogurt", { parents: [dairy] });
+  const yogurt = await makeProduct(fixture, "Test Yogurt", { parents: [dairy], dateType: null });
   await setShelfLife(fixture, food, { date_type: "best_before", sealed_days: 10, opened_days: 4 });
   await setShelfLife(fixture, dairy, { sealed_days: 20 });
   await setShelfLife(fixture, yogurt, { thawed_days: 2 });
@@ -102,7 +102,7 @@ test("B6: categories at the same distance that disagree leave the setting withou
   const fixture = newFixture();
   const chilled = makeCategory(fixture, "Test Chilled");
   const snacks = makeCategory(fixture, "Test Snacks");
-  const dip = makeProduct(fixture, "Test Dip", { parents: [chilled, snacks] });
+  const dip = await makeProduct(fixture, "Test Dip", { parents: [chilled, snacks] });
   await setShelfLife(fixture, chilled, { sealed_days: 7, opened_days: 3 });
   await setShelfLife(fixture, snacks, { sealed_days: 90, opened_days: 3 });
 
@@ -119,7 +119,7 @@ test("B6: categories at the same distance that disagree leave the setting withou
 
 test("settings of an archived food, a missing food or a food of another household are refused", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   fixture.catalog.archive(fixture.home, rice);
   expect(await refusal(() => fixture.stock.setFoodShelfLife(fixture.home, { food_id: rice, expected_updated_at: null, sealed_days: 1 }))).toEqual({ code: "food_archived", food_id: rice });
   const missing = newId(FoodId);
@@ -129,7 +129,7 @@ test("settings of an archived food, a missing food or a food of another househol
 
 test("A6: another household sees none of a household's settings", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   await setShelfLife(fixture, rice, { sealed_days: 100 });
   const theirs = fixture.catalog.addProduct(fixture.other, "Test Their Rice");
   expect(await fixture.stock.getFoodShelfLife(fixture.other, { food_id: theirs })).toBeNull();
@@ -138,7 +138,7 @@ test("A6: another household sees none of a household's settings", async () => {
 
 test("settings need stock:write to change and stock:read to read; the catalog's permission is reported as it is", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   const readOnly = { ...fixture.home, permissions: ["catalog:read", "stock:read"] } as const;
   expect(await refusal(() => fixture.stock.setFoodShelfLife(readOnly, { food_id: rice, expected_updated_at: null, sealed_days: 1 }))).toEqual({
     code: "permission_denied",

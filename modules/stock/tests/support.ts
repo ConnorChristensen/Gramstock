@@ -3,6 +3,7 @@
 import { expect } from "bun:test";
 import { PackageAmount } from "@gramstock/stock-contract/records";
 import type { Stock } from "@gramstock/stock-contract/api";
+import type { DateType } from "@gramstock/stock-contract/records";
 import { StockFailure } from "@gramstock/stock-contract/errors";
 import type { StockError } from "@gramstock/stock-contract/errors";
 import type { AvailableView, SetFoodShelfLifeInput } from "@gramstock/stock-contract/inputs";
@@ -68,9 +69,24 @@ export function day(iso: string): LocalDate {
   return LocalDate.parse(iso);
 }
 
-/** Makes a product in the home household and returns its ID. */
-export function makeProduct(fixture: Fixture, name: string, spec: ProductSpec = {}): FoodId {
-  return fixture.catalog.addProduct(fixture.home, name, spec);
+/** What a test can say about a new product: the catalog's fields, and its date type (best before unless told otherwise; null leaves it unset). */
+export type NewProduct = ProductSpec & { readonly dateType?: DateType | null };
+
+/** Makes a product in the home household and returns its ID. A package can't be added to a food with no date type (C1), so the product gets one. */
+export async function makeProduct(fixture: Fixture, name: string, spec: NewProduct = {}): Promise<FoodId> {
+  const { dateType = "best_before", ...catalogSpec } = spec;
+  const id = fixture.catalog.addProduct(fixture.home, name, catalogSpec);
+  if (dateType !== null) {
+    await setShelfLife(fixture, id, { date_type: dateType });
+  }
+  return id;
+}
+
+/** Makes a product in the other household, with a date type so packages can be added to it. */
+export async function makeOtherProduct(fixture: Fixture, name: string, spec: ProductSpec = {}): Promise<FoodId> {
+  const id = fixture.catalog.addProduct(fixture.other, name, spec);
+  await fixture.stock.setFoodShelfLife(fixture.other, { food_id: id, expected_updated_at: null, date_type: "best_before" });
+  return id;
 }
 
 /** Makes a category in the home household and returns its ID. */
@@ -78,9 +94,20 @@ export function makeCategory(fixture: Fixture, name: string, parents: FoodId[] =
   return fixture.catalog.addCategory(fixture.home, name, { parents });
 }
 
-/** Sets a food's own shelf-life settings (the food has none yet). */
+/** Changes a food's own shelf-life settings: the fields given replace what the food had, the rest stay. */
 export async function setShelfLife(fixture: Fixture, food: FoodId, settings: Partial<Omit<SetFoodShelfLifeInput, "food_id" | "expected_updated_at">>): Promise<void> {
-  await fixture.stock.setFoodShelfLife(fixture.home, { food_id: food, expected_updated_at: null, ...settings });
+  const had = await fixture.stock.getFoodShelfLife(fixture.home, { food_id: food });
+  await fixture.stock.setFoodShelfLife(fixture.home, {
+    food_id: food,
+    expected_updated_at: had?.updated_at ?? null,
+    date_type: had?.date_type ?? null,
+    sealed_days: had?.sealed_days ?? null,
+    opened_days: had?.opened_days ?? null,
+    frozen_days: had?.frozen_days ?? null,
+    thawed_days: had?.thawed_days ?? null,
+    usually_frozen: had?.usually_frozen ?? null,
+    ...settings,
+  });
 }
 
 /** Runs `work` and returns stock's refusal, or fails the test if nothing was refused. */

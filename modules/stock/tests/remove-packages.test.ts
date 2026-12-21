@@ -19,7 +19,7 @@ async function order(fixture: Fixture, product: FoodId): Promise<PackageId[]> {
 
 test("D7, D8: packages are drawn opened first, then soonest date, frozen last, no date after dated ones", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
   await setShelfLife(fixture, milk, { frozen_days: 100 });
   const late = await stocked(fixture, milk, "2026-04-20");
   const soon = await stocked(fixture, milk, "2026-04-01");
@@ -33,13 +33,13 @@ test("D7, D8: packages are drawn opened first, then soonest date, frozen last, n
 
 test("D7: a package with no date comes after dated ones; the oldest package breaks a tie", async () => {
   const fixture = newFixture();
-  const salt = makeProduct(fixture, "Test Salt");
+  const salt = await makeProduct(fixture, "Test Salt");
   await setShelfLife(fixture, salt, { date_type: "none" });
   const first = await stocked(fixture, salt, null);
   const second = await stocked(fixture, salt, null);
   expect(await order(fixture, salt)).toEqual([first, second]);
 
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   const early = await stocked(fixture, rice, "2026-06-01");
   const sameDay = await stocked(fixture, rice, "2026-06-01");
   expect(await order(fixture, rice)).toEqual([early, sameDay]);
@@ -47,7 +47,7 @@ test("D7: a package with no date comes after dated ones; the oldest package brea
 
 test("D8: scanning a product out removes the package the deductions would draw from next, whatever amount is left", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
   const sealed = await stocked(fixture, milk, "2026-04-01");
   const opened = await stocked(fixture, milk, "2026-04-20");
   await fixture.stock.openPackage(fixture.home, { ...act(), package_id: opened });
@@ -62,7 +62,7 @@ test("D8: scanning a product out removes the package the deductions would draw f
 
 test("D8: a scan-out logs the amount that was left on the package: the drift it corrected", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
   const id = await stocked(fixture, milk, "2026-04-01");
   await setRemaining(fixture, id, 300);
   const movement = act();
@@ -75,7 +75,7 @@ test("D8: a scan-out logs the amount that was left on the package: the drift it 
 
 test("D9: a scan-out can be marked binned; it is used up by default", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
   await stocked(fixture, milk, "2026-04-01");
   await stocked(fixture, milk, "2026-04-02");
   expect((await fixture.stock.scanOut(fixture.home, { ...act(), product_id: milk })).removed_as).toBe("used_up");
@@ -84,7 +84,7 @@ test("D9: a scan-out can be marked binned; it is used up by default", async () =
 
 test("D10: a package at 0 stays listed as probably empty, ahead of the others, and is the next one a scan-out removes", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
   const soon = await stocked(fixture, milk, "2026-03-05");
   const empty = await stocked(fixture, milk, "2026-06-01");
   await setRemaining(fixture, empty, 0);
@@ -99,7 +99,7 @@ test("D10: a package at 0 stays listed as probably empty, ahead of the others, a
 
 test("D8: tapping a package out removes that one, not the next in line", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
   const soon = await stocked(fixture, milk, "2026-03-05");
   const later = await stocked(fixture, milk, "2026-06-01");
   const removed = await fixture.stock.removePackage(fixture.home, { ...act(), package_id: later, removed_as: "binned" });
@@ -109,7 +109,7 @@ test("D8: tapping a package out removes that one, not the next in line", async (
 
 test("D8: removed packages are left out of the list unless asked for, and can't be changed or removed again", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
   const id = await stocked(fixture, milk, "2026-04-01");
   await fixture.stock.removePackage(fixture.home, { ...act(), package_id: id });
   expect(await order(fixture, milk)).toEqual([]);
@@ -123,7 +123,7 @@ test("D8: removed packages are left out of the list unless asked for, and can't 
 
 test("D8: scanning out a product with nothing to remove is refused", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
   expect(await refusal(() => fixture.stock.scanOut(fixture.home, { ...act(), product_id: milk }))).toEqual({ code: "no_package_to_remove", product_id: milk });
   await stocked(fixture, milk, "2026-04-01");
   await fixture.stock.scanOut(fixture.home, { ...act(), product_id: milk });
@@ -132,8 +132,8 @@ test("D8: scanning out a product with nothing to remove is refused", async () =>
 
 test("rule 6.9: sending the same scan-out again removes nothing more; the movement ID can't be used for another product or action", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
-  const juice = makeProduct(fixture, "Test Juice", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
+  const juice = await makeProduct(fixture, "Test Juice", { measure: "ml", size: 1000 });
   await stocked(fixture, milk, "2026-04-01");
   await stocked(fixture, milk, "2026-04-02");
   const juiceId = await stocked(fixture, juice, "2026-04-02");
@@ -153,7 +153,7 @@ test("rule 6.9: sending the same scan-out again removes nothing more; the moveme
 test("scanning out needs a product; a category, a missing food or another household's product is refused; an archived product still can be", async () => {
   const fixture = newFixture();
   const pasta = makeCategory(fixture, "Test Pasta");
-  const old = makeProduct(fixture, "Test Old");
+  const old = await makeProduct(fixture, "Test Old");
   await stocked(fixture, old, "2026-04-01");
   fixture.catalog.archive(fixture.home, old);
   const missing = newId(FoodId);
@@ -165,7 +165,7 @@ test("scanning out needs a product; a category, a missing food or another househ
 
 test("B9a: once its packages are gone a food can be marked not stocked", async () => {
   const fixture = newFixture();
-  const water = makeProduct(fixture, "Test Water");
+  const water = await makeProduct(fixture, "Test Water");
   await stocked(fixture, water, "2026-04-01");
   expect(await refusal(() => fixture.stock.setNotStocked(fixture.home, { food_id: water, not_stocked: true }))).toEqual({ code: "food_has_packages", food_id: water });
   await fixture.stock.scanOut(fixture.home, { ...act(), product_id: water });
@@ -174,7 +174,7 @@ test("B9a: once its packages are gone a food can be marked not stocked", async (
 
 test("removing needs stock:write", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk");
+  const milk = await makeProduct(fixture, "Test Milk");
   const id = await stocked(fixture, milk, "2026-04-01");
   const readOnly = { ...fixture.home, permissions: ["catalog:read", "stock:read"] } as const;
   expect(await refusal(() => fixture.stock.removePackage(readOnly, { ...act(), package_id: id }))).toEqual({ code: "permission_denied", permission: "stock:write" });

@@ -3,13 +3,13 @@
 // multipack barcode adding several packages, and foods that are never kept in stock.
 import { expect, test } from "bun:test";
 import { PackageId, FoodId, newId } from "@gramstock/shared/ids";
-import { contextFor, day, DAY, makeCategory, makeProduct, newFixture, refusal, setShelfLife } from "./support.ts";
+import { contextFor, day, DAY, makeCategory, makeOtherProduct, makeProduct, newFixture, refusal, setShelfLife } from "./support.ts";
 
 const ids = (count: number): PackageId[] => Array.from({ length: count }, () => newId(PackageId));
 
 test("D1: a package is added sealed, with its full size as the remaining amount, and logged as a movement", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
   const [id] = ids(1);
   if (id === undefined) {
     throw new Error("no id");
@@ -44,7 +44,7 @@ test("D1: a package is added sealed, with its full size as the remaining amount,
 
 test("C6: a date typed from the package wins over the default", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   await setShelfLife(fixture, rice, { date_type: "best_before", sealed_days: 100 });
   const [typed, defaulted] = ids(2);
   if (typed === undefined || defaulted === undefined) {
@@ -59,7 +59,7 @@ test("C6: a date typed from the package wins over the default", async () => {
 test("C2: the default date is today plus the sealed shelf life, inherited from a category", async () => {
   const fixture = newFixture();
   const pasta = makeCategory(fixture, "Test Pasta");
-  const penne = makeProduct(fixture, "Test Penne", { parents: [pasta] });
+  const penne = await makeProduct(fixture, "Test Penne", { parents: [pasta] });
   await setShelfLife(fixture, pasta, { date_type: "best_before", sealed_days: 365 });
   const [added] = await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: penne });
   expect<string | null | undefined>(added?.date).toBe("2027-03-01");
@@ -67,7 +67,7 @@ test("C2: the default date is today plus the sealed shelf life, inherited from a
 
 test("D14: today is the household's day: late in the evening UTC it is already tomorrow in Auckland", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   await setShelfLife(fixture, rice, { date_type: "best_before", sealed_days: 10 });
   fixture.advance(10 * 3_600_000); // 2026-03-01 20:00 UTC = 2026-03-02 09:00 in Auckland (summer time)
   const auckland = contextFor(fixture.home.household, undefined, "Pacific/Auckland");
@@ -79,7 +79,7 @@ test("D14: today is the household's day: late in the evening UTC it is already t
 
 test("decision 7: with no shelf-life setting for the package's state and no typed date, the add is refused", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   const [id] = ids(1);
   if (id === undefined) {
     throw new Error("no id");
@@ -93,7 +93,7 @@ test("decision 7: with no shelf-life setting for the package's state and no type
 
 test("decision 7: a setting for another state doesn't give a date: a sealed default doesn't help a frozen package", async () => {
   const fixture = newFixture();
-  const peas = makeProduct(fixture, "Test Peas");
+  const peas = await makeProduct(fixture, "Test Peas");
   await setShelfLife(fixture, peas, { date_type: "best_before", sealed_days: 30, usually_frozen: true });
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: peas }))).toEqual({ code: "date_required", product_id: peas });
 });
@@ -102,7 +102,7 @@ test("B6: a setting the categories disagree on has no value, so the add needs a 
   const fixture = newFixture();
   const chilled = makeCategory(fixture, "Test Chilled");
   const snacks = makeCategory(fixture, "Test Snacks");
-  const dip = makeProduct(fixture, "Test Dip", { parents: [chilled, snacks] });
+  const dip = await makeProduct(fixture, "Test Dip", { parents: [chilled, snacks] });
   await setShelfLife(fixture, chilled, { sealed_days: 7 });
   await setShelfLife(fixture, snacks, { sealed_days: 90 });
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: dip }))).toEqual({ code: "date_required", product_id: dip });
@@ -113,7 +113,7 @@ test("B6: a setting the categories disagree on has no value, so the add needs a 
 
 test("C1: a food that doesn't expire gets packages with no date, and a typed date is refused", async () => {
   const fixture = newFixture();
-  const salt = makeProduct(fixture, "Test Salt");
+  const salt = await makeProduct(fixture, "Test Salt");
   await setShelfLife(fixture, salt, { date_type: "none" });
   const [added] = await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: salt });
   expect(added).toMatchObject({ date: null, date_origin: "default" });
@@ -125,7 +125,7 @@ test("C1: a food that doesn't expire gets packages with no date, and a typed dat
 
 test("D1: a food usually stored frozen is added frozen, with its date from the frozen shelf life", async () => {
   const fixture = newFixture();
-  const peas = makeProduct(fixture, "Test Peas");
+  const peas = await makeProduct(fixture, "Test Peas");
   await setShelfLife(fixture, peas, { date_type: "best_before", sealed_days: 30, frozen_days: 300, usually_frozen: true });
   const [added] = await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: peas });
   expect(added).toMatchObject({ frozen: true, frozen_at: "2026-03-01T10:00:00.000Z", thawed_at: null, date: "2026-12-26", date_origin: "default" });
@@ -133,7 +133,7 @@ test("D1: a food usually stored frozen is added frozen, with its date from the f
 
 test("D1: a loose product asks for an amount, which becomes the package's size and remaining", async () => {
   const fixture = newFixture();
-  const bananas = makeProduct(fixture, "Test Bananas", { loose: true, size: null });
+  const bananas = await makeProduct(fixture, "Test Bananas", { loose: true, size: null });
   const id = newId(PackageId);
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: [id], product_id: bananas, date: day("2026-03-08") }))).toEqual({
     code: "amount_required",
@@ -146,7 +146,7 @@ test("D1: a loose product asks for an amount, which becomes the package's size a
 
 test("D1: an amount that is zero, negative or has more than 3 decimals is refused, never rounded", async () => {
   const fixture = newFixture();
-  const bananas = makeProduct(fixture, "Test Bananas", { loose: true, size: null });
+  const bananas = await makeProduct(fixture, "Test Bananas", { loose: true, size: null });
   const date = day("2026-03-08");
   const add = (amount: number) => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: bananas, amount, date });
   expect(await refusal(() => add(0))).toEqual({ code: "invalid_input", field: "amount", reason: "too_small" });
@@ -157,8 +157,8 @@ test("D1: an amount that is zero, negative or has more than 3 decimals is refuse
 
 test("D1: a product with a package size takes no other amount, and one with neither size nor loose has nothing to add", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
-  const mystery = makeProduct(fixture, "Test Mystery", { size: null });
+  const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
+  const mystery = await makeProduct(fixture, "Test Mystery", { size: null });
   const date = day("2026-03-08");
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: milk, amount: 500, date }))).toEqual({
     code: "amount_not_allowed",
@@ -172,7 +172,7 @@ test("D1: a product with a package size takes no other amount, and one with neit
 
 test("B3: scanning a barcode adds the product's package, logged as added by scan", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
   fixture.catalog.addBarcode(fixture.home, "4000000000001", milk);
   const [id] = ids(1);
   if (id === undefined) {
@@ -185,7 +185,7 @@ test("B3: scanning a barcode adds the product's package, logged as added by scan
 
 test("B3: a multipack's barcode adds one package per pack, each with its own ID; the wrong number of IDs is refused", async () => {
   const fixture = newFixture();
-  const cola = makeProduct(fixture, "Test Cola 330 ml", { measure: "ml", size: 330 });
+  const cola = await makeProduct(fixture, "Test Cola 330 ml", { measure: "ml", size: 330 });
   fixture.catalog.addBarcode(fixture.home, "4000000000006", cola, 6);
   const date = day("2026-09-01");
   expect(await refusal(() => fixture.stock.scanIn(fixture.home, { barcode: "4000000000006", ids: ids(1), date }))).toEqual({
@@ -204,7 +204,7 @@ test("B3: a multipack's barcode adds one package per pack, each with its own ID;
 
 test("D1, B4: scanning a loose product's barcode asks for the amount", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Bulk Rice", { loose: true, size: null });
+  const rice = await makeProduct(fixture, "Test Bulk Rice", { loose: true, size: null });
   fixture.catalog.addBarcode(fixture.home, "2000000000001", rice);
   const date = day("2026-12-01");
   expect(await refusal(() => fixture.stock.scanIn(fixture.home, { barcode: "2000000000001", ids: ids(1), date }))).toEqual({ code: "amount_required", product_id: rice });
@@ -214,7 +214,7 @@ test("D1, B4: scanning a loose product's barcode asks for the amount", async () 
 
 test("an unknown barcode, or one of another household, is refused", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk", { measure: "ml", size: 1000 });
   fixture.catalog.addBarcode(fixture.home, "4000000000001", milk);
   expect(await refusal(() => fixture.stock.scanIn(fixture.home, { barcode: "4999999999999", ids: ids(1), date: day("2026-03-07") }))).toEqual({
     code: "barcode_not_found",
@@ -228,7 +228,7 @@ test("an unknown barcode, or one of another household, is refused", async () => 
 
 test("rule 6.9: sending the same add again returns the same packages and logs nothing twice; the same ID for a different package is refused", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   await setShelfLife(fixture, rice, { date_type: "best_before", sealed_days: 10 });
   const two = ids(2);
   const first = await fixture.stock.addPackages(fixture.home, { ids: two, product_id: rice });
@@ -247,7 +247,7 @@ test("rule 6.9: sending the same add again returns the same packages and logs no
     code: "package_id_in_use",
     package_id: taken,
   });
-  const lentils = makeProduct(fixture, "Test Lentils");
+  const lentils = await makeProduct(fixture, "Test Lentils");
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: [taken], product_id: lentils, date: day("2026-04-04") }))).toEqual({
     code: "package_id_in_use",
     package_id: taken,
@@ -256,8 +256,8 @@ test("rule 6.9: sending the same add again returns the same packages and logs no
 
 test("an add is all or nothing: a taken ID among new ones adds none of them", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
-  const lentils = makeProduct(fixture, "Test Lentils");
+  const rice = await makeProduct(fixture, "Test Rice");
+  const lentils = await makeProduct(fixture, "Test Lentils");
   const date = day("2026-05-05");
   const [taken] = await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: lentils, date });
   const fresh = newId(PackageId);
@@ -271,9 +271,9 @@ test("an add is all or nothing: a taken ID among new ones adds none of them", as
 test("only products can be added: a category, a missing food, an archived product or another household's food is refused", async () => {
   const fixture = newFixture();
   const pasta = makeCategory(fixture, "Test Pasta");
-  const old = makeProduct(fixture, "Test Old");
+  const old = await makeProduct(fixture, "Test Old");
   fixture.catalog.archive(fixture.home, old);
-  const theirs = fixture.catalog.addProduct(fixture.other, "Test Theirs");
+  const theirs = await makeOtherProduct(fixture, "Test Theirs");
   const missing = newId(FoodId);
   const date = day("2026-05-05");
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: pasta, date }))).toEqual({ code: "not_a_product", food_id: pasta });
@@ -284,7 +284,7 @@ test("only products can be added: a category, a missing food, an archived produc
 
 test("the IDs of one call must be 1 to 100 and all different", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   const date = day("2026-05-05");
   const same = newId(PackageId);
   expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: [same, same], product_id: rice, date }))).toMatchObject({ code: "invalid_input", field: "ids", reason: "duplicate_ids" });
@@ -294,8 +294,8 @@ test("the IDs of one call must be 1 to 100 and all different", async () => {
 
 test("A6: packages are kept apart per household", async () => {
   const fixture = newFixture();
-  const mine = makeProduct(fixture, "Test Mine");
-  const theirs = fixture.catalog.addProduct(fixture.other, "Test Theirs");
+  const mine = await makeProduct(fixture, "Test Mine");
+  const theirs = await makeOtherProduct(fixture, "Test Theirs");
   const date = day("2026-05-05");
   await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: mine, date });
   await fixture.stock.addPackages(fixture.other, { ids: ids(2), product_id: theirs, date });
@@ -305,7 +305,7 @@ test("A6: packages are kept apart per household", async () => {
 
 test("adding needs stock:write", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   const readOnly = { ...fixture.home, permissions: ["catalog:read", "stock:read"] } as const;
   expect(await refusal(() => fixture.stock.addPackages(readOnly, { ids: ids(1), product_id: rice, date: day("2026-05-05") }))).toEqual({
     code: "permission_denied",
@@ -315,7 +315,7 @@ test("adding needs stock:write", async () => {
 
 test("B9a: a food marked not stocked can't be added or scanned in, and putting it back allows it again", async () => {
   const fixture = newFixture();
-  const water = makeProduct(fixture, "Test Tap Water", { measure: "ml", size: 1000 });
+  const water = await makeProduct(fixture, "Test Tap Water", { measure: "ml", size: 1000 });
   fixture.catalog.addBarcode(fixture.home, "4000000000099", water);
   const date = day("2026-05-05");
   await fixture.stock.setNotStocked(fixture.home, { food_id: water, not_stocked: true });
@@ -330,7 +330,7 @@ test("B9a: a food marked not stocked can't be added or scanned in, and putting i
 test("B9a: a food that has packages can't be marked not stocked, nor can a category holding one", async () => {
   const fixture = newFixture();
   const drinks = makeCategory(fixture, "Test Drinks");
-  const juice = makeProduct(fixture, "Test Juice", { measure: "ml", size: 1000, parents: [drinks] });
+  const juice = await makeProduct(fixture, "Test Juice", { measure: "ml", size: 1000, parents: [drinks] });
   await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: juice, date: day("2026-05-05") });
   expect(await refusal(() => fixture.stock.setNotStocked(fixture.home, { food_id: juice, not_stocked: true }))).toEqual({ code: "food_has_packages", food_id: juice });
   expect(await refusal(() => fixture.stock.setNotStocked(fixture.home, { food_id: drinks, not_stocked: true }))).toEqual({ code: "food_has_packages", food_id: drinks });
@@ -339,4 +339,37 @@ test("B9a: a food that has packages can't be marked not stocked, nor can a categ
   await fixture.stock.setNotStocked(fixture.home, { food_id: empty, not_stocked: true });
   const missing = newId(FoodId);
   expect(await refusal(() => fixture.stock.setNotStocked(fixture.home, { food_id: missing, not_stocked: true }))).toEqual({ code: "food_not_found", food_id: missing });
+});
+
+test("C1: a food with no date type can't get packages, typed date or not, until it has one", async () => {
+  const fixture = newFixture();
+  const rice = await makeProduct(fixture, "Test Rice", { dateType: null });
+  fixture.catalog.addBarcode(fixture.home, "4000000000123", rice);
+  const date = day("2026-05-05");
+  const refused = { code: "date_type_required", product_id: rice } as const;
+  expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: rice, date }))).toEqual(refused);
+  expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: rice }))).toEqual(refused);
+  expect(await refusal(() => fixture.stock.scanIn(fixture.home, { barcode: "4000000000123", ids: ids(1), date }))).toEqual(refused);
+  expect(await fixture.stock.listPackages(fixture.home, { product_id: rice, include_removed: false })).toEqual([]);
+
+  await setShelfLife(fixture, rice, { date_type: "use_by" });
+  expect(await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: rice, date })).toHaveLength(1);
+});
+
+test("C1, B6: the date type can come from a category; categories that disagree leave the food without one until the household picks", async () => {
+  const fixture = newFixture();
+  const dairy = makeCategory(fixture, "Test Dairy");
+  await setShelfLife(fixture, dairy, { date_type: "use_by" });
+  const milk = await makeProduct(fixture, "Test Milk", { parents: [dairy], dateType: null });
+  const date = day("2026-05-05");
+  expect(await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: milk, date })).toHaveLength(1);
+
+  const chilled = makeCategory(fixture, "Test Chilled");
+  const snacks = makeCategory(fixture, "Test Snacks");
+  await setShelfLife(fixture, chilled, { date_type: "use_by" });
+  await setShelfLife(fixture, snacks, { date_type: "best_before" });
+  const dip = await makeProduct(fixture, "Test Dip", { parents: [chilled, snacks], dateType: null });
+  expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: dip, date }))).toEqual({ code: "date_type_required", product_id: dip });
+  fixture.catalog.choose(fixture.home, dip, "stock.shelf_life", snacks);
+  expect(await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: dip, date })).toHaveLength(1);
 });

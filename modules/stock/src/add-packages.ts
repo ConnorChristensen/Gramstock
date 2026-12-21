@@ -3,7 +3,8 @@
 // the caller says how much. The date is the one typed from the package (C6), else the default for the
 // package's state worked out from the product's shelf-life settings (C2), else the add is refused with
 // `date_required`: until the reference table exists (milestone 7) a product with no setting needs a typed
-// date (decisions/stock.md). A product whose date type is "doesn't expire" has no date at all (C1).
+// date (decisions/stock.md). A product with no date type at all is refused first (`date_type_required`),
+// so every package knows what its date means. A product whose date type is "doesn't expire" has no date (C1).
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import { AddPackagesInput, ScanInInput, SetNotStockedInput } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
@@ -86,6 +87,10 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
       const settings = await resolveShelfLife(tx, household, tree);
       const frozen = valueOf(settings.usually_frozen) === true;
       const dateType = valueOf(settings.date_type);
+      // Every package needs to know what its date means (C1), so the food needs a date type first.
+      if (dateType === null) {
+        return fail({ code: "date_type_required", product_id: productId });
+      }
 
       let date: LocalDate | null;
       let origin: DateOrigin = "default";

@@ -8,7 +8,7 @@ import { day, makeProduct, newFixture, setShelfLife } from "./support.ts";
 
 test("every package and movement stock returns is valid, and the rules between fields hold through a package's whole life", async () => {
   const fixture = newFixture();
-  const sauce = makeProduct(fixture, "Test Sauce 400 g", { size: 400 });
+  const sauce = await makeProduct(fixture, "Test Sauce 400 g", { size: 400 });
   await setShelfLife(fixture, sauce, { date_type: "best_before", opened_days: 5, frozen_days: 100, thawed_days: 2 });
   const id = newId(PackageId);
   const step = () => ({ movement_id: newId(MovementId), package_id: id });

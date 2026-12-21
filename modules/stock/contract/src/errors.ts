@@ -41,6 +41,8 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("food_not_stocked"), food_id: FoodId }),
   /** B9a: the food has packages, so it can't be marked "not stocked" until they are gone. */
   z.object({ code: z.literal("food_has_packages"), food_id: FoodId }),
+  /** C1: the food has no date type (never set, or categories disagree and nobody has picked), so a package of it can't be added. */
+  z.object({ code: z.literal("date_type_required"), product_id: FoodId }),
   /** C6: no date was typed and the product has no default for the package's state, so one must be typed. */
   z.object({ code: z.literal("date_required"), product_id: FoodId }),
   /** C1: the product doesn't expire (date type `none`), so a typed date is refused. */

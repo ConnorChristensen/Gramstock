@@ -17,7 +17,7 @@ const act = () => ({ movement_id: newId(MovementId) });
 
 test("D5, journey 7: opening a package moves its date to the earlier of its date and today + the opened shelf life", async () => {
   const fixture = newFixture();
-  const pesto = makeProduct(fixture, "Test Pesto 190 g", { size: 190 });
+  const pesto = await makeProduct(fixture, "Test Pesto 190 g", { size: 190 });
   await setShelfLife(fixture, pesto, { date_type: "best_before", sealed_days: 365, opened_days: 5 });
   const far = await stocked(fixture, pesto, "2026-09-01");
   const near = await stocked(fixture, pesto, "2026-03-03");
@@ -32,7 +32,7 @@ test("D5, journey 7: opening a package moves its date to the earlier of its date
 
 test("D5: opening is logged with the date the package had", async () => {
   const fixture = newFixture();
-  const pesto = makeProduct(fixture, "Test Pesto");
+  const pesto = await makeProduct(fixture, "Test Pesto");
   await setShelfLife(fixture, pesto, { opened_days: 5 });
   const id = await stocked(fixture, pesto, "2026-09-01");
   fixture.advance(DAY);
@@ -45,8 +45,8 @@ test("D5: opening is logged with the date the package had", async () => {
 
 test("D5: with no opened shelf life the date stays, and a package with no date keeps none", async () => {
   const fixture = newFixture();
-  const jam = makeProduct(fixture, "Test Jam");
-  const salt = makeProduct(fixture, "Test Salt");
+  const jam = await makeProduct(fixture, "Test Jam");
+  const salt = await makeProduct(fixture, "Test Salt");
   await setShelfLife(fixture, salt, { date_type: "none", opened_days: 5 });
   const jamId = await stocked(fixture, jam, "2026-09-01");
   const saltId = await stocked(fixture, salt, null);
@@ -57,7 +57,7 @@ test("D5: with no opened shelf life the date stays, and a package with no date k
 test("D5, B6: the opened shelf life is inherited from a category", async () => {
   const fixture = newFixture();
   const sauces = makeCategory(fixture, "Test Sauces");
-  const pesto = makeProduct(fixture, "Test Pesto", { parents: [sauces] });
+  const pesto = await makeProduct(fixture, "Test Pesto", { parents: [sauces] });
   await setShelfLife(fixture, sauces, { opened_days: 7 });
   const id = await stocked(fixture, pesto, "2026-09-01");
   expect<string | null>((await fixture.stock.openPackage(fixture.home, { ...act(), package_id: id })).date).toBe("2026-03-08");
@@ -65,7 +65,7 @@ test("D5, B6: the opened shelf life is inherited from a category", async () => {
 
 test("D5: an open package can't be opened again", async () => {
   const fixture = newFixture();
-  const pesto = makeProduct(fixture, "Test Pesto");
+  const pesto = await makeProduct(fixture, "Test Pesto");
   const id = await stocked(fixture, pesto, "2026-09-01");
   await fixture.stock.openPackage(fixture.home, { ...act(), package_id: id });
   expect(await refusal(() => fixture.stock.openPackage(fixture.home, { ...act(), package_id: id }))).toEqual({ code: "package_already_open", package_id: id });
@@ -73,7 +73,7 @@ test("D5: an open package can't be opened again", async () => {
 
 test("D5: a frozen package can be opened (frozen fruit for a smoothie); it stays frozen and keeps its frozen date", async () => {
   const fixture = newFixture();
-  const fruit = makeProduct(fixture, "Test Frozen Fruit");
+  const fruit = await makeProduct(fixture, "Test Frozen Fruit");
   await setShelfLife(fixture, fruit, { date_type: "best_before", opened_days: 3, frozen_days: 300 });
   const id = await stocked(fixture, fruit, "2026-12-01");
   await fixture.stock.freezePackage(fixture.home, { ...act(), package_id: id });
@@ -83,7 +83,7 @@ test("D5: a frozen package can be opened (frozen fruit for a smoothie); it stays
 
 test("D6: freezing sets the date from the frozen shelf life and thawing from the after-thawing one", async () => {
   const fixture = newFixture();
-  const chicken = makeProduct(fixture, "Test Chicken");
+  const chicken = await makeProduct(fixture, "Test Chicken");
   await setShelfLife(fixture, chicken, { date_type: "use_by", frozen_days: 180, thawed_days: 2 });
   const id = await stocked(fixture, chicken, "2026-03-03");
 
@@ -104,8 +104,8 @@ test("D6: freezing sets the date from the frozen shelf life and thawing from the
 
 test("D6: freezing again forgets the earlier thaw; a package with no date or no setting keeps its date", async () => {
   const fixture = newFixture();
-  const bread = makeProduct(fixture, "Test Bread");
-  const salt = makeProduct(fixture, "Test Salt");
+  const bread = await makeProduct(fixture, "Test Bread");
+  const salt = await makeProduct(fixture, "Test Salt");
   await setShelfLife(fixture, bread, { frozen_days: 90, thawed_days: 1 });
   await setShelfLife(fixture, salt, { date_type: "none", frozen_days: 90 });
   const id = await stocked(fixture, bread, "2026-03-03");
@@ -117,14 +117,14 @@ test("D6: freezing again forgets the earlier thaw; a package with no date or no 
   const saltId = await stocked(fixture, salt, null);
   expect(await fixture.stock.freezePackage(fixture.home, { ...act(), package_id: saltId })).toMatchObject({ frozen: true, date: null });
 
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   const riceId = await stocked(fixture, rice, "2026-12-01");
   expect(await fixture.stock.freezePackage(fixture.home, { ...act(), package_id: riceId })).toMatchObject({ frozen: true, date: "2026-12-01", date_origin: "printed" });
 });
 
 test("D6: a frozen package can't be frozen again and a package that isn't frozen can't be thawed", async () => {
   const fixture = newFixture();
-  const bread = makeProduct(fixture, "Test Bread");
+  const bread = await makeProduct(fixture, "Test Bread");
   const id = await stocked(fixture, bread, "2026-03-03");
   expect(await refusal(() => fixture.stock.thawPackage(fixture.home, { ...act(), package_id: id }))).toEqual({ code: "package_not_frozen", package_id: id });
   await fixture.stock.freezePackage(fixture.home, { ...act(), package_id: id });
@@ -133,7 +133,7 @@ test("D6: a frozen package can't be frozen again and a package that isn't frozen
 
 test("D6: an opened package can be frozen and stays opened", async () => {
   const fixture = newFixture();
-  const sauce = makeProduct(fixture, "Test Sauce");
+  const sauce = await makeProduct(fixture, "Test Sauce");
   await setShelfLife(fixture, sauce, { frozen_days: 100 });
   const id = await stocked(fixture, sauce, "2026-03-03");
   await fixture.stock.openPackage(fixture.home, { ...act(), package_id: id });
@@ -142,7 +142,7 @@ test("D6: an opened package can be frozen and stays opened", async () => {
 
 test("rule 6.9: sending the same action with the same movement ID again changes nothing; the ID can't be used for anything else", async () => {
   const fixture = newFixture();
-  const pesto = makeProduct(fixture, "Test Pesto");
+  const pesto = await makeProduct(fixture, "Test Pesto");
   await setShelfLife(fixture, pesto, { opened_days: 5, frozen_days: 100 });
   const id = await stocked(fixture, pesto, "2026-09-01");
   const other = await stocked(fixture, pesto, "2026-09-01");
@@ -160,7 +160,7 @@ test("rule 6.9: sending the same action with the same movement ID again changes 
 
 test("a change moves the package's updated_at forward, even within one millisecond", async () => {
   const fixture = newFixture();
-  const pesto = makeProduct(fixture, "Test Pesto");
+  const pesto = await makeProduct(fixture, "Test Pesto");
   await setShelfLife(fixture, pesto, { frozen_days: 100, thawed_days: 3 });
   const id = await stocked(fixture, pesto, "2026-09-01");
   const [added] = await fixture.stock.listPackages(fixture.home, { product_id: pesto, include_removed: false });
@@ -171,7 +171,7 @@ test("a change moves the package's updated_at forward, even within one milliseco
 
 test("a missing package, or another household's, is not found; changing needs stock:write", async () => {
   const fixture = newFixture();
-  const pesto = makeProduct(fixture, "Test Pesto");
+  const pesto = await makeProduct(fixture, "Test Pesto");
   const id = await stocked(fixture, pesto, "2026-09-01");
   const missing = newId(PackageId);
   expect(await refusal(() => fixture.stock.openPackage(fixture.home, { ...act(), package_id: missing }))).toEqual({ code: "package_not_found", package_id: missing });

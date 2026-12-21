@@ -4,7 +4,7 @@
 import { expect, test } from "bun:test";
 import { MovementId, newId, PackageId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
-import { amountOf, day, makeCategory, makeProduct, newFixture, packagesOf, refusal, setRemaining } from "./support.ts";
+import { amountOf, day, makeCategory, makeOtherProduct, makeProduct, newFixture, packagesOf, refusal, setRemaining } from "./support.ts";
 import type { Fixture } from "./support.ts";
 
 async function stocked(fixture: Fixture, product: FoodId, date = "2026-06-01"): Promise<PackageId> {
@@ -17,7 +17,7 @@ const act = () => ({ movement_id: newId(MovementId) });
 
 test("D4: a product's stock is the sum of its packages' remaining amounts and their number", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
   await stocked(fixture, milk);
   await stocked(fixture, milk);
   const view = await fixture.stock.available(fixture.home, { food_id: milk });
@@ -27,7 +27,7 @@ test("D4: a product's stock is the sum of its packages' remaining amounts and th
 
 test("D4: a food with nothing in stock has an amount of 0", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
   const view = await fixture.stock.available(fixture.home, { food_id: milk });
   expect(view).toMatchObject({ status: "stocked", packages: 0, probably_empty: 0 });
   expect<number>(amountOf(view)).toBe(0);
@@ -35,7 +35,7 @@ test("D4: a food with nothing in stock has an amount of 0", async () => {
 
 test("D8, D4: two 1 L milks are 2 L; after 700 ml are used from one the total is 1.3 L; scanning one out removes the 300 ml package and leaves 1 L", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
   const first = await stocked(fixture, milk, "2026-03-20");
   const second = await stocked(fixture, milk, "2026-03-20");
   const total = async () => {
@@ -60,9 +60,9 @@ test("D4: a category's stock is every product inside it, counted once even throu
   const chocolate = makeCategory(fixture, "Test Chocolate");
   const dark = makeCategory(fixture, "Test Dark", [chocolate]);
   const bars = makeCategory(fixture, "Test Bars", [chocolate]);
-  const milk = makeProduct(fixture, "Test Milk Bar 100 g", { size: 100, parents: [chocolate] });
-  const darkBar = makeProduct(fixture, "Test Dark Bar 150 g", { size: 150, parents: [dark, bars] }); // inside two sub-categories
-  const bigBar = makeProduct(fixture, "Test Big Bar 100 g", { size: 100, parents: [bars] });
+  const milk = await makeProduct(fixture, "Test Milk Bar 100 g", { size: 100, parents: [chocolate] });
+  const darkBar = await makeProduct(fixture, "Test Dark Bar 150 g", { size: 150, parents: [dark, bars] }); // inside two sub-categories
+  const bigBar = await makeProduct(fixture, "Test Big Bar 100 g", { size: 100, parents: [bars] });
   await stocked(fixture, milk);
   await stocked(fixture, darkBar);
   await stocked(fixture, bigBar);
@@ -78,8 +78,8 @@ test("D4: a category's stock is every product inside it, counted once even throu
 test("D4: a category's total follows its products' packages as they are used up", async () => {
   const fixture = newFixture();
   const pasta = makeCategory(fixture, "Test Pasta");
-  const penne = makeProduct(fixture, "Test Penne 500 g", { size: 500, parents: [pasta] });
-  const fusilli = makeProduct(fixture, "Test Fusilli 500 g", { size: 500, parents: [pasta] });
+  const penne = await makeProduct(fixture, "Test Penne 500 g", { size: 500, parents: [pasta] });
+  const fusilli = await makeProduct(fixture, "Test Fusilli 500 g", { size: 500, parents: [pasta] });
   await stocked(fixture, penne);
   await stocked(fixture, fusilli);
   await fixture.stock.scanOut(fixture.home, { ...act(), product_id: penne });
@@ -89,7 +89,7 @@ test("D4: a category's total follows its products' packages as they are used up"
 
 test("D10: a probably-empty package is not stock, but is counted apart; a removed package is not counted at all", async () => {
   const fixture = newFixture();
-  const milk = makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
+  const milk = await makeProduct(fixture, "Test Milk 1 L", { measure: "ml", size: 1000 });
   const full = await stocked(fixture, milk);
   const empty = await stocked(fixture, milk);
   const gone = await stocked(fixture, milk);
@@ -103,7 +103,7 @@ test("D10: a probably-empty package is not stock, but is counted apart; a remove
 
 test("D4: frozen packages are stock too", async () => {
   const fixture = newFixture();
-  const peas = makeProduct(fixture, "Test Peas 450 g", { size: 450 });
+  const peas = await makeProduct(fixture, "Test Peas 450 g", { size: 450 });
   const id = await stocked(fixture, peas);
   await fixture.stock.freezePackage(fixture.home, { ...act(), package_id: id });
   const view = await fixture.stock.available(fixture.home, { food_id: peas });
@@ -113,9 +113,9 @@ test("D4: frozen packages are stock too", async () => {
 test("B ERD: a product measured the other way from its category is left out of the total and named, when it has stock", async () => {
   const fixture = newFixture();
   const fats = makeCategory(fixture, "Test Fats"); // measured in g
-  const butter = makeProduct(fixture, "Test Butter 250 g", { size: 250, parents: [fats] });
-  const oil = makeProduct(fixture, "Test Oil 1 L", { measure: "ml", size: 1000, parents: [fats] });
-  const lard = makeProduct(fixture, "Test Lard", { measure: "ml", size: 500, parents: [fats] }); // no stock: nothing to name
+  const butter = await makeProduct(fixture, "Test Butter 250 g", { size: 250, parents: [fats] });
+  const oil = await makeProduct(fixture, "Test Oil 1 L", { measure: "ml", size: 1000, parents: [fats] });
+  const lard = await makeProduct(fixture, "Test Lard", { measure: "ml", size: 500, parents: [fats] }); // no stock: nothing to name
   await stocked(fixture, butter);
   await stocked(fixture, oil);
   expect(lard).not.toBe(oil);
@@ -127,8 +127,8 @@ test("B ERD: a product measured the other way from its category is left out of t
 
 test("B9a: a food that is not stocked is always available and has no total; stock of other foods is unaffected", async () => {
   const fixture = newFixture();
-  const water = makeProduct(fixture, "Test Water");
-  const rice = makeProduct(fixture, "Test Rice 500 g", { size: 500 });
+  const water = await makeProduct(fixture, "Test Water");
+  const rice = await makeProduct(fixture, "Test Rice 500 g", { size: 500 });
   await stocked(fixture, rice);
   await fixture.stock.setNotStocked(fixture.home, { food_id: water, not_stocked: true });
   expect(await fixture.stock.available(fixture.home, { food_id: water })).toEqual({ status: "not_stocked", food_id: water });
@@ -140,8 +140,8 @@ test("B9a: a food that is not stocked is always available and has no total; stoc
 
 test("A6: another household's packages are never counted", async () => {
   const fixture = newFixture();
-  const mine = makeProduct(fixture, "Test Rice 500 g", { size: 500 });
-  const theirs = fixture.catalog.addProduct(fixture.other, "Test Their Rice", { size: 500 });
+  const mine = await makeProduct(fixture, "Test Rice 500 g", { size: 500 });
+  const theirs = await makeOtherProduct(fixture, "Test Their Rice", { size: 500 });
   await stocked(fixture, mine);
   await fixture.stock.addPackages(fixture.other, { ids: [newId(PackageId)], product_id: theirs, date: day("2026-06-01") });
   const view = await fixture.stock.available(fixture.home, { food_id: mine });
@@ -151,11 +151,11 @@ test("A6: another household's packages are never counted", async () => {
 
 test("in_stock_products: those with a live, non-empty package, once each, in the order asked", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
-  const milk = makeProduct(fixture, "Test Milk");
-  const empty = makeProduct(fixture, "Test Empty");
-  const gone = makeProduct(fixture, "Test Gone");
-  const never = makeProduct(fixture, "Test Never");
+  const rice = await makeProduct(fixture, "Test Rice");
+  const milk = await makeProduct(fixture, "Test Milk");
+  const empty = await makeProduct(fixture, "Test Empty");
+  const gone = await makeProduct(fixture, "Test Gone");
+  const never = await makeProduct(fixture, "Test Never");
   await stocked(fixture, rice);
   await stocked(fixture, milk);
   const emptyId = await stocked(fixture, empty);
@@ -170,7 +170,7 @@ test("in_stock_products: those with a live, non-empty package, once each, in the
 
 test("reading stock needs stock:read", async () => {
   const fixture = newFixture();
-  const rice = makeProduct(fixture, "Test Rice");
+  const rice = await makeProduct(fixture, "Test Rice");
   const noStock = { ...fixture.home, permissions: ["catalog:read"] } as const;
   expect(await refusal(() => fixture.stock.available(noStock, { food_id: rice }))).toEqual({ code: "permission_denied", permission: "stock:read" });
   expect(await refusal(() => fixture.stock.inStockProducts(noStock, { among: [rice] }))).toEqual({ code: "permission_denied", permission: "stock:read" });
