@@ -31,7 +31,7 @@ Their ideas and data models may still be learned from and credited. Their code m
 | Open Food Facts server | AGPL-3.0 (Gramstock uses its API and data, which is ODbL) |
 
 ## Libraries
-These are candidates, named without versions. Versions are pinned when the build starts ([code.md](contributing/code.md#dependencies)). Already chosen in [ERD section 11](erd.md#toolchain): oRPC (MIT), Zod (MIT), Drizzle (Apache-2.0), Paraglide JS (MIT, candidate).
+These are candidates, named without versions. Versions are pinned when the build starts ([code.md](contributing/code.md#dependencies)). Already chosen in [ERD section 11](erd.md#toolchain): oRPC (MIT), Zod (MIT), Drizzle (Apache-2.0), i18next with i18next-icu (MIT).
 
 | Job | Candidate | Licence | Notes |
 |---|---|---|---|

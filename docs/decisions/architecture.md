@@ -4,6 +4,15 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-21: Messages use i18next with ICU, in typed TypeScript files
+- **Decision:** the UI's messages use **i18next 27.2.16** with **i18next-icu 2.7.1** (MIT). Each module's UI package keeps its messages in `ui/messages/<language>.ts`, an object written `as const`, in ICU syntax (`{count, plural, one {# food} other {# foods}}`), in its own i18next namespace. i18next's types, with `parseInterpolation: "icu"` and `strictInterpolationChecks`, make a wrong key, a missing parameter and a wrong parameter type compile errors. Namespaces are added through i18next's `ResourceNamespaceMap`, so several modules' messages are typed together. The translate function is made per request and locale (`getFixedT`), with no global state. Checked 2026-12-21 on the catalog's UI package (`bun run lint`, `next build`, server-rendered pages in English and Dutch).
+- **Alternatives:** Paraglide JS 3.5.1 (the candidate in the ERD): compiles messages to typed functions and worked with Next.js through its CLI, but is built for Vite, has its own plural syntax instead of ICU, and is much less established. JSON message files with i18next: keys are checked but parameters are not, because TypeScript types a JSON import as plain `string`. JSON plus a generated TypeScript file: keeps JSON for translators but adds a build step.
+- **Why:** decided by the user, who chose the more established library once it was shown to be type safe. It gives the ICU messages ERD section 13 asks for, and the type checks tested above.
+- **Given up:** messages are TypeScript, not JSON, so a translation platform (L14) will need an export and import step. i18next's global type options mean each module's UI package must declare the same two options. The bare `t("namespace:key")` form is typed loosely, so code uses the namespace-fixed function only. A translation's parameters are not checked against English by the compiler (a test does it). The lint rule for text in markup does not see attributes.
+- **Affects:** [erd.md](../erd.md) sections 10, 11 and 13, L (messages), [reuse.md](../reuse.md).
+
+---
+
 ## 2026-12-21: Dependencies for HTTP, SQLite and events, pinned
 - **Decision:** the HTTP and storage layers use these exact versions: **oRPC 1.17.4** (`@orpc/contract`, `server`, `openapi`, `zod`, `json-schema`; MIT), **Hono 5.0.4** (MIT), **Drizzle ORM 1.0.0-rc.6** (Apache-2.0) with **drizzle-kit 1.0.0-rc.6** (MIT), a release candidate. **better-sqlite3 13.2.0** and its types (MIT) are a development dependency of the catalog's tests only; it ships prebuilt binaries for macOS, Linux and Windows, so Bun's skipped install scripts don't matter (checked on macOS arm64 with a clean install; other platforms *unverified*).
 - **Alternatives:** Drizzle 0.45.4 and drizzle-kit 0.31.11, the last stable line (checked 2026-12-21, when 1.0 had betas up to beta.22 and release candidates up to rc.6); `node:sqlite` for the Node.js proof instead of better-sqlite3 (no extra dependency, but not the driver the decision on runtimes names).

@@ -208,7 +208,7 @@ gramstock/
         sqlite/         storage adapter, with its migrations
         postgres/
         memory/         in-memory adapter, for tests and for building on a module before a database exists
-      ui/               the module's screens and components; messages/<language>.json
+      ui/               the module's screens and components; messages/<language>.ts
       tests/
       README.md  LICENSE  CHANGELOG.md
     identity/ catalog/ recipes/ nutrition/ planner/ shopping/ ai/   (same shape)
@@ -299,17 +299,17 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 | Tests | **`bun test`** (backend: unit, storage, contract), **Vitest** (web app), **Playwright** (end-to-end, also in the pseudo-locales) |
 | Host HTTP server | **Hono** on Bun, mounting the modules' oRPC handlers |
 | Reference web app | **Next.js** (React) with server-side rendering; **TanStack Query** for fetching and refetching, through the oRPC client |
-| Messages and formatting | typed, compiled message functions (candidate: **Paraglide JS**); built-in `Intl` for formats; translation platform later (L14) |
+| Messages and formatting | **i18next** with **i18next-icu**: ICU messages in typed message files, checked down to their parameters; built-in `Intl` for formats; translation platform later (L14) |
 | Packages and boundaries | **Bun workspaces** with isolated installs (dependencies a module hasn't declared can't be imported), package `exports` (other modules' internals can't be imported), **dependency-cruiser** (modules may use only `shared/` and other modules' contracts) |
 
 **To check when the build starts:**
 - TypeScript 7's programmatic API isn't stable yet. Tools that need it may require TypeScript 6 underneath; pin versions that work together. oxlint's type-aware engine runs on TypeScript 7 itself, so lint needs no second compiler.
-- Check oxlint's rule list against typescript-eslint's `strict-type-checked` preset, and how it enforces the no-string-literals-in-markup rule (section 13).
+- Check oxlint's rule list against typescript-eslint's `strict-type-checked` preset, and extend the no-string-literals-in-markup rule (section 13). It is oxlint's `react/jsx-no-literals`, which catches text between tags but not attributes such as `title`, `alt` and `aria-label` (checked 2026-12-21).
 - Zod 4 to OpenAPI works for the catalog and stock contracts (paths, query and path parameters, defaults, `uuid` and `date-time` formats), with two rules it needs: a void result is `z.null()` (`z.void()` converts to nonsense), and the shared error union is referenced, not inlined (`commonSchemas`, output side). Inspect each new module's generated file when its routes are written.
 - Drizzle 1.0 is used as a release candidate (1.0.0-rc.6), pinned exactly; move to 1.0 final when it is out. Its migrations are one folder each (`drizzle/<timestamp>_<name>/migration.sql` and `snapshot.json`).
-- drizzle-kit, oRPC and the lint and boundary tools work under Bun's isolated installs. Whether Next.js does is still to check, as Bun warns some packages don't.
-- Check that Next.js can render each module's `ui/` package (a separate workspace package), that the message tool works with Next.js on the server and in the browser, and how the web app is made installable (service worker and manifest) under Next.js.
-- Pick the message tool by trying it on one module: messages must compile to typed functions, support plurals and selects, split per module package, and work on the server for email. Check `Intl.Locale` week info support in the target browsers; fall back to CLDR data from a pinned package if it's missing.
+- drizzle-kit, oRPC and the lint and boundary tools work under Bun's isolated installs. Next.js does too (next bullet).
+- Next.js 16.5.3 on Node.js renders each module's `ui/` package under Bun's isolated installs, with `transpilePackages` for the workspace packages (checked 2026-12-21). It is made installable with its built-in `app/manifest.ts`, which needs no service worker; offline use and push would need one (Serwist 9.6.0 supports Next.js, *unverified*). Chrome offers a true install only over HTTPS or on localhost.
+- Check `Intl.Locale` week info support in the target browsers; fall back to CLDR data from a pinned package if it's missing.
 
 ### Tools and scripts
 Build scripts, data-building scripts (FoodKeeper, the guideline) and tests are written in the project's typed languages, not shell. Configuration and data files (YAML, JSON) are validated against a schema in CI.
@@ -373,7 +373,7 @@ Built on the events above; no extra tables.
 Gramstock is built for households anywhere, so every module follows these rules from the first line of code. Requirements are in [L](features/l-languages-and-regions/prd.md); the fields they add are listed in [its ERD](features/l-languages-and-regions/erd.md).
 
 1. **Codes, not text, in every contract.** Errors, data gaps, flags, accuracy notes and event payloads are a code plus typed parameters, defined as a Zod discriminated union in the module's contract, so a new code breaks every UI `switch` that misses it. Error responses carry the code and parameters, never only an English message.
-2. **Every user-facing string lives in a message file**, in the module's `ui/messages/<language>.json` (email: `host/messages/`). Messages are compiled into **typed functions**: a missing message or a wrong parameter is a compile error, like any other type error. Messages use ICU-style plurals and selects, never strings glued together.
+2. **Every user-facing string lives in a message file**, in the module's `ui/messages/<language>.ts` (email: `host/messages/`): a TypeScript object written `as const`, so i18next's types read the message text. A missing message, a wrong key or a wrong or missing parameter is a compile error, like any other type error. Messages use ICU plurals and selects, never strings glued together. Each module's UI package puts its messages in its own i18next namespace and makes its translate function per request and locale (`catalogMessages(locale)`), never from global state.
 3. **Formatting uses `Intl`** (numbers, units, dates, lists, plural rules, collation, week info), with the person's locale from the request context. No hand-written formats. Amount fields parse the locale's decimal separator.
 4. **One meaning per stored value:** g/ml, kcal, salt, carbohydrate excluding fibre, UTC timestamps, household-local dates. Conversions happen on display (kJ) or in source adapters on the way in (US carbohydrate, sodium).
 5. **Built-in reference data is identified by codes** and translated in message files, so a new language needs no migration.
