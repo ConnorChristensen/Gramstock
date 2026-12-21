@@ -1,5 +1,6 @@
 export default {
   title_create: "Nieuw voedsel",
+  required_note: "* Verplicht",
   title_edit: "Voedsel bewerken",
   back_to_stock: "Terug naar voorraad",
   loading: "Voedsel laden…",
@@ -21,7 +22,6 @@ export default {
   unit_ml: "milliliter",
   loose_label: "Los: geen merk of vaste verpakking, ik zeg elke keer hoeveel",
   brand_label: "Merk",
-  brand_optional: "Niet verplicht.",
   size_label: "Verpakkingsgrootte in {unit}",
   size_hint: "Hoeveel er in één verpakking zit, bijvoorbeeld 1000.",
   barcodes_legend: "Streepjescodes",
@@ -32,7 +32,7 @@ export default {
   barcode_per_scan_hint: "Verpakkingen per scan",
   barcode_add: "Streepjescode toevoegen",
   barcode_remove: "Streepjescode {number} verwijderen",
-  categories_hint: "Niet verplicht. Recepten, op voorraad houden en boodschappen kunnen om “een van deze” vragen, en instellingen van een categorie gelden voor alles erin.",
+  categories_hint: "Recepten, op voorraad houden en boodschappen kunnen om “een van deze” vragen, en instellingen van een categorie gelden voor alles erin.",
   categories_search_label: "Aan een categorie toevoegen",
   categories_search_placeholder: "Zoek of noem een categorie…",
   categories_new_badge: "Nieuw",

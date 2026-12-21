@@ -1,5 +1,6 @@
 export default {
   title_create: "New food",
+  required_note: "* Required",
   title_edit: "Edit food",
   back_to_stock: "Back to stock",
   loading: "Loading the food…",
@@ -21,7 +22,6 @@ export default {
   unit_ml: "millilitres",
   loose_label: "Loose: no brand or fixed package, I say how much each time",
   brand_label: "Brand",
-  brand_optional: "Optional.",
   size_label: "Package size in {unit}",
   size_hint: "How much one package holds, for example 1000.",
   barcodes_legend: "Barcodes",
@@ -32,7 +32,7 @@ export default {
   barcode_per_scan_hint: "Packages per scan",
   barcode_add: "Add a barcode",
   barcode_remove: "Remove barcode {number}",
-  categories_hint: "Optional. Recipes, keep-stocked and shopping can ask for “any of these”, and settings you give a category apply to everything inside it.",
+  categories_hint: "Recipes, keep-stocked and shopping can ask for “any of these”, and settings you give a category apply to everything inside it.",
   categories_search_label: "Add to a category",
   categories_search_placeholder: "Find or name a category…",
   categories_new_badge: "New",

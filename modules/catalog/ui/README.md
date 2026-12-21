@@ -6,6 +6,7 @@ The food form ([B17](../../../docs/features/b-foods/prd.md)): one screen that cr
 |---|---|
 | `src/food-form.tsx` | **The form (B1, B3, B4, B15, B17):** the food as one card: kind, name, measure, loose, brand, package size, barcodes with packages per scan, what the date means and shelf lives, "never kept in stock"; the look-alike check before a new food is saved; a floating Save button that saves the whole screen |
 | `src/food-tree.tsx` | **The family tree (B2, B10, B16):** the food's card in the middle with the categories above it and the foods inside it as more cards, joined by lines. A plus on top of a card adds a category above it, a plus under a category adds a food inside it; each new card starts empty and takes an existing food or the name of a new one, with one line on what a category does. A product's plus underneath is greyed out and says why |
+| `src/required-mark.tsx` | The * on a required box; a box with no star is optional, and nothing says "optional" |
 | `src/food-graph.ts` | The tree's state as pure functions: cards, lines, the lines read from the server, and what a save has to write |
 | `src/food-form-model.ts` | What is typed, read into values, as pure functions with a code for each failure |
 | `src/food-save.ts` | The writes of a save, in order: the food, the foods made in place, renames, the lines, then barcodes, then stock's shelf life and "not stocked"; only what changed in an edit |

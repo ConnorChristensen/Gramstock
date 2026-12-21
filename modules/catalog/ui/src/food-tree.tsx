@@ -13,6 +13,7 @@ import { Badge } from "@gramstock/ui/components/badge";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
 import { useCatalogApi } from "./api.tsx";
+import { RequiredMark } from "./required-mark.tsx";
 import { cleanText, MAX_NAME, type FormErrorCode } from "./food-form-model.ts";
 import {
   addChildSlot,
@@ -216,8 +217,11 @@ function FoodCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
         </div>
       </div>
       <label className="flex flex-col gap-1 text-sm font-medium">
-        {t("name_label")}
-        <Input className="h-11" value={node.name} aria-invalid={error !== null} onChange={(event) => { props.update((current) => renameNode(current, node.key, event.target.value)); }} />
+        <span>
+          {t("name_label")}
+          <RequiredMark />
+        </span>
+        <Input className="h-11" aria-required="true" value={node.name} aria-invalid={error !== null} onChange={(event) => { props.update((current) => renameNode(current, node.key, event.target.value)); }} />
         {error === null ? null : <span role="alert" className="text-sm font-normal text-destructive">{cardError(t, error)}</span>}
       </label>
       {node.existing || !product ? null : (
@@ -232,8 +236,11 @@ function FoodCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
             ))}
           </fieldset>
           <label className="flex flex-col gap-1 text-sm font-medium">
-            {t("size_label", { unit: t(node.measure === "g" ? "unit_g" : "unit_ml") })}
-            <Input className="h-11" inputMode="decimal" value={node.packageSize} aria-invalid={sizeError !== null} onChange={(event) => { props.update((current) => setNodeFields(current, node.key, { packageSize: event.target.value })); }} />
+            <span>
+              {t("size_label", { unit: t(node.measure === "g" ? "unit_g" : "unit_ml") })}
+              <RequiredMark />
+            </span>
+            <Input className="h-11" inputMode="decimal" aria-required="true" value={node.packageSize} aria-invalid={sizeError !== null} onChange={(event) => { props.update((current) => setNodeFields(current, node.key, { packageSize: event.target.value })); }} />
             {sizeError === null ? null : <span role="alert" className="text-sm font-normal text-destructive">{cardError(t, sizeError)}</span>}
           </label>
         </>

@@ -31,6 +31,7 @@ import {
 } from "./food-form-model.ts";
 import { changesOf, dropChildren, existingNode, readGraph, startGraph, type Graph, type GraphNode } from "./food-graph.ts";
 import { FoodTree } from "./food-tree.tsx";
+import { RequiredMark } from "./required-mark.tsx";
 import { newProgress, saveFood, type Original } from "./food-save.ts";
 import { catalogMessages, type CatalogMessages, type Locale } from "./messages.ts";
 
@@ -298,8 +299,8 @@ function FoodFormBody(props: BodyProps) {
         </fieldset>
       )}
 
-      <Field label={t("name_label")} hint={t(product ? "name_hint_product" : "name_hint_category")} error={fieldError(t, shown("name"))}>
-        <Input value={form.name} autoFocus={!editing} aria-invalid={shown("name") !== null} onChange={(event) => { change({ name: event.target.value }); }} />
+      <Field required label={t("name_label")} hint={t(product ? "name_hint_product" : "name_hint_category")} error={fieldError(t, shown("name"))}>
+        <Input value={form.name} autoFocus={!editing} aria-required="true" aria-invalid={shown("name") !== null} onChange={(event) => { change({ name: event.target.value }); }} />
       </Field>
 
       {matches.length === 0 ? null : (
@@ -342,11 +343,11 @@ function FoodFormBody(props: BodyProps) {
           </label>
           {packaged ? (
             <>
-              <Field label={t("brand_label")} hint={t("brand_optional")} error={fieldError(t, shown("brand"))}>
+              <Field label={t("brand_label")} hint={null} error={fieldError(t, shown("brand"))}>
                 <Input value={form.brand} aria-invalid={shown("brand") !== null} onChange={(event) => { change({ brand: event.target.value }); }} />
               </Field>
-              <Field label={t("size_label", { unit })} hint={t("size_hint")} error={fieldError(t, shown("size"))}>
-                <Input inputMode="decimal" value={form.packageSize} aria-invalid={shown("size") !== null} onChange={(event) => { change({ packageSize: event.target.value }); }} />
+              <Field required label={t("size_label", { unit })} hint={t("size_hint")} error={fieldError(t, shown("size"))}>
+                <Input inputMode="decimal" value={form.packageSize} aria-required="true" aria-invalid={shown("size") !== null} onChange={(event) => { change({ packageSize: event.target.value }); }} />
               </Field>
             </>
           ) : null}
@@ -458,6 +459,7 @@ function FoodFormBody(props: BodyProps) {
         <h1 className="text-xl font-semibold">{t(editing ? "title_edit" : "title_create")}</h1>
         <a href="/stock" className="text-sm underline">{t("back_to_stock")}</a>
       </div>
+      <p className="text-sm text-muted-foreground">{t("required_note")}</p>
       {alerts}
       <FoodTree t={t} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={submitted ? graphErrors : {}} />
       <div className="fixed bottom-4 end-4 z-30">
@@ -516,10 +518,13 @@ function Choice(props: { name: string; checked: boolean; label: string; hint: st
 }
 
 /** A labelled box with its hint and, below, what is wrong with it. The label is tied to the box by being around it. */
-function Field(props: { label: string; hint: string | null; error: string | null; children: ReactNode }) {
+function Field(props: { required?: boolean; label: string; hint: string | null; error: string | null; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1 text-sm font-medium">
-      {props.label}
+      <span>
+        {props.label}
+        {props.required === true ? <RequiredMark /> : null}
+      </span>
       {props.children}
       {props.hint === null ? null : <span className="font-normal text-muted-foreground">{props.hint}</span>}
       <FieldError text={props.error} />
