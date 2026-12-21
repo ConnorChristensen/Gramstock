@@ -15,7 +15,7 @@ Choose Gramstock only if several of these matter to you together. If one matters
 5. **Foods nest flexibly.** A food can belong to several categories, to any depth. Categories show nutrient min-max ranges instead of guesses.
 6. **Dates fill themselves.** Shelf lives are pre-filled for common foods; a printed date takes a few taps.
 7. **Strict and loud.** Ambiguous input is refused with a reason, not guessed at.
-8. **Self-hosted or provider-hosted, many households per instance, translated from day one.**
+8. **Self-hosted, one instance per household, translated from day one.**
 
 ## Feature matrix
 
