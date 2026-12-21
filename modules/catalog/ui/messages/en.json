@@ -1,0 +1,14 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "food_heading": "Your food list",
+  "food_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} food",
+        "countPlural=other": "{count} foods"
+      }
+    }
+  ]
+}

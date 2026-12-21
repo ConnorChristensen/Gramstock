@@ -8,9 +8,11 @@
     "shared",
     "checks",
     "host",
+    "web",
     "modules/*",
     "modules/*/contract",
-    "modules/*/adapters/*"
+    "modules/*/adapters/*",
+    "modules/*/ui"
   ],
   "scripts": {
     "dev": "GRAMSTOCK_DEV_MODE=1 bun --watch host/src/main.ts",
@@ -18,7 +20,8 @@
     "contracts": "bun checks/src/write-contracts.ts",
     "boundaries": "depcruise --config .dependency-cruiser.cjs shared host modules",
     "test": "bun test",
-    "check": "bun run lint && bun run boundaries && bun run test"
+    "check": "bun run messages && bun run lint && bun run boundaries && bun run test",
+    "messages": "bun run --filter './modules/*/ui' messages"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",
