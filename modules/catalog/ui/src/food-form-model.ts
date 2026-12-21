@@ -1,0 +1,225 @@
+// What a person types into the food form (B17), read into what the APIs take. Pure functions, so they are tested without a screen.
+// Every failure is a code the form turns into a message; nothing is guessed or clamped.
+import type { Measure } from "@gramstock/shared/amounts/shared";
+import type { DateType } from "@gramstock/stock-contract/records";
+
+export type Kind = "product" | "category";
+
+/** One barcode row as typed. `key` is the row's identity on screen, not part of the data. */
+export interface BarcodeRow {
+  readonly key: string;
+  readonly code: string;
+  readonly perScan: string;
+}
+
+/** The text of every field, exactly as typed. */
+export interface FormState {
+  readonly kind: Kind;
+  readonly name: string;
+  readonly measure: Measure;
+  readonly loose: boolean;
+  readonly brand: string;
+  readonly packageSize: string;
+  readonly barcodes: readonly BarcodeRow[];
+  /** "" leaves it unset, so the food inherits it from its categories (B6). */
+  readonly dateType: DateType | "";
+  readonly sealedDays: string;
+  readonly openedDays: string;
+  readonly frozenDays: string;
+  readonly thawedDays: string;
+  readonly usuallyFrozen: "" | "yes" | "no";
+  readonly notStocked: boolean;
+}
+
+export function emptyForm(kind: Kind): FormState {
+  return {
+    kind,
+    name: "",
+    measure: "g",
+    loose: false,
+    brand: "",
+    packageSize: "",
+    barcodes: [],
+    dateType: "",
+    sealedDays: "",
+    openedDays: "",
+    frozenDays: "",
+    thawedDays: "",
+    usuallyFrozen: "",
+    notStocked: false,
+  };
+}
+
+/** The longest a name, brand or barcode may be (the catalog's limits, B ERD). */
+export const MAX_NAME = 200;
+export const MAX_BARCODE = 64;
+/** The longest shelf life the stock contract takes: 100 years in days. */
+export const MAX_DAYS = 36_500;
+
+export type FieldResult<T, E extends string> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E };
+
+/** A package size in g or ml above zero, with a comma or a point and at most three decimals (ERD section 9); empty is "none". */
+export function parseSize(text: string): FieldResult<number | null, "size_invalid"> {
+  const trimmed = text.trim();
+  if (trimmed === "") {
+    return { ok: true, value: null };
+  }
+  if (!/^\d{1,9}([.,]\d{1,3})?$/u.test(trimmed)) {
+    return { ok: false, error: "size_invalid" };
+  }
+  const size = Number(trimmed.replace(",", "."));
+  return size > 0 ? { ok: true, value: size } : { ok: false, error: "size_invalid" };
+}
+
+/** A shelf life in whole days from 0 to 100 years; empty is "unset". */
+export function parseDays(text: string): FieldResult<number | null, "days_invalid"> {
+  const trimmed = text.trim();
+  if (trimmed === "") {
+    return { ok: true, value: null };
+  }
+  if (!/^\d{1,5}$/u.test(trimmed)) {
+    return { ok: false, error: "days_invalid" };
+  }
+  const days = Number(trimmed);
+  return days <= MAX_DAYS ? { ok: true, value: days } : { ok: false, error: "days_invalid" };
+}
+
+/** How many packages one scan adds: a whole number of 1 or more; empty means 1. */
+export function parsePerScan(text: string): FieldResult<number, "per_scan_invalid"> {
+  const trimmed = text.trim();
+  if (trimmed === "") {
+    return { ok: true, value: 1 };
+  }
+  if (!/^\d{1,4}$/u.test(trimmed)) {
+    return { ok: false, error: "per_scan_invalid" };
+  }
+  const count = Number(trimmed);
+  return count >= 1 ? { ok: true, value: count } : { ok: false, error: "per_scan_invalid" };
+}
+
+export type FormErrorCode =
+  | "name_required"
+  | "name_too_long"
+  | "brand_too_long"
+  | "size_invalid"
+  | "size_required"
+  | "barcode_invalid"
+  | "barcode_repeated"
+  | "per_scan_invalid"
+  | "days_invalid";
+
+/** The problems found, by field: `name`, `brand`, `size`, `sealed`, `opened`, `frozen`, `thawed`, and `barcode:<key>` or `per_scan:<key>` for a barcode row. */
+export type FormErrors = Readonly<Record<string, FormErrorCode>>;
+
+export interface ShelfLifeValues {
+  readonly date_type: DateType | null;
+  readonly sealed_days: number | null;
+  readonly opened_days: number | null;
+  readonly frozen_days: number | null;
+  readonly thawed_days: number | null;
+  readonly usually_frozen: boolean | null;
+}
+
+/** The form read into values. */
+export interface ParsedForm {
+  readonly name: string;
+  readonly brand: string | null;
+  readonly packageSize: number | null;
+  readonly barcodes: readonly { readonly code: string; readonly perScan: number }[];
+  readonly shelfLife: ShelfLifeValues;
+  readonly notStocked: boolean;
+}
+
+/** True when any shelf-life field is set: only then is there a row to write (an unset food inherits, B6). */
+export function hasShelfLife(values: ShelfLifeValues): boolean {
+  return Object.values(values).some((value) => value !== null);
+}
+
+/** A name or brand as the catalog stores it: NFC, surrounding spaces removed. */
+export function cleanText(text: string): string {
+  return text.normalize("NFC").trim();
+}
+
+export function readForm(state: FormState): { readonly ok: true; readonly value: ParsedForm } | { readonly ok: false; readonly errors: FormErrors } {
+  const errors: Record<string, FormErrorCode> = {};
+  const name = cleanText(state.name);
+  if (name === "") {
+    errors["name"] = "name_required";
+  } else if (name.length > MAX_NAME) {
+    errors["name"] = "name_too_long";
+  }
+
+  const isProduct = state.kind === "product";
+  // A loose product has no brand and no package size (B4); a category has neither.
+  const packaged = isProduct && !state.loose;
+  const brand = packaged ? cleanText(state.brand) : "";
+  if (brand.length > MAX_NAME) {
+    errors["brand"] = "brand_too_long";
+  }
+  let packageSize: number | null = null;
+  if (packaged) {
+    const size = parseSize(state.packageSize);
+    if (!size.ok) {
+      errors["size"] = size.error;
+    } else if (size.value === null) {
+      // Stock cannot add a package of a product with no size, so the form asks for it here.
+      errors["size"] = "size_required";
+    } else {
+      packageSize = size.value;
+    }
+  }
+
+  const barcodes: { code: string; perScan: number }[] = [];
+  if (isProduct) {
+    const seen = new Set<string>();
+    for (const row of state.barcodes) {
+      const code = row.code.trim();
+      if (!/^\S{1,64}$/u.test(code)) {
+        errors[`barcode:${row.key}`] = "barcode_invalid";
+        continue;
+      }
+      if (seen.has(code)) {
+        errors[`barcode:${row.key}`] = "barcode_repeated";
+        continue;
+      }
+      seen.add(code);
+      // A loose product's scan asks for an amount, so how many packages a scan adds means nothing (B4).
+      const perScan = state.loose ? { ok: true, value: 1 } as const : parsePerScan(row.perScan);
+      if (!perScan.ok) {
+        errors[`per_scan:${row.key}`] = perScan.error;
+        continue;
+      }
+      barcodes.push({ code, perScan: perScan.value });
+    }
+  }
+
+  const days = (field: string, text: string): number | null => {
+    const result = parseDays(text);
+    if (!result.ok) {
+      errors[field] = result.error;
+      return null;
+    }
+    return result.value;
+  };
+  const shelfLife: ShelfLifeValues = {
+    date_type: state.dateType === "" ? null : state.dateType,
+    sealed_days: days("sealed", state.sealedDays),
+    opened_days: days("opened", state.openedDays),
+    frozen_days: days("frozen", state.frozenDays),
+    thawed_days: days("thawed", state.thawedDays),
+    usually_frozen: state.usuallyFrozen === "" ? null : state.usuallyFrozen === "yes",
+  };
+
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+  return {
+    ok: true,
+    value: { name, brand: brand === "" ? null : brand, packageSize, barcodes, shelfLife, notStocked: state.notStocked },
+  };
+}
+
+/** A number as it is typed back into a box: no thousands separators, the locale's decimal mark. */
+export function numberText(value: number | null, locale: string): string {
+  return value === null ? "" : new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 3 }).format(value);
+}

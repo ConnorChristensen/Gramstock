@@ -4,6 +4,15 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-21: The food form lives in the catalog's UI package, and a packaged product needs a size
+- **Decision:** the food form (B17) is the screen of `modules/catalog/ui`, not of stock's. It reads and writes stock's shelf life and "not stocked" through stock's contract, and leaves them out when stock isn't installed. The form creates the food's ID and sends one repeat-safe write per module in order; on a failure it stays open and saving again resends everything. It asks for a package size for every non-loose product. Proposed by the agent, not yet confirmed by the user.
+- **Alternatives:** put the form in stock's UI, which already holds a catalog client for its product picker; a server-side workflow that writes all modules at once; letting a product be saved with no size.
+- **Why:** the food list is the catalog's, and ERD section 10 gives each module its own screens, so a catalog-only pantry shows the form without stock. A module may use another's contract, so the form can still set what stock keeps. A workflow would need a mechanism no other screen needs when the person is there to retry (the earlier decision above). Stock refuses a package of a product with no size (`package_size_unknown`), so a product saved without one would be a dead end found later at the cupboard.
+- **Given up:** the catalog's UI package depends on stock's contract. A packaged product can't be saved before its size is known, even though the catalog would allow it.
+- **Affects:** B17, B15, B16, D1, `modules/catalog/ui`.
+
+---
+
 ## 2026-12-21: A loose product can have barcodes; scanning one asks for the amount
 - **Decision:** loose products (B4) may have barcodes. A scan of one asks how many g or ml to add. They still have no brand.
 - **Alternatives:** no barcodes on loose products (the earlier rule); a separate "labelled loose" kind.

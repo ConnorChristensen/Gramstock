@@ -95,6 +95,35 @@
         "zod": "4.6.7",
       },
     },
+    "modules/catalog/ui": {
+      "name": "@gramstock/catalog-ui",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@gramstock/stock-contract": "workspace:*",
+        "@gramstock/ui": "workspace:*",
+        "@orpc/client": "1.17.4",
+        "@orpc/contract": "1.17.4",
+        "@orpc/tanstack-query": "1.17.4",
+        "@tanstack/react-query": "5.108.9",
+        "i18next": "27.2.16",
+        "i18next-icu": "2.7.1",
+        "lucide-react": "1.94.0",
+      },
+      "devDependencies": {
+        "@opentelemetry/api": "1.10.0",
+        "@testing-library/dom": "10.4.2",
+        "@testing-library/react": "16.3.3",
+        "@testing-library/user-event": "14.6.15",
+        "@types/react": "19.3.4",
+        "react-dom": "19.3.1",
+        "vitest": "5.1.2",
+      },
+      "peerDependencies": {
+        "react": "19.3.1",
+      },
+    },
     "modules/stock": {
       "name": "@gramstock/stock",
       "version": "0.0.0",
@@ -202,6 +231,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/catalog-ui": "workspace:*",
         "@gramstock/stock-contract": "workspace:*",
         "@gramstock/stock-ui": "workspace:*",
         "@gramstock/ui": "workspace:*",
@@ -318,6 +348,8 @@
     "@gramstock/catalog-memory": ["@gramstock/catalog-memory@workspace:modules/catalog/adapters/memory"],
 
     "@gramstock/catalog-sqlite": ["@gramstock/catalog-sqlite@workspace:modules/catalog/adapters/sqlite"],
+
+    "@gramstock/catalog-ui": ["@gramstock/catalog-ui@workspace:modules/catalog/ui"],
 
     "@gramstock/checks": ["@gramstock/checks@workspace:checks"],
 

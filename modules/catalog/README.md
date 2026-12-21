@@ -8,6 +8,7 @@ The food list ([B](../../docs/features/b-foods/prd.md)): products and categories
 | `src/` | `@gramstock/catalog`: the rules, `createCatalog({ storage })` |
 | `adapters/memory/` | `@gramstock/catalog-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/catalog-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
+| `ui/` | `@gramstock/catalog-ui`: the food form (see its [README](ui/README.md)) |
 | `tests/` | the module's tests |
 
 ## What it does so far

@@ -1,6 +1,7 @@
 "use client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { CatalogApiProvider } from "@gramstock/catalog-ui/api";
 import { StockApiProvider } from "@gramstock/stock-ui/api";
 import { createApi } from "../api/clients.ts";
 
@@ -9,7 +10,9 @@ export function Providers(props: { children: ReactNode }) {
   const [api] = useState(() => createApi(() => `${window.location.origin}/api`));
   return (
     <QueryClientProvider client={queryClient}>
-      <StockApiProvider api={api}>{props.children}</StockApiProvider>
+      <StockApiProvider api={api}>
+        <CatalogApiProvider api={api}>{props.children}</CatalogApiProvider>
+      </StockApiProvider>
     </QueryClientProvider>
   );
 }

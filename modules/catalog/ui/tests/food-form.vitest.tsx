@@ -1,0 +1,245 @@
+// The food form in a DOM, against a small in-memory stand-in for the APIs: what it asks for, what it checks before sending, and the
+// writes a save makes, in order.
+import { createORPCClient, ORPCError, type ClientContext, type ClientLink } from "@orpc/client";
+import type { ContractRouterClient } from "@orpc/contract";
+import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test } from "vitest";
+import { catalogContract } from "@gramstock/catalog-contract/routes";
+import { stockContract } from "@gramstock/stock-contract/routes";
+import { CatalogApiProvider, type CatalogApi } from "../src/api.tsx";
+import { FoodForm } from "../src/food-form.tsx";
+import type { Locale } from "../src/messages.ts";
+
+afterEach(cleanup);
+
+const MILK = "01900000-0000-7000-8000-000000000001";
+const DAIRY = "01900000-0000-7000-8000-000000000004";
+const OTHER_MILK = "01900000-0000-7000-8000-000000000005";
+const VERSION = "2026-12-21T09:00:00.000Z";
+
+interface Call {
+  readonly path: string;
+  readonly input: Record<string, unknown>;
+}
+
+interface Options {
+  /** Names that findDuplicates answers with. */
+  readonly duplicates?: readonly string[];
+  /** A call that is refused once, by its name, with this code. */
+  readonly refuseOnce?: { readonly path: string; readonly code: string };
+  readonly stock?: boolean;
+}
+
+function bodyOf(input: unknown): Record<string, unknown> {
+  return typeof input === "object" && input !== null ? Object.fromEntries(Object.entries(input)) : {};
+}
+
+function fakeHost(options: Options = {}) {
+  const calls: Call[] = [];
+  let refused = false;
+  const milk = { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml", archived_at: null, created_at: VERSION, updated_at: VERSION }, product: { food_id: MILK, brand: "Test Dairy Co", package_size: 1000, loose: false, created_at: VERSION, updated_at: VERSION } };
+  const link: ClientLink<ClientContext> = {
+    call: (path, input) => {
+      const name = path.join(".");
+      const body = bodyOf(input);
+      calls.push({ path: name, input: body });
+      if (options.refuseOnce?.path === name && !refused) {
+        refused = true;
+        return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuseOnce.code, barcode: "4000", product_id: MILK } }));
+      }
+      switch (name) {
+        case "listFoods":
+          return Promise.resolve([
+            { kind: "category", food: { id: DAIRY, name: "Test Dairy", measure: "ml" } },
+            { kind: "category", food: { id: OTHER_MILK, name: "Test Milk drinks", measure: "ml" } },
+            milk,
+          ]);
+        case "findDuplicates":
+          return Promise.resolve((options.duplicates ?? []).map((duplicate) => ({ kind: "product", food: { id: MILK, name: duplicate, measure: "ml" }, product: {} })));
+        case "createFood":
+          return Promise.resolve({ kind: body["kind"], food: { id: body["id"], name: body["name"], measure: body["measure"], updated_at: VERSION }, product: {} });
+        case "getFood":
+          return Promise.resolve(milk);
+        case "updateFood":
+          return Promise.resolve({ ...milk, food: { ...milk.food, name: body["name"], updated_at: "2026-12-21T09:30:00.000Z" } });
+        case "parents":
+          return Promise.resolve([{ kind: "category", food: { id: DAIRY, name: "Test Dairy", measure: "ml" } }]);
+        case "listBarcodes":
+          return Promise.resolve([{ barcode: "4000", product_id: MILK, packages_per_scan: 1 }, { barcode: "4001", product_id: MILK, packages_per_scan: 6 }]);
+        case "getFoodShelfLife":
+          return Promise.resolve({ food_id: MILK, date_type: "best_before", sealed_days: 7, opened_days: null, frozen_days: null, thawed_days: null, usually_frozen: null, created_at: VERSION, updated_at: VERSION });
+        case "available":
+          return Promise.resolve({ status: "stocked", food_id: MILK, measure: "ml", amount: 0, packages: 0, probably_empty: 0, left_out: [] });
+        case "setFoodShelfLife":
+          return Promise.resolve({ ...body, updated_at: "2026-12-21T09:45:00.000Z" });
+        default:
+          return Promise.resolve(null);
+      }
+    },
+  };
+  const catalog = createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link));
+  const stock = createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof stockContract>>(link));
+  const api: CatalogApi = { catalog, stock: options.stock === false ? null : stock };
+  return { api, calls, names: () => calls.map((call) => call.path).filter((path) => !["listFoods", "findDuplicates", "getFood", "parents", "listBarcodes", "getFoodShelfLife", "available"].includes(path)) };
+}
+
+function show(api: CatalogApi, locale: Locale, foodId?: string) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <CatalogApiProvider api={api}>{foodId === undefined ? <FoodForm locale={locale} /> : <FoodForm locale={locale} foodId={foodId} />}</CatalogApiProvider>
+    </QueryClientProvider>,
+  );
+}
+
+/** Saving waits for the check for look-alike names (B15) to answer, so the button is pressed once it is ready. */
+async function pressSave(user: ReturnType<typeof userEvent.setup>, name = "Save food") {
+  await waitFor(() => { expect(screen.getByRole("button", { name })).toHaveProperty("disabled", false); });
+  await user.click(screen.getByRole("button", { name }));
+}
+
+test("creates a product with a category made in place, a barcode and a date type, in one go and in order", async () => {
+  const user = userEvent.setup();
+  const { api, calls, names } = fakeHost();
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Yoghurt 500 g");
+  await user.click(screen.getByRole("radio", { name: /Grams/ }));
+  await user.type(screen.getByLabelText(/^Package size/), "500");
+  await user.click(screen.getByRole("button", { name: "Add a barcode" }));
+  await user.type(screen.getByLabelText("Barcode 1"), "5000");
+  await user.clear(screen.getByLabelText("Packages per scan, barcode 1"));
+  await user.type(screen.getByLabelText("Packages per scan, barcode 1"), "4");
+  await user.selectOptions(screen.getByLabelText(/^What the date on the package means/), "best_before");
+  // A category is made by typing its name, with no other screen.
+  await user.type(screen.getByLabelText("Add to a category"), "Test Cultured");
+  await user.click(await screen.findByRole("button", { name: "Create the category “Test Cultured”" }));
+  expect(screen.getByText("New")).toBeTruthy();
+  await pressSave(user);
+
+  expect(await screen.findByText("Test Yoghurt 500 g was saved.")).toBeTruthy();
+  expect(names()).toEqual(["createFood", "setBarcode", "setFoodShelfLife"]);
+  const created = calls.find((call) => call.path === "createFood")?.input;
+  expect(created).toMatchObject({ kind: "product", name: "Test Yoghurt 500 g", measure: "g", package_size: 500, loose: false, brand: null });
+  expect(created?.["parents"]).toMatchObject([{ kind: "new", name: "Test Cultured" }]);
+  const barcode = calls.find((call) => call.path === "setBarcode")?.input;
+  expect(barcode).toMatchObject({ barcode: "5000", packages_per_scan: 4, product_id: created?.["id"] });
+  expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toMatchObject({ food_id: created?.["id"], expected_updated_at: null, date_type: "best_before", sealed_days: null });
+});
+
+test("checks the boxes before sending anything, and says what is wrong", async () => {
+  const user = userEvent.setup();
+  const { api, names } = fakeHost();
+  show(api, "en");
+  await pressSave(user);
+  expect(screen.getByText("Type a name.")).toBeTruthy();
+  expect(screen.getByText("Type the package size, or choose loose.")).toBeTruthy();
+  expect(names()).toEqual([]);
+});
+
+test("a loose product has no brand, size or packages per scan", async () => {
+  const user = userEvent.setup();
+  const { api, calls } = fakeHost({ stock: false });
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Loose Rice");
+  await user.click(screen.getByRole("checkbox", { name: /Loose/ }));
+  expect(screen.queryByLabelText(/^Brand/)).toBeNull();
+  expect(screen.queryByLabelText(/^Package size/)).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Add a barcode" }));
+  expect(screen.queryByLabelText("Packages per scan, barcode 1")).toBeNull();
+  await user.type(screen.getByLabelText("Barcode 1"), "6000");
+  await pressSave(user);
+  expect(await screen.findByText("Test Loose Rice was saved.")).toBeTruthy();
+  expect(calls.find((call) => call.path === "createFood")?.input).toMatchObject({ loose: true, brand: null, package_size: null });
+  expect(calls.find((call) => call.path === "setBarcode")?.input).toMatchObject({ barcode: "6000", packages_per_scan: 1 });
+});
+
+test("without the stock module there is nothing about dates or stock on the form", async () => {
+  const { api } = fakeHost({ stock: false });
+  show(api, "en");
+  expect(await screen.findByLabelText(/^Name/)).toBeTruthy();
+  expect(screen.queryByText("Dates")).toBeNull();
+  expect(screen.queryByText("Rarely needed")).toBeNull();
+});
+
+test("shows foods that look the same and saves only after being told this one is different", async () => {
+  const user = userEvent.setup();
+  const { api, names } = fakeHost({ duplicates: ["Test Milk 1 L"] });
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Milk Test 1 L");
+  expect(await screen.findByText("Foods like this already exist")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Open Test Milk 1 L" }).getAttribute("href")).toBe(`/foods/${MILK}`);
+  await user.type(screen.getByLabelText(/^Package size/), "1000");
+  await pressSave(user);
+  expect(names()).toEqual([]);
+  await user.click(screen.getByRole("checkbox", { name: "This food is different" }));
+  await pressSave(user);
+  expect(await screen.findByText("Milk Test 1 L was saved.")).toBeTruthy();
+  expect(names()[0]).toBe("createFood");
+});
+
+test("when a later write is refused the form stays open, and saving again sends the same food without adding it twice", async () => {
+  const user = userEvent.setup();
+  const { api, calls, names } = fakeHost({ refuseOnce: { path: "setBarcode", code: "barcode_taken" } });
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Tea 100 g");
+  await user.type(screen.getByLabelText(/^Package size/), "100");
+  await user.click(screen.getByRole("button", { name: "Add a barcode" }));
+  await user.type(screen.getByLabelText("Barcode 1"), "4000");
+  await pressSave(user);
+  expect(await screen.findByText("The barcode 4000 already belongs to another product.")).toBeTruthy();
+  expect(screen.getByText(/The food itself is saved/)).toBeTruthy();
+  await pressSave(user);
+  expect(await screen.findByText("Test Tea 100 g was saved.")).toBeTruthy();
+  const creates = calls.filter((call) => call.path === "createFood");
+  expect(creates).toHaveLength(2);
+  expect(creates[0]?.input["id"]).toBe(creates[1]?.input["id"]);
+  expect(names()).toEqual(["createFood", "setBarcode", "createFood", "setBarcode"]);
+});
+
+test("an edit opens with the food filled in, keeps its measure fixed, and sends only what changed", async () => {
+  const user = userEvent.setup();
+  const { api, calls, names } = fakeHost();
+  show(api, "en", MILK);
+  const name = await screen.findByLabelText(/^Name/);
+  expect(name).toHaveProperty("value", "Test Milk 1 L");
+  expect(screen.getByLabelText(/^Brand/)).toHaveProperty("value", "Test Dairy Co");
+  expect(screen.getByLabelText(/^Package size/)).toHaveProperty("value", "1000");
+  expect(screen.getByText(/Measured in millilitres/)).toBeTruthy();
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(screen.getByText("Test Dairy")).toBeTruthy();
+  expect(screen.getByLabelText("Barcode 2")).toHaveProperty("value", "4001");
+  expect(screen.getByLabelText("Packages per scan, barcode 2")).toHaveProperty("value", "6");
+  expect(screen.getByLabelText(/^What the date on the package means/)).toHaveProperty("value", "best_before");
+
+  await user.clear(name);
+  await user.type(name, "Test Milk 1 L Whole");
+  await user.click(screen.getByRole("button", { name: "Remove barcode 2" }));
+  await user.click(screen.getByRole("button", { name: "Take out of Test Dairy" }));
+  await user.type(screen.getByLabelText("Add to a category"), "Milk drinks");
+  await user.click(await screen.findByRole("button", { name: "Test Milk drinks" }));
+  await pressSave(user, "Save changes");
+
+  expect(await screen.findByText("Changes to Test Milk 1 L Whole were saved.")).toBeTruthy();
+  expect(names()).toEqual(["updateFood", "addMembership", "removeMembership", "removeBarcode"]);
+  expect(calls.find((call) => call.path === "updateFood")?.input).toMatchObject({ id: MILK, expected_updated_at: VERSION, name: "Test Milk 1 L Whole", loose: false, package_size: 1000, brand: "Test Dairy Co" });
+  expect(calls.find((call) => call.path === "addMembership")?.input).toEqual({ category_id: OTHER_MILK, member_id: MILK });
+  expect(calls.find((call) => call.path === "removeMembership")?.input).toEqual({ category_id: DAIRY, member_id: MILK });
+  expect(calls.find((call) => call.path === "removeBarcode")?.input).toEqual({ barcode: "4001" });
+});
+
+test("a food whose address is not an ID is not found", async () => {
+  const { api } = fakeHost();
+  show(api, "en", "not-an-id");
+  expect(await screen.findByText("The food could not be loaded.")).toBeTruthy();
+});
+
+test("speaks Dutch", async () => {
+  const { api } = fakeHost();
+  show(api, "nl");
+  expect(await screen.findByRole("heading", { name: "Nieuw voedsel" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Voedsel opslaan" })).toBeTruthy();
+  await waitFor(() => { expect(screen.getByLabelText("Aan een categorie toevoegen")).toBeTruthy(); });
+});
