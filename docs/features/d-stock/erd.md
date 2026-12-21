@@ -11,7 +11,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Actions are repeat-safe through the movement ID.** Open, freeze, thaw, tap out and scan out carry a movement ID the caller chose; the same action with the same ID again changes nothing, and the ID used for anything else is refused. Adding packages is repeat-safe through the package IDs.
 - **A package's date never carries its type.** Whether a passed date means overdue or expired is read from the product's date type when listed (D14), so changing a food's date type changes how its packages are listed. The expiry list leaves out packages with no date, packages that are probably empty, and foods that don't expire.
 - **"Today" is the household's day,** built from the request context's time zone, for new dates (today + shelf life) and for the expiry list.
-- **Opening a frozen package is refused** (thaw first), and a state with no shelf life set leaves the date as it is ([decisions/stock.md](../../decisions/stock.md)). Freezing a package again clears `thawed_at`, so a frozen package has `frozen_at` and no `thawed_at`.
+- **A frozen package can be opened** (frozen fruit for a smoothie): it stays frozen and keeps its frozen date. A state with no shelf life set leaves the date as it is ([decisions/stock.md](../../decisions/stock.md)). Freezing a package again clears `thawed_at`, so a frozen package has `frozen_at` and no `thawed_at`.
 
 ```mermaid
 erDiagram

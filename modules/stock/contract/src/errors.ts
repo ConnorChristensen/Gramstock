@@ -29,8 +29,6 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("package_removed"), package_id: PackageId }),
   /** D5: the package is open already. */
   z.object({ code: z.literal("package_already_open"), package_id: PackageId }),
-  /** D5: a frozen package is thawed before it is opened. */
-  z.object({ code: z.literal("package_is_frozen"), package_id: PackageId }),
   /** D6: the package is frozen already. */
   z.object({ code: z.literal("package_already_frozen"), package_id: PackageId }),
   /** D6: the package isn't frozen, so there is nothing to thaw. */

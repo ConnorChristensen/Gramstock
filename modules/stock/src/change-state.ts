@@ -39,6 +39,10 @@ function planDate(kind: StateChange, row: PackageRecord, settings: ResolvedShelf
   if (row.date === null) {
     return kept;
   }
+  // An opened package that stays frozen keeps its frozen date: the opened shelf life is for food that is not frozen.
+  if (kind === "open" && row.frozen) {
+    return kept;
+  }
   const days = valueOf(kind === "open" ? settings.opened_days : kind === "freeze" ? settings.frozen_days : settings.thawed_days);
   if (days === null) {
     return kept;
@@ -76,9 +80,6 @@ export function stateOperations({ storage, catalog, now }: StateDeps): StateOper
       if (kind === "open") {
         if (row.opened_at !== null) {
           return fail({ code: "package_already_open", package_id: row.id });
-        }
-        if (row.frozen) {
-          return fail({ code: "package_is_frozen", package_id: row.id });
         }
       } else if (kind === "freeze" && row.frozen) {
         return fail({ code: "package_already_frozen", package_id: row.id });

@@ -63,18 +63,22 @@ test("D5, B6: the opened shelf life is inherited from a category", async () => {
   expect<string | null>((await fixture.stock.openPackage(fixture.home, { ...act(), package_id: id })).date).toBe("2026-03-08");
 });
 
-test("D5: an open package can't be opened again, and a frozen one is thawed first", async () => {
+test("D5: an open package can't be opened again", async () => {
   const fixture = newFixture();
   const pesto = makeProduct(fixture, "Test Pesto");
   const id = await stocked(fixture, pesto, "2026-09-01");
   await fixture.stock.openPackage(fixture.home, { ...act(), package_id: id });
   expect(await refusal(() => fixture.stock.openPackage(fixture.home, { ...act(), package_id: id }))).toEqual({ code: "package_already_open", package_id: id });
+});
 
-  const frozenId = await stocked(fixture, pesto, "2026-09-01");
-  await fixture.stock.freezePackage(fixture.home, { ...act(), package_id: frozenId });
-  expect(await refusal(() => fixture.stock.openPackage(fixture.home, { ...act(), package_id: frozenId }))).toEqual({ code: "package_is_frozen", package_id: frozenId });
-  await fixture.stock.thawPackage(fixture.home, { ...act(), package_id: frozenId });
-  expect((await fixture.stock.openPackage(fixture.home, { ...act(), package_id: frozenId })).opened_at).not.toBeNull();
+test("D5: a frozen package can be opened (frozen fruit for a smoothie); it stays frozen and keeps its frozen date", async () => {
+  const fixture = newFixture();
+  const fruit = makeProduct(fixture, "Test Frozen Fruit");
+  await setShelfLife(fixture, fruit, { date_type: "best_before", opened_days: 3, frozen_days: 300 });
+  const id = await stocked(fixture, fruit, "2026-12-01");
+  await fixture.stock.freezePackage(fixture.home, { ...act(), package_id: id });
+  const opened = await fixture.stock.openPackage(fixture.home, { ...act(), package_id: id });
+  expect(opened).toMatchObject({ frozen: true, opened_at: "2026-03-01T10:00:00.000Z", date: "2026-12-26", date_origin: "default" });
 });
 
 test("D6: freezing sets the date from the frozen shelf life and thawing from the after-thawing one", async () => {

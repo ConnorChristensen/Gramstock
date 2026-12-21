@@ -14,7 +14,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 ## 2026-12-21: The order packages are drawn in, and what a scan-out removes
 - **Decision:** one order serves scan-outs now and cooking's deductions later: a package that is probably empty (D10) first, then opened ones, then the soonest date, with frozen packages last of all. Packages with no date come after dated ones, and the oldest package (the smaller ID) settles any tie. A scan-out removes the first package in that order, whatever amount is left on it.
 - **Alternatives:** Grocy's order (opened first, then soonest date, then the oldest purchase), which has no frozen state and no probably-empty state; putting frozen packages first because they keep longest; letting the person pick the package on every scan-out.
-- **Why:** D7, D8 and D10 give the pieces: opened first, then soonest date, frozen last, and the probably-empty package is "the next package a scan-out removes". Combining them needed two choices the PRD doesn't state: probably-empty before opened (so a package at 0 never sits behind others), and no date after a date (a package that never expires is the last to worry about). Grocy's order is the proven base; the rest is what Gramstock's states add.
+- **Why:** D7, D8 and D10 give the pieces: opened first, then soonest date, frozen last, and the probably-empty package is "the next package a scan-out removes". Combining them needed two choices the PRD doesn't state, both confirmed by the user: probably-empty before opened (so a package at 0 never sits behind others), and no date after a date (a package that never expires is the last to worry about). Grocy's order is the proven base; the rest is what Gramstock's states add.
 - **Given up:** an opened but frozen package is drawn after every sealed unfrozen one, even a sealed one that expires later. Which package a scan-out removes is the app's choice, not the person's, as D8 intends.
 - **Affects:** D7, D8, D10; `modules/stock/src/order.ts`. Ported from Grocy's `stock_next_use` view (MIT, see `modules/stock/LICENSE`).
 
@@ -25,14 +25,12 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** the caller makes a second ID per action, and a person who really does want to open an already open package is told so (`package_already_open`) rather than silently accepted.
 - **Affects:** D5, D6, D8, D9; ERD section 6, rule 9.
 
-## 2026-12-21: A frozen package is thawed before it is opened; a state with no shelf life leaves the date as it is
-- **Decision:** opening a frozen package is refused (`package_is_frozen`); thaw it first. Opening, freezing and thawing set the date from the shelf life of the new state; if the food has none for that state (or the setting is in conflict, B6), the date is left as it is. A package with no date keeps none. Freezing again forgets the earlier thaw.
-- **Alternatives:** allow opening a frozen package and treat it as thawed; refuse freezing, opening or thawing until the food has the setting.
-- **Why:** the PRD defines open, freeze and thaw separately and says nothing about opening a frozen package; refusing is loud where guessing would put a wrong date on it. Leaving the date alone when no data exists is what "don't invent data" asks for, and refusing a physical event because a setting is missing would stop the household using the app.
-- **Given up:** one more tap to open something frozen. A frozen package of a food with no frozen shelf life keeps its old date, which may read as overdue. *Proposed by the agent that built it; not yet confirmed by the user.*
+## 2026-12-21: A frozen package can be opened; a state with no shelf life leaves the date as it is
+- **Decision:** a frozen package can be opened, and stays frozen: its date stays the frozen one, because the opened shelf life is for food that is not frozen. Opening (when not frozen), freezing and thawing set the date from the shelf life of the new state; if the food has none for that state (or the setting is in conflict, B6), the date is left as it is. A package with no date keeps none. Freezing again forgets the earlier thaw.
+- **Alternatives:** refuse opening a frozen package until it is thawed; treat opening a frozen package as thawing it; refuse any change until the food has the setting.
+- **Why:** decided by the user: a bag of frozen fruit is opened to make a smoothie and goes back in the freezer, so refusing would block ordinary use. Leaving the date alone when there is no information for the new state is what "don't invent data" asks for, and refusing a physical event because a setting is missing would stop the household using the app.
+- **Given up:** an opened frozen package shows no sign of being open in its date. A frozen package of a food with no frozen shelf life keeps its old date, which may read as overdue.
 - **Affects:** D5, D6, B6.
-
----
 
 ## 2026-12-19: No storage locations
 - **Decision:** packages are frozen or not, sealed or opened; there are no places such as pantry, fridge or spice drawer, and nothing moves on opening.
