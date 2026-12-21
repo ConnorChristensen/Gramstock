@@ -82,6 +82,8 @@
       },
       "devDependencies": {
         "@gramstock/stock-memory": "workspace:*",
+        "@gramstock/stock-sqlite": "workspace:*",
+        "drizzle-orm": "0.45.4",
       },
     },
     "modules/stock/adapters/memory": {
@@ -90,6 +92,19 @@
       "dependencies": {
         "@gramstock/shared": "workspace:*",
         "@gramstock/stock-contract": "workspace:*",
+      },
+    },
+    "modules/stock/adapters/sqlite": {
+      "name": "@gramstock/stock-sqlite",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/shared": "workspace:*",
+        "@gramstock/stock-contract": "workspace:*",
+        "drizzle-orm": "0.45.4",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "drizzle-kit": "0.31.11",
       },
     },
     "modules/stock/contract": {
@@ -186,6 +201,8 @@
     "@gramstock/stock-contract": ["@gramstock/stock-contract@workspace:modules/stock/contract"],
 
     "@gramstock/stock-memory": ["@gramstock/stock-memory@workspace:modules/stock/adapters/memory"],
+
+    "@gramstock/stock-sqlite": ["@gramstock/stock-sqlite@workspace:modules/stock/adapters/sqlite"],
 
     "@orpc/client": ["@orpc/client@1.17.4", "", { "dependencies": { "@orpc/shared": "1.17.4", "@orpc/standard-server": "1.17.4", "@orpc/standard-server-fetch": "1.17.4", "@orpc/standard-server-peer": "1.17.4" } }, "sha512-NHsKH2VayAGHm5WOHpKAj7qZ2SGnn0tT5FamKY2sDKWigbxkB4KsQ9mdKJjDBEnaXWzQz9KVGSO/hRE/94/Qiw=="],
 
