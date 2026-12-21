@@ -229,7 +229,7 @@ function Toolbar(props: { t: StockMessages; locale: Locale; search: string; onSe
     { value: "expired", label: t("filter_expired"), count: props.counts.expired },
   ];
   return (
-    <div className="sticky top-0 z-10 flex flex-col gap-2 bg-background py-2">
+    <div className="sticky top-11 z-10 flex flex-col gap-2 bg-background py-2">
       <Input type="search" value={props.search} aria-label={t("search_label")} placeholder={t("search_placeholder")} onChange={(event) => { props.onSearch(event.target.value); }} />
       <div className="flex flex-wrap gap-1">
         {choices.map((choice) => (

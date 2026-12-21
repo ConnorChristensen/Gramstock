@@ -5,6 +5,8 @@ The reference web app: a Next.js shell (React, server-side rendering) that shows
 | File | What it does |
 |---|---|
 | `src/app/stock/page.tsx` | Fetches what the stock view shows on the server, then hands it to TanStack Query in the browser |
+| `src/app/expiring/page.tsx`, `src/app/foods/page.tsx` | The expiry list and the food tree; both read in the browser |
+| `src/app/nav.tsx` | The navigation bar on every screen, labelled with the screens' own titles |
 | `src/app/settings/page.tsx` | The settings page; the stock view links to it |
 | `src/app/providers.tsx` | The query client and the API utilities the screens use |
 | `src/api/clients.ts` | Typed clients of the catalog and stock APIs, made from their contracts with oRPC |
