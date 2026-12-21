@@ -8,6 +8,7 @@ Gramstock has its own repository: one repo, with modules anyone can take out (se
 
 | Doc | What it covers |
 |---|---|
+| [docs/personas/](docs/personas/README.md) | Who Gramstock is for: the organiser, members, nutrition trackers and the host, with what each needs and doesn't |
 | [docs/prd.md](docs/prd.md) | Product requirements overview: problem, users, goals, principles, an index of the feature sections, key journeys, out of scope, product-wide open questions, prior art and data sources |
 | [docs/erd.md](docs/erd.md) | Technical overview: the modules, which data each owns, the contracts that let storage, backend and UI be swapped, and an index of every table |
 | [docs/decisions/](docs/decisions/README.md) | Decisions that involved a tradeoff: what was chosen, what was given up, and why, in one file per topic |

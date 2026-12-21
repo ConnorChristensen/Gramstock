@@ -1,0 +1,22 @@
+# Personas
+
+The kinds of people who use Gramstock, what each needs from it and what each doesn't. Part of the [product requirements](../prd.md). Every requirement in [`features/`](../features/) names the personas it is for, so a reader can see who would miss it if it were cut.
+
+| Persona | In one line | Uses it on |
+|---|---|---|
+| [Organiser](organiser.md) | Sets up the household, keeps the food list, plans the week and does most of the shopping | Phone, sometimes a laptop |
+| [Member](member.md) | Lives in the household: scans food in and out, checks what's for dinner and how much to take | Phone |
+| [Nutrition tracker](nutrition-tracker.md) | Anyone in the household with calorie or macro goals, who wants their own portions and totals | Phone |
+| [Host](host.md) | Installs and runs the instance for one household, keeps it updated and backed up | Server |
+
+## How the personas fit together
+- **One household, one instance.** Every persona belongs to the same household on the same instance ([A6](../features/a-accounts-and-households/prd.md)). There is no persona who looks after several households from one place.
+- **A person can be several personas.** In a typical self-hosting household one person is the host, the organiser and a nutrition tracker at once; their partner is a member, and may also be a nutrition tracker.
+- **Nutrition tracker is a role on top of another.** The organiser or a member turns nutrition on for themselves ([A4](../features/a-accounts-and-households/prd.md)). Households where nobody does are **everyday households**: they never see a calorie and lose nothing.
+- **Any country, any language.** Every persona can live anywhere and read Gramstock in their own language ([L](../features/l-languages-and-regions/prd.md)). This is a trait of all of them, not a persona of its own.
+- **Not personas:** people who appear in the plan without using the app, such as a young child given a gram portion ([A5](../features/a-accounts-and-households/prd.md)), and people who contribute to Gramstock itself, such as translators ([L14](../features/l-languages-and-regions/prd.md)).
+
+## Using the personas
+- **A requirement serves at least one persona.** If no persona needs it, it is a candidate to cut. This is how "keep it small" ([contributing](../contributing/README.md)) is applied to scope.
+- **A persona's needs come from evidence:** the author's own household and its Grocy and Tandoor pain points, and the problem in [PRD section 1](../prd.md#1-problem). Don't add a need or a pain point no one has shown.
+- **A new persona is a product decision.** Propose it to the product owner before adding it, with the requirements that would serve it.

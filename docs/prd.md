@@ -20,11 +20,11 @@ Each keeps its own list of foods. So:
 A prior-art check (2026-12-19) found no app, self-hosted or hosted, that covers stock, recipes, planning, shopping and per-person nutrition around **one shared food list**. The appendix has the details.
 
 ## 2. Users
-| Who | Needs | Device |
-|---|---|---|
-| **Household organiser** (sets it up, plans the week) | Plan meals quickly, shop once, waste less; often also hitting nutrition goals for themselves or others | Phone, sometimes a laptop |
-| **Household member** (partner, housemate, older kid) | Scan things in and out, see what's for dinner and how much to take, optionally see their own nutrition | Phone |
-| **Host / admin** (a self-hoster, or a provider running it for others) | Easy install and updates, one instance per household, backups | Server |
+Gramstock is for one household, on its own instance. The people in it are described as four [personas](personas/README.md), and every requirement names the personas it serves:
+- **[Organiser](personas/organiser.md):** sets the household up, keeps the food list, plans the week and shops.
+- **[Member](personas/member.md):** a partner, housemate or older child who scans food in and out and checks what's for dinner.
+- **[Nutrition tracker](personas/nutrition-tracker.md):** anyone with calorie or macro goals who turns nutrition on for themselves.
+- **[Host](personas/host.md):** installs and runs the instance for the household.
 
 Two kinds of household use it: **everyday** (less waste, easier planning) and **nutrition-focused** (calorie/macro goals). The core works without nutrition. Nutrition features are switched on per person.
 

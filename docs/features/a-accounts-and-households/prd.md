@@ -1,51 +1,54 @@
 # A. Accounts and households
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+
+## Who it's for
+The [organiser] creates the household and invites the others; [members][member] join with their own login, or are added without one. Each [nutrition tracker] keeps their own targets. The [host] decides who may sign up to the instance.
 
 ## Requirements
 
 ### A1. Sign up and log in
-**M**
+**M** · For: [Organiser], [Member]
 
 Sign up and log in (email + password, or a magic link).
 
 ### A2. The household and its members
-**M**
+**M** · For: [Organiser]
 
 The instance's household is created when the instance is set up; invite members by link or email; a member can leave or be removed.
 
 ### A3. What the household shares
-**M**
+**M** · For: [Organiser], [Member]
 
 Shared within the household: the food list, stock, recipes, plan, shopping list.
 
 ### A4. What each person has
-**M**
+**M** · For: [Nutrition tracker]
 
 Per person: nutrition on/off, targets. **Visible to every household member by default**.
 
 ### A5. Members without nutrition or a login
-**M**
+**M** · For: [Organiser]
 
 Members can be added without nutrition tracking or a login of their own (e.g. a child who appears in the plan with a gram portion).
 
 ### A6. One household per instance
-**M**
+**M** · For: [Host]
 
 One instance holds one household. Another household runs its own instance.
 
 ### A7. Who can sign up
-**M**
+**M** · For: [Host]
 
 Instance admin: sign-ups open, invite-only or closed.
 
 ### A8. Private targets and totals
-**L**
+**L** · For: [Nutrition tracker]
 
 Option to keep one's targets and totals private within the household.
 
 ### A10. Sign in with an external provider
-**L**
+**L** · For: [Host]
 
 Sign in with an external provider (Google, OIDC).
 
@@ -58,3 +61,8 @@ Why:
 - **Keeping many households apart is the hardest part of running one instance for many.** Every query, export, backup, admin screen and invitation would need to handle several households, and a mistake would show one household's food, nutrition targets and eating records to another. Nutrition data may count as health data (see [decisions/product.md](../../decisions/product.md)), so that mistake is costly.
 
 If Gramstock is later offered as a hosted service, it runs one instance per household. Running many households in one instance would be a new decision.
+
+[organiser]: ../../personas/organiser.md
+[member]: ../../personas/member.md
+[nutrition tracker]: ../../personas/nutrition-tracker.md
+[host]: ../../personas/host.md

@@ -1,20 +1,28 @@
 # H. Today (home screen)
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+
+## Who it's for
+The first screen everyone sees: [members][member] check what's for dinner and their portion, the [organiser] sees what needs using up, and each [nutrition tracker] sees today's running totals.
 
 ## Requirements
 
 ### H1. Today's meals and portions
-**M**
+**M** · For: [Organiser], [Member], [Nutrition tracker]
 
 Today's meals and each person's portion in grams ("plate 450 g"), with a "cooked" action; running totals vs targets for nutrition-on members (as a min–max range when a meal has a generic ingredient, F6).
 
 ### H2. What needs attention
-**M**
+**M** · For: [Organiser], [Member]
 
 Expiring soon, overdue, expired, opened products to use up, "check stock" flags, and "what can I cook now".
 
 ### H3. One tap to scan
-**M**
+**M** · For: [Organiser], [Member]
 
 One tap to scan.
+
+[organiser]: ../../personas/organiser.md
+[member]: ../../personas/member.md
+[nutrition tracker]: ../../personas/nutrition-tracker.md
+[host]: ../../personas/host.md
