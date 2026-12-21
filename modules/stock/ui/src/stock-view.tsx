@@ -85,6 +85,7 @@ export function StockView(props: { locale: Locale }) {
     <div className="flex items-center justify-between gap-2">
       <h1 className="text-xl font-semibold">{t("title")}</h1>
       <div className="flex items-center gap-3">
+        <a href="/foods/new" className="text-sm underline">{t("new_food_link")}</a>
         <a href="/settings" className="text-sm underline">{t("settings_link")}</a>
         <Button type="button" className="h-11 px-4" onClick={() => { setNotice(null); setAdding(true); }}>{t("add_button")}</Button>
       </div>

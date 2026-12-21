@@ -35,6 +35,7 @@ export function FoodDetails(props: DetailsProps) {
   const opened = counted.filter((pack) => pack.opened_at !== null).length;
   return (
     <div className="flex flex-col gap-3">
+      <a href={`/foods/${props.foodId}`} className="text-sm underline">{t("edit_food_link")}</a>
       <p className="text-sm text-muted-foreground">
         {counted.length === 0
           ? t("package_probably_empty")

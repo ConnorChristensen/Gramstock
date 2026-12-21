@@ -49,6 +49,8 @@ export default {
   action_label_thaw: "Een pak {name} ontdooien",
   action_label_used_up: "Een pak {name} als op markeren",
   action_label_binned: "Een pak {name} als weggegooid markeren",
+  new_food_link: "Nieuw voedsel",
+  edit_food_link: "Dit voedsel bewerken",
   add_button: "Pakken toevoegen",
   add_title: "Pakken toevoegen",
   add_description: "Kies een product en geef aan hoeveel pakken er zijn en welke datum erop staat.",

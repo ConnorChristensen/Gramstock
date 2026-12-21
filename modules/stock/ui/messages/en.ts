@@ -49,6 +49,8 @@ export default {
   action_label_thaw: "Thaw a package of {name}",
   action_label_used_up: "Mark a package of {name} as used up",
   action_label_binned: "Mark a package of {name} as binned",
+  new_food_link: "New food",
+  edit_food_link: "Edit this food",
   add_button: "Add packages",
   add_title: "Add packages",
   add_description: "Choose a product, then say how many packages there are and what date is printed on them.",

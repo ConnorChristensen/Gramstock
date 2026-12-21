@@ -23,4 +23,4 @@ It is built from the shared [`ui/`](../../../ui/README.md) components (cards, ba
 
 An action sends a movement ID the component chose (ERD rule 6.8), so sending it twice changes nothing, and refreshes the lists on success. A refusal appears as a message in the person's language.
 
-Built for hundreds of foods: one catalog call for every name, what a date means looked up only for an opened row. Not built yet: creating foods from the screen (the food form, B17), the food tree, the expiring list as its own screen, paging for very long lists, and live updates (milestones 4 and 5).
+Built for hundreds of foods: one catalog call for every name, what a date means looked up only for an opened row. Links to the food form (`/foods/new`, and "Edit this food" in a food's details) lead to the [catalog's screens](../../catalog/ui/README.md). Not built yet: the food tree, the expiring list as its own screen, paging for very long lists, and live updates (milestones 4 and 5).
