@@ -16,7 +16,8 @@ import {
   SetBarcodeInput,
   UpdateFoodInput,
 } from "@gramstock/catalog-contract/inputs";
-import type { BarcodeMatch, FoodView } from "@gramstock/catalog-contract/inputs";
+import type { FoodView } from "@gramstock/catalog-contract/inputs";
+import type { Catalog } from "@gramstock/catalog-contract/api";
 import type {
   BarcodeRecord,
   FoodRecord,
@@ -32,49 +33,9 @@ import type { Measure } from "@gramstock/shared/amounts/shared";
 import { timestampFromMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId, HouseholdId } from "@gramstock/shared/ids";
-import type { Ancestor } from "@gramstock/shared/inheritance";
-import type { RequestContext } from "@gramstock/shared/request-context";
 import { duplicateKey } from "./duplicates.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 import { ancestorsOf, byName } from "./tree.ts";
-
-export interface Catalog {
-  /** B1, B16, B17: creates a product or category, with its parents and any categories made in place, in one go. */
-  createFood(context: RequestContext, input: CreateFoodInput): Promise<FoodView>;
-  /** Edits what the user typed. Refused with `changed_since_read` if the food changed after `expected_updated_at`. */
-  updateFood(context: RequestContext, input: UpdateFoodInput): Promise<FoodView>;
-  /** Archives a food (ERD rule 6.3). Repeating it changes nothing. */
-  archiveFood(context: RequestContext, input: FoodIdInput): Promise<FoodView>;
-  getFood(context: RequestContext, input: FoodIdInput): Promise<FoodView>;
-
-  /** B2: puts a member inside a category. Refused if it would make a loop. Repeating it changes nothing. */
-  addMembership(context: RequestContext, input: MembershipInput): Promise<MembershipRecord>;
-  /** Takes a member out of a category. Repeating it changes nothing. */
-  removeMembership(context: RequestContext, input: MembershipInput): Promise<void>;
-  /** Every category above a food with its distance: the input of the inheritance rule (ERD section 7). */
-  ancestors(context: RequestContext, input: FoodIdInput): Promise<Ancestor[]>;
-  /** B10: the categories a food belongs to directly, archived ones left out. */
-  parents(context: RequestContext, input: FoodIdInput): Promise<FoodView[]>;
-  /** B10: what is inside one category, or the top level (foods in no category) when `category_id` is null. */
-  browse(context: RequestContext, input: BrowseInput): Promise<FoodView[]>;
-
-  /** B3: gives a product a barcode (a loose product too, B4: scanning it means "ask how much", which is stock's job), or changes how many packages a scan adds. Repeating it changes nothing. */
-  setBarcode(context: RequestContext, input: SetBarcodeInput): Promise<BarcodeRecord>;
-  /** Removes a barcode. Repeating it changes nothing. */
-  removeBarcode(context: RequestContext, input: BarcodeInput): Promise<void>;
-  /** The product a scanned barcode belongs to, or null. An archived product is returned too: the caller decides. */
-  findByBarcode(context: RequestContext, input: BarcodeInput): Promise<BarcodeMatch | null>;
-  listBarcodes(context: RequestContext, input: FoodIdInput): Promise<BarcodeRecord[]>;
-
-  /** B15: the foods whose name has the same words as `name`, ignoring case, accents and word order. */
-  findDuplicates(context: RequestContext, input: FindDuplicatesInput): Promise<FoodView[]>;
-
-  /** B6: the household's pick of which category wins a setting for a food. Repeating it changes nothing. */
-  chooseInheritance(context: RequestContext, input: ChooseInheritanceInput): Promise<InheritanceChoiceRecord>;
-  clearInheritance(context: RequestContext, input: ClearInheritanceInput): Promise<void>;
-  /** The picks made for a food, by setting. */
-  inheritanceChoices(context: RequestContext, input: FoodIdInput): Promise<InheritanceChoiceRecord[]>;
-}
 
 export interface CatalogOptions {
   readonly storage: CatalogStorage;
