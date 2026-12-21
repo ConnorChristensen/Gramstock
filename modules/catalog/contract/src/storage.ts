@@ -20,16 +20,20 @@ import type {
 
 /** An insert would duplicate a key (a food ID, a household's barcode, a membership edge). */
 export class StorageConflict extends Error {
-  constructor(readonly table: string) {
+  readonly table: string;
+  constructor(table: string) {
     super(`conflict in ${table}`);
+    this.table = table;
     this.name = "StorageConflict";
   }
 }
 
 /** An update or delete named a row that doesn't exist. */
 export class StorageNotFound extends Error {
-  constructor(readonly table: string) {
+  readonly table: string;
+  constructor(table: string) {
     super(`not found in ${table}`);
+    this.table = table;
     this.name = "StorageNotFound";
   }
 }
