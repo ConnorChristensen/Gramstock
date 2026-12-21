@@ -8,7 +8,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Per-food settings inherit** down the food tree (B6), using `catalog_inheritance_choice` with key `stock.shelf_life` for ties.
 - **The reference table ships as data**, built in the repo's `data/` folder and loaded on install or upgrade. Its `dataset_version` lets an upgrade say what changed.
 - **Pantry vs fridge:** FoodKeeper often gives both a pantry and a fridge time, but Gramstock only knows frozen or not. The table's `sealed_*` uses the storage FoodKeeper lists as **normal** for that food, and `opened_*` uses its after-opening time. Households that store a food differently override it (C5). Check this mapping against the real FoodKeeper fields when the data is built.
-- **Typed printed dates (C6) are read by one function in `shared/`** (`parsePrintedDate`), so the web app, a phone client and any other client read them the same way; stock's API takes the resulting date, never the typed text. The order of day, month and year comes from `Intl` for the person's locale. Without separators the length decides: 4 digits are month and year, 6 are day, month and a 2-digit year, 8 are day, month and a 4-digit year. Month and a 4-digit year need a separator (`03/2026`), because `032026` is a full date in some locales. A 2-digit year is 20yy. Anything else is refused with a code.
+- **Typed printed dates (C6) are read by one function in `shared/`** (`parsePrintedDate`), so the web app, a phone client and any other client read them the same way; stock's API takes the resulting date, never the typed text. The order of day, month and year of a full date is the household's setting `printed_date_order` (`dmy`, the default, or `mdy`), passed in by the caller, not taken from the locale; month and year alone are always month, then year. Without separators the length decides: 4 digits are month and year, 6 are day, month and a 2-digit year, 8 are day, month and a 4-digit year. Month and a 4-digit year need a separator (`03/2026`), because `032026` is a full date in some locales. A 2-digit year is 20yy. Anything else is refused with a code.
 - A package's date is **worked out when something happens to it** (scanned in, opened, frozen, thawed) and stored on the package ([D](../d-stock/erd.md)). Changing a default later doesn't move dates already on packages.
 
 ```mermaid
@@ -66,6 +66,7 @@ The household's shelf-life settings for one food (product or category). Every fi
 | id | int | always 1: the instance's one household has one row |
 | caution | enum(cautious, typical, relaxed) | C4; default `typical` |
 | reminder_time | text, null | local time for the daily expiry reminder (D14), e.g. `08:00` |
+| printed_date_order | enum(dmy, mdy) | C6; the order a full printed date is typed in; default `dmy` |
 
 ## Working out a default
 For a food and a storage state (sealed, opened, frozen, thawed):

@@ -1,7 +1,6 @@
 // What a person types when adding packages by hand, read into what the API takes (D1, C6). Pure functions, so they are tested
 // without a screen. Every failure is a code the form turns into a message; nothing is guessed.
-import { Locale as LocaleSchema } from "@gramstock/shared/request-context";
-import { PrintedDateError, parsePrintedDate, type PrintedDateErrorCode } from "@gramstock/shared/printed-date";
+import { PrintedDateError, parsePrintedDate, type DateOrder, type PrintedDateErrorCode } from "@gramstock/shared/printed-date";
 import { MAX_PACKAGES_PER_CALL } from "@gramstock/stock-contract/inputs";
 
 export type FieldResult<T, E extends string> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E };
@@ -26,13 +25,13 @@ export function parseAmount(text: string): FieldResult<number, "amount_invalid">
   return amount > 0 ? { ok: true, value: amount } : { ok: false, error: "amount_invalid" };
 }
 
-/** The date typed from a package, or null when the box is empty (the food's usual shelf life is then used, C1). */
-export function parseDateText(text: string, locale: string): FieldResult<string | null, PrintedDateErrorCode> {
+/** The date typed from a package, its day, month and year in the household's order, or null when the box is empty (the food's usual shelf life is then used, C1). */
+export function parseDateText(text: string, order: DateOrder): FieldResult<string | null, PrintedDateErrorCode> {
   if (text.trim() === "") {
     return { ok: true, value: null };
   }
   try {
-    return { ok: true, value: parsePrintedDate(text, LocaleSchema.parse(locale)) };
+    return { ok: true, value: parsePrintedDate(text, order) };
   } catch (error) {
     if (error instanceof PrintedDateError) {
       return { ok: false, error: error.code };

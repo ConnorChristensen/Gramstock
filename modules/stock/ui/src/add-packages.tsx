@@ -126,7 +126,7 @@ function PackageForm(props: AddPackagesProps & { product: Choice; onChange: () =
 
   const countResult = needsAmount ? ({ ok: true, value: 1 } as const) : parseCount(count);
   const amountResult = needsAmount ? parseAmount(amount) : ({ ok: true, value: null } as const);
-  const dateResult = parseDateText(date, locale);
+  const dateResult = parseDateText(date, "dmy");
   const send = () => {
     setSubmitted(true);
     setFailure(null);

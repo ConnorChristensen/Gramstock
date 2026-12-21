@@ -261,7 +261,7 @@ test("D1: adding packages by hand sends one ID per package, the typed date read 
   const count = screen.getByRole("textbox", { name: /Number of packages/ });
   await userEvent.clear(count);
   await userEvent.type(count, "3");
-  await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "031527");
+  await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "150327");
   expect(screen.getByText("Read as Mar 15, 2027.")).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Add" }));
   expect(await screen.findByText("3 packages of Test Milk 1 L added.")).toBeTruthy();

@@ -24,7 +24,7 @@ The household has a default language and a **country**, chosen at first run (J1)
 ### L3. Locale formats
 **M** · For: [Organiser], [Member], [Nutrition tracker]
 
-**Dates, times and numbers follow the person's locale**, both shown and typed: "1.620 g" or "1,620 g", "19-12-2026" or "12/19/2026", a decimal comma or point. Typing an amount accepts the person's own decimal separator. Units are the metric symbols, shown the way the locale writes them.
+**Dates, times and numbers follow the person's locale**, both shown and typed (the one exception is the digits typed from a package, whose order is the household's own setting, C6): "1.620 g" or "1,620 g", "19-12-2026" or "12/19/2026", a decimal comma or point. Typing an amount accepts the person's own decimal separator. Units are the metric symbols, shown the way the locale writes them.
 
 ### L4. Week start
 **M** · For: [Organiser]
