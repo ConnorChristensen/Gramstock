@@ -224,6 +224,7 @@ export function storageTests(create: () => CatalogStorage): StorageTest[] {
     await storage.transaction(async (tx) => {
       for (const row of [rice, beans, theirs]) {
         await tx.insertFood(row);
+        await tx.insertProduct(productOf(row));
       }
       await tx.insertBarcode(barcodeOf(HOME, "0000000000001", rice));
     });
@@ -237,6 +238,7 @@ export function storageTests(create: () => CatalogStorage): StorageTest[] {
     const rice = food(HOME, "product", "Test Rice");
     await storage.transaction(async (tx) => {
       await tx.insertFood(rice);
+      await tx.insertProduct(productOf(rice));
       await tx.insertBarcode(barcodeOf(HOME, "111", rice));
       await tx.insertBarcode(barcodeOf(HOME, "222", rice, 6));
     });

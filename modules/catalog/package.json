@@ -14,6 +14,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@gramstock/catalog-memory": "workspace:*"
+    "@gramstock/catalog-memory": "workspace:*",
+    "@gramstock/catalog-sqlite": "workspace:*",
+    "drizzle-orm": "0.45.4"
   }
 }
