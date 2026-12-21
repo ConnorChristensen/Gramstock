@@ -14,6 +14,8 @@ import { stateOperations } from "./change-state.ts";
 import type { StateOperations } from "./change-state.ts";
 import { readOperations } from "./read-packages.ts";
 import type { ReadOperations } from "./read-packages.ts";
+import { removeOperations } from "./remove-packages.ts";
+import type { RemoveOperations } from "./remove-packages.ts";
 import { settingsOperations } from "./stock-settings.ts";
 import type { SettingsOperations } from "./stock-settings.ts";
 
@@ -30,9 +32,9 @@ function systemNow(): Timestamp {
 }
 
 /** What is built so far; widens to `Stock` as the milestone's operations arrive. */
-export type StockSoFar = SettingsOperations & AddOperations & StateOperations & ReadOperations;
+export type StockSoFar = SettingsOperations & AddOperations & StateOperations & RemoveOperations & ReadOperations;
 
 export function createStock(options: StockOptions): StockSoFar {
   const deps = { storage: options.storage, catalog: options.catalog, now: options.now ?? systemNow };
-  return { ...settingsOperations(deps), ...addOperations(deps), ...stateOperations(deps), ...readOperations(deps) };
+  return { ...settingsOperations(deps), ...addOperations(deps), ...stateOperations(deps), ...removeOperations(deps), ...readOperations(deps) };
 }

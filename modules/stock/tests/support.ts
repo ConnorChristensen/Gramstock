@@ -1,13 +1,15 @@
 // What stock's tests share: stock on the in-memory adapter and a fake catalog, with a clock the test
 // moves by hand, request contexts for two households, and helpers to make foods and read refusals.
 import { expect } from "bun:test";
+import { PackageAmount } from "@gramstock/stock-contract/records";
 import { StockFailure } from "@gramstock/stock-contract/errors";
 import type { StockError } from "@gramstock/stock-contract/errors";
 import type { SetFoodShelfLifeInput } from "@gramstock/stock-contract/inputs";
+import type { StockStorage } from "@gramstock/stock-contract/storage";
 import { createMemoryStorage } from "@gramstock/stock-memory/memory-storage";
 import { LocalDate, timestampFromMillis } from "@gramstock/shared/dates";
 import { HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
-import type { FoodId } from "@gramstock/shared/ids";
+import type { FoodId, PackageId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { createStock } from "../src/stock.ts";
 import type { StockSoFar } from "../src/stock.ts";
@@ -31,6 +33,8 @@ export function contextFor(household: HouseholdId, permissions: string[] = ALL, 
 
 export interface Fixture {
   readonly stock: StockSoFar;
+  /** The storage under stock, for tests that set up what only cooking will (deductions) make happen later. */
+  readonly storage: StockStorage;
   readonly catalog: FakeCatalog;
   /** The household the tests act in. The clock starts at 2026-03-01 10:00 UTC, which is the same day in London. */
   readonly home: RequestContext;
@@ -46,9 +50,11 @@ export const DAY = 24 * HOUR;
 export function newFixture(): Fixture {
   let millis = Date.parse("2026-03-01T10:00:00.000Z");
   const catalog = new FakeCatalog();
-  const stock = createStock({ storage: createMemoryStorage(), catalog, now: () => timestampFromMillis(millis) });
+  const storage = createMemoryStorage();
+  const stock = createStock({ storage, catalog, now: () => timestampFromMillis(millis) });
   return {
     stock,
+    storage,
     catalog,
     home: contextFor(newId(HouseholdId)),
     other: contextFor(newId(HouseholdId)),
@@ -88,4 +94,18 @@ export async function refusal(work: () => Promise<unknown>): Promise<StockError>
     throw error;
   }
   return expect.unreachable("the call was not refused");
+}
+
+/**
+ * Sets how much is left on a package, in g or ml. Deductions from cooking (D7) will do this; they are not
+ * built yet, so a test that needs "700 ml used" sets the result directly.
+ */
+export async function setRemaining(fixture: Fixture, id: PackageId, amount: number): Promise<void> {
+  await fixture.storage.transaction(async (tx) => {
+    const row = await tx.getPackage(fixture.home.household, id);
+    if (row === null) {
+      throw new Error("no such package");
+    }
+    await tx.updatePackage({ ...row, remaining: PackageAmount.parse(Math.round(amount * 1000)) });
+  });
 }
