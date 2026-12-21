@@ -4,6 +4,15 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-21: The stock view is a dense table with a row per food, opened to its packages
+- **Decision:** the stock view (D13) shows one table row per food in each section (not frozen, frozen): name, total amount with how many packages are open, and the earliest date with how far away it is. A row opens to its packages, with their marks, what the date means, and the actions. The row's edge and tint show the worst status among its packages (red expired, amber overdue, yellow expiring soon). A search box (case and accents ignored) and filters for expiring soon, overdue and expired sit above, and the columns can be sorted by name or by next date. What a date means is looked up only when a row is opened. The names of all foods come from one catalog call (`getFoods`), not one per food.
+- **Alternatives:** a card per food with every package listed (the first version: about 5 foods per screen); a row per package; paging or infinite scroll for long lists; a detail drawer instead of an opened row.
+- **Why:** with 300 or more foods, scanning and finding must be fast, and the author's Grocy stock overview is a dense table with search, filters and coloured rows, which works. Most actions are on one package of a food, so they belong one click down, not on every row. One call for names (about 40 foods per screen and one request, tested with 350 made-up foods) keeps the page quick as the list grows.
+- **Given up:** a package's actions need a click to open its row. A phone shows three narrow columns and hides the "in N days" text. The whole list is loaded and drawn at once (350 foods render in about a quarter of a second on the host; the page is about 1 MB with its data), so a household with several thousand foods will need paging or a virtual list.
+- **Affects:** D13, D14, J2; `modules/stock/ui`, catalog contract 0.2.0 (`getFoods`).
+
+---
+
 ## 2026-12-21: "Binned" is recorded from launch, before anything reports it
 - **Decision:** a scan-out can be marked "binned" from launch (D9), and the stock module stores it, but nothing shows it until the waste overview (D15, later) is built. Decided by the user.
 - **Alternatives:** make D9 later too, with D15; or bring the waste overview forward to launch.

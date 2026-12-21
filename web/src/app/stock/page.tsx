@@ -20,11 +20,11 @@ export default async function Page() {
   // The server fetches what the view shows first, so the page arrives with its data; the browser then keeps it fresh.
   const queryClient = new QueryClient();
   const packages = await queryClient.query(api.stock.listPackages.queryOptions({ input: {} }));
-  const productIds = [...new Set(packages.map((row) => row.product_id))];
+  // The same IDs, in the same order, as the view asks for, so the browser finds this answer waiting.
+  const productIds = [...new Set(packages.map((row) => row.product_id))].sort();
   await Promise.all([
     quietly(queryClient.query(api.stock.expiryList.queryOptions({ input: { within_days: 7 } }))),
-    ...productIds.map((id) => quietly(queryClient.query(api.catalog.getFood.queryOptions({ input: { id } })))),
-    ...productIds.map((id) => quietly(queryClient.query(api.stock.effectiveShelfLife.queryOptions({ input: { food_id: id } })))),
+    productIds.length === 0 ? Promise.resolve() : quietly(queryClient.query(api.catalog.getFoods.queryOptions({ input: { ids: productIds } }))),
   ]);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

@@ -27,7 +27,7 @@ test("Dutch has every message English has, so nothing falls back to English", ()
 
 test("plurals follow each language", () => {
   const t = stockMessages("nl");
-  expect<string>(t("product_summary", { amount: "1 l", count: 1 })).toBe("1 l in 1 pak");
-  expect<string>(t("product_summary", { amount: "2 l", count: 2 })).toBe("2 l in 2 pakken");
-  expect<string>(stockMessages("en")("product_summary", { amount: "2 L", count: 2 })).toBe("2 L in 2 packages");
+  expect<string>(t("all_probably_empty", { count: 1 })).toBe("1 pak, waarschijnlijk leeg");
+  expect<string>(t("all_probably_empty", { count: 2 })).toBe("2 pakken, waarschijnlijk leeg");
+  expect<string>(stockMessages("en")("all_probably_empty", { count: 2 })).toBe("2 packages, probably empty");
 });
