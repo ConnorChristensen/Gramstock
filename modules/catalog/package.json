@@ -16,6 +16,8 @@
   "devDependencies": {
     "@gramstock/catalog-memory": "workspace:*",
     "@gramstock/catalog-sqlite": "workspace:*",
+    "@types/better-sqlite3": "9.6.0",
+    "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4"
   }
 }
