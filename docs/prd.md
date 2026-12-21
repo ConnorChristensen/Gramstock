@@ -80,6 +80,8 @@ Each lettered section has its own folder in [`features/`](features/), with its r
 | [L. Languages and regions](features/l-languages-and-regions/prd.md) | Translations, locale formats, week start, kJ/kcal, date-label wording, comparable nutrition labels across countries, search in any script |
 
 ## 6. Key journeys
+Alex and Sam are the [named personas](personas/README.md#named-personas) of the same name; the "partner" in journey 1 is [Robin](personas/robin.md).
+
 1. **New household:** sign up → name the household → confirm language and country (taken from the phone) → pick "typical" expiry caution → invite partner → "track nutrition?" (you yes, partner no) → scan five products from the fridge; dates fill themselves → type in a favourite recipe → plan tonight.
 2. **Unpacking groceries:** Scan → unpacking mode → beep, beep, beep; each package lands sealed, with its size and a default date; frozen peas go straight to frozen; unknown products ask "which categories does it belong in, what size?" once → done.
 3. **Sunday planning:** Plan → add meals → choose who eats → gram portions balance for nutrition members → a flag shows a low-fibre Tuesday → swap a side → Shopping → "add missing from plan" lists "chicken breast: need 400 g more (1 pack)" and "olive oil: no sealed spare".

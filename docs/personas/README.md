@@ -9,6 +9,17 @@ The kinds of people who use Gramstock, what each needs from it and what each doe
 | [Nutrition tracker](nutrition-tracker.md) | Anyone in the household with calorie or macro goals, who wants their own portions and totals | Phone |
 | [Host](host.md) | Installs and runs the instance for one household, keeps it updated and backed up | Server |
 
+## Named personas
+Five people who show how the general personas combine in real households. Each is made only of needs the docs already describe; the names are for the journeys and examples, while requirements name the general personas. Everyone is referred to as "they".
+
+| Person | Builds on | In one line |
+|---|---|---|
+| [Alex](alex.md) | Host, Organiser, Nutrition tracker | Self-hosts, plans the week and tracks their own targets, happy with ranges; the shape of the author's household |
+| [Sam](sam.md) | Member, Nutrition tracker | Lives with Alex, eats what Alex plans, and makes recipes exact to get one value |
+| [Robin](robin.md) | Member | The partner who says no to nutrition and uses the app for seconds at a time |
+| [Jamie](jamie.md) | Organiser | Runs an everyday family household: less waste, no calories, a child without a login |
+| [Kim](kim.md) | Host, Member | Runs a second instance for an elderly parent's household and does their shopping |
+
 ## How the personas fit together
 - **One household, one instance.** Every persona belongs to the same household on the same instance ([A6](../features/a-accounts-and-households/prd.md)). There is no persona who looks after several households from one place.
 - **A person can be several personas.** In a typical self-hosting household one person is the host, the organiser and a nutrition tracker at once; their partner is a member, and may also be a nutrition tracker.
