@@ -9,6 +9,7 @@ The reference web app: a Next.js shell (React, server-side rendering) that shows
 | `src/api/clients.ts` | Typed clients of the catalog and stock APIs, made from their contracts with oRPC |
 | `src/locale.ts` | The language of a request |
 | `src/app/manifest.ts` | Makes the app installable ("add to home screen"); there is no service worker |
+| `postcss.config.mjs`, `src/app/globals.css` | Tailwind: the shared theme from `ui/` and the folders it scans for classes |
 | `next.config.ts` | Compiles the workspace packages (they ship TypeScript); sends the browser's `/api/*` to the host, so the phone talks to one address and nothing needs CORS |
 | `vitest.config.ts` | Runs the `*.vitest.tsx` tests of the web app and of the modules' `ui/` packages |
 

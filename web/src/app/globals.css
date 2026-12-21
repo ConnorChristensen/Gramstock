@@ -1,0 +1,4 @@
+/* The shared look (ui/), plus the places Tailwind must scan for the classes the screens use. */
+@import "@gramstock/ui/globals.css";
+@source "../../../ui/src";
+@source "../../../modules";

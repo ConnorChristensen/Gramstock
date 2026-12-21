@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "./globals.css";
 import { requestLocale } from "../locale.ts";
 import { Providers } from "./providers.tsx";
 

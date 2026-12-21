@@ -9,8 +9,9 @@ The stock screens ([D](../../../docs/features/d-stock/prd.md)), as React compone
 | `src/errors.ts` | A refusal's code as a message. An exhaustive `switch`, so a new code in the contract does not compile until it has one |
 | `src/format.ts` | Amounts and dates through `Intl`; g and ml become kg and L from 1000 |
 | `src/messages.ts`, `messages/` | The messages (English and Dutch), typed down to their parameters: [decision](../../../docs/decisions/architecture.md) |
-| `src/stock-view.css` | Styles with logical (start/end) directions only |
 | `tests/` | `messages.test.ts` and `format.test.ts` run with `bun test`; `*.vitest.tsx` run with Vitest (`bun run test:web`): the view in a DOM against an in-memory stand-in for the APIs |
+
+It is built from the shared [`ui/`](../../../ui/README.md) components (cards, badges, buttons, alerts) with Tailwind classes, and uses start/end directions only, so right-to-left works.
 
 An action sends a movement ID the component chose (ERD rule 6.8), so sending it twice changes nothing, and refreshes the lists on success. A refusal appears as a message in the person's language.
 

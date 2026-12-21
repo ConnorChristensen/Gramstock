@@ -13,6 +13,7 @@
     "@gramstock/catalog-contract": "workspace:*",
     "@gramstock/shared": "workspace:*",
     "@gramstock/stock-contract": "workspace:*",
+    "@gramstock/ui": "workspace:*",
     "@orpc/client": "1.17.4",
     "@orpc/contract": "1.17.4",
     "@orpc/tanstack-query": "1.17.4",

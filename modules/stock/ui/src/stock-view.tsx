@@ -8,11 +8,17 @@ import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { FoodId, PackageId } from "@gramstock/shared/ids";
 import { MovementId } from "@gramstock/shared/ids";
 import { newId } from "@gramstock/shared/ids";
+import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
+import { Badge } from "@gramstock/ui/components/badge";
+import { Button } from "@gramstock/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@gramstock/ui/components/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@gramstock/ui/components/empty";
+import { Separator } from "@gramstock/ui/components/separator";
+import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useStockApi } from "./api.tsx";
 import { errorMessage } from "./errors.ts";
 import { formatAmount, formatDate } from "./format.ts";
 import { stockMessages, type Locale, type StockMessages } from "./messages.ts";
-import "./stock-view.css";
 
 /** One package as the stock API sends it. */
 interface PackageRow {
@@ -120,21 +126,34 @@ export function StockView(props: { locale: Locale }) {
 
   if (packages.isError) {
     return (
-      <section className="stock-view" role="alert">
-        <p>{t("load_failed")}</p>
-        <button type="button" onClick={() => { void packages.refetch(); }}>{t("retry")}</button>
+      <section className={PAGE}>
+        <Alert variant="destructive">
+          <AlertDescription>{t("load_failed")}</AlertDescription>
+        </Alert>
+        <Button type="button" variant="outline" className={TOUCH} onClick={() => { void packages.refetch(); }}>{t("retry")}</Button>
       </section>
     );
   }
   if (packages.data === undefined) {
-    return <p className="stock-view" role="status">{t("loading")}</p>;
+    return (
+      <section className={PAGE} role="status">
+        <span className="sr-only">{t("loading")}</span>
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </section>
+    );
   }
   if (packages.data.length === 0) {
     return (
-      <section className="stock-view stock-empty">
-        <h1>{t("title")}</h1>
-        <h2>{t("empty_title")}</h2>
-        <p>{t("empty_body")}</p>
+      <section className={PAGE}>
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyTitle>{t("empty_title")}</EmptyTitle>
+            <EmptyDescription>{t("empty_body")}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </section>
     );
   }
@@ -142,14 +161,23 @@ export function StockView(props: { locale: Locale }) {
   const notFrozen = groupsOf(packages.data.filter((row) => !row.frozen), products, locale);
   const frozen = groupsOf(packages.data.filter((row) => row.frozen), products, locale);
   return (
-    <section className="stock-view">
-      <h1>{t("title")}</h1>
-      {actionError === null ? null : <p className="stock-error" role="alert">{actionError}</p>}
+    <section className={PAGE}>
+      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      {actionError === null ? null : (
+        <Alert variant="destructive">
+          <AlertDescription>{actionError}</AlertDescription>
+        </Alert>
+      )}
       <Section title={t("section_not_frozen")} groups={notFrozen} badges={badges} actions={actions} t={t} locale={locale} />
       <Section title={t("section_frozen")} groups={frozen} badges={badges} actions={actions} t={t} locale={locale} />
     </section>
   );
 }
+
+/** The page's column, narrow enough for a phone and centred on a wide screen. */
+const PAGE = "mx-auto flex w-full max-w-2xl flex-col gap-6 p-4";
+/** Buttons big enough to hit with a thumb. */
+const TOUCH = "h-11 px-4";
 
 interface Actions {
   readonly busy: boolean;
@@ -172,9 +200,9 @@ function Section(props: Common & { title: string; groups: readonly Group[] }) {
     return null;
   }
   return (
-    <section className="stock-section">
-      <h2>{props.title}</h2>
-      <ul>
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-medium">{props.title}</h2>
+      <ul className="flex flex-col gap-3">
         {props.groups.map((group) => (
           <li key={group.productId}>
             <ProductGroup {...props} group={group} />
@@ -191,21 +219,28 @@ function ProductGroup(props: Common & { group: Group }) {
   const counted = group.packages.filter((row) => row.remaining > 0);
   const total = sum(counted.map((row) => row.remaining));
   return (
-    <article className="stock-product">
-      <h3>{name}</h3>
-      <p className="stock-total">
-        {counted.length === 0
-          ? t("all_probably_empty", { count: group.packages.length })
-          : t("product_summary", { amount: formatAmount(total, measure, locale), count: counted.length })}
-      </p>
-      <ul className="stock-packages">
-        {group.packages.map((row) => (
-          <li key={row.id}>
-            <PackageLine {...props} row={row} />
-          </li>
-        ))}
-      </ul>
-    </article>
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h3>{name}</h3>
+        </CardTitle>
+        <CardDescription>
+          {counted.length === 0
+            ? t("all_probably_empty", { count: group.packages.length })
+            : t("product_summary", { amount: formatAmount(total, measure, locale), count: counted.length })}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ul>
+          {group.packages.map((row, index) => (
+            <li key={row.id}>
+              {index === 0 ? null : <Separator />}
+              <PackageLine {...props} row={row} />
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -215,26 +250,38 @@ function PackageLine(props: Common & { group: Group; row: PackageRow }) {
   const badge = props.badges.get(row.id) ?? null;
   const amount = row.remaining === row.size ? formatAmount(row.size, measure, locale) : t("package_remaining", { remaining: formatAmount(row.remaining, measure, locale), size: formatAmount(row.size, measure, locale) });
   return (
-    <div className="stock-package">
-      <p className="stock-package-facts">
-        <span className="stock-amount">{amount}</span>
-        <span className="stock-mark">{row.opened_at === null ? t("package_sealed") : t("package_opened")}</span>
-        {row.remaining === 0 ? <span className="stock-mark">{t("package_probably_empty")}</span> : null}
-        <span className="stock-date">{dateText(t, row.date, dateType, locale)}</span>
-        {badge === null ? null : <span className={`stock-badge stock-badge-${badge}`}>{badgeText(t, badge)}</span>}
-      </p>
-      <p className="stock-actions">
-        {row.opened_at === null ? <button type="button" disabled={actions.busy} aria-label={t("action_label_open", { name })} onClick={() => { actions.open(row.id); }}>{t("action_open")}</button> : null}
+    <div className="flex flex-col gap-3 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium">{amount}</span>
+        <Badge variant="secondary">{row.opened_at === null ? t("package_sealed") : t("package_opened")}</Badge>
+        {row.remaining === 0 ? <Badge variant="outline">{t("package_probably_empty")}</Badge> : null}
+        {badge === null ? null : <Badge variant={badge === "expired" ? "destructive" : "outline"} className={badgeClass(badge)}>{badgeText(t, badge)}</Badge>}
+      </div>
+      <p className="text-sm text-muted-foreground">{dateText(t, row.date, dateType, locale)}</p>
+      <div className="flex flex-wrap gap-2">
+        {row.opened_at === null ? <Button type="button" variant="outline" className={TOUCH} disabled={actions.busy} aria-label={t("action_label_open", { name })} onClick={() => { actions.open(row.id); }}>{t("action_open")}</Button> : null}
         {row.frozen ? (
-          <button type="button" disabled={actions.busy} aria-label={t("action_label_thaw", { name })} onClick={() => { actions.thaw(row.id); }}>{t("action_thaw")}</button>
+          <Button type="button" variant="outline" className={TOUCH} disabled={actions.busy} aria-label={t("action_label_thaw", { name })} onClick={() => { actions.thaw(row.id); }}>{t("action_thaw")}</Button>
         ) : (
-          <button type="button" disabled={actions.busy} aria-label={t("action_label_freeze", { name })} onClick={() => { actions.freeze(row.id); }}>{t("action_freeze")}</button>
+          <Button type="button" variant="outline" className={TOUCH} disabled={actions.busy} aria-label={t("action_label_freeze", { name })} onClick={() => { actions.freeze(row.id); }}>{t("action_freeze")}</Button>
         )}
-        <button type="button" disabled={actions.busy} aria-label={t("action_label_used_up", { name })} onClick={() => { actions.usedUp(row.id); }}>{t("action_used_up")}</button>
-        <button type="button" disabled={actions.busy} aria-label={t("action_label_binned", { name })} onClick={() => { actions.binned(row.id); }}>{t("action_binned")}</button>
-      </p>
+        <Button type="button" variant="outline" className={TOUCH} disabled={actions.busy} aria-label={t("action_label_used_up", { name })} onClick={() => { actions.usedUp(row.id); }}>{t("action_used_up")}</Button>
+        <Button type="button" variant="ghost" className={TOUCH} disabled={actions.busy} aria-label={t("action_label_binned", { name })} onClick={() => { actions.binned(row.id); }}>{t("action_binned")}</Button>
+      </div>
     </div>
   );
+}
+
+/** Overdue and expiring soon are warnings, not errors: amber and yellow borders; expired is the destructive badge. */
+function badgeClass(badge: "overdue" | "expired" | "expiring_soon"): string {
+  switch (badge) {
+    case "overdue":
+      return "border-amber-500 text-amber-700 dark:text-amber-400";
+    case "expiring_soon":
+      return "border-yellow-500 text-yellow-700 dark:text-yellow-400";
+    case "expired":
+      return "";
+  }
 }
 
 function dateText(t: StockMessages, date: string | null, dateType: DateType, locale: Locale): string {
