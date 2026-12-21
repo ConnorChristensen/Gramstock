@@ -1,0 +1,78 @@
+// Stock's storage port (ERD section 2): the reads and writes the module needs, in its own terms, and
+// nothing about any database. An adapter implements it for one database and must pass the storage test
+// suite (`storage-suite.ts`). Everything goes through `transaction`, so a call that writes several rows
+// (a multipack's packages and their movements) is all or nothing.
+// Rules every adapter follows: rows of one household are invisible to the others; an `insert` of a row
+// that exists (same key) throws `StorageConflict`; an `update` of a missing row throws `StorageNotFound`;
+// rows returned are copies, so changing one changes nothing stored; lists come back ordered by ID, which
+// is creation order for UUIDv7.
+import type { FoodId, HouseholdId, MovementId, PackageId } from "@gramstock/shared/ids";
+import type {
+  FoodShelfLifeRecord,
+  HouseholdSettingsRecord,
+  MovementRecord,
+  PackageRecord,
+  UntrackedFoodRecord,
+} from "./records.ts";
+
+/** An insert would duplicate a key (a package ID, a movement ID, a not-stocked food). */
+export class StorageConflict extends Error {
+  constructor(readonly table: string) {
+    super(`conflict in ${table}`);
+    this.name = "StorageConflict";
+  }
+}
+
+/** An update named a row that doesn't exist. */
+export class StorageNotFound extends Error {
+  constructor(readonly table: string) {
+    super(`not found in ${table}`);
+    this.name = "StorageNotFound";
+  }
+}
+
+/** Which packages to list. */
+export interface PackageQuery {
+  /** Only these products; null for every product. */
+  readonly productIds: readonly FoodId[] | null;
+  /** Only packages not yet removed. */
+  readonly liveOnly: boolean;
+}
+
+/** The operations inside one transaction. */
+export interface StockTransaction {
+  getPackage(household: HouseholdId, id: PackageId): Promise<PackageRecord | null>;
+  listPackages(household: HouseholdId, query: PackageQuery): Promise<PackageRecord[]>;
+  insertPackage(row: PackageRecord): Promise<void>;
+  updatePackage(row: PackageRecord): Promise<void>;
+
+  getMovement(household: HouseholdId, id: MovementId): Promise<MovementRecord | null>;
+  /** A package's movements, oldest first. */
+  listMovements(household: HouseholdId, packageId: PackageId): Promise<MovementRecord[]>;
+  insertMovement(row: MovementRecord): Promise<void>;
+
+  getFoodShelfLife(household: HouseholdId, foodId: FoodId): Promise<FoodShelfLifeRecord | null>;
+  /** The rows that exist for these foods; a food with none is missing from the result. */
+  listFoodShelfLives(household: HouseholdId, foodIds: readonly FoodId[]): Promise<FoodShelfLifeRecord[]>;
+  /** Inserts or replaces the food's row. */
+  putFoodShelfLife(row: FoodShelfLifeRecord): Promise<void>;
+  /** Removes the row; false if there was none. */
+  deleteFoodShelfLife(household: HouseholdId, foodId: FoodId): Promise<boolean>;
+
+  getHouseholdSettings(household: HouseholdId): Promise<HouseholdSettingsRecord | null>;
+  /** Inserts or replaces the household's row. */
+  putHouseholdSettings(row: HouseholdSettingsRecord): Promise<void>;
+
+  getUntrackedFood(household: HouseholdId, foodId: FoodId): Promise<UntrackedFoodRecord | null>;
+  insertUntrackedFood(row: UntrackedFoodRecord): Promise<void>;
+  /** Removes the row; false if there was none. */
+  deleteUntrackedFood(household: HouseholdId, foodId: FoodId): Promise<boolean>;
+}
+
+export interface StockStorage {
+  /**
+   * Runs `work` as one transaction. If it throws, nothing it wrote is kept and the error is passed on.
+   * Transactions don't see each other's half-done work.
+   */
+  transaction<Result>(work: (tx: StockTransaction) => Promise<Result>): Promise<Result>;
+}

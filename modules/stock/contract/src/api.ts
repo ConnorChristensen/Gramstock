@@ -1,0 +1,74 @@
+// Stock's operations as other code sees them (ERD section 3): what callers send and get back, in the
+// contract's own types. The module implements it (`createStock` in `src/`); the host and the UI call it.
+// Every operation takes the request context and works on its household only; reads need `stock:read`,
+// writes `stock:write`, and a call that reads the catalog also needs `catalog:read`.
+import type { FoodId } from "@gramstock/shared/ids";
+import type { RequestContext } from "@gramstock/shared/request-context";
+import type {
+  AddPackagesInput,
+  AvailableView,
+  ExpiryList,
+  ExpiryListInput,
+  FoodIdInput,
+  HouseholdSettingsView,
+  InStockProductsInput,
+  ListPackagesInput,
+  PackageActionInput,
+  PackageIdInput,
+  RemovePackageInput,
+  ScanInInput,
+  ScanOutInput,
+  SetFoodShelfLifeInput,
+  SetNotStockedInput,
+  ShelfLifeView,
+  UpdateHouseholdSettingsInput,
+} from "./inputs.ts";
+import type { FoodShelfLifeRecord, MovementRecord, PackageRecord } from "./records.ts";
+
+export interface Stock {
+  /** C2, C5: sets a food's shelf-life settings as a whole. Refused with `shelf_life_changed_since_read` if they changed after `expected_updated_at`. Repeating it changes nothing. */
+  setFoodShelfLife(context: RequestContext, input: SetFoodShelfLifeInput): Promise<FoodShelfLifeRecord>;
+  /** Removes a food's own settings, so it inherits again. Repeating it changes nothing. */
+  clearFoodShelfLife(context: RequestContext, input: FoodIdInput): Promise<void>;
+  /** The food's own settings, or null if it has none. */
+  getFoodShelfLife(context: RequestContext, input: FoodIdInput): Promise<FoodShelfLifeRecord | null>;
+  /** C1, C2, B6, C8: the settings that apply to a food after inheritance, each with where it came from. */
+  effectiveShelfLife(context: RequestContext, input: FoodIdInput): Promise<ShelfLifeView>;
+
+  /** C4: the household's caution and reminder time; the defaults if never changed. */
+  householdSettings(context: RequestContext): Promise<HouseholdSettingsView>;
+  /** C4, D14: changes them, checked with `expected_updated_at`. */
+  updateHouseholdSettings(context: RequestContext, input: UpdateHouseholdSettingsInput): Promise<HouseholdSettingsView>;
+
+  /** B9a: marks a food as never kept in stock, or puts it back. Refused while the food has live packages. Repeating it changes nothing. */
+  setNotStocked(context: RequestContext, input: SetNotStockedInput): Promise<void>;
+
+  /** D1, C6: adds sealed packages of a product, with a date from the package or the default. Repeating it changes nothing. */
+  addPackages(context: RequestContext, input: AddPackagesInput): Promise<PackageRecord[]>;
+  /** D1, B3: scans a barcode in: adds the product's package, or as many as the barcode says. */
+  scanIn(context: RequestContext, input: ScanInInput): Promise<PackageRecord[]>;
+
+  /** D5: opens a package; its date becomes the earlier of its date and today + the opened shelf life. */
+  openPackage(context: RequestContext, input: PackageActionInput): Promise<PackageRecord>;
+  /** D6: freezes a package; its date comes from the frozen shelf life. */
+  freezePackage(context: RequestContext, input: PackageActionInput): Promise<PackageRecord>;
+  /** D6: thaws a package; its date comes from the after-thawing shelf life. */
+  thawPackage(context: RequestContext, input: PackageActionInput): Promise<PackageRecord>;
+
+  /** D8, D9: takes one package out, used up or binned, whatever amount is left on it. */
+  removePackage(context: RequestContext, input: RemovePackageInput): Promise<PackageRecord>;
+  /** D8, D9, D10: takes out the package the deductions would draw from next, whatever amount is left on it. */
+  scanOut(context: RequestContext, input: ScanOutInput): Promise<PackageRecord>;
+
+  /** D13: packages in the order deductions draw from them (probably empty first, then opened, then soonest date, frozen last). */
+  listPackages(context: RequestContext, input: ListPackagesInput): Promise<PackageRecord[]>;
+  /** D15: a package's history, oldest first. */
+  listMovements(context: RequestContext, input: PackageIdInput): Promise<MovementRecord[]>;
+
+  /** D4, B9a: what a product or category has in stock, or `not_stocked`. Interface `available` of the D ERD. */
+  available(context: RequestContext, input: FoodIdInput): Promise<AvailableView>;
+  /** Interface `in_stock_products` of the D ERD: those of `among` with a live, non-empty package. */
+  inStockProducts(context: RequestContext, input: InStockProductsInput): Promise<FoodId[]>;
+  /** C1, D14: what is overdue, expired or about to be, with the household's today. */
+  expiryList(context: RequestContext, input: ExpiryListInput): Promise<ExpiryList>;
+}

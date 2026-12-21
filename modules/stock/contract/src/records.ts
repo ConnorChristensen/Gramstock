@@ -1,0 +1,138 @@
+// Stock's tables as Zod schemas (docs/features/c-expiry-defaults/erd.md and d-stock/erd.md): what a
+// storage adapter keeps and what the module reads back. Fields are snake_case as in the ERD.
+// Only the fields of the first slice exist so far: no shelf-life reference table (so no `reference_id`,
+// `origin` or `confirmed` on the household's settings), and no cook links (`cook_id`) or shortfalls,
+// which arrive with recipes. Every row has household_id (ERD rule 6.4) and created_at / updated_at (rule 6.5).
+import { z } from "zod";
+import { Grams } from "@gramstock/shared/amounts/gram";
+import { Millilitres } from "@gramstock/shared/amounts/millilitre";
+import { LocalDate, Timestamp } from "@gramstock/shared/dates";
+import { FoodId, HouseholdId, MovementId, PackageId, PersonId } from "@gramstock/shared/ids";
+
+/** An amount of a package, in thousandths of the product's measure: grams for a food in g, millilitres for one in ml. */
+export const PackageAmount = z.union([Grams, Millilitres]);
+export type PackageAmount = z.infer<typeof PackageAmount>;
+
+/**
+ * C1: a food's date type. **Best before** is quality (past it the package is overdue, usually still fine),
+ * **use by** is safety (past it the package is expired), **none** is "doesn't expire": packages have no date.
+ */
+export const DateType = z.enum(["best_before", "use_by", "none"]);
+export type DateType = z.infer<typeof DateType>;
+
+/** C6: a date typed from the package always wins over the default. */
+export const DateOrigin = z.enum(["default", "printed"]);
+export type DateOrigin = z.infer<typeof DateOrigin>;
+
+export const AddedVia = z.enum(["scan", "manual", "shopping", "cook"]);
+export type AddedVia = z.infer<typeof AddedVia>;
+
+/** D9: a package leaves stock used up or binned (thrown away). */
+export const RemovedAs = z.enum(["used_up", "binned"]);
+export type RemovedAs = z.infer<typeof RemovedAs>;
+
+/** What a movement records. `deduct` and `undo` belong to cooking and are not written yet. */
+export const MovementKind = z.enum(["add", "deduct", "open", "freeze", "thaw", "set_date", "remove", "undo"]);
+export type MovementKind = z.infer<typeof MovementKind>;
+
+/** C4: which end of a shelf-life range the household uses. Kept now, used once the reference table exists. */
+export const Caution = z.enum(["cautious", "typical", "relaxed"]);
+export type Caution = z.infer<typeof Caution>;
+
+/** A shelf life in whole days, from 0 (use today) to 100 years, so no date it makes is out of range. */
+export const ShelfLifeDays = z.int().min(0).max(36_500);
+export type ShelfLifeDays = z.infer<typeof ShelfLifeDays>;
+
+/** A local time of day as `HH:MM`, 24 hours. */
+export const ReminderTime = z.string().regex(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/u);
+export type ReminderTime = z.infer<typeof ReminderTime>;
+
+/** stock_package (D). A package is a fact; totals are computed from live packages. */
+export const PackageRecord = z.object({
+  id: PackageId,
+  household_id: HouseholdId,
+  /** Must be a product of the catalog. */
+  product_id: FoodId,
+  /** The full amount when added. */
+  size: PackageAmount,
+  /** 0 or more, never negative (D11). 0 and not removed is "probably empty" (D10). */
+  remaining: PackageAmount,
+  /** Null while sealed. */
+  opened_at: Timestamp.nullable(),
+  frozen: z.boolean(),
+  /** Set while frozen, and kept after a thaw as history. */
+  frozen_at: Timestamp.nullable(),
+  /** Set by a thaw; cleared when the package is frozen again. */
+  thawed_at: Timestamp.nullable(),
+  /** The best-before or use-by date, by the product's date type. Null exactly when the date type is `none`, or when no date could be worked out and none was typed (refused when adding). */
+  date: LocalDate.nullable(),
+  date_origin: DateOrigin,
+  added_via: AddedVia,
+  /** Set when scanned or tapped out (D8). */
+  removed_at: Timestamp.nullable(),
+  removed_as: RemovedAs.nullable(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type PackageRecord = z.infer<typeof PackageRecord>;
+
+/** stock_movement (D): the log. Append-only; `updated_at` equals `created_at`. */
+export const MovementRecord = z.object({
+  id: MovementId,
+  household_id: HouseholdId,
+  package_id: PackageId,
+  kind: MovementKind,
+  /** For `undo`: the movement it reverses. */
+  reverses_id: MovementId.nullable(),
+  /** `add`: the size; `deduct`: the amount taken; `remove`: the amount still on the package, which is the drift this scan-out corrected. */
+  amount: PackageAmount.nullable(),
+  person_id: PersonId.nullable(),
+  occurred_at: Timestamp,
+  /** For `open`, `freeze`, `thaw` and `set_date`: the package's date before the change. */
+  previous_date: LocalDate.nullable(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type MovementRecord = z.infer<typeof MovementRecord>;
+
+/** stock_food_shelf_life (C): the household's settings for one food, product or category. A field left null is unset, which means inherit (B6). */
+export const FoodShelfLifeRecord = z.object({
+  household_id: HouseholdId,
+  food_id: FoodId,
+  date_type: DateType.nullable(),
+  sealed_days: ShelfLifeDays.nullable(),
+  opened_days: ShelfLifeDays.nullable(),
+  frozen_days: ShelfLifeDays.nullable(),
+  thawed_days: ShelfLifeDays.nullable(),
+  usually_frozen: z.boolean().nullable(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type FoodShelfLifeRecord = z.infer<typeof FoodShelfLifeRecord>;
+
+/** The settings that inherit down the food tree, one at a time (ERD section 7). */
+export const ShelfLifeField = z.enum(["date_type", "sealed_days", "opened_days", "frozen_days", "thawed_days", "usually_frozen"]);
+export type ShelfLifeField = z.infer<typeof ShelfLifeField>;
+
+/** stock_household_settings (C4). A household with no row has the defaults. */
+export const HouseholdSettingsRecord = z.object({
+  household_id: HouseholdId,
+  caution: Caution,
+  /** D14: the local time of the daily expiry reminder; null for none. */
+  reminder_time: ReminderTime.nullable(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type HouseholdSettingsRecord = z.infer<typeof HouseholdSettingsRecord>;
+
+/** stock_untracked_food (B9a): a food never kept in stock. Set per food, not inherited. */
+export const UntrackedFoodRecord = z.object({
+  household_id: HouseholdId,
+  food_id: FoodId,
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type UntrackedFoodRecord = z.infer<typeof UntrackedFoodRecord>;
+
+/** The catalog's setting key for the household's picks between categories that disagree about shelf life (C ERD). */
+export const SHELF_LIFE_SETTING_KEY = "stock.shelf_life";

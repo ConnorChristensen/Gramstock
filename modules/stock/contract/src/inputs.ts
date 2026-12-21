@@ -1,0 +1,207 @@
+// What callers send stock and what it returns, as Zod schemas. The module parses every input with these
+// before using it. Optional fields are optional on input and always present on output.
+// Amounts a caller sends are plain numbers in g or ml with at most 3 decimals (ERD section 9); the module
+// turns them into the unit of the product's measure and refuses anything else. Dates are `LocalDate`s:
+// a date typed from a package is read by `parsePrintedDate` in shared/ before it gets here (C6).
+import { z } from "zod";
+import { LocalDate, Timestamp } from "@gramstock/shared/dates";
+import { FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
+import { Measure } from "@gramstock/shared/amounts/shared";
+import {
+  Caution,
+  DateType,
+  PackageAmount,
+  PackageRecord,
+  RemovedAs,
+  ReminderTime,
+  ShelfLifeDays,
+} from "./records.ts";
+
+export const FoodIdInput = z.object({ food_id: FoodId });
+export type FoodIdInput = z.input<typeof FoodIdInput>;
+
+/**
+ * C2, C5: the household's shelf-life settings for one food (product or category). It replaces the food's
+ * row as a whole, and a field left out is unset, which means inherit (B6). `expected_updated_at` is the
+ * `updated_at` the caller read, or null if the food had no row (ERD rule 6.13).
+ */
+export const SetFoodShelfLifeInput = z.object({
+  food_id: FoodId,
+  expected_updated_at: Timestamp.nullable(),
+  date_type: DateType.nullable().default(null),
+  sealed_days: ShelfLifeDays.nullable().default(null),
+  opened_days: ShelfLifeDays.nullable().default(null),
+  frozen_days: ShelfLifeDays.nullable().default(null),
+  thawed_days: ShelfLifeDays.nullable().default(null),
+  usually_frozen: z.boolean().nullable().default(null),
+});
+export type SetFoodShelfLifeInput = z.input<typeof SetFoodShelfLifeInput>;
+
+/** One setting after the tree rule (ERD section 7): where its value comes from, or why it has none. */
+function resolvedSetting<Value extends z.ZodType>(value: Value) {
+  return z.discriminatedUnion("kind", [
+    /** The food's own value. */
+    z.object({ kind: z.literal("own"), value }),
+    /** Every nearest category that sets it gives this value; `from` is one of them. */
+    z.object({ kind: z.literal("inherited"), value, from: FoodId, distance: z.int() }),
+    /** The nearest categories disagreed and the household picked `from`. */
+    z.object({ kind: z.literal("chosen"), value, from: FoodId, distance: z.int() }),
+    /** The nearest categories disagree and nobody has picked: no value until someone does (B11 lists it). */
+    z.object({
+      kind: z.literal("conflict"),
+      distance: z.int(),
+      candidates: z.array(z.object({ category: FoodId, value })),
+      stale_choice: FoodId.nullable(),
+    }),
+    /** Neither the food nor a category above it sets it. */
+    z.object({ kind: z.literal("unset") }),
+  ]);
+}
+
+/** C1, C2, B6: every shelf-life setting of a food after inheritance, each with where it came from (C8). */
+export const ShelfLifeView = z.object({
+  food_id: FoodId,
+  date_type: resolvedSetting(DateType),
+  sealed_days: resolvedSetting(ShelfLifeDays),
+  opened_days: resolvedSetting(ShelfLifeDays),
+  frozen_days: resolvedSetting(ShelfLifeDays),
+  thawed_days: resolvedSetting(ShelfLifeDays),
+  usually_frozen: resolvedSetting(z.boolean()),
+});
+export type ShelfLifeView = z.infer<typeof ShelfLifeView>;
+
+/** C4: the household's stock settings. A household that never changed them has `updated_at` null and the defaults. */
+export const HouseholdSettingsView = z.object({
+  caution: Caution,
+  reminder_time: ReminderTime.nullable(),
+  updated_at: Timestamp.nullable(),
+});
+export type HouseholdSettingsView = z.infer<typeof HouseholdSettingsView>;
+
+export const UpdateHouseholdSettingsInput = z.object({
+  /** The `updated_at` the caller read, or null if the household had no settings yet. */
+  expected_updated_at: Timestamp.nullable(),
+  caution: Caution,
+  reminder_time: ReminderTime.nullable().default(null),
+});
+export type UpdateHouseholdSettingsInput = z.input<typeof UpdateHouseholdSettingsInput>;
+
+/** B9a: mark a food as never kept in stock, or put it back. Repeating it changes nothing. */
+export const SetNotStockedInput = z.object({ food_id: FoodId, not_stocked: z.boolean() });
+export type SetNotStockedInput = z.input<typeof SetNotStockedInput>;
+
+/** The most packages one call adds: a multipack barcode adds `packages_per_scan`, and the IDs are the caller's. */
+export const MAX_PACKAGES_PER_CALL = 100;
+
+const PackageIds = z
+  .array(PackageId)
+  .min(1)
+  .max(MAX_PACKAGES_PER_CALL)
+  .refine((ids) => new Set(ids).size === ids.length, "duplicate_ids");
+
+/**
+ * D1: adds packages of a product, each with the ID the caller chose, so sending the same request twice
+ * changes nothing (ERD rule 6.9). Each package gets the product's package size as its size and remaining
+ * amount. A **loose** product has no package size: `amount` (g or ml) is required and becomes the size.
+ * `date` is the date printed on the package (C6); without it the default for the package's state is used.
+ */
+export const AddPackagesInput = z.object({
+  ids: PackageIds,
+  product_id: FoodId,
+  amount: z.number().nullable().default(null),
+  date: LocalDate.nullable().default(null),
+  added_via: z.enum(["manual", "shopping"]).default("manual"),
+});
+export type AddPackagesInput = z.input<typeof AddPackagesInput>;
+
+/** D1, B3: scans a barcode in. `ids` has one ID per package the barcode adds (its `packages_per_scan`). */
+export const ScanInInput = z.object({
+  barcode: z.string(),
+  ids: PackageIds,
+  amount: z.number().nullable().default(null),
+  date: LocalDate.nullable().default(null),
+});
+export type ScanInInput = z.input<typeof ScanInInput>;
+
+/** An action on one package: the caller's movement ID makes sending it twice change nothing. */
+export const PackageActionInput = z.object({ movement_id: MovementId, package_id: PackageId });
+export type PackageActionInput = z.input<typeof PackageActionInput>;
+
+/** D8, D9: taps one package out, whatever amount is left on it. */
+export const RemovePackageInput = z.object({
+  movement_id: MovementId,
+  package_id: PackageId,
+  removed_as: RemovedAs.default("used_up"),
+});
+export type RemovePackageInput = z.input<typeof RemovePackageInput>;
+
+/** D8, D9, D10: scans a product out: removes the package the deductions would draw from next. */
+export const ScanOutInput = z.object({
+  movement_id: MovementId,
+  product_id: FoodId,
+  removed_as: RemovedAs.default("used_up"),
+});
+export type ScanOutInput = z.input<typeof ScanOutInput>;
+
+/** D13: the packages of one product, or of every product when `product_id` is null; removed ones only if asked. */
+export const ListPackagesInput = z.object({
+  product_id: FoodId.nullable().default(null),
+  include_removed: z.boolean().default(false),
+});
+export type ListPackagesInput = z.input<typeof ListPackagesInput>;
+
+export const PackageIdInput = z.object({ package_id: PackageId });
+export type PackageIdInput = z.input<typeof PackageIdInput>;
+
+export const InStockProductsInput = z.object({ among: z.array(FoodId).max(10_000) });
+export type InStockProductsInput = z.input<typeof InStockProductsInput>;
+
+/** D4: a product's or category's stock, or "not stocked" (B9a). */
+export const AvailableView = z.discriminatedUnion("status", [
+  /** B9a: always available, never deducted or bought. */
+  z.object({ status: z.literal("not_stocked"), food_id: FoodId }),
+  z.object({
+    status: z.literal("stocked"),
+    food_id: FoodId,
+    /** The unit of `amount`: the food's own measure. */
+    measure: Measure,
+    /** The sum of the remaining amounts of every live, non-empty package of the food, or of every product inside a category, each once. */
+    amount: PackageAmount,
+    /** How many such packages. */
+    packages: z.int(),
+    /** D10: packages at 0 that are waiting for a scan-out. They are not in `amount` or `packages`. */
+    probably_empty: z.int(),
+    /** Products of the other measure inside a category, with stock, left out because no density is known (B ERD). */
+    left_out: z.array(z.object({ product_id: FoodId, measure: Measure })),
+  }),
+]);
+export type AvailableView = z.infer<typeof AvailableView>;
+
+/** D14: how a package stands against its date. */
+export const ExpiryStatus = z.enum([
+  /** Use-by date passed: bin it (C1). */
+  "expired",
+  /** Best-before date passed: usually still fine, check it (C1). */
+  "overdue",
+  /** Due today or within the asked-for days. */
+  "expiring_soon",
+  /** The product's date type is unknown (never set, or in conflict), so what the date means can't be said. */
+  "unknown_type",
+]);
+export type ExpiryStatus = z.infer<typeof ExpiryStatus>;
+
+export const ExpiryItem = z.object({
+  package: PackageRecord,
+  status: ExpiryStatus,
+  date_type: DateType.nullable(),
+  /** Whole days from today to the package's date: negative once it has passed. */
+  days_left: z.int(),
+});
+export type ExpiryItem = z.infer<typeof ExpiryItem>;
+
+export const ExpiryListInput = z.object({ within_days: z.int().min(0).max(365) });
+export type ExpiryListInput = z.input<typeof ExpiryListInput>;
+
+/** D14: live, non-empty packages whose date has passed or comes within `within_days`, oldest date first. Packages with no date never appear. */
+export const ExpiryList = z.object({ today: LocalDate, items: z.array(ExpiryItem) });
+export type ExpiryList = z.infer<typeof ExpiryList>;

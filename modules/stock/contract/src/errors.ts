@@ -1,0 +1,78 @@
+// Stock's refusals as codes with typed parameters (ERD section 13, rule 1): a Zod discriminated union, so
+// a UI `switch` that misses a new code fails to compile. No English sentences cross the contract.
+import { z } from "zod";
+import { Timestamp } from "@gramstock/shared/dates";
+import { FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
+import { Permission } from "@gramstock/shared/request-context";
+import { ShelfLifeField } from "./records.ts";
+
+/** Why an amount was refused; the same codes as `AmountErrorCode` in shared/. */
+export const AmountReason = z.enum(["not_a_number", "negative_amount", "too_many_decimals", "amount_too_large"]);
+
+export const StockError = z.discriminatedUnion("code", [
+  /** The caller's context lacks the permission (stock's own, or one a call to another module needs). */
+  z.object({ code: z.literal("permission_denied"), permission: Permission }),
+  /** An input failed its schema: `field` is its path ("ids.0", "date"), `reason` the schema's code. */
+  z.object({ code: z.literal("invalid_input"), field: z.string(), reason: z.string() }),
+  /** An amount field was refused. */
+  z.object({ code: z.literal("invalid_amount"), field: z.string(), reason: AmountReason }),
+  /** No food with this ID in the household. */
+  z.object({ code: z.literal("food_not_found"), food_id: FoodId }),
+  /** The food is archived: it can't get new packages or settings. */
+  z.object({ code: z.literal("food_archived"), food_id: FoodId }),
+  /** Packages belong to products, and this food is a category. */
+  z.object({ code: z.literal("not_a_product"), food_id: FoodId }),
+  /** A scanned barcode belongs to no product of the household. */
+  z.object({ code: z.literal("barcode_not_found"), barcode: z.string() }),
+  /** No package with this ID in the household. */
+  z.object({ code: z.literal("package_not_found"), package_id: PackageId }),
+  /** The package was already scanned or tapped out (D8), so it can't change. */
+  z.object({ code: z.literal("package_removed"), package_id: PackageId }),
+  /** D5: the package is open already. */
+  z.object({ code: z.literal("package_already_open"), package_id: PackageId }),
+  /** D5: a frozen package is thawed before it is opened. */
+  z.object({ code: z.literal("package_is_frozen"), package_id: PackageId }),
+  /** D6: the package is frozen already. */
+  z.object({ code: z.literal("package_already_frozen"), package_id: PackageId }),
+  /** D6: the package isn't frozen, so there is nothing to thaw. */
+  z.object({ code: z.literal("package_not_frozen"), package_id: PackageId }),
+  /** The ID is already used by a different package (a repeat of the same add is fine). */
+  z.object({ code: z.literal("package_id_in_use"), package_id: PackageId }),
+  /** The ID is already used by a different movement (a repeat of the same action is fine). */
+  z.object({ code: z.literal("movement_id_in_use"), movement_id: MovementId }),
+  /** B9a: the food is never kept in stock, so it can't be scanned in or given packages. */
+  z.object({ code: z.literal("food_not_stocked"), food_id: FoodId }),
+  /** B9a: the food has packages, so it can't be marked "not stocked" until they are gone. */
+  z.object({ code: z.literal("food_has_packages"), food_id: FoodId }),
+  /** C6: no date was typed and the product has no default for the package's state, so one must be typed. */
+  z.object({ code: z.literal("date_required"), product_id: FoodId }),
+  /** C1: the product doesn't expire (date type `none`), so a typed date is refused. */
+  z.object({ code: z.literal("food_does_not_expire"), product_id: FoodId }),
+  /** B6: the categories above the food disagree about a shelf-life setting and nobody has picked, so it has no value. */
+  z.object({ code: z.literal("shelf_life_conflict"), food_id: FoodId, field: ShelfLifeField }),
+  /** D1: a loose product (or one with no package size) has no size of its own, so the amount must be given. */
+  z.object({ code: z.literal("amount_required"), product_id: FoodId }),
+  /** D1: the product has a package size, which is the amount added; no other amount is accepted. */
+  z.object({ code: z.literal("amount_not_allowed"), product_id: FoodId }),
+  /** D1: the product is not loose and has no package size, so there is no amount to add. */
+  z.object({ code: z.literal("package_size_unknown"), product_id: FoodId }),
+  /** B3: the barcode adds `expected` packages per scan and `given` IDs were sent. */
+  z.object({ code: z.literal("package_count_mismatch"), expected: z.int(), given: z.int() }),
+  /** D8: the product has no package to scan out. */
+  z.object({ code: z.literal("no_package_to_remove"), product_id: FoodId }),
+  /** Rule 6.13: the shelf-life settings changed after the caller read them; `current_updated_at` is null if they were removed. */
+  z.object({ code: z.literal("shelf_life_changed_since_read"), food_id: FoodId, current_updated_at: Timestamp.nullable() }),
+  /** Rule 6.13: the household's stock settings changed after the caller read them; null if there were none. */
+  z.object({ code: z.literal("settings_changed_since_read"), current_updated_at: Timestamp.nullable() }),
+]);
+export type StockError = z.infer<typeof StockError>;
+
+/** What stock throws: one `StockError`. */
+export class StockFailure extends Error {
+  readonly error: StockError;
+  constructor(error: StockError) {
+    super(error.code);
+    this.name = "StockFailure";
+    this.error = error;
+  }
+}
