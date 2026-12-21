@@ -1,6 +1,6 @@
 # F. Week planner (also the history)
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 ## Who it's for
 The [organiser] plans the week and marks meals cooked. Each [nutrition tracker] gets their own portion, totals and flags; [members][member] without nutrition get a plain portion size. The plan is also the history.
@@ -78,12 +78,12 @@ Change who ate an entry and how many grams, or add or remove an entry. Existing 
 Each person's totals say what they rest on: plates eyeballed vs weighed, recipes with a weighed finished weight vs "estimated" weights, **generic ingredients** (categories rather than products) whose nutrition is a range, ingredients with an **assumed density** (B8a), and ingredients without an amount (E1c, e.g. "salt to taste") that aren't counted. Users know how far to trust the numbers.
 
 ### F12. Copy a week, reuse favourites
-**L** · For: [Organiser]
+**L** (re-check before building) · For: [Organiser]
 
 Copy a previous week; reuse favourite meals.
 
 ### F13. Trends
-**L** · For: [Nutrition tracker]
+**L** (re-check before building) · For: [Nutrition tracker]
 
 Trends over weeks from the plan history (e.g. average protein vs target, weeks meeting guideline goals).
 

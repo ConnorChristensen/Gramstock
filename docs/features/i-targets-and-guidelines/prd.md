@@ -1,6 +1,6 @@
 # I. Targets and guidelines
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 ## Who it's for
 [Nutrition trackers][nutrition tracker] only. Households where nobody turns nutrition on never see this section.
@@ -23,7 +23,7 @@ Per-person targets: kcal and protein/carbs/fat, with fibre, sugar, saturated fat
 Food groups come from the built-in guideline (at launch only fruit and vegetables, which by WHO's definition excludes potatoes and other starchy roots); products and categories carry the tags (a tag on a category applies to everything inside it, B6). **Tags are pre-filled**, like shelf life (C3): from the food's Open Food Facts categories, its USDA food category, or words in its name in the household's language (L10). A pre-filled tag counts straight away and is marked unconfirmed until the household confirms or removes it; a removed tag stays removed. Fruit-and-veg flags (F7) say how many unconfirmed tags they rest on, and unconfirmed tags are listed with the data gaps (B11).
 
 ### I4. Target helper
-**L** · For: [Nutrition tracker]
+**L** (re-check before building) · For: [Nutrition tracker]
 
 A target helper (estimate kcal/macros from goal, weight, activity).
 

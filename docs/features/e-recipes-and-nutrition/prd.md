@@ -1,6 +1,6 @@
 # E. Recipes and nutrition
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 ## Who it's for
 The [organiser] enters and cooks recipes. Finished weights, ranges and per-nutrient calculation exist so a [nutrition tracker]'s totals are honest, at the level of accuracy they choose.
@@ -68,12 +68,12 @@ A recipe's finished output can also belong to categories (e.g. "Tomato sauce (ho
 Filter by **cookable now** (stock covers every ingredient amount for the planned batch), **missing 1**, **missing 2**, and by slot or tag; per ingredient show "have 300 g of 500 g"; optional ingredients don't count, and an ingredient without an amount (E1c) only needs to be in stock.
 
 ### E9. Import from a web page
-**L** · For: [Organiser]
+**L** (re-check before building) · For: [Organiser]
 
 Import a recipe from a web page (structured recipe data, no AI), with ingredient matching and conversion to g/ml.
 
 ### E10. Share a recipe
-**L** · For: [Organiser]
+**L** (re-check before building) · For: [Organiser]
 
 Share a recipe as a link or file with another household.
 

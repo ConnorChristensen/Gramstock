@@ -1,6 +1,6 @@
 # C. Expiry defaults and dates
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 ## Who it's for
 The [organiser], who would otherwise type a date for most purchases (4 of every 5 in the author's Grocy); defaults and fast date entry remove that chore. [Members][member] rely on overdue and expired being told apart when they decide whether to eat or bin something.
@@ -48,12 +48,12 @@ Foods with no match get a default for their broad group (e.g. dairy, fresh meat,
 Show where a default came from (FoodKeeper entry, group default, household override).
 
 ### C9. Learn defaults from use
-**L** · For: [Organiser]
+**L** (re-check before building) · For: [Organiser]
 
 Learn from use: if the household always types a different date for a product, offer to make it the default.
 
 ### C10. Contribute overrides
-**L** · For: [Organiser]
+**L** (re-check before building) · For: [Organiser]
 
 Households can opt in to contribute their overrides back to the project's shelf-life table.
 

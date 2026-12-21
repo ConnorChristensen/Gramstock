@@ -1,6 +1,6 @@
 # H. Today (home screen)
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 ## Who it's for
 The first screen everyone sees: [members][member] check what's for dinner and their portion, the [organiser] sees what needs using up, and each [nutrition tracker] sees today's running totals.

@@ -1,6 +1,6 @@
 # L. Languages and regions
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 Gramstock is meant for households anywhere in the world, so languages and regional differences are part of the design from the start, not added after launch. That covers more than translating screens: food labels, food names, date labels, number formats, the first day of the week and the food databases all differ by country.
 
@@ -77,22 +77,22 @@ A product from Open Food Facts takes its name in the household's language when t
 Food, recipe, household and people names accept any language and script; people have one display name, not a first and last name.
 
 ### L14. Translators can contribute
-**L** · For: [Organiser], [Member], [Nutrition tracker]
+**L** (re-check before building) · For: [Organiser], [Member], [Nutrition tracker]
 
 **Translators can contribute** through a hosted translation platform, and a missing translation shows the English text rather than a blank or a code.
 
 ### L15. Regional food databases
-**L** · For: [Organiser], [Nutrition tracker]
+**L** (re-check before building) · For: [Organiser], [Nutrition tracker]
 
 **Regional food databases** for loose foods (L10), such as national food composition tables, each as an added data source when its licence allows.
 
 ### L16. Several names per food
-**L** · For: [Organiser], [Member]
+**L** (re-check before building) · For: [Organiser], [Member]
 
 **Several names per food**, for households that use more than one language.
 
 ### L17. Regional guidelines
-**L** · For: [Nutrition tracker]
+**L** (re-check before building) · For: [Nutrition tracker]
 
 Regional guidelines alongside the built-in WHO one (I2).
 

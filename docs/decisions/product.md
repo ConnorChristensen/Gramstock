@@ -4,6 +4,13 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-21: Later requirements stay, but are re-checked before they're built
+- **Decision:** every **L** requirement is kept, and marked "re-check before building": before its implementation starts, the product owner confirms it's still wanted. Decided by the user.
+- **Alternatives:** cut the later requirements that look least likely to be wanted (the AI helpers in K, offline use J7, the target helper I4 and others were proposed); keep them as plain "later" items that would be built as written.
+- **Why:** they record ideas worth keeping, but many were written before anyone used Gramstock; whether they're still wanted is best judged when the time comes, with real use behind it.
+- **Given up:** the requirement list stays longer than what will be built, and each later item costs a question before work starts.
+- **Affects:** every L requirement; [contributing/docs.md](../contributing/docs.md#requirements); PRD section 5.
+
 ## 2026-12-21: Hosting for other households isn't a goal
 - **Decision:** Gramstock is built for a household that self-hosts it. Hosting it for other households, whether by the author, a friend or a paid provider, is out of scope, along with the goal that a provider can set up an instance per household (goal 8). Decided by the user.
 - **Alternatives:** keep provider hosting as a goal, so the docs and the design keep a provider in mind (the earlier goal 8, the host persona and "No hosted service at launch").

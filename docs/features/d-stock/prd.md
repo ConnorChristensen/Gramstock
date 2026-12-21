@@ -1,6 +1,6 @@
 # D. Stock (amounts, packages and drift)
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 ## Who it's for
 Everyone who handles food: the [organiser] unpacking the shopping, and [members][member] opening, freezing and scanning out packages. Scan-outs by members are what keep the stock right (D8).
@@ -78,7 +78,7 @@ Stock view: frozen and not-frozen sections, amounts, overdue/expired badges, sea
 An "expiring soon / overdue / expired" list and an optional daily reminder.
 
 ### D15. History and drift report
-**L** · For: [Organiser]
+**L** (re-check before building) · For: [Organiser]
 
 History of additions, deductions and scan-outs, with a **drift report** (how much each scan-out corrected) and a waste overview.
 

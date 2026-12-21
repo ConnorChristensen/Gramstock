@@ -1,6 +1,6 @@
 # A. Accounts and households
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 ## Who it's for
 The [organiser] creates the household and invites the others; [members][member] join with their own login, or are added without one. Each [nutrition tracker] keeps their own targets.
@@ -38,7 +38,7 @@ Members can be added without nutrition tracking or a login of their own (e.g. a 
 One instance holds one household. Another household runs its own instance.
 
 ### A8. Private targets and totals
-**L** · For: [Nutrition tracker]
+**L** (re-check before building) · For: [Nutrition tracker]
 
 Option to keep one's targets and totals private within the household.
 

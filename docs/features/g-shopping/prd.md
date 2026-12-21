@@ -1,6 +1,6 @@
 # G. Shopping
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 ## Who it's for
 The [organiser] builds the list from the plan and keep-stocked rules; anyone, often a [member], ticks it off in the shop and puts it away.
@@ -33,7 +33,7 @@ Manual entries (a product or category with an optional amount, or free text).
 Check off in the shop; at home, checked entries turn into stock packages in one step (size and date from defaults), or are scanned in.
 
 ### G6. Group by store area
-**L** · For: [Organiser], [Member]
+**L** (re-check before building) · For: [Organiser], [Member]
 
 Group by store area.
 

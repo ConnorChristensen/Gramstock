@@ -1,6 +1,6 @@
 # B. The food list: products and categories
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 ## Who it's for
 Mostly the [organiser], who builds and maintains the food list. Nutrition data, ranges, densities and portions matter most to [nutrition trackers][nutrition tracker], whose totals rest on them. [Members][member] only meet the food list when they scan something it doesn't know yet.
@@ -103,12 +103,12 @@ A product needs no category. A category is created **in place**, by typing its n
 **One screen creates a food with everything it needs:** measure, package size, barcodes, categories, nutrition, named portions, density, date type and shelf lives, keep-stocked and "not stocked", with the pre-filled values shown there to confirm. **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step.
 
 ### B12. Merge foods
-**L** · For: [Organiser]
+**L** (re-check before building) · For: [Organiser]
 
 Merge two foods that turn out to be the same.
 
 ### B13. Contribute to Open Food Facts
-**L** · For: [Organiser]
+**L** (re-check before building) · For: [Organiser]
 
 Contribute a missing product back to Open Food Facts.
 

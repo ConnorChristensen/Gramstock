@@ -1,6 +1,6 @@
 # J. Onboarding, hosting and trust
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 ## Who it's for
 The [host], who installs, upgrades and backs up the instance, and the [organiser], who sets the household up at first run. Live updates and empty states serve everyone in the household.
@@ -38,7 +38,7 @@ Export the household's data (open format) and import it back into a new instance
 A change made anywhere in the household (another phone, a cook, a put-away, a day-end snapshot) shows on every open screen within a few seconds, without reloading. A form being edited is never changed under the user: it says the item has changed, and **saving over the newer version is refused** with that reason (reload, then edit again). When the connection drops, the screen says it isn't live and catches up when it's back.
 
 ### J7. Brief offline use
-**L** · For: [Organiser], [Member]
+**L** (re-check before building) · For: [Organiser], [Member]
 
 Works offline briefly (scan in a basement pantry, syncs when back).
 

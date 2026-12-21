@@ -62,7 +62,7 @@ Two kinds of household use it: **everyday** (less waste, easier planning) and **
 - **Strict, and loud about errors.** When something is ambiguous or inconsistent, the app refuses it and says exactly why, rather than guessing or quietly working around it. When in doubt, start with fewer features and stricter rules, and widen them when real use shows the need: it's easier to add than to take away.
 
 ## 5. Requirements
-Each lettered section has its own folder in [`features/`](features/), with its requirements in `prd.md`. Requirement numbers (A1, E1a, …) stay the same, so cross-references between features still work. Priority in each: **M** = must have at launch, **L** = later.
+Each lettered section has its own folder in [`features/`](features/), with its requirements in `prd.md`. Requirement numbers (A1, E1a, …) stay the same, so cross-references between features still work. Priority in each: **M** = must have at launch, **L** = later. A later requirement is re-checked with the product owner before it's built ([contributing](contributing/docs.md#requirements)).
 
 | Section | What it covers |
 |---|---|

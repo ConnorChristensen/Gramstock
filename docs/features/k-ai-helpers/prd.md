@@ -1,6 +1,6 @@
 # K. AI helpers (optional, suggestion-only)
 
-Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
+Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later, and [re-checked before building](../../contributing/docs.md#requirements). **For** names the [personas](../../personas/README.md) a requirement serves.
 
 Rules for every AI feature:
 - Off by default. The host chooses a provider (local or hosted) and the household turns it on.
@@ -13,22 +13,22 @@ Optional extras, mostly for the [organiser]: planning, stock upkeep and matching
 ## Requirements
 
 ### K1. Balance my week
-**L** · For: [Organiser], [Nutrition tracker]
+**L** (re-check before building) · For: [Organiser], [Nutrition tracker]
 
 Suggest recipes (from the household's own recipes first, optionally new ones) that fill a person's gaps against their targets and guideline, using what's in stock.
 
 ### K2. Inventory helper
-**L** · For: [Organiser]
+**L** (re-check before building) · For: [Organiser]
 
 Point out likely drift ("rice has had no scan-out in 3 months"), suggest meals that use opened, overdue or expiring products, propose which categories an unknown product belongs in, and its shelf life. All shown as suggestions.
 
 ### K3. In-app help
-**L** · For: [Organiser], [Member]
+**L** (re-check before building) · For: [Organiser], [Member]
 
 Answer "how do I…" questions about the app, grounded in its own help pages.
 
 ### K4. Suggest a match
-**L** · For: [Organiser]
+**L** (re-check before building) · For: [Organiser]
 
 Suggest a FoodKeeper match or food group for foods the deterministic matching (C3, I3) couldn't place.
 

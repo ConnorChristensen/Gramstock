@@ -30,6 +30,7 @@ Don't repeat a rule in two places. State it once and link to it.
 - **Each requirement is a heading, not a table row:** `### B5. A category's nutrition is a range`, then its priority and personas on the next line, then the requirement in full. Chosen by the product owner over a table.
 - **Numbers are permanent.** A requirement keeps its ID (B5, E1a) for life, so cross-references keep working. A new requirement between two others gets a letter suffix (B5a); a removed one is deleted, and its number is never reused.
 - **Each requirement has a priority:** **M** (must have at launch) or **L** (later).
+- **A later requirement is re-checked before building it.** Before implementation of an **L** requirement starts, ask the product owner whether it's still wanted, in the form written. Its line says so: `**L** (re-check before building)`. Then cut it, rewrite it, or make it **M**; it isn't built as written by default.
 - **Each requirement names the [personas](../personas/README.md) it is for,** after its priority (`**M** · For: [Organiser], [Member]`), and each feature's `prd.md` says in a short **Who it's for** section how the feature serves them. A requirement no persona needs is a candidate to cut.
 - **One requirement, one behaviour,** testable as written. Give an example where the rule is easy to misread.
 - **Cross-reference by ID** (see D10, B6), with a link when it's in another feature.
