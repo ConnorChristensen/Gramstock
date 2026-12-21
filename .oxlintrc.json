@@ -6,7 +6,8 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": [
     "typescript",
-    "oxc"
+    "oxc",
+    "react"
   ],
   "options": {
     "typeAware": true,
@@ -17,6 +18,7 @@
     "correctness": "error"
   },
   "rules": {
+    "react/jsx-no-literals": "error",
     "eslint/no-array-constructor": "error",
     "eslint/no-unused-expressions": "error",
     "eslint/no-unused-vars": "error",
@@ -121,6 +123,7 @@
   },
   "ignorePatterns": [
     "node_modules",
-    "**/generated/**"
+    "**/generated/**",
+    "**/.next/**"
   ]
 }

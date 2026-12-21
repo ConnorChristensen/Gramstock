@@ -53,7 +53,7 @@ test("ordinary comments and code are not directives", () => {
 test("every exception in the repo is justified", async () => {
   const problems: string[] = [];
   for await (const path of new Bun.Glob("**/*.{ts,tsx,cjs,mjs,js}").scan({ cwd: root })) {
-    if (path.includes("node_modules/")) {
+    if (path.includes("node_modules/") || path.includes("/generated/") || path.includes("/.next/")) {
       continue;
     }
     const lines = (await Bun.file(join(root, path)).text()).split("\n");
