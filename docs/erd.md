@@ -279,7 +279,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 
 ### Storage
 - **Queries are typed with Drizzle ORM.** Each adapter declares its tables once in TypeScript (a SQLite schema in `adapters/sqlite/`, a Postgres one in `adapters/postgres/`); the query types and the migrations (drizzle-kit) are both generated from that schema, so they can't drift apart. A renamed column breaks the build of every query that uses it.
-- - Each adapter runs its module's storage test suite against a real database in CI. Each module has its own migrations (`adapters/sqlite/drizzle/`, made by drizzle-kit) and its own record of which ran (`<module>_migrations`); the host applies them on start and records each module's contract version and applied-migration count in `host_module`.
+- Each adapter runs its module's storage test suite against a real database in CI. Each module has its own migrations (`adapters/sqlite/drizzle/`, made by drizzle-kit) and its own record of which ran (`<module>_migrations`); the host applies them on start and records each module's contract version and applied-migration count in `host_module`.
 - A SQLite adapter is given its Drizzle database, with foreign keys on, and runs its transactions through the shared `Serializer` of that connection (decisions/architecture.md). The catalog's suite also passes on Node.js with better-sqlite3 (`modules/catalog/tests/sqlite-on-node.test.ts`), so the adapters aren't tied to Bun.
 
 ### Catching contract changes
@@ -308,7 +308,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 - TypeScript 7's programmatic API isn't stable yet. Tools that need it may require TypeScript 6 underneath; pin versions that work together. oxlint's type-aware engine runs on TypeScript 7 itself, so lint needs no second compiler.
 - Check oxlint's rule list against typescript-eslint's `strict-type-checked` preset, and how it enforces the no-string-literals-in-markup rule (section 13).
 - Zod 4 to OpenAPI works for the catalog and stock contracts (paths, query and path parameters, defaults, `uuid` and `date-time` formats), with two rules it needs: a void result is `z.null()` (`z.void()` converts to nonsense), and the shared error union is referenced, not inlined (`commonSchemas`, output side). Inspect each new module's generated file when its routes are written.
-- Drizzle: 0.45.4 is pinned because 1.0 was only in beta on 2026-12-21; move when 1.0 is stable.
+- Drizzle 1.0 is used as a release candidate (1.0.0-rc.6), pinned exactly; move to 1.0 final when it is out. Its migrations are one folder each (`drizzle/<timestamp>_<name>/migration.sql` and `snapshot.json`).
 - drizzle-kit, oRPC and the lint and boundary tools work under Bun's isolated installs. Whether Next.js does is still to check, as Bun warns some packages don't.
 - Check that Next.js can render each module's `ui/` package (a separate workspace package), that the message tool works with Next.js on the server and in the browser, and how the web app is made installable (service worker and manifest) under Next.js.
 - Pick the message tool by trying it on one module: messages must compile to typed functions, support plurals and selects, split per module package, and work on the server for email. Check `Intl.Locale` week info support in the target browsers; fall back to CLDR data from a pinned package if it's missing.

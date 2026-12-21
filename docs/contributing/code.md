@@ -48,7 +48,7 @@ Part of the [contributing rules](README.md). These rules apply to all code, from
 - **Run the checks before you commit:** type-check, lint, tests, and the boundary check. Don't commit with a failing check, and don't disable a check to get past it.
 
 ## Dependencies
-- **Pin every dependency and tool to an exact version.** No ranges, no `latest`.
+- **Pin every dependency and tool to an exact version.** No ranges, no `latest`. A pre-release (beta, release candidate) is allowed when the project's owner has chosen it and the decision says why ([decisions/architecture.md](../decisions/architecture.md)).
 - **Add a dependency only when it earns its place.** Prefer the platform and the libraries already in use. A new runtime dependency is a decision: record it in [decisions](../decisions/README.md).
 - **Licences must be compatible with MIT.** Check before adding.
 - **Copied or ported code keeps its notice.** Code taken from another project, or logic ported from another language, must come from an MIT-compatible project; its copyright and licence notice go in the receiving module's `LICENSE` (and Apache-2.0 `NOTICE` text with it), and the source is named in a comment where the code starts. Never copy from AGPL, GPL, non-commercial or Commons Clause projects. See [reuse.md](../reuse.md).

@@ -7,7 +7,7 @@
 // Every row read is parsed with the contract's schema, so what comes out of the database is checked like
 // any other input (ERD section 11).
 import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
-import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
+import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import {
   BarcodeRecord,
@@ -24,7 +24,7 @@ import type { Serializer } from "@gramstock/shared/serializer";
 import { catalogBarcode, catalogEvent, catalogFood, catalogInheritanceChoice, catalogMembership, catalogProduct } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
-export type SqliteDatabase = BaseSQLiteDatabase<"sync", unknown>;
+export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
 
 export interface SqliteStorageOptions {
   /**

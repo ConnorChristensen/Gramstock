@@ -17,6 +17,6 @@
   "devDependencies": {
     "@gramstock/stock-memory": "workspace:*",
     "@gramstock/stock-sqlite": "workspace:*",
-    "drizzle-orm": "0.45.4"
+    "drizzle-orm": "1.0.0-rc.6"
   }
 }

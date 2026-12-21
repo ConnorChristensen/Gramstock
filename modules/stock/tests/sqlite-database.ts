@@ -21,7 +21,7 @@ process.on("exit", () => {
 export function newSqliteDatabase() {
   const folder = mkdtempSync(join(tmpdir(), "gramstock-stock-"));
   folders.push(folder);
-  const db = drizzle(new Database(join(folder, "test.sqlite")));
+  const db = drizzle({ client: new Database(join(folder, "test.sqlite")) });
   db.run(sql`PRAGMA journal_mode = WAL`);
   db.run(sql`PRAGMA foreign_keys = ON`);
   migrate(db, { migrationsFolder, migrationsTable: "stock_migrations" });

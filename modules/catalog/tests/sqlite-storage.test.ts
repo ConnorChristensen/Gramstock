@@ -46,7 +46,7 @@ test("a barcode can't point at a product of another household", async () => {
 });
 
 test("the adapter refuses a database with foreign keys switched off", () => {
-  const db = drizzle(new Database(":memory:"));
+  const db = drizzle({ client: new Database(":memory:") });
   expect(() => createSqliteStorage(db)).toThrow("foreign keys");
 });
 

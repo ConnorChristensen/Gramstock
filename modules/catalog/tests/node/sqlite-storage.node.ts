@@ -20,7 +20,7 @@ let count = 0;
 
 function newStorage() {
   count += 1;
-  const db = drizzle(new Database(join(folder, `test-${String(count)}.sqlite`)));
+  const db = drizzle({ client: new Database(join(folder, `test-${String(count)}.sqlite`)) });
   db.run(sql`PRAGMA journal_mode = WAL`);
   db.run(sql`PRAGMA foreign_keys = ON`);
   migrate(db, { migrationsFolder, migrationsTable: "catalog_migrations" });

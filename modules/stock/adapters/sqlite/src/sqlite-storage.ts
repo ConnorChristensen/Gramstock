@@ -7,7 +7,7 @@
 // Every row read is parsed with the contract's schema, so what comes out of the database is checked like
 // any other input (ERD section 11). Lists come back ordered by ID, which is creation order for UUIDv7.
 import { and, asc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
-import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
+import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import {
   FoodShelfLifeRecord,
@@ -24,7 +24,7 @@ import type { Serializer } from "@gramstock/shared/serializer";
 import { stockEvent, stockFoodShelfLife, stockHouseholdSettings, stockMovement, stockPackage, stockUntrackedFood } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
-export type SqliteDatabase = BaseSQLiteDatabase<"sync", unknown>;
+export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
 
 export interface SqliteStorageOptions {
   /**

@@ -7,7 +7,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sqlite";
-import type { BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
+import type { SQLiteBunDatabase } from "drizzle-orm/bun-sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import { z } from "zod";
 import { CATALOG_CONTRACT_VERSION } from "@gramstock/catalog-contract/routes";
@@ -17,14 +17,14 @@ import type { ModuleName } from "@gramstock/shared/request-context";
 import { hostModule } from "./schema.ts";
 
 /** The Drizzle database over one `bun:sqlite` connection, with the connection (`$client`) to close it. */
-export type HostDatabase = BunSQLiteDatabase & { readonly $client: Database };
+export type HostDatabase = SQLiteBunDatabase & { readonly $client: Database };
 
 /** Opens (and creates, with its folder) the database file; `:memory:` keeps nothing. */
 export function openDatabase(path: string): HostDatabase {
   if (path !== ":memory:") {
     mkdirSync(dirname(path), { recursive: true });
   }
-  const db = drizzle(new Database(path, { create: true }));
+  const db = drizzle({ client: new Database(path, { create: true }) });
   if (path !== ":memory:") {
     db.run(sql`PRAGMA journal_mode = WAL`);
   }
@@ -33,10 +33,10 @@ export function openDatabase(path: string): HostDatabase {
   return db;
 }
 
-/** The folder of migrations a package ships, found through the package's `exports` (`<package>/migrations/*`). */
+/** The migrations of an adapter package: its `drizzle/` folder, which sits beside its `src/` (found through the package's `schema` export). */
 function migrationsFolderOf(adapter: string): string {
-  const journal = Bun.fileURLToPath(import.meta.resolve(`${adapter}/migrations/meta/_journal.json`));
-  return dirname(dirname(journal));
+  const schema = Bun.fileURLToPath(import.meta.resolve(`${adapter}/schema`));
+  return join(dirname(dirname(schema)), "drizzle");
 }
 
 interface InstalledModule {
