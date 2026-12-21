@@ -9,6 +9,7 @@ The stock screens ([D](../../../docs/features/d-stock/prd.md)), as React compone
 | `src/stock-details.tsx` | The selected food's packages with their marks, dates and actions, in a side panel (wide screens) or a modal (D4, D5, D6, D8, D9, D10) |
 | `src/add-packages.tsx` | **Adding packages by hand (D1, D13):** a dialog to pick a product (searched by name, accents ignored; categories are not offered), then the number of packages and the date typed as printed (read in the household's date order, C6; the box names the format with an example, shows how the digits were read, and an impossible date blocks Add); a loose product asks for the amount instead and adds one package |
 | `src/add-form.ts` | What is typed there (count, amount, date) read into what the API takes, as pure functions with a code for each failure |
+| `src/expiring-view.tsx` | **The expiry list (D14):** expired, overdue and expiring-soon packages grouped worst first, with a 3, 7, 14 or 30 day window; read-only |
 | `src/settings-view.tsx` | **The settings page (C6):** the household's date order for typing a printed date, day-month-year or month-day-year, saved in stock's household settings |
 | `src/stock-display.ts` | The package actions and the wording of dates and statuses that table and details share |
 | `src/use-media-query.ts` | Whether the screen is wide enough for the side panel |

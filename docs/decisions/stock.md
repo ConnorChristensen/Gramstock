@@ -4,6 +4,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-22: The expiry list is its own read-only screen, worst first
+- **Decision:** `/expiring` lists the packages that are expired, overdue or due within 3, 7, 14 or 30 days (7 by default), grouped worst first (expired, overdue, expiring soon), each with its food, amount, date and days left. It changes nothing: packages are used up, binned, opened or frozen in the stock view. A package whose date type is unknown (`unknown_type`) is left out, since no status can be told; it stays visible in the stock view.
+- **Alternatives:** only the stock view's status filters; actions on every row.
+- **Why:** the filters answer "what in my food list is expiring", the screen answers "what should I use this week" at a glance on a phone, which is the daily-reminder's natural landing page (D14). One place for actions keeps the rules (which action applies to which package) in one screen.
+- **Given up:** a second tap to act on an expiring package; unknown-type packages are not on this list until their food has a date type.
+- **Affects:** D14, J2; `modules/stock/ui`.
+
 ## 2026-12-21: A printed date is typed day-month-year unless the household changes it
 - **Decision:** the digits typed from a package (C6) are read as day, month, year (DDMMYY) by default. The household can switch to month, day, year (MMDDYY) on the settings page; the choice is stock's household setting `printed_date_order` (`dmy` or `mdy`), shared by every phone in the household. The date box names the format it expects, with an example, and shows how the typed digits were read; a date that does not exist is explained as it is typed and blocks the Add button. Month and year alone stay month, then year in both orders (decided by the user).
 - **Alternatives:** the order of the person's locale, read from `Intl` (the earlier rule); a setting kept per device in the browser; a setting per person (no person settings exist until the identity module is built).
