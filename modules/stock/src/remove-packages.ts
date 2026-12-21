@@ -11,6 +11,7 @@ import type { Timestamp } from "@gramstock/shared/dates";
 import type { MovementId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { foodOf } from "./catalog-access.ts";
+import { publish } from "./events.ts";
 import { earlierMovement, movementOf } from "./movements.ts";
 import { drawOrder } from "./order.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
@@ -30,6 +31,7 @@ export function removeOperations({ storage, catalog, now }: RemoveDeps): RemoveO
     const removed: PackageRecord = { ...row, removed_at: stamp, removed_as: as, updated_at: nextVersion(stamp, row.updated_at) };
     await tx.updatePackage(removed);
     await tx.insertMovement(movementOf(context, stamp, { id: movement, package_id: row.id, kind: "remove", amount: row.remaining }));
+    await publish(tx, context.household, stamp, { type: "stock.package.changed", subject: row.id, data: { product_id: row.product_id } });
     return removed;
   }
 

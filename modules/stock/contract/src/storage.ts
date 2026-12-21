@@ -6,7 +6,9 @@
 // that exists (same key) throws `StorageConflict`; an `update` of a missing row throws `StorageNotFound`;
 // rows returned are copies, so changing one changes nothing stored; lists come back ordered by ID, which
 // is creation order for UUIDv7.
-import type { FoodId, HouseholdId, MovementId, PackageId } from "@gramstock/shared/ids";
+import type { Timestamp } from "@gramstock/shared/dates";
+import type { EventRecord } from "@gramstock/shared/events";
+import type { EventId, FoodId, HouseholdId, MovementId, PackageId } from "@gramstock/shared/ids";
 import type {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
@@ -67,6 +69,13 @@ export interface StockTransaction {
   insertUntrackedFood(row: UntrackedFoodRecord): Promise<void>;
   /** Removes the row; false if there was none. */
   deleteUntrackedFood(household: HouseholdId, foodId: FoodId): Promise<boolean>;
+
+  /** Saves an event with the change that caused it (ERD section 12). */
+  insertEvent(row: EventRecord): Promise<void>;
+  /** The household's events after `after` (all of them if null), oldest first, at most `limit`. */
+  listEvents(household: HouseholdId, after: EventId | null, limit: number): Promise<EventRecord[]>;
+  /** Deletes the events of every household that happened before `cutoff`; returns how many (retention, ERD section 12). */
+  deleteEventsBefore(cutoff: Timestamp): Promise<number>;
 }
 
 export interface StockStorage {

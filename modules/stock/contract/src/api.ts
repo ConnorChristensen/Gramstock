@@ -3,7 +3,9 @@
 // Every operation takes the request context and works on its household only; reads need `stock:read`,
 // writes `stock:write`, and a call that reads the catalog also needs `catalog:read`.
 import type { FoodId } from "@gramstock/shared/ids";
+import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
+import type { StockEvent } from "./events.ts";
 import type {
   AddPackagesInput,
   AvailableView,
@@ -71,4 +73,7 @@ export interface Stock {
   inStockProducts(context: RequestContext, input: InStockProductsInput): Promise<FoodId[]>;
   /** C1, D14: what is overdue, expired or about to be, with the household's today. */
   expiryList(context: RequestContext, input: ExpiryListInput): Promise<ExpiryList>;
+
+  /** ERD section 12: the household's events after `after`, oldest first. */
+  listEvents(context: RequestContext, input: ListEventsInput): Promise<StockEvent[]>;
 }

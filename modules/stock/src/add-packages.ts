@@ -17,6 +17,7 @@ import { MovementId, newId } from "@gramstock/shared/ids";
 import type { FoodId, PackageId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { amountIn } from "./amounts.ts";
+import { publish } from "./events.ts";
 import { activeProductOf, foodOf, treeOf, viaCatalog } from "./catalog-access.ts";
 import { resolveShelfLife, valueOf } from "./shelf-life.ts";
 import { fail, parseInput, requirePermission, todayFor } from "./support.ts";
@@ -145,6 +146,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
           updated_at: stamp,
         };
         await tx.insertMovement(movement);
+        await publish(tx, household, stamp, { type: "stock.package.changed", subject: id, data: { product_id: productId } });
         made.set(id, row);
       }
       // Packages that were there already come back as they are, the new ones as made, in the order asked for.
@@ -188,7 +190,9 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
 
       await storage.transaction(async (tx) => {
         if (!input.not_stocked) {
-          await tx.deleteUntrackedFood(household, input.food_id);
+          if (await tx.deleteUntrackedFood(household, input.food_id)) {
+            await publish(tx, household, now(), { type: "stock.not_stocked.changed", subject: input.food_id, data: {} });
+          }
           return;
         }
         if ((await tx.getUntrackedFood(household, input.food_id)) !== null) {
@@ -200,6 +204,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
         }
         const stamp = now();
         await tx.insertUntrackedFood({ household_id: household, food_id: input.food_id, created_at: stamp, updated_at: stamp });
+        await publish(tx, household, stamp, { type: "stock.not_stocked.changed", subject: input.food_id, data: {} });
       });
     },
   };

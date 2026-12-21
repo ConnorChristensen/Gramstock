@@ -3,19 +3,23 @@
 // passes the storage suite and any catalog that keeps its contract work.
 // Every operation takes the request context (ERD section 12): it works on the context's household only
 // and needs `stock:read` or `stock:write`. Every write runs in one transaction and is repeat-safe: the
-// caller chooses the IDs (ERD rule 6.9). Events come with the HTTP server (milestone 3).
+// caller chooses the IDs (ERD rule 6.9). Every change a household can see saves an event in that same transaction (rule 6.12); a repeated request that changes nothing saves none.
 import type { Stock } from "@gramstock/stock-contract/api";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
 import { timestampFromMillis } from "@gramstock/shared/dates";
+import { timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
+import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
 import { addOperations } from "./add-packages.ts";
 import { availabilityOperations } from "./availability.ts";
+import { eventOf } from "./events.ts";
 import { expiryOperations } from "./expiry.ts";
 import { stateOperations } from "./change-state.ts";
 import { readOperations } from "./read-packages.ts";
 import { removeOperations } from "./remove-packages.ts";
 import { settingsOperations } from "./stock-settings.ts";
+import { parseInput, requirePermission } from "./support.ts";
 
 export interface StockOptions {
   readonly storage: StockStorage;
@@ -29,8 +33,15 @@ function systemNow(): Timestamp {
   return timestampFromMillis(Date.now());
 }
 
-export function createStock(options: StockOptions): Stock {
+/** Stock, plus what only the host calls: the retention of events (ERD section 12, rule 7). */
+export interface StockModule extends Stock {
+  /** Deletes the events of every household older than 30 days; returns how many. */
+  pruneEvents(): Promise<number>;
+}
+
+export function createStock(options: StockOptions): StockModule {
   const deps = { storage: options.storage, catalog: options.catalog, now: options.now ?? systemNow };
+  const { storage, now } = deps;
   return {
     ...settingsOperations(deps),
     ...addOperations(deps),
@@ -39,5 +50,17 @@ export function createStock(options: StockOptions): Stock {
     ...readOperations(deps),
     ...availabilityOperations(deps),
     ...expiryOperations(deps),
+
+    async listEvents(context, raw) {
+      requirePermission(context, "stock:read");
+      const input = parseInput(ListEventsInput, raw);
+      const rows = await storage.transaction((tx) => tx.listEvents(context.household, input.after, input.limit));
+      return rows.map(eventOf);
+    },
+
+    pruneEvents() {
+      const cutoff = timestampFromMillis(timestampToMillis(now()) - EVENT_RETENTION_DAYS * 86_400_000);
+      return storage.transaction((tx) => tx.deleteEventsBefore(cutoff));
+    },
   };
 }

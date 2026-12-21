@@ -1,0 +1,25 @@
+// Stock's events (ERD section 12): one per kind of visible change, short and without the new state. A
+// receiver that needs more asks stock's API. Written with the change, in the same transaction
+// (`stock_event`), and kept 30 days. The JSON Schema generated from `StockEvent` is committed.
+import { z } from "zod";
+import { eventSchema } from "@gramstock/shared/events";
+import { FoodId, HouseholdId, PackageId } from "@gramstock/shared/ids";
+
+export const StockEvent = z.discriminatedUnion("type", [
+  /** A package was added, opened, frozen, thawed, or taken out (D1, D5, D6, D8). `product_id` tells which food's totals changed. */
+  eventSchema("stock", "stock.package.changed", PackageId, z.object({ product_id: FoodId })),
+  /** A food's shelf-life settings were set or cleared (C2). */
+  eventSchema("stock", "stock.shelf_life.changed", FoodId, z.object({})),
+  /** A food was marked as never kept in stock, or put back (B9a). */
+  eventSchema("stock", "stock.not_stocked.changed", FoodId, z.object({})),
+  /** The household's caution or reminder time changed (C4, D14). The subject is the household. */
+  eventSchema("stock", "stock.settings.changed", HouseholdId, z.object({})),
+]);
+export type StockEvent = z.infer<typeof StockEvent>;
+
+/** What the module says to publish: the type, subject and data. The rest of the envelope is added when it is saved. */
+export type StockEventDraft = StockEvent extends infer Event
+  ? Event extends StockEvent
+    ? Pick<Event, "type" | "subject" | "data">
+    : never
+  : never;

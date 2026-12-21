@@ -12,6 +12,7 @@ import { addDays, earlierDate } from "@gramstock/shared/dates";
 import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { treeOf } from "./catalog-access.ts";
+import { publish } from "./events.ts";
 import { earlierMovement, movementOf } from "./movements.ts";
 import { valueOf } from "./shelf-life.ts";
 import type { ResolvedShelfLife } from "./shelf-life.ts";
@@ -102,6 +103,7 @@ export function stateOperations({ storage, catalog, now }: StateDeps): StateOper
       };
       await tx.updatePackage(changed);
       await tx.insertMovement(movementOf(context, stamp, { id: input.movement_id, package_id: row.id, kind, previous_date: row.date }));
+      await publish(tx, household, stamp, { type: "stock.package.changed", subject: row.id, data: { product_id: row.product_id } });
       return changed;
     });
   }

@@ -11,6 +11,7 @@ import type { FoodShelfLifeRecord, HouseholdSettingsRecord } from "@gramstock/st
 import type { StockStorage } from "@gramstock/stock-contract/storage";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { foodOf, treeOf } from "./catalog-access.ts";
+import { publish } from "./events.ts";
 import { resolveShelfLife, viewOfShelfLife } from "./shelf-life.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 
@@ -64,6 +65,7 @@ export function settingsOperations({ storage, catalog, now }: SettingsDeps): Set
           fail({ code: "shelf_life_changed_since_read", food_id: input.food_id, current_updated_at: existing?.updated_at ?? null });
         }
         await tx.putFoodShelfLife(wanted);
+        await publish(tx, household, stamp, { type: "stock.shelf_life.changed", subject: input.food_id, data: {} });
         return wanted;
       });
     },
@@ -71,7 +73,11 @@ export function settingsOperations({ storage, catalog, now }: SettingsDeps): Set
     async clearFoodShelfLife(context, raw) {
       requirePermission(context, "stock:write");
       const input = parseInput(FoodIdInput, raw);
-      await storage.transaction((tx) => tx.deleteFoodShelfLife(context.household, input.food_id));
+      await storage.transaction(async (tx) => {
+        if (await tx.deleteFoodShelfLife(context.household, input.food_id)) {
+          await publish(tx, context.household, now(), { type: "stock.shelf_life.changed", subject: input.food_id, data: {} });
+        }
+      });
     },
 
     async getFoodShelfLife(context, raw) {
@@ -116,6 +122,7 @@ export function settingsOperations({ storage, catalog, now }: SettingsDeps): Set
           updated_at: existing === null ? stamp : nextVersion(stamp, existing.updated_at),
         };
         await tx.putHouseholdSettings(row);
+        await publish(tx, household, stamp, { type: "stock.settings.changed", subject: household, data: {} });
         return settingsView(row);
       });
     },
