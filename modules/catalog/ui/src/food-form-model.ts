@@ -5,6 +5,13 @@ import type { DateType } from "@gramstock/stock-contract/records";
 
 export type Kind = "product" | "category";
 
+/** The four shelf lives of a food that are typed as a number of days, months or years. */
+export type ShelfField = "sealed" | "opened" | "frozen" | "thawed";
+export type ShelfUnit = "days" | "months" | "years";
+export const SHELF_UNITS: readonly ShelfUnit[] = ["days", "months", "years"];
+/** A month is counted as 30 days and a year as 365: the form works out the days, and shows them, before anything is sent. */
+export const DAYS_PER_UNIT: Readonly<Record<ShelfUnit, number>> = { days: 1, months: 30, years: 365 };
+
 /** One barcode row as typed. `key` is the row's identity on screen, not part of the data. */
 export interface BarcodeRow {
   readonly key: string;
@@ -27,6 +34,8 @@ export interface FormState {
   readonly openedDays: string;
   readonly frozenDays: string;
   readonly thawedDays: string;
+  /** What each shelf-life box is counted in. Only a convenience of the form: what is sent is always days. */
+  readonly units: Readonly<Record<ShelfField, ShelfUnit>>;
   readonly usuallyFrozen: "" | "yes" | "no";
   readonly notStocked: boolean;
 }
@@ -45,6 +54,7 @@ export function emptyForm(kind: Kind): FormState {
     openedDays: "",
     frozenDays: "",
     thawedDays: "",
+    units: { sealed: "days", opened: "days", frozen: "days", thawed: "days" },
     usuallyFrozen: "",
     notStocked: false,
   };
@@ -71,8 +81,8 @@ export function parseSize(text: string): FieldResult<number | null, "size_invali
   return size > 0 ? { ok: true, value: size } : { ok: false, error: "size_invalid" };
 }
 
-/** A shelf life in whole days from 0 to 100 years; empty is "unset". */
-export function parseDays(text: string): FieldResult<number | null, "days_invalid"> {
+/** A shelf life typed as a whole number of days, months or years, read into whole days from 0 to 100 years; empty is "unset". */
+export function parseDays(text: string, unit: ShelfUnit = "days"): FieldResult<number | null, "days_invalid"> {
   const trimmed = text.trim();
   if (trimmed === "") {
     return { ok: true, value: null };
@@ -80,7 +90,7 @@ export function parseDays(text: string): FieldResult<number | null, "days_invali
   if (!/^\d{1,5}$/u.test(trimmed)) {
     return { ok: false, error: "days_invalid" };
   }
-  const days = Number(trimmed);
+  const days = Number(trimmed) * DAYS_PER_UNIT[unit];
   return days <= MAX_DAYS ? { ok: true, value: days } : { ok: false, error: "days_invalid" };
 }
 
@@ -194,8 +204,8 @@ export function readForm(state: FormState): { readonly ok: true; readonly value:
     }
   }
 
-  const days = (field: string, text: string): number | null => {
-    const result = parseDays(text);
+  const days = (field: ShelfField, text: string): number | null => {
+    const result = parseDays(text, state.units[field]);
     if (!result.ok) {
       errors[field] = result.error;
       return null;

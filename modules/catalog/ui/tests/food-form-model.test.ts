@@ -27,6 +27,21 @@ test("shelf-life days are whole numbers up to a hundred years, and empty is unse
   }
 });
 
+test("months count as 30 days and years as 365, and the result may not pass 100 years", () => {
+  expect(parseDays("6", "months")).toEqual({ ok: true, value: 180 });
+  expect(parseDays("2", "years")).toEqual({ ok: true, value: 730 });
+  expect(parseDays("100", "years")).toEqual({ ok: true, value: 36500 });
+  expect(parseDays("101", "years")).toEqual({ ok: false, error: "days_invalid" });
+  expect(parseDays("1217", "months")).toEqual({ ok: false, error: "days_invalid" });
+  expect(parseDays("", "years")).toEqual({ ok: true, value: null });
+});
+
+test("a form reads each shelf life in its own unit and always yields days", () => {
+  const result = readForm({ ...valid, sealedDays: "1", openedDays: "3", frozenDays: "2", thawedDays: "5", units: { sealed: "years", opened: "months", frozen: "days", thawed: "days" } });
+  expect(result.ok && result.value.shelfLife).toMatchObject({ sealed_days: 365, opened_days: 90, frozen_days: 2, thawed_days: 5 });
+  expect(errorsOf({ ...valid, sealedDays: "200", units: { ...valid.units, sealed: "years" } })).toEqual({ sealed: "days_invalid" });
+});
+
 test("packages per scan is a whole number of one or more, and empty means one", () => {
   expect(parsePerScan("")).toEqual({ ok: true, value: 1 });
   expect(parsePerScan("6")).toEqual({ ok: true, value: 6 });

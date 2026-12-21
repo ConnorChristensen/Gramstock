@@ -5,7 +5,7 @@
 // A new name is checked against the foods that already exist before saving (B15). The dates and "not stocked" belong to stock and
 // are left out when stock is not installed.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { FoodId as FoodIdSchema, newId, type FoodId } from "@gramstock/shared/ids";
@@ -22,11 +22,15 @@ import {
   MAX_DAYS,
   MAX_NAME,
   numberText,
+  parseDays,
+  SHELF_UNITS,
   readForm,
   type BarcodeRow,
   type FormErrorCode,
   type FormErrors,
   type FormState,
+  type ShelfField,
+  type ShelfUnit,
   type Kind,
 } from "./food-form-model.ts";
 import { changesOf, dropChildren, existingNode, readGraph, startGraph, type Graph, type GraphNode } from "./food-graph.ts";
@@ -409,18 +413,10 @@ function FoodFormBody(props: BodyProps) {
               <summary className="min-h-8 cursor-pointer font-medium">{t("shelf_more")}</summary>
               <div className="mt-3 flex flex-col gap-3">
                 <p className="text-sm text-muted-foreground">{t("shelf_more_hint")}</p>
-                <Field label={t("sealed_days_label")} hint={null} error={fieldError(t, shown("sealed"))}>
-                  <Input inputMode="numeric" value={form.sealedDays} aria-invalid={shown("sealed") !== null} onChange={(event) => { change({ sealedDays: event.target.value }); }} />
-                </Field>
-                <Field label={t("opened_days_label")} hint={null} error={fieldError(t, shown("opened"))}>
-                  <Input inputMode="numeric" value={form.openedDays} aria-invalid={shown("opened") !== null} onChange={(event) => { change({ openedDays: event.target.value }); }} />
-                </Field>
-                <Field label={t("frozen_days_label")} hint={null} error={fieldError(t, shown("frozen"))}>
-                  <Input inputMode="numeric" value={form.frozenDays} aria-invalid={shown("frozen") !== null} onChange={(event) => { change({ frozenDays: event.target.value }); }} />
-                </Field>
-                <Field label={t("thawed_days_label")} hint={null} error={fieldError(t, shown("thawed"))}>
-                  <Input inputMode="numeric" value={form.thawedDays} aria-invalid={shown("thawed") !== null} onChange={(event) => { change({ thawedDays: event.target.value }); }} />
-                </Field>
+                <DaysField t={t} label={t("sealed_days_label")} field="sealed" text={form.sealedDays} unit={form.units.sealed} error={fieldError(t, shown("sealed"))} onChange={(text, unit) => { change({ sealedDays: text, units: { ...form.units, sealed: unit } }); }} />
+                <DaysField t={t} label={t("opened_days_label")} field="opened" text={form.openedDays} unit={form.units.opened} error={fieldError(t, shown("opened"))} onChange={(text, unit) => { change({ openedDays: text, units: { ...form.units, opened: unit } }); }} />
+                <DaysField t={t} label={t("frozen_days_label")} field="frozen" text={form.frozenDays} unit={form.units.frozen} error={fieldError(t, shown("frozen"))} onChange={(text, unit) => { change({ frozenDays: text, units: { ...form.units, frozen: unit } }); }} />
+                <DaysField t={t} label={t("thawed_days_label")} field="thawed" text={form.thawedDays} unit={form.units.thawed} error={fieldError(t, shown("thawed"))} onChange={(text, unit) => { change({ thawedDays: text, units: { ...form.units, thawed: unit } }); }} />
                 <Field label={t("usually_frozen_label")} hint={null} error={null}>
                   <select className={SELECT} value={form.usuallyFrozen} onChange={(event) => { change({ usuallyFrozen: frozenChoiceOf(event.target.value) }); }}>
                     <option value="">{t("usually_frozen_unset")}</option>
@@ -466,6 +462,37 @@ function FoodFormBody(props: BodyProps) {
         <Button type="submit" size="lg" className="h-12 px-6 shadow-lg" disabled={save.isPending || checking}>{t(save.isPending ? "saving" : editing ? "save_edit" : "save_create")}</Button>
       </div>
     </form>
+  );
+}
+
+/** A shelf life as a number with an inline days, months or years toggle. Only days are sent: the box says how many it comes to. */
+function DaysField(props: { t: CatalogMessages; label: string; field: ShelfField; text: string; unit: ShelfUnit; error: string | null; onChange: (text: string, unit: ShelfUnit) => void }) {
+  const { t } = props;
+  const boxId = useId();
+  const days = parseDays(props.text, props.unit);
+  const names: Record<ShelfUnit, string> = { days: t("unit_days"), months: t("unit_months"), years: t("unit_years") };
+  return (
+    <div className="flex flex-col gap-1 text-sm font-medium">
+      <label htmlFor={boxId}>{props.label}</label>
+      <div className="flex items-center gap-2">
+        <Input id={boxId} className="h-11 flex-1" inputMode="numeric" value={props.text} aria-invalid={props.error !== null} onChange={(event) => { props.onChange(event.target.value, props.unit); }} />
+        <div role="group" aria-label={t("unit_group", { name: props.label })} className="flex shrink-0 overflow-hidden rounded-lg border">
+          {SHELF_UNITS.map((unit) => (
+            <button
+              key={unit}
+              type="button"
+              aria-pressed={props.unit === unit}
+              className={`h-11 px-3 text-sm font-normal ${props.unit === unit ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+              onClick={() => { props.onChange(props.text, unit); }}
+            >
+              {names[unit]}
+            </button>
+          ))}
+        </div>
+      </div>
+      {props.unit !== "days" && days.ok && days.value !== null ? <span className="font-normal text-muted-foreground">{t("days_converted", { count: days.value })}</span> : null}
+      <FieldError text={props.error} />
+    </div>
   );
 }
 

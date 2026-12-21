@@ -4,7 +4,7 @@ import { createORPCClient, ORPCError, type ClientContext, type ClientLink } from
 import type { ContractRouterClient } from "@orpc/contract";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
@@ -192,6 +192,25 @@ test("an empty card must be filled or removed before saving", async () => {
   await user.click(screen.getByRole("button", { name: "Remove the card of this food" }));
   await pressSave(user);
   expect(await screen.findByText("Test Salt was saved.")).toBeTruthy();
+});
+
+test("a shelf life can be typed in months or years, and is saved as days", async () => {
+  const user = userEvent.setup();
+  const { api, calls } = fakeHost();
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Flour 1 kg");
+  await user.type(screen.getByLabelText(/^Package size/), "1000");
+  await user.click(screen.getByText("Shelf life in days, months or years"));
+  await user.type(screen.getByLabelText("Sealed"), "6");
+  await user.click(within(screen.getByRole("group", { name: "Unit of Sealed" })).getByRole("button", { name: "months" }));
+  expect(screen.getByText("= 180 days")).toBeTruthy();
+  const opened = screen.getByRole("group", { name: "Unit of After opening" });
+  await user.type(screen.getByLabelText("After opening"), "2");
+  await user.click(within(opened).getByRole("button", { name: "years" }));
+  expect(screen.getByText("= 730 days")).toBeTruthy();
+  await pressSave(user);
+  expect(await screen.findByText("Test Flour 1 kg was saved.")).toBeTruthy();
+  expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toMatchObject({ sealed_days: 180, opened_days: 730, frozen_days: null });
 });
 
 test("checks the boxes before sending anything, and says what is wrong", async () => {

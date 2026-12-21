@@ -4,6 +4,15 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-22: Shelf lives can be typed in months or years, and are saved as days
+- **Decision:** each shelf-life box on the food form has an inline days / months / years toggle. The form turns what is typed into whole days (a month is 30 days, a year 365) and shows the result ("= 180 days") before saving; only days are ever sent. An edit always opens in days. Proposed by the agent, not yet confirmed by the user.
+- **Alternatives:** store the unit the person chose; calendar-exact months and years; opening an edit in the largest exact unit.
+- **Why:** "6 months" is how a package says it, but stock and its contract count whole days, and a stored unit would make every date calculation depend on a calendar. A fixed conversion shown on screen is strict and loud, and nothing is guessed.
+- **Given up:** a month or year typed here is not calendar-exact (12 months is 360 days, not 365), and the box does not remember the unit after saving.
+- **Affects:** C2, C5, B17, `modules/catalog/ui`.
+
+---
+
 ## 2026-12-22: Categories are shown as cards in a family tree on the food form
 - **Decision:** decided by the user. On the food form (B17) the food is a card with a plus on top that adds a category card above it, joined by a line, and a plus underneath that adds a food inside it, greyed out for a product with a hover note that a product can't contain other foods. A category card above is picked from the existing ones or named new, is fully editable there (renamed, given categories of its own, any depth), and a card inside is an existing food or a new category or product with a name (and a product's measure and size). One floating Save button saves everything on the screen.
 - **Alternatives:** a list of category chips with a picker (the earlier form); pickers only, with no editing of a category from a food's form; the whole food form nested inside every new card.
