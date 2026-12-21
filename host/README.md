@@ -18,7 +18,7 @@ There is no sign-in yet. The host starts only with `GRAMSTOCK_DEV_MODE=1` (`bun 
 ## Try it
 ```sh
 bun install
-bun run dev            # http://127.0.0.1:3000, database ./gramstock.sqlite (ignored by git); reloads on every code change (bun --hot)
+bun run dev            # http://127.0.0.1:3000, database ./gramstock.sqlite (ignored by git); reloads on every code change (bun --hot); a new migration is a SQL file nothing imports, so it does not trigger a reload: save any TypeScript file after generating one
 ```
 IDs are UUIDv7s the client makes (so a retry can't add twice). Any generator works; this one is in the repo:
 ```sh
