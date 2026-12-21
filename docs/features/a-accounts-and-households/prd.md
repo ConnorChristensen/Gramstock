@@ -3,7 +3,7 @@
 Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
 
 ## Who it's for
-The [organiser] creates the household and invites the others; [members][member] join with their own login, or are added without one. Each [nutrition tracker] keeps their own targets. The [host] decides who may sign up to the instance.
+The [organiser] creates the household and invites the others; [members][member] join with their own login, or are added without one. Each [nutrition tracker] keeps their own targets.
 
 ## Requirements
 
@@ -15,7 +15,7 @@ Sign up and log in (email + password, or a magic link).
 ### A2. The household and its members
 **M** · For: [Organiser]
 
-The instance's household is created when the instance is set up; invite members by link or email; a member can leave or be removed.
+The instance's household is created when the instance is set up; invite members by link or email; a member can leave or be removed. **Joining is only by invitation:** there are no open sign-ups and no sign-up setting.
 
 ### A3. What the household shares
 **M** · For: [Organiser], [Member]
@@ -36,11 +36,6 @@ Members can be added without nutrition tracking or a login of their own (e.g. a 
 **M** · For: [Host]
 
 One instance holds one household. Another household runs its own instance.
-
-### A7. Who can sign up
-**M** · For: [Host]
-
-Instance admin: sign-ups open, invite-only or closed.
 
 ### A8. Private targets and totals
 **L** · For: [Nutrition tracker]

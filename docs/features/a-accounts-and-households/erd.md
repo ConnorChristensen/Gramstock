@@ -21,11 +21,10 @@ erDiagram
 ## Tables
 
 ### identity_instance
-One row per instance (A7).
+One row per instance.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| signup_mode | enum(open, invite_only, closed) | A7 |
 | name | text | shown on the sign-in page |
 
 ### identity_user
@@ -34,7 +33,7 @@ One row per instance (A7).
 | id | id | |
 | email | text | unique, stored lower-case |
 | display_name | text | any script; one name, not first and last (L13) |
-| is_instance_admin | bool | A7 |
+| is_instance_admin | bool | the host's account: instance settings such as the AI provider (K) |
 | locale | text | BCP 47 tag, e.g. `nl-NL`: the person's language and formats (L1–L3) |
 | disabled_at | timestamp, null | set when an admin removes the user |
 
@@ -61,7 +60,6 @@ One row per instance (A6).
 | time_zone | text | IANA name, e.g. `Europe/London` |
 | locale | text | BCP 47 tag; default language for household-wide text such as default slot names and emails to people not yet signed up (L2, L8) |
 | country | text | ISO 3166-1 alpha-2, e.g. `NL`; regional defaults and data sources (L2, L4, L5, L9, L10) |
-| archived_at | timestamp, null | an admin removed it (A7); data kept until purged |
 
 ### identity_person
 A member of a household, with or without a login.
@@ -85,8 +83,5 @@ A member of a household, with or without a login.
 | accepted_at | timestamp, null | |
 
 ## Events
-- `identity.household.created`, `identity.household.archived`: modules set up or hide their household data.
+- `identity.household.created`: modules set up their household data.
 - `identity.person.created`, `identity.person.archived`: planner and nutrition add or hide the person.
-
-## Purging a household
-When an admin purges an archived household, the host's **purge workflow** ([overview](../../erd.md#12-running-across-processes-events-request-context-workflows)) calls every installed module's repeat-safe purge for that household, then identity deletes the household, its people and its invites. Users who belong to no other household are deleted too.

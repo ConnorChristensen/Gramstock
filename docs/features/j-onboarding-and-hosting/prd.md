@@ -25,7 +25,7 @@ Self-host as one easy install with sensible defaults; upgrades keep data.
 ### J4. Export, import and backup
 **M** · For: [Organiser], [Host]
 
-Per-household export (open format) and import back; full-instance backup for admins.
+Export the household's data (open format) and import it back into a new instance; the host backs up the whole instance, logins included.
 
 ### J5. Metric only
 **M** · For: [Organiser], [Member], [Nutrition tracker]

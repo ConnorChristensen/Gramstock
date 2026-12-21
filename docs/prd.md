@@ -66,7 +66,7 @@ Each lettered section has its own folder in [`features/`](features/), with its r
 
 | Section | What it covers |
 |---|---|
-| [A. Accounts and households](features/a-accounts-and-households/prd.md) | Sign-up, the household and its members, one household per instance, admin |
+| [A. Accounts and households](features/a-accounts-and-households/prd.md) | Logging in, the household and its members, one household per instance |
 | [B. The food list](features/b-foods/prd.md) | Products and categories, nesting and multiple membership, nutrition, inherited settings, keep-stocked |
 | [C. Expiry defaults and dates](features/c-expiry-defaults/prd.md) | Best before vs use by, shelf-life defaults from FoodKeeper, household caution, overrides |
 | [D. Stock](features/d-stock/prd.md) | Scanning in and out, packages, opened/frozen, automatic deductions, drift, leftovers |

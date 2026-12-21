@@ -4,12 +4,19 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-21: No sign-up setting and no household purge; joining is by invitation only
+- **Decision:** with one household per instance, the multi-household leftovers go: the sign-up setting (A7: open, invite-only or closed) is removed and joining is only by invitation (A2); the admin's archive and purge of a household, and its purge workflow, are removed; the export (J4) is the household's data, and the host backs up the whole instance; contributing shelf-life overrides (C10) goes to the project's table only, since an instance-wide table would just be the household's own overrides; the person named Kim, who ran a second instance for a parent, is removed from the personas. Decided by the user.
+- **Alternatives:** keep A7 with "open" removed (invite-only or closed); keep archive and purge for a household that wants to start again.
+- **Why:** each of these only made sense with several households in one instance. Open sign-up on a one-household instance would let a stranger into the household. A household that wants to start again can install a fresh instance. Someone who looks after a second household isn't a core user: the case can be explained in user documentation, not built around.
+- **Given up:** a host can't close an instance to everyone, short of not inviting anyone; there's no in-app way to wipe a household and keep the instance.
+- **Affects:** A2, A7 (removed), C10, J4, K; [A's ERD](../features/a-accounts-and-households/erd.md) (`identity_instance.signup_mode`, `identity_household.archived_at`, the archived event, purging); [J's ERD](../features/j-onboarding-and-hosting/erd.md) (`purge_household`); [erd.md](../erd.md) section 12; [personas](../personas/README.md). Settles the "not decided" part of "One household per instance" below.
+
 ## 2026-12-21: One household per instance
 - **Decision:** an instance holds one household. A second household runs its own instance. A person can't belong to several households, and the app has no household switcher, household list or admin that removes households. Decided by the user. The reasoning is in [A's requirements](../features/a-accounts-and-households/prd.md#one-household-per-instance).
 - **Alternatives:** many households per instance with admin controls (the earlier A6 and A7), so a hosting provider could run one server for many customers; letting one person belong to several households (A9).
 - **Why:** the user pictures each household with its own app and database, whether self-hosted or set up by a provider, and sees few people wanting several households on one account. Each of those cases has a cheaper answer in a second instance, and keeping many households apart is where a mistake costs the most (nutrition data may be health data). Principle for the next similar question: **don't build something to run many customers in one place until someone hosts for others**; one instance per customer household is the default.
 - **Given up:** a provider can't share one server and one database between customers, so each household costs a deployment. Someone in two households needs two logins.
-- **Not decided:** the sign-up setting "open" (A7) and the admin's archive and purge of a household ([A's ERD](../features/a-accounts-and-households/erd.md)) still have to be reviewed for one household per instance.
+- **Settled later:** the sign-up setting (A7) and the archive and purge of a household were removed (see the entry above).
 - **Affects:** A2, A6, A7, A9 (removed), J; PRD sections 2, 3 and 7; [erd.md](../erd.md) section 6.
 
 ## 2026-12-19: No custom fields or custom entities

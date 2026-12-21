@@ -358,7 +358,6 @@ Six actions span several modules: **cooking** (F8), **undoing a cook** (F8a), **
 | Cook | recipes records the cook → stock applies deductions and shortfalls → stock adds leftovers → planner marks the entry cooked |
 | Undo cook | stock checks undo is allowed (else refuses with the reason) → stock reverses deductions and removes leftovers → planner returns the entry to planned → recipes marks the cook undone |
 | Put shopping away | for each checked entry: stock adds the package → shopping marks it put away |
-| Purge household | every installed module purges the household's data → identity deletes the household |
 | Change measure | every installed module reports whether it refers to the food (any reference refuses, with the list) → nutrition converts the food's values with its density (none: refuse) → catalog changes `measure` |
 | Day-end snapshot | for each household whose day has ended: planner sends the day's entries → nutrition stores snapshots → nutrition deletes cook values no longer needed (E) |
 

@@ -3,7 +3,7 @@
 Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Module: the **host**, plus every module's export contract.
 
 ## Design notes
-- **Only host tables** (below). Instance settings (sign-ups) are in identity ([A](../a-accounts-and-households/erd.md)); household settings are in each module. First run (J1) is a UI flow that writes through the module APIs.
+- **Only host tables** (below). Instance settings are in identity ([A](../a-accounts-and-households/erd.md)); household settings are in each module. First run (J1) is a UI flow that writes through the module APIs.
 - **The host keeps a module registry** it reports to the UI: which modules are installed, at which contract versions. The UI shows only features whose modules are there (J2's empty states included).
 - **Each module migrates its own schema** and records its version, so modules upgrade independently and a self-hoster's upgrade keeps data (J3).
 - **Live updates (J8)** are a host stream built on the modules' event tables; see the [overview](../../erd.md#live-updates-to-the-ui-j8). They need no table: the UI keeps its own last event ID, and stale saves are refused by each module comparing `updated_at` ([rule 6.12](../../erd.md#6-rules-every-module-follows)).
@@ -22,11 +22,11 @@ The module registry.
 | installed_at | timestamp | |
 
 ### host_workflow_run
-One row per run of a multi-module workflow (cook, undo cook, put shopping away, purge household, day-end snapshot).
+One row per run of a multi-module workflow (cook, undo cook, put shopping away, change measure, day-end snapshot).
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| kind | enum(cook, undo_cook, put_away, change_measure, purge_household, day_end_snapshot) | |
+| kind | enum(cook, undo_cook, put_away, change_measure, day_end_snapshot) | |
 | subject_id | text | the cook, household or date the run is about; unique with `kind` |
 | steps_done | json | names of the steps finished |
 | status | enum(running, done) | runs are retried forward until `done` |
@@ -64,7 +64,7 @@ ai.json            household settings, suggestions (later)
 - IDs are kept as they are (UUIDs are unique everywhere), so references between files still resolve after import.
 - Import into a new household checks each file's contract version and refuses one it can't read. A module that isn't installed on the target instance has its file skipped with a warning.
 - Built-in reference data (shelf-life table, guideline, nutrients) isn't exported; rows refer to it by ID and version.
-- Full-instance backup (J4) is the storage adapter's job (a SQLite file copy, a Postgres dump).
+- A full backup (J4), users and credentials included, is the storage adapter's job (a SQLite file copy, a Postgres dump).
 
 ## Later
 - **J7 offline:** UUIDv7 IDs let the phone create packages and movements offline. Sync needs each module's API to accept writes with client IDs and to be safe to repeat (idempotent). No extra tables expected; to be confirmed when designed.

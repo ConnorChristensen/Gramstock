@@ -10,7 +10,7 @@ Part of the [personas](../README.md).
 - **One easy install** with sensible defaults, opened in under 10 minutes (goal 8, [J3](../../features/j-onboarding-and-hosting/prd.md)).
 - **Upgrades that keep the data** ([J3](../../features/j-onboarding-and-hosting/prd.md)).
 - **Backups and an export in an open format**, so the household's data is never locked in ([J4](../../features/j-onboarding-and-hosting/prd.md)).
-- **Control over who can sign in** to the instance ([A7](../../features/a-accounts-and-households/prd.md)).
+- **Only invited people get in:** there are no open sign-ups to manage ([A2](../../features/a-accounts-and-households/prd.md)).
 - **Few moving parts.** Today the author glues Grocy, Tandoor and a custom service together, and keeping the mapping and sync working is ongoing work ([PRD section 1](../../prd.md#1-problem)).
 
 ## What they don't need

@@ -53,9 +53,9 @@ Show where a default came from (FoodKeeper entry, group default, household overr
 Learn from use: if the household always types a different date for a product, offer to make it the default.
 
 ### C10. Contribute overrides
-**L** · For: [Organiser], [Host]
+**L** · For: [Organiser]
 
-Households can opt in to contribute their overrides back to the instance's or project's table.
+Households can opt in to contribute their overrides back to the project's shelf-life table.
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

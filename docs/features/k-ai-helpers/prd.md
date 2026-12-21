@@ -3,7 +3,7 @@
 Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = must have at launch, **L** = later. **For** names the [personas](../../personas/README.md) a requirement serves.
 
 Rules for every AI feature:
-- Off by default. The admin chooses a provider (local or hosted) and each household opts in.
+- Off by default. The host chooses a provider (local or hosted) and the household turns it on.
 - AI output is always a **suggestion** that the user accepts or dismisses. It never writes to stock, the plan or recipes by itself.
 - Everything AI can suggest is also possible by hand.
 
