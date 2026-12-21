@@ -91,8 +91,8 @@ export type ClearInheritanceInput = z.input<typeof ClearInheritanceInput>;
 export const FindDuplicatesInput = z.object({ name: FoodName });
 export type FindDuplicatesInput = z.input<typeof FindDuplicatesInput>;
 
-/** B10: the children of one category, or the top level when `category_id` is null. */
-export const BrowseInput = z.object({ category_id: FoodId.nullable() });
+/** B10: the children of one category, or the top level when `category_id` is null or left out. */
+export const BrowseInput = z.object({ category_id: FoodId.nullable().default(null) });
 export type BrowseInput = z.input<typeof BrowseInput>;
 
 /** A food as returned: a product with its extra fields, or a category. */

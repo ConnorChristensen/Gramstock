@@ -1,0 +1,142 @@
+// The catalog's HTTP API (ERD section 3): one oRPC contract, written before the code. The module
+// implements it (`implement(catalogContract)` in `src/router.ts`), callers get a typed client from it, and
+// the committed OpenAPI file is generated from it. Every procedure maps to `Catalog` in `api.ts`.
+//
+// Refusals: every refusal is a `CatalogError` (a code and typed parameters) in the error's `data`. Its
+// HTTP status follows the kind of refusal, and its name is the status's: BAD_REQUEST (400) a field is
+// wrong, FORBIDDEN (403) no permission, NOT_FOUND (404) no such food, CONFLICT (409) it clashes with what
+// exists or changed since it was read, REFUSED (422) a rule says no.
+import { oc } from "@orpc/contract";
+import { z } from "zod";
+import { ListEventsInput } from "@gramstock/shared/events";
+import type { CatalogError } from "./errors.ts";
+import { CatalogError as CatalogErrorSchema } from "./errors.ts";
+import { CatalogEvent } from "./events.ts";
+import {
+  BarcodeInput,
+  BrowseInput,
+  ChooseInheritanceInput,
+  ClearInheritanceInput,
+  CreateFoodInput,
+  FindDuplicatesInput,
+  FoodIdInput,
+  MembershipInput,
+  SetBarcodeInput,
+  UpdateFoodInput,
+} from "./inputs.ts";
+import { BarcodeRecord, InheritanceChoiceRecord, MembershipRecord } from "./records.ts";
+import { AncestorWire, BarcodeMatchWire, FoodViewWire } from "./wire.ts";
+
+/** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
+export const CATALOG_CONTRACT_VERSION = "0.1.0";
+
+/** The named refusals of the HTTP API, each carrying a `CatalogError`. */
+export const catalogRefusals = {
+  BAD_REQUEST: { status: 400, data: CatalogErrorSchema },
+  FORBIDDEN: { status: 403, data: CatalogErrorSchema },
+  NOT_FOUND: { status: 404, data: CatalogErrorSchema },
+  CONFLICT: { status: 409, data: CatalogErrorSchema },
+  REFUSED: { status: 422, data: CatalogErrorSchema },
+} as const;
+
+/** Which named refusal carries a `CatalogError`. A new code fails to compile until it is placed. */
+export function refusalNameOf(error: CatalogError): keyof typeof catalogRefusals {
+  switch (error.code) {
+    case "invalid_input":
+    case "invalid_amount":
+      return "BAD_REQUEST";
+    case "permission_denied":
+      return "FORBIDDEN";
+    case "food_not_found":
+      return "NOT_FOUND";
+    case "id_in_use":
+    case "barcode_taken":
+    case "changed_since_read":
+    case "food_archived":
+      return "CONFLICT";
+    case "not_a_category":
+    case "not_a_product":
+    case "membership_loop":
+    case "loose_product_has_no_brand":
+    case "not_an_ancestor":
+      return "REFUSED";
+  }
+}
+
+/** What an operation with nothing to return answers: JSON `null`. (`z.void()` has no JSON form, and OpenAPI would show it as an impossible schema.) */
+export const Done = z.null();
+
+const procedure = oc.errors(catalogRefusals);
+const tags = ["catalog"];
+
+export const catalogContract = {
+  createFood: procedure
+    .route({ method: "POST", path: "/foods", tags, summary: "Create a product or category (B1, B16, B17). Repeat-safe: the caller chooses the ID." })
+    .input(CreateFoodInput)
+    .output(FoodViewWire),
+  getFood: procedure.route({ method: "GET", path: "/foods/{id}", tags, summary: "Read a food, archived or not." }).input(FoodIdInput).output(FoodViewWire),
+  updateFood: procedure
+    .route({ method: "PATCH", path: "/foods/{id}", tags, summary: "Edit what was typed. Refused with changed_since_read if the food changed after expected_updated_at." })
+    .input(UpdateFoodInput)
+    .output(FoodViewWire),
+  archiveFood: procedure.route({ method: "POST", path: "/foods/{id}/archive", tags, summary: "Archive a food (ERD rule 6.3). Repeat-safe." }).input(FoodIdInput).output(FoodViewWire),
+
+  addMembership: procedure
+    .route({ method: "PUT", path: "/categories/{category_id}/members/{member_id}", tags, summary: "Put a food inside a category (B2). Refused if it would make a loop. Repeat-safe." })
+    .input(MembershipInput)
+    .output(MembershipRecord),
+  removeMembership: procedure
+    .route({ method: "DELETE", path: "/categories/{category_id}/members/{member_id}", tags, summary: "Take a food out of a category. Repeat-safe." })
+    .input(MembershipInput)
+    .output(Done),
+  ancestors: procedure
+    .route({ method: "GET", path: "/foods/{id}/ancestors", tags, summary: "Every category above a food, with its distance (the input of the inheritance rule, ERD section 7)." })
+    .input(FoodIdInput)
+    .output(z.array(AncestorWire)),
+  descendants: procedure
+    .route({ method: "GET", path: "/categories/{id}/descendants", tags, summary: "Every food inside a category at any depth, each once (B2, D4)." })
+    .input(FoodIdInput)
+    .output(z.array(FoodViewWire)),
+  parents: procedure
+    .route({ method: "GET", path: "/foods/{id}/parents", tags, summary: "The categories a food is directly in (B10)." })
+    .input(FoodIdInput)
+    .output(z.array(FoodViewWire)),
+  browse: procedure
+    .route({ method: "GET", path: "/browse", tags, summary: "What is inside one category, or the top level when category_id is left out (B10)." })
+    .input(BrowseInput)
+    .output(z.array(FoodViewWire)),
+
+  setBarcode: procedure
+    .route({ method: "PUT", path: "/barcodes/{barcode}", tags, summary: "Give a product a barcode, or change its packages per scan (B3). Repeat-safe." })
+    .input(SetBarcodeInput)
+    .output(BarcodeRecord),
+  removeBarcode: procedure.route({ method: "DELETE", path: "/barcodes/{barcode}", tags, summary: "Remove a barcode. Repeat-safe." }).input(BarcodeInput).output(Done),
+  findByBarcode: procedure
+    .route({ method: "GET", path: "/barcodes/{barcode}", tags, summary: "The product a scanned barcode belongs to, or null." })
+    .input(BarcodeInput)
+    .output(BarcodeMatchWire.nullable()),
+  listBarcodes: procedure.route({ method: "GET", path: "/foods/{id}/barcodes", tags, summary: "A product's barcodes." }).input(FoodIdInput).output(z.array(BarcodeRecord)),
+
+  findDuplicates: procedure
+    .route({ method: "GET", path: "/duplicates", tags, summary: "Foods whose name has the same words, ignoring case, accents and word order (B15)." })
+    .input(FindDuplicatesInput)
+    .output(z.array(FoodViewWire)),
+
+  chooseInheritance: procedure
+    .route({ method: "PUT", path: "/foods/{food_id}/inheritance/{setting_key}", tags, summary: "Pick which category wins a setting when categories disagree (B6). Repeat-safe." })
+    .input(ChooseInheritanceInput)
+    .output(InheritanceChoiceRecord),
+  clearInheritance: procedure
+    .route({ method: "DELETE", path: "/foods/{food_id}/inheritance/{setting_key}", tags, summary: "Clear that pick. Repeat-safe." })
+    .input(ClearInheritanceInput)
+    .output(Done),
+  inheritanceChoices: procedure
+    .route({ method: "GET", path: "/foods/{id}/inheritance", tags, summary: "The picks made for a food, by setting." })
+    .input(FoodIdInput)
+    .output(z.array(InheritanceChoiceRecord)),
+
+  listEvents: procedure
+    .route({ method: "GET", path: "/events", tags, summary: "The household's events after one, oldest first (ERD section 12)." })
+    .input(ListEventsInput)
+    .output(z.array(CatalogEvent)),
+};

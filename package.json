@@ -13,6 +13,7 @@
   ],
   "scripts": {
     "lint": "oxlint --report-unused-disable-directives",
+    "contracts": "bun checks/src/write-contracts.ts",
     "boundaries": "depcruise --config .dependency-cruiser.cjs shared modules",
     "test": "bun test",
     "check": "bun run lint && bun run boundaries && bun run test"

@@ -4,5 +4,13 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "dependencies": { "zod": "4.6.7" }
+  "dependencies": {
+    "@gramstock/catalog-contract": "workspace:*",
+    "@gramstock/shared": "workspace:*",
+    "@gramstock/stock-contract": "workspace:*",
+    "@orpc/contract": "1.17.4",
+    "@orpc/openapi": "1.17.4",
+    "@orpc/zod": "1.17.4",
+    "zod": "4.6.7"
+  }
 }
