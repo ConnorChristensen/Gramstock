@@ -1,0 +1,80 @@
+// The host's database: one SQLite file, opened the way every storage adapter expects (foreign keys on,
+// write-ahead log, a wait for locks) and migrated on start: the host's own tables first, then each
+// module's, each with its own record of what it has applied, so modules upgrade independently (ERD rule
+// 6.8). The registry (`host_module`) is brought up to date with what is installed.
+import { Database } from "bun:sqlite";
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/bun-sqlite";
+import type { BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
+import { migrate } from "drizzle-orm/bun-sqlite/migrator";
+import { z } from "zod";
+import { CATALOG_CONTRACT_VERSION } from "@gramstock/catalog-contract/routes";
+import { STOCK_CONTRACT_VERSION } from "@gramstock/stock-contract/routes";
+import { timestampFromMillis } from "@gramstock/shared/dates";
+import type { ModuleName } from "@gramstock/shared/request-context";
+import { hostModule } from "./schema.ts";
+
+/** The Drizzle database over one `bun:sqlite` connection, with the connection (`$client`) to close it. */
+export type HostDatabase = BunSQLiteDatabase & { readonly $client: Database };
+
+/** Opens (and creates, with its folder) the database file; `:memory:` keeps nothing. */
+export function openDatabase(path: string): HostDatabase {
+  if (path !== ":memory:") {
+    mkdirSync(dirname(path), { recursive: true });
+  }
+  const db = drizzle(new Database(path, { create: true }));
+  if (path !== ":memory:") {
+    db.run(sql`PRAGMA journal_mode = WAL`);
+  }
+  db.run(sql`PRAGMA foreign_keys = ON`);
+  db.run(sql`PRAGMA busy_timeout = 5000`);
+  return db;
+}
+
+/** The folder of migrations a package ships, found through the package's `exports` (`<package>/migrations/*`). */
+function migrationsFolderOf(adapter: string): string {
+  const journal = Bun.fileURLToPath(import.meta.resolve(`${adapter}/migrations/meta/_journal.json`));
+  return dirname(dirname(journal));
+}
+
+interface InstalledModule {
+  readonly module: ModuleName;
+  readonly contractVersion: string;
+  /** The adapter package that has the module's migrations. */
+  readonly adapter: string;
+}
+
+/** The modules this host mounts. */
+const INSTALLED: readonly InstalledModule[] = [
+  { module: "catalog", contractVersion: CATALOG_CONTRACT_VERSION, adapter: "@gramstock/catalog-sqlite" },
+  { module: "stock", contractVersion: STOCK_CONTRACT_VERSION, adapter: "@gramstock/stock-sqlite" },
+];
+
+const Count = z.array(z.object({ applied: z.number() }));
+
+/** How many migrations of a module have been applied: its schema version. */
+function appliedMigrations(db: HostDatabase, module: ModuleName): number {
+  const [row] = Count.parse(db.all(sql.raw(`SELECT count(*) AS applied FROM ${module}_migrations`)));
+  return row?.applied ?? 0;
+}
+
+/** Applies every pending migration of the host and of each module, and records the modules in the registry. */
+export function migrateAll(db: HostDatabase, now: () => number = Date.now): void {
+  migrate(db, { migrationsFolder: join(import.meta.dir, "..", "drizzle"), migrationsTable: "host_migrations" });
+  for (const installed of INSTALLED) {
+    migrate(db, { migrationsFolder: migrationsFolderOf(installed.adapter), migrationsTable: `${installed.module}_migrations` });
+    const row = {
+      module: installed.module,
+      contract_version: installed.contractVersion,
+      schema_version: appliedMigrations(db, installed.module),
+      base_url: null,
+      installed_at: timestampFromMillis(now()),
+    };
+    db.insert(hostModule)
+      .values(row)
+      .onConflictDoUpdate({ target: hostModule.module, set: { contract_version: row.contract_version, schema_version: row.schema_version } })
+      .run();
+  }
+}

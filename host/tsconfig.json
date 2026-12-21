@@ -1,0 +1,7 @@
+// Compiler settings for the host: Bun's types (bun:sqlite, Bun.serve), since the host runs on Bun.
+
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": { "types": ["bun"] },
+  "include": ["src", "tests"]
+}

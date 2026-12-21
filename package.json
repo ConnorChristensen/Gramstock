@@ -7,14 +7,16 @@
   "workspaces": [
     "shared",
     "checks",
+    "host",
     "modules/*",
     "modules/*/contract",
     "modules/*/adapters/*"
   ],
   "scripts": {
+    "dev": "GRAMSTOCK_DEV_MODE=1 bun --watch host/src/main.ts",
     "lint": "oxlint --report-unused-disable-directives",
     "contracts": "bun checks/src/write-contracts.ts",
-    "boundaries": "depcruise --config .dependency-cruiser.cjs shared modules",
+    "boundaries": "depcruise --config .dependency-cruiser.cjs shared host modules",
     "test": "bun test",
     "check": "bun run lint && bun run boundaries && bun run test"
   },

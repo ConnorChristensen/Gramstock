@@ -1,0 +1,73 @@
+# host
+
+One Hono process on Bun that mounts the installed modules (catalog and stock so far), opens and migrates one SQLite file, and serves their HTTP APIs. It is the only place that knows which modules are installed and who is asking ([ERD section 12](../docs/erd.md#12-running-across-processes-events-request-context-workflows)).
+
+| File | What it does |
+|---|---|
+| `src/config.ts` | Reads and checks the settings; a bad one stops the start and is named |
+| `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
+| `src/dev-context.ts` | The request context of development mode |
+| `src/app.ts` | The routes: `/catalog/*`, `/stock/*`, `/events`, `/modules` |
+| `src/main.ts` | Wires the real catalog into stock on one connection and one serializer, and starts the server |
+| `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`) and their migration |
+| `tests/` | Config checks, and the whole flow over HTTP |
+
+## Development mode
+There is no sign-in yet. The host starts only with `GRAMSTOCK_DEV_MODE=1` (`bun run dev` sets it), and then every request is made by one fixed household and person with every permission. It listens on `127.0.0.1` only by default. Don't expose it: anyone who can reach the port is the household. Settings are in [`.env.example`](.env.example).
+
+## Try it
+```sh
+bun install
+bun run dev            # http://127.0.0.1:3000, database ./gramstock.sqlite (ignored by git)
+```
+IDs are UUIDv7s the client makes (so a retry can't add twice). Any generator works; this one is in the repo:
+```sh
+id() { bun -e 'import {uuidv7} from "./shared/src/uuid.ts"; console.log(uuidv7())'; }   # run from the repository root
+FOOD=$(id); P1=$(id); P2=$(id)
+H='content-type: application/json'; B=localhost:3000
+c() { curl -s -w '\n' "$@"; }   # curl that ends each answer with a newline
+
+# Create a product: a 1 L carton of milk
+c -H "$H" -X POST $B/catalog/foods -d "{\"kind\":\"product\",\"id\":\"$FOOD\",\"name\":\"Milk 1 L\",\"measure\":\"ml\",\"package_size\":1000}"
+
+# Say what its date means and how long it keeps (first save: expected_updated_at is null)
+c -H "$H" -X PUT $B/stock/foods/$FOOD/shelf-life -d '{"expected_updated_at":null,"date_type":"best_before","opened_days":4,"frozen_days":90,"thawed_days":2}'
+
+# Add two packages with the printed date
+c -H "$H" -X POST $B/stock/packages -d "{\"ids\":[\"$P1\",\"$P2\"],\"product_id\":\"$FOOD\",\"date\":\"2027-01-15\"}"
+
+# Open one, freeze the other (each movement has an ID too)
+c -H "$H" -X POST $B/stock/packages/$P1/open   -d "{\"movement_id\":\"$(id)\"}"
+c -H "$H" -X POST $B/stock/packages/$P2/freeze -d "{\"movement_id\":\"$(id)\"}"
+
+# List stock, and how much of the food there is
+c "$B/stock/packages?product_id=$FOOD"
+c $B/stock/foods/$FOOD/available
+
+# Scan one out: the opened package goes first
+c -H "$H" -X POST $B/stock/scan-out -d "{\"movement_id\":\"$(id)\",\"product_id\":\"$FOOD\"}"
+
+# Include removed packages, list what expires within a week, read the changes and the installed modules
+c "$B/stock/packages?product_id=$FOOD&include_removed=true"
+c "$B/stock/expiring?within_days=7"
+c "$B/events?limit=50"
+c $B/modules
+```
+Stop and start the host: the data is still there. Every route, with its inputs and refusals, is in each module's generated `contract/openapi.json`.
+
+## What comes back
+- **Success:** JSON; amounts are numbers in g or ml with at most 3 decimals.
+- **A refusal:** `{ "defined": true, "code": "REFUSED", "status": 422, "data": { "code": "no_package_to_remove", … } }`. `code` is one of `BAD_REQUEST` 400, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT` 409, `REFUSED` 422; `data.code` and its parameters say exactly what. Bad input is `BAD_REQUEST` with `data` `{ "code": "invalid_input", "field", "reason" }`.
+- **A bug:** 500 with no detail (it is logged).
+- **`GET /events?after=<event id>&limit=`:** the household's events from both modules, oldest first, as CloudEvents ([ERD section 12](../docs/erd.md#events-saved-with-the-change-fetched-by-the-receiver)). Kept 30 days.
+
+## Settings
+| Variable | Default | |
+|---|---|---|
+| `GRAMSTOCK_DEV_MODE` | none | must be `1` |
+| `DATABASE_URL` | `file:./gramstock.sqlite` | `file:<path>` or `file::memory:` |
+| `GRAMSTOCK_HOST`, `GRAMSTOCK_PORT` | `127.0.0.1`, `3000` | where to listen |
+| `GRAMSTOCK_DEV_LOCALE`, `GRAMSTOCK_DEV_TIME_ZONE` | `en-US`, the machine's | the development person's language and the household's time zone |
+
+## Adding a migration
+Edit a module's `adapters/sqlite/src/schema.ts` (or `host/src/schema.ts`), then run `bunx drizzle-kit generate --config drizzle.config.ts --name <what>` in that folder. Migrations are generated, never edited by hand. The host applies them on start.

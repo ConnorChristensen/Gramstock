@@ -1,0 +1,188 @@
+// The host as a whole, over HTTP: the real catalog under the real stock, both on a SQLite file. A household's
+// whole flow (create a food, add, open, freeze, scan out), what the HTTP layer adds (statuses, query-string
+// coercion, 500 for a bug), the event feed, the registry, household isolation and restart.
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { z } from "zod";
+import { FoodId, HouseholdId, MovementId, newId, PackageId, PersonId, UserId } from "@gramstock/shared/ids";
+import { RequestContext } from "@gramstock/shared/request-context";
+import { createApp } from "../src/app.ts";
+import { loadConfig } from "../src/config.ts";
+import { createHost } from "../src/main.ts";
+
+let folder = "";
+beforeEach(() => {
+  folder = mkdtempSync(join(tmpdir(), "gramstock-host-"));
+});
+afterEach(() => {
+  rmSync(folder, { recursive: true, force: true });
+});
+
+const configFor = (name = "host.sqlite") => loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, name)}`, GRAMSTOCK_DEV_TIME_ZONE: "Europe/London" });
+
+/** Sends JSON to the app and returns the status and the parsed body. */
+async function call(app: { request: (path: string, init?: RequestInit) => Response | Promise<Response> }, method: string, path: string, body?: unknown) {
+  const response = await app.request(path, {
+    method,
+    headers: body === undefined ? {} : { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  const json: unknown = text === "" ? null : JSON.parse(text);
+  return { status: response.status, json };
+}
+
+const Package = z.object({ id: PackageId, opened_at: z.string().nullable(), frozen: z.boolean(), date: z.string().nullable(), remaining: z.number() });
+const Packages = z.array(Package);
+const Available = z.object({ status: z.string(), amount: z.number().optional(), packages: z.number().optional() });
+const Events = z.array(z.object({ id: z.string(), type: z.string(), source: z.string(), household: z.string().nullable() }));
+const Code = z.object({ defined: z.boolean(), code: z.string(), status: z.number(), data: z.object({ code: z.string() }).loose().optional() });
+
+/** Creates a milk product with its date type and shelf lives, returning its ID. */
+async function createMilk(app: ReturnType<typeof createHost>["app"]) {
+  const id = newId(FoodId);
+  expect((await call(app, "POST", "/catalog/foods", { kind: "product", id, name: "Milk 1 L", measure: "ml", package_size: 1000 })).status).toBe(200);
+  const shelfLife = await call(app, "PUT", `/stock/foods/${id}/shelf-life`, { expected_updated_at: null, date_type: "best_before", opened_days: 4, frozen_days: 90, thawed_days: 2 });
+  expect(shelfLife.status).toBe(200);
+  return id;
+}
+
+test("a household's whole flow: create a food, add, open, freeze, scan out", async () => {
+  const { app } = createHost(configFor());
+  const milk = await createMilk(app);
+  const [first, second] = [newId(PackageId), newId(PackageId)];
+
+  const added = await call(app, "POST", "/stock/packages", { ids: [first, second], product_id: milk, date: "2027-01-15" });
+  expect(added.status).toBe(200);
+  expect(Packages.parse(added.json).map((p) => p.remaining)).toEqual([1000, 1000]);
+
+  const opened = Package.parse((await call(app, "POST", `/stock/packages/${first}/open`, { movement_id: newId(MovementId) })).json);
+  expect(opened.opened_at).not.toBeNull();
+  // Opening shortens the date to the opened shelf life (4 days from now), not the printed one.
+  expect(opened.date).not.toBe("2027-01-15");
+
+  const frozen = Package.parse((await call(app, "POST", `/stock/packages/${second}/freeze`, { movement_id: newId(MovementId) })).json);
+  expect(frozen.frozen).toBe(true);
+
+  expect(Available.parse((await call(app, "GET", `/stock/foods/${milk}/available`)).json)).toMatchObject({ status: "stocked", amount: 2000, packages: 2 });
+
+  // Scanning out takes the opened one first.
+  const out = Package.parse((await call(app, "POST", "/stock/scan-out", { movement_id: newId(MovementId), product_id: milk })).json);
+  expect(out.id).toBe(first);
+  const left = Packages.parse((await call(app, "GET", `/stock/packages?product_id=${milk}`)).json);
+  expect(left.map((p) => p.id)).toEqual([second]);
+  expect(Available.parse((await call(app, "GET", `/stock/foods/${milk}/available`)).json)).toMatchObject({ amount: 1000, packages: 1 });
+});
+
+test("query strings are read as the numbers and booleans the contract says", async () => {
+  const { app } = createHost(configFor());
+  const milk = await createMilk(app);
+  const only = newId(PackageId);
+  await call(app, "POST", "/stock/packages", { ids: [only], product_id: milk, date: "2027-01-15" });
+  await call(app, "POST", "/stock/scan-out", { movement_id: newId(MovementId), product_id: milk });
+
+  expect(Packages.parse((await call(app, "GET", `/stock/packages?product_id=${milk}`)).json)).toEqual([]);
+  expect(Packages.parse((await call(app, "GET", `/stock/packages?product_id=${milk}&include_removed=true`)).json).map((p) => p.id)).toEqual([only]);
+  const expiring = await call(app, "GET", "/stock/expiring?within_days=7");
+  expect(expiring.status).toBe(200);
+  const events = await call(app, "GET", "/events?limit=2");
+  expect(Events.parse(events.json)).toHaveLength(2);
+});
+
+test("a refusal has its status and a code with typed parameters, never a sentence", async () => {
+  const { app } = createHost(configFor());
+  const unknown = Code.parse((await call(app, "GET", `/catalog/foods/${newId(FoodId)}`)).json);
+  expect(unknown).toMatchObject({ defined: true, code: "NOT_FOUND", status: 404, data: { code: "food_not_found" } });
+
+  const invalid = await call(app, "POST", "/catalog/foods", { kind: "category", id: "not-an-id", name: "", measure: "g" });
+  expect(invalid.status).toBe(400);
+  expect(Code.parse(invalid.json).data).toMatchObject({ code: "invalid_input", field: "id" });
+
+  const food = await createMilk(app);
+  const noPackage = await call(app, "POST", "/stock/scan-out", { movement_id: newId(MovementId), product_id: food });
+  expect(noPackage.status).toBe(422);
+  expect(Code.parse(noPackage.json).data?.code).toBe("no_package_to_remove");
+
+  const missing = await call(app, "POST", `/stock/packages/${newId(PackageId)}/open`, { movement_id: newId(MovementId) });
+  expect(missing.status).toBe(404);
+  expect((await call(app, "GET", "/nowhere")).status).toBe(404);
+  expect((await call(app, "GET", "/stock/nowhere")).status).toBe(404);
+});
+
+test("a bug is a 500 that says nothing of what went wrong", async () => {
+  const host = createHost(configFor());
+  const broken = createApp({ ...host, contextOf: () => Promise.reject(new Error("secret detail")) });
+  const silence = console.error;
+  console.error = () => undefined;
+  try {
+    const { status, json } = await call(broken, "GET", "/stock/expiring?within_days=7");
+    expect(status).toBe(500);
+    expect(JSON.stringify(json)).not.toContain("secret");
+  } finally {
+    console.error = silence;
+  }
+});
+
+test("the event feed lists both modules' changes in order, after an event, and tells them apart", async () => {
+  const { app } = createHost(configFor());
+  const milk = await createMilk(app);
+  await call(app, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: milk, date: "2027-01-15" });
+  const all = Events.parse((await call(app, "GET", "/events")).json);
+  expect(all.map((event) => event.type)).toContain("catalog.food.created");
+  expect(all.map((event) => event.type)).toContain("stock.package.changed");
+  expect(all.map((event) => event.id)).toEqual(all.map((event) => event.id).toSorted());
+  const [firstEvent] = all;
+  const after = Events.parse((await call(app, "GET", `/events?after=${firstEvent?.id ?? ""}`)).json);
+  expect(after).toHaveLength(all.length - 1);
+  expect((await call(app, "GET", "/events?limit=0")).status).toBe(400);
+  expect((await call(app, "GET", "/events?after=nope")).status).toBe(400);
+});
+
+test("another household sees none of the food, stock or events", async () => {
+  const host = createHost(configFor());
+  const milk = await createMilk(host.app);
+  const other = RequestContext.parse({
+    user: newId(UserId),
+    person: newId(PersonId),
+    household: newId(HouseholdId),
+    locale: "en-GB",
+    time_zone: "Europe/London",
+    role: "owner",
+    permissions: ["catalog:read", "catalog:write", "stock:read", "stock:write"],
+  });
+  const theirs = createApp({ ...host, contextOf: () => Promise.resolve(other) });
+  expect((await call(theirs, "GET", `/catalog/foods/${milk}`)).status).toBe(404);
+  expect(Events.parse((await call(theirs, "GET", "/events")).json)).toEqual([]);
+});
+
+test("the registry lists the modules, at the contract version and migrations they run", async () => {
+  const { app } = createHost(configFor());
+  const modules = z.array(z.object({ module: z.string(), contract_version: z.string(), schema_version: z.number() })).parse((await call(app, "GET", "/modules")).json);
+  expect(modules).toEqual([
+    { module: "catalog", contract_version: "0.1.0", schema_version: 1 },
+    { module: "stock", contract_version: "0.1.0", schema_version: 1 },
+  ]);
+});
+
+test("restarting keeps the data and the registry, over a real socket", async () => {
+  const config = configFor();
+  const first = createHost(config);
+  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: first.app.fetch });
+  const milk = newId(FoodId);
+  const created = await fetch(`http://127.0.0.1:${String(server.port)}/catalog/foods`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ kind: "product", id: milk, name: "Milk", measure: "ml", package_size: 1000 }),
+  });
+  expect(created.status).toBe(200);
+  await server.stop(true);
+  first.db.$client.close();
+
+  // A second start on the same file: migrating again changes nothing, and the food is still there.
+  const second = createHost(config);
+  expect((await call(second.app, "GET", `/catalog/foods/${milk}`)).status).toBe(200);
+  expect(Events.parse((await call(second.app, "GET", "/events")).json).map((event) => event.type)).toEqual(["catalog.food.created"]);
+  expect(z.array(z.object({ module: z.string() })).parse((await call(second.app, "GET", "/modules")).json)).toHaveLength(2);
+});

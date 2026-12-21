@@ -1,0 +1,53 @@
+// Starts the host: reads and checks the settings, opens and migrates the database, wires the modules to
+// their SQLite storage (stock on the real catalog, through the catalog's contract) and serves HTTP.
+// `bun run dev` runs it in development mode.
+import { createCatalog } from "@gramstock/catalog/catalog";
+import { createSqliteStorage as createCatalogStorage } from "@gramstock/catalog-sqlite/sqlite-storage";
+import { createStock } from "@gramstock/stock/stock";
+import { createSqliteStorage as createStockStorage } from "@gramstock/stock-sqlite/sqlite-storage";
+import { createSerializer } from "@gramstock/shared/serializer";
+import { createApp } from "./app.ts";
+import { ConfigError, loadConfig } from "./config.ts";
+import type { HostConfig } from "./config.ts";
+import { migrateAll, openDatabase } from "./database.ts";
+import type { HostDatabase } from "./database.ts";
+import { devContext } from "./dev-context.ts";
+
+/** Everything the host runs on: the database, the two modules wired together, and the HTTP app. */
+export function createHost(config: HostConfig, db: HostDatabase = openDatabase(config.databasePath)) {
+  migrateAll(db);
+  // One connection, so one serializer: transactions of different modules wait for each other.
+  const serialize = createSerializer();
+  const catalog = createCatalog({ storage: createCatalogStorage(db, { serialize }) });
+  const stock = createStock({ storage: createStockStorage(db, { serialize }), catalog });
+  const context = devContext(config.devLocale, config.devTimeZone);
+  const app = createApp({ db, catalog, stock, contextOf: () => Promise.resolve(context) });
+  return { app, catalog, stock, db };
+}
+
+if (import.meta.main) {
+  try {
+    const config = loadConfig(Bun.env);
+    const { app, catalog, stock } = createHost(config);
+    // Events older than 30 days are deleted (ERD section 12): at start, then once a day.
+    const prune = async () => {
+      const deleted = (await catalog.pruneEvents()) + (await stock.pruneEvents());
+      if (deleted > 0) {
+        console.log(`deleted ${String(deleted)} events older than 30 days`);
+      }
+    };
+    await prune();
+    setInterval(() => void prune().catch(console.error), 86_400_000).unref();
+    const server = Bun.serve({ hostname: config.host, port: config.port, fetch: app.fetch });
+    console.log(`gramstock host (development mode: one fixed household, no sign-in) on http://${server.hostname ?? config.host}:${String(server.port)}, database ${config.databasePath}`);
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      console.error("gramstock host: not started, a setting is wrong:");
+      for (const problem of error.problems) {
+        console.error(`  ${problem.setting}: ${problem.reason}`);
+      }
+      process.exit(1);
+    }
+    throw error;
+  }
+}

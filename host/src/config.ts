@@ -1,0 +1,77 @@
+// The host's settings, read from the environment and checked when it starts (ERD section 11, validation
+// where data arrives): a bad setting stops the start and names the setting and why, instead of running
+// with a guess. Secrets never go in the repository; `host/.env.example` lists the settings.
+import { z } from "zod";
+import { TimeZone } from "@gramstock/shared/dates";
+import { Locale } from "@gramstock/shared/request-context";
+
+/** The machine's own time zone, the development household's unless `GRAMSTOCK_DEV_TIME_ZONE` says otherwise. */
+function machineTimeZone(): string {
+  return new Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+const Settings = z.object({
+  /**
+   * Until sign-in exists (milestone 8) every request is made by one fixed household and person, so
+   * nobody is kept out. The host starts only when this is "1", to make that a choice, never an accident.
+   */
+  GRAMSTOCK_DEV_MODE: z.literal("1", "dev_mode_required"),
+  /** `file:<path>` of the SQLite database, which is created if it isn't there; `file::memory:` keeps nothing. */
+  DATABASE_URL: z
+    .string()
+    .regex(/^file:.+$/u, "database_url_must_be_a_file")
+    .default("file:./gramstock.sqlite"),
+  /** The address to listen on. Loopback by default: in development mode anyone who can reach the host is the household. */
+  GRAMSTOCK_HOST: z.string().min(1).default("127.0.0.1"),
+  GRAMSTOCK_PORT: z.coerce.number().pipe(z.int().min(1).max(65_535)).default(3000),
+  /** The development person's language (L1) and the household's time zone. */
+  GRAMSTOCK_DEV_LOCALE: Locale.default(Locale.parse("en-US")),
+  GRAMSTOCK_DEV_TIME_ZONE: TimeZone.default(TimeZone.parse(machineTimeZone())),
+});
+
+export interface HostConfig {
+  /** Where the SQLite file is, or `:memory:`. */
+  readonly databasePath: string;
+  readonly host: string;
+  readonly port: number;
+  readonly devLocale: Locale;
+  readonly devTimeZone: TimeZone;
+}
+
+/** What a setting got wrong: its name and a code, never a sentence. */
+export interface ConfigProblem {
+  readonly setting: string;
+  readonly reason: string;
+}
+
+export class ConfigError extends Error {
+  readonly problems: readonly ConfigProblem[];
+  constructor(problems: readonly ConfigProblem[]) {
+    super(problems.map((problem) => `${problem.setting}: ${problem.reason}`).join("; "));
+    this.name = "ConfigError";
+    this.problems = problems;
+  }
+}
+
+/** Reads and checks the settings; throws a `ConfigError` naming every bad one. */
+export function loadConfig(env: Readonly<Record<string, string | undefined>>): HostConfig {
+  const parsed = Settings.safeParse(env);
+  if (!parsed.success) {
+    throw new ConfigError(
+      parsed.error.issues.map((issue) => ({
+        setting: String(issue.path[0] ?? ""),
+        // A check that names its own code does so in its message (a lowercase word with underscores); any other is Zod's.
+        reason: /^[a-z_]+$/u.test(issue.message) ? issue.message : issue.code,
+      })),
+    );
+  }
+  const settings = parsed.data;
+  const target = settings.DATABASE_URL.slice("file:".length);
+  return {
+    databasePath: target === ":memory:" ? ":memory:" : target,
+    host: settings.GRAMSTOCK_HOST,
+    port: settings.GRAMSTOCK_PORT,
+    devLocale: settings.GRAMSTOCK_DEV_LOCALE,
+    devTimeZone: settings.GRAMSTOCK_DEV_TIME_ZONE,
+  };
+}
