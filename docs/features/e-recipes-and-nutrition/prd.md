@@ -80,7 +80,7 @@ Share a recipe as a link or file with another household.
 ## To watch in real use
 1. **Finished-weight drift (E2):** does a recipe's finished weight drift between cooks? Likely causes: a different batch size (evaporation depends on the pot and the time, not the amount, so scaling a batch scales its weight imperfectly), unweighed water (boiled rice, drained pasta), or a different pot or lid. For now the user updates the weight by hand. Revisit if it proves to be a problem in real use.
 
-[organiser]: ../../personas/organiser.md
-[member]: ../../personas/member.md
-[nutrition tracker]: ../../personas/nutrition-tracker.md
-[host]: ../../personas/host.md
+[organiser]: ../../personas/generic/organiser.md
+[member]: ../../personas/generic/member.md
+[nutrition tracker]: ../../personas/generic/nutrition-tracker.md
+[host]: ../../personas/generic/host.md

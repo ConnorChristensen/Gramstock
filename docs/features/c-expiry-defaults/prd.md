@@ -57,7 +57,7 @@ Learn from use: if the household always types a different date for a product, of
 
 Households can opt in to contribute their overrides back to the instance's or project's table.
 
-[organiser]: ../../personas/organiser.md
-[member]: ../../personas/member.md
-[nutrition tracker]: ../../personas/nutrition-tracker.md
-[host]: ../../personas/host.md
+[organiser]: ../../personas/generic/organiser.md
+[member]: ../../personas/generic/member.md
+[nutrition tracker]: ../../personas/generic/nutrition-tracker.md
+[host]: ../../personas/generic/host.md

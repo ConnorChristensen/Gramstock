@@ -21,10 +21,10 @@ A prior-art check (2026-12-19) found no app, self-hosted or hosted, that covers 
 
 ## 2. Users
 Gramstock is for one household, on its own instance. The people in it are described as four [personas](personas/README.md), and every requirement names the personas it serves:
-- **[Organiser](personas/organiser.md):** sets the household up, keeps the food list, plans the week and shops.
-- **[Member](personas/member.md):** a partner, housemate or older child who scans food in and out and checks what's for dinner.
-- **[Nutrition tracker](personas/nutrition-tracker.md):** anyone with calorie or macro goals who turns nutrition on for themselves.
-- **[Host](personas/host.md):** installs and runs the instance for the household.
+- **[Organiser](personas/generic/organiser.md):** sets the household up, keeps the food list, plans the week and shops.
+- **[Member](personas/generic/member.md):** a partner, housemate or older child who scans food in and out and checks what's for dinner.
+- **[Nutrition tracker](personas/generic/nutrition-tracker.md):** anyone with calorie or macro goals who turns nutrition on for themselves.
+- **[Host](personas/generic/host.md):** installs and runs the instance for the household.
 
 Two kinds of household use it: **everyday** (less waste, easier planning) and **nutrition-focused** (calorie/macro goals). The core works without nutrition. Nutrition features are switched on per person.
 
@@ -80,7 +80,7 @@ Each lettered section has its own folder in [`features/`](features/), with its r
 | [L. Languages and regions](features/l-languages-and-regions/prd.md) | Translations, locale formats, week start, kJ/kcal, date-label wording, comparable nutrition labels across countries, search in any script |
 
 ## 6. Key journeys
-Alex and Sam are the [named personas](personas/README.md#named-personas) of the same name; the "partner" in journey 1 is [Robin](personas/robin.md).
+Alex and Sam are the [named personas](personas/README.md#named-personas) of the same name; the "partner" in journey 1 is [Robin](personas/named/robin.md).
 
 1. **New household:** sign up → name the household → confirm language and country (taken from the phone) → pick "typical" expiry caution → invite partner → "track nutrition?" (you yes, partner no) → scan five products from the fridge; dates fill themselves → type in a favourite recipe → plan tonight.
 2. **Unpacking groceries:** Scan → unpacking mode → beep, beep, beep; each package lands sealed, with its size and a default date; frozen peas go straight to frozen; unknown products ask "which categories does it belong in, what size?" once → done.

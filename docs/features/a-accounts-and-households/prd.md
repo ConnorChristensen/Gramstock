@@ -62,7 +62,7 @@ Why:
 
 If Gramstock is later offered as a hosted service, it runs one instance per household. Running many households in one instance would be a new decision.
 
-[organiser]: ../../personas/organiser.md
-[member]: ../../personas/member.md
-[nutrition tracker]: ../../personas/nutrition-tracker.md
-[host]: ../../personas/host.md
+[organiser]: ../../personas/generic/organiser.md
+[member]: ../../personas/generic/member.md
+[nutrition tracker]: ../../personas/generic/nutrition-tracker.md
+[host]: ../../personas/generic/host.md

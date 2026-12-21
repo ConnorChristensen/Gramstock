@@ -1,6 +1,6 @@
 # Alex: host, organiser and nutrition tracker
 
-Part of the [personas](README.md). Builds on: [Host](host.md), [Organiser](organiser.md), [Nutrition tracker](nutrition-tracker.md).
+Part of the [personas](../README.md). Builds on: [Host](../generic/host.md), [Organiser](../generic/organiser.md), [Nutrition tracker](../generic/nutrition-tracker.md).
 
 **Who:** the person in a self-hosting household who does all three jobs: they installed Gramstock, they keep the food list and plan the week, and they have their own calorie and macro targets. This is the shape of the author's own household, where one person runs Grocy, Tandoor and the glue between them today. Alex shares the household with [Sam](sam.md), and is the Alex of PRD journeys 4 and 6a.
 

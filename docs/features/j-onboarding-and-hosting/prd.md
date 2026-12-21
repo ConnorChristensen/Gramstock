@@ -42,7 +42,7 @@ A change made anywhere in the household (another phone, a cook, a put-away, a da
 
 Works offline briefly (scan in a basement pantry, syncs when back).
 
-[organiser]: ../../personas/organiser.md
-[member]: ../../personas/member.md
-[nutrition tracker]: ../../personas/nutrition-tracker.md
-[host]: ../../personas/host.md
+[organiser]: ../../personas/generic/organiser.md
+[member]: ../../personas/generic/member.md
+[nutrition tracker]: ../../personas/generic/nutrition-tracker.md
+[host]: ../../personas/generic/host.md

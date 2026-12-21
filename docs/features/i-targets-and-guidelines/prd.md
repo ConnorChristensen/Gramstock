@@ -27,7 +27,7 @@ Food groups come from the built-in guideline (at launch only fruit and vegetable
 
 A target helper (estimate kcal/macros from goal, weight, activity).
 
-[organiser]: ../../personas/organiser.md
-[member]: ../../personas/member.md
-[nutrition tracker]: ../../personas/nutrition-tracker.md
-[host]: ../../personas/host.md
+[organiser]: ../../personas/generic/organiser.md
+[member]: ../../personas/generic/member.md
+[nutrition tracker]: ../../personas/generic/nutrition-tracker.md
+[host]: ../../personas/generic/host.md

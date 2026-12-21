@@ -1,6 +1,6 @@
 # Sam: member who wants exact numbers
 
-Part of the [personas](README.md). Builds on: [Member](member.md), [Nutrition tracker](nutrition-tracker.md).
+Part of the [personas](../README.md). Builds on: [Member](../generic/member.md), [Nutrition tracker](../generic/nutrition-tracker.md).
 
 **Who:** lives with [Alex](alex.md) and eats the meals Alex plans, in their own portion. Sam has nutrition on and wants **exact values rather than ranges**, so unlike most members they sometimes edit a recipe. They are the Sam of PRD journeys 4 and 6a.
 

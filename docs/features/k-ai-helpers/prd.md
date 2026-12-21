@@ -32,7 +32,7 @@ Answer "how do I…" questions about the app, grounded in its own help pages.
 
 Suggest a FoodKeeper match or food group for foods the deterministic matching (C3, I3) couldn't place.
 
-[organiser]: ../../personas/organiser.md
-[member]: ../../personas/member.md
-[nutrition tracker]: ../../personas/nutrition-tracker.md
-[host]: ../../personas/host.md
+[organiser]: ../../personas/generic/organiser.md
+[member]: ../../personas/generic/member.md
+[nutrition tracker]: ../../personas/generic/nutrition-tracker.md
+[host]: ../../personas/generic/host.md

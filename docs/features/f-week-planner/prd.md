@@ -87,7 +87,7 @@ Copy a previous week; reuse favourite meals.
 
 Trends over weeks from the plan history (e.g. average protein vs target, weeks meeting guideline goals).
 
-[organiser]: ../../personas/organiser.md
-[member]: ../../personas/member.md
-[nutrition tracker]: ../../personas/nutrition-tracker.md
-[host]: ../../personas/host.md
+[organiser]: ../../personas/generic/organiser.md
+[member]: ../../personas/generic/member.md
+[nutrition tracker]: ../../personas/generic/nutrition-tracker.md
+[host]: ../../personas/generic/host.md
