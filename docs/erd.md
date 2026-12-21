@@ -341,7 +341,7 @@ The choices rest on a few facts: the load is tiny (a household makes a few hundr
 4. **Module-to-module calls** made for a user (planner asking nutrition for portions) pass the user's token on. Calls a module makes for itself (the day-end snapshot) use a token the host issues for that module, limited to what the job needs.
 5. **Permissions enforce product rules:** the ai module gets read-only permissions, so "AI only suggests" (K) holds even if its code is wrong.
 6. **Key rotation:** the host publishes the old and new public keys side by side during a changeover.
-7. **Later:** full OAuth 2 for outside apps builds on the same tokens. Signing in with Google or OIDC (A10) is separate: it's how a person logs in, not how modules trust each other.
+7. **Later:** full OAuth 2 for outside apps builds on the same tokens.
 
 Removing a member takes effect within 5 minutes, when their last token expires.
 

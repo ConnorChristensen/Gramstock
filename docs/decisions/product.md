@@ -4,6 +4,13 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-21: Passwords only: no magic links, no external sign-in
+- **Decision:** people log in with an email address and a password (A1). Magic links and signing in with Google or another OIDC provider (A10) are removed. Decided by the user.
+- **Alternatives:** keep magic links at launch and external sign-in for later, as the earlier A1 and A10 had them.
+- **Why:** decided by the user, to keep Gramstock focused and avoid building more than one household needs. One sign-in method is also less to build, test and secure, and magic links would need the host to set up outgoing email before anyone could log in.
+- **Given up:** everyone has one more password to remember, and a self-hoster who already runs an OIDC provider can't use it.
+- **Affects:** A1, A10 (removed), L1; [A's ERD](../features/a-accounts-and-households/erd.md) (`identity_credential`); [erd.md](../erd.md) section 12.
+
 ## 2026-12-21: No sign-up setting and no household purge; joining is by invitation only
 - **Decision:** with one household per instance, the multi-household leftovers go: the sign-up setting (A7: open, invite-only or closed) is removed and joining is only by invitation (A2); the admin's archive and purge of a household, and its purge workflow, are removed; the export (J4) is the household's data, and the host backs up the whole instance; contributing shelf-life overrides (C10) goes to the project's table only, since an instance-wide table would just be the household's own overrides; the person named Kim, who ran a second instance for a parent, is removed from the personas. Decided by the user.
 - **Alternatives:** keep A7 with "open" removed (invite-only or closed); keep archive and purge for a household that wants to start again.

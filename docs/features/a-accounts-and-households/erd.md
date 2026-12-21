@@ -4,7 +4,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 
 ## Design notes
 - A **user** is a login. A **person** is a member of a household: someone who appears in the plan. A person may have no user (A5: a child with a gram portion); a user has one person row, in the instance's one household (A6).
-- **Credentials are separate from users** so the auth method can be swapped (password, magic link, OIDC later, A10) or replaced by a hosting provider's own sign-in. The host authenticates and passes a verified user, person and household to every module.
+- **Credentials are separate from users** so a different sign-in method could be added later without changing users. Passwords are the only one (A1). The host authenticates and passes a verified user, person and household to every module.
 - Nutrition on/off and targets (A4) belong to the **nutrition** module ([I](../i-targets-and-guidelines/erd.md)), not here. Identity knows nothing about food.
 - A household's **time zone** is stored here because several modules need "what day is it for this household" (planner days, day-end snapshots, expiry). The host puts it in every request context (`time_zone`), so modules never ask identity.
 - A household's **language and country** are stored here for the same reason: several modules take regional defaults from them (week start, energy unit, date-label wording, data sources). See [L](../l-languages-and-regions/erd.md).
@@ -43,11 +43,7 @@ How a user proves who they are. Owned by the auth adapter in use.
 |---|---|---|
 | id | id | |
 | user_id | id → identity_user | |
-| kind | enum(password, magic_link, oidc) | `oidc` is later (A10) |
-| secret_hash | text, null | password hash, or hash of a pending magic-link token |
-| provider | text, null | OIDC issuer |
-| subject | text, null | OIDC subject; unique with `provider` |
-| expires_at | timestamp, null | magic-link tokens |
+| password_hash | text | A1 |
 
 Sessions are the auth adapter's business and aren't part of the logical model.
 

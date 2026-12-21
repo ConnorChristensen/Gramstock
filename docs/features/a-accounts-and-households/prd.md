@@ -7,10 +7,10 @@ The [organiser] creates the household and invites the others; [members][member] 
 
 ## Requirements
 
-### A1. Sign up and log in
+### A1. Log in with email and password
 **M** · For: [Organiser], [Member]
 
-Sign up and log in (email + password, or a magic link).
+Log in with an email address and a password. An account is created at first run (J1) or by accepting an invitation (A2). There is no other way to sign in.
 
 ### A2. The household and its members
 **M** · For: [Organiser]
@@ -41,11 +41,6 @@ One instance holds one household. Another household runs its own instance.
 **L** · For: [Nutrition tracker]
 
 Option to keep one's targets and totals private within the household.
-
-### A10. Sign in with an external provider
-**L** · For: [Host]
-
-Sign in with an external provider (Google, OIDC).
 
 ## One household per instance
 An instance holds one household: the people who share one food list, one stock, one shopping list and one week plan. A person belongs to that household only. Someone who wants a second household, such as a second home or a relative they shop for, runs a second instance, or takes part in the other household's instance as a member of it. Nothing in Gramstock links two instances.
