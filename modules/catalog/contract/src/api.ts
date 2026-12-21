@@ -35,6 +35,8 @@ export interface Catalog {
   removeMembership(context: RequestContext, input: MembershipInput): Promise<void>;
   /** Every category above a food with its distance: the input of the inheritance rule (ERD section 7). */
   ancestors(context: RequestContext, input: FoodIdInput): Promise<Ancestor[]>;
+  /** B2, D4: every food inside a category at any depth, each once however many paths lead to it, by name. Archived ones are included (stock keeps their packages): the caller reads `archived_at`. Refused for a product. */
+  descendants(context: RequestContext, input: FoodIdInput): Promise<FoodView[]>;
   /** B10: the categories a food belongs to directly, archived ones left out. */
   parents(context: RequestContext, input: FoodIdInput): Promise<FoodView[]>;
   /** B10: what is inside one category, or the top level (foods in no category) when `category_id` is null. */

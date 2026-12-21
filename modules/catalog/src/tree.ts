@@ -34,6 +34,29 @@ export async function ancestorsOf(tx: CatalogTransaction, household: HouseholdId
   );
 }
 
+/**
+ * Every food inside `category` at any depth, each once however many paths lead to it (B2, D4). Archived
+ * foods and categories are included and categories are walked through: stock keeps packages of an archived
+ * product, and an archived category still holds what is inside it. The category itself is never listed.
+ */
+export async function descendantsOf(tx: CatalogTransaction, household: HouseholdId, category: FoodId): Promise<FoodId[]> {
+  const found = new Set<FoodId>();
+  let frontier: FoodId[] = [category];
+  while (frontier.length > 0) {
+    const next: FoodId[] = [];
+    for (const parent of frontier) {
+      for (const edge of await tx.listMembers(household, parent)) {
+        if (edge.member_id !== category && !found.has(edge.member_id)) {
+          found.add(edge.member_id);
+          next.push(edge.member_id);
+        }
+      }
+    }
+    frontier = next;
+  }
+  return Array.from(found);
+}
+
 /** The order foods are listed in: by folded name (so "Éclair" sits with "E"), then by ID so it is always the same. */
 export function byName(a: FoodRecord, b: FoodRecord): number {
   const folded = foldText(a.name);

@@ -177,6 +177,7 @@ A food listed here can have no packages, keep-stocked rule or shortfall: stock r
 |---|---|---|
 | Category nutrition range (min, max, average, product list, which fallback) | nutrition | memberships, `nutrition_food_value`, in-stock products from stock (optional) |
 | Ancestors with distance | catalog | `catalog_membership` |
+| Descendants of a category (every food inside, each once, archived included) | catalog | `catalog_membership` |
 | Data gaps (B11) | each module, combined by the UI | each module's own tables |
 
 ## Events

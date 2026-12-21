@@ -172,3 +172,41 @@ test("ancestors of a missing food is not found", async () => {
   const missing = newId(FoodId);
   expect(await refusal(() => fixture.catalog.ancestors(fixture.home, { id: missing }))).toEqual({ code: "food_not_found", food_id: missing });
 });
+
+test("B2, D4: descendants lists every food inside at any depth, each once, even through two sub-categories", async () => {
+  const fixture = newFixture();
+  const chocolate = await makeCategory(fixture, "Test Chocolate");
+  const dark = await makeCategory(fixture, "Test Dark", [chocolate]);
+  const bars = await makeCategory(fixture, "Test Bars", [chocolate]);
+  const both = await makeProduct(fixture, "Test Dark Bar", [dark, bars]);
+  const deep = await makeProduct(fixture, "Test Deep Bar", [dark]);
+  await makeProduct(fixture, "Test Elsewhere");
+
+  const inside = await fixture.catalog.descendants(fixture.home, { id: chocolate });
+  expect(idsOf(inside).toSorted()).toEqual([dark, bars, both, deep].toSorted());
+  expect(namesOf(inside)).toEqual(["Test Bars", "Test Dark", "Test Dark Bar", "Test Deep Bar"]);
+});
+
+test("B2: descendants includes archived foods and walks through archived categories", async () => {
+  const fixture = newFixture();
+  const top = await makeCategory(fixture, "Test Top");
+  const middle = await makeCategory(fixture, "Test Middle", [top]);
+  const food = await makeProduct(fixture, "Test Food", [middle]);
+  await fixture.catalog.archiveFood(fixture.home, { id: food });
+  await fixture.catalog.archiveFood(fixture.home, { id: middle });
+
+  const inside = await fixture.catalog.descendants(fixture.home, { id: top });
+  expect(idsOf(inside).toSorted()).toEqual([middle, food].toSorted());
+  expect(inside.every((view) => view.food.archived_at !== null)).toBe(true);
+});
+
+test("descendants of an empty category is empty; of a product or a missing food it is refused; other households see nothing", async () => {
+  const fixture = newFixture();
+  const empty = await makeCategory(fixture, "Test Empty");
+  const rice = await makeProduct(fixture, "Test Rice");
+  expect(await fixture.catalog.descendants(fixture.home, { id: empty })).toEqual([]);
+  expect(await refusal(() => fixture.catalog.descendants(fixture.home, { id: rice }))).toEqual({ code: "not_a_category", food_id: rice });
+  expect(await refusal(() => fixture.catalog.descendants(fixture.other, { id: empty }))).toEqual({ code: "food_not_found", food_id: empty });
+  const missing = newId(FoodId);
+  expect(await refusal(() => fixture.catalog.descendants(fixture.home, { id: missing }))).toEqual({ code: "food_not_found", food_id: missing });
+});

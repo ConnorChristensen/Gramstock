@@ -35,7 +35,7 @@ import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId, HouseholdId } from "@gramstock/shared/ids";
 import { duplicateKey } from "./duplicates.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
-import { ancestorsOf, byName } from "./tree.ts";
+import { ancestorsOf, byName, descendantsOf } from "./tree.ts";
 
 export interface CatalogOptions {
   readonly storage: CatalogStorage;
@@ -300,6 +300,23 @@ export function createCatalog(options: CatalogOptions): Catalog {
       return storage.transaction(async (tx) => {
         await requireFood(tx, context.household, id);
         return ancestorsOf(tx, context.household, id);
+      });
+    },
+
+    async descendants(context, raw) {
+      requirePermission(context, "catalog:read");
+      const { id } = parseInput(FoodIdInput, raw);
+      const household = context.household;
+      return storage.transaction(async (tx) => {
+        const category = await requireFood(tx, household, id);
+        if (category.kind !== "category") {
+          return fail({ code: "not_a_category", food_id: id });
+        }
+        const inside: FoodRecord[] = [];
+        for (const member of await descendantsOf(tx, household, id)) {
+          inside.push(await requireFood(tx, household, member));
+        }
+        return viewsOf(tx, inside);
       });
     },
 
