@@ -9,6 +9,7 @@ import { MovementId, newId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Badge } from "@gramstock/ui/components/badge";
 import { Button } from "@gramstock/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@gramstock/ui/components/empty";
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
@@ -16,10 +17,15 @@ import { useStockApi } from "./api.tsx";
 import { errorMessage } from "./errors.ts";
 import { stockMessages, type Locale, type StockMessages } from "./messages.ts";
 import { buildRows, passes, sortRows, type Filter, type Product, type SortBy, type Status, type StockRow } from "./stock-model.ts";
-import { StockTable, type Actions } from "./stock-table.tsx";
+import { FoodDetails } from "./stock-details.tsx";
+import type { Actions } from "./stock-display.ts";
+import { StockTable } from "./stock-table.tsx";
+import { useMediaQuery } from "./use-media-query.ts";
 
-/** The page's column: the full width of a phone, and wide enough on a desktop for the table to breathe. */
-const PAGE = "mx-auto flex w-full max-w-4xl flex-col gap-4 p-2 sm:p-4";
+/** The page's column: the full width of a phone, and wide enough on a desktop for the list and the panel side by side. */
+const PAGE = "mx-auto flex w-full max-w-6xl flex-col gap-4 p-2 sm:p-4";
+/** From this width the details sit in a panel beside the list; below it they open in a modal. */
+const WIDE = "(min-width: 1024px)";
 
 export function StockView(props: { locale: Locale }) {
   const { locale } = props;
@@ -30,7 +36,8 @@ export function StockView(props: { locale: Locale }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sortBy, setSortBy] = useState<SortBy>("name");
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [selected, setSelected] = useState<string | null>(null);
+  const wide = useMediaQuery(WIDE);
 
   const packages = useQuery(api.stock.listPackages.queryOptions({ input: {} }));
   const expiry = useQuery(api.stock.expiryList.queryOptions({ input: { within_days: 7 } }));
@@ -83,16 +90,6 @@ export function StockView(props: { locale: Locale }) {
     binned: (id) => { remove.mutate({ movement_id: newId(MovementId), package_id: id, removed_as: "binned" }); },
   };
 
-  const toggle = (key: string) => {
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (!next.delete(key)) {
-        next.add(key);
-      }
-      return next;
-    });
-  };
-
   if (packages.isError || foods.isError) {
     return (
       <section className={PAGE}>
@@ -130,12 +127,18 @@ export function StockView(props: { locale: Locale }) {
   const fresh = shown(allRows.fresh);
   const frozen = shown(allRows.frozen);
   const counts = countByStatus([...allRows.fresh, ...allRows.frozen]);
-  const table = { t, locale, today: expiry.data?.today ?? null, statuses, actions, sortBy, onSort: setSortBy, expanded, onToggle: toggle };
+  const table = { t, locale, today: expiry.data?.today ?? null, sortBy, onSort: setSortBy, selected, onSelect: setSelected };
+  // The selected food, if it still has packages (using up the last one closes its details).
+  const chosen = [...allRows.fresh, ...allRows.frozen].find((row) => row.key === selected);
+  const chosenFood = chosen === undefined ? undefined : { row: chosen, packages: packages.data.filter((pack) => pack.product_id === chosen.productId) };
+  const details = chosenFood === undefined ? null : (
+    <FoodDetails t={t} locale={locale} today={table.today} foodId={chosenFood.row.productId} product={chosenFood.row.product} packages={chosenFood.packages} statuses={statuses} actions={actions} />
+  );
   return (
     <section className={PAGE}>
       <h1 className="text-xl font-semibold">{t("title")}</h1>
       <Toolbar t={t} locale={locale} search={search} onSearch={setSearch} filter={filter} onFilter={setFilter} counts={counts} />
-      {actionError === null ? null : (
+      {actionError === null || (!wide && chosenFood !== undefined) ? null : (
         <Alert variant="destructive">
           <AlertDescription>{actionError}</AlertDescription>
         </Alert>
@@ -149,8 +152,37 @@ export function StockView(props: { locale: Locale }) {
           <Button type="button" variant="outline" onClick={() => { setSearch(""); setFilter("all"); }}>{t("clear_filters")}</Button>
         </Empty>
       ) : null}
-      <Section title={t("section_not_frozen")} rows={fresh} {...table} />
-      <Section title={t("section_frozen")} rows={frozen} {...table} />
+      <div className={wide && chosenFood !== undefined ? "grid grid-cols-[minmax(0,1fr)_24rem] items-start gap-6" : ""}>
+        <div className="flex flex-col gap-4">
+          <Section title={t("section_not_frozen")} rows={fresh} {...table} />
+          <Section title={t("section_frozen")} rows={frozen} {...table} />
+        </div>
+        {wide && chosenFood !== undefined ? (
+          <aside className="sticky top-28 flex max-h-[calc(100dvh-8rem)] flex-col gap-3 overflow-y-auto rounded-lg border p-4" aria-label={chosenFood.row.product.name}>
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="text-lg font-semibold">{chosenFood.row.product.name}</h2>
+              <Button type="button" variant="ghost" size="sm" onClick={() => { setSelected(null); }}>{t("details_close")}</Button>
+            </div>
+            {details}
+          </aside>
+        ) : null}
+      </div>
+      {!wide && chosenFood !== undefined ? (
+        <Dialog open onOpenChange={(open) => { if (!open) { setSelected(null); } }}>
+          <DialogContent closeLabel={t("details_close")} className="max-h-[90dvh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{chosenFood.row.product.name}</DialogTitle>
+              <DialogDescription>{t("details_description", { name: chosenFood.row.product.name })}</DialogDescription>
+            </DialogHeader>
+            {actionError === null ? null : (
+              <Alert variant="destructive">
+                <AlertDescription>{actionError}</AlertDescription>
+              </Alert>
+            )}
+            {details}
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </section>
   );
 }
@@ -189,7 +221,7 @@ function Toolbar(props: { t: StockMessages; locale: Locale; search: string; onSe
   );
 }
 
-function Section(props: { title: string; rows: readonly StockRow[]; locale: Locale; t: StockMessages; today: string | null; statuses: ReadonlyMap<PackageId, Status | null>; actions: Actions; sortBy: SortBy; onSort: (by: SortBy) => void; expanded: ReadonlySet<string>; onToggle: (key: string) => void }) {
+function Section(props: { title: string; rows: readonly StockRow[]; locale: Locale; t: StockMessages; today: string | null; sortBy: SortBy; onSort: (by: SortBy) => void; selected: string | null; onSelect: (key: string) => void }) {
   if (props.rows.length === 0) {
     return null;
   }

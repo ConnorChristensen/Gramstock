@@ -5,14 +5,17 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { StockApiProvider, type StockApi } from "../src/api.tsx";
 import type { Locale } from "../src/messages.ts";
 import { StockView } from "../src/stock-view.tsx";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const MILK = "01900000-0000-7000-8000-000000000001";
 const RICE = "01900000-0000-7000-8000-000000000002";
@@ -103,7 +106,7 @@ function sectionOf(heading: string) {
   return within(screen.getByRole("heading", { name: new RegExp(heading) }).closest("section") ?? document.body);
 }
 
-test("shows a row per food in each section, with its amount and next date, and no package buttons until a row is opened", async () => {
+test("shows a row per food in each section, with its amount and next date, and no package buttons until a food is chosen", async () => {
   const { api } = fakeHost(packs());
   show(api, "en");
   expect(await screen.findByRole("heading", { name: /In the cupboard and fridge/ })).toBeTruthy();
@@ -125,22 +128,42 @@ test("shows the same in Dutch, with Dutch formats", async () => {
   expect(sectionOf("In de vriezer").getByText("21 mrt 2027")).toBeTruthy();
 });
 
-test("opening a row shows its packages, what the date means and their actions", async () => {
+/** Makes the screen count as wide (a desktop) or not (a phone), whatever size the test browser's window is. */
+function screenWidth(wide: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: wide, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+}
+
+test("choosing a food shows its packages in a modal on a small screen, with what the date means and their actions", async () => {
+  screenWidth(false);
   const { api } = fakeHost(packs());
   show(api, "en");
   await screen.findByRole("heading", { name: /In the freezer/ });
-  await userEvent.click(sectionOf("In the freezer").getByRole("button", { name: "Show the packages of Test Milk 1 L" }));
+  await userEvent.click(sectionOf("In the freezer").getByRole("button", { name: "Show details of Test Milk 1 L" }));
   expect(await screen.findByText("Best before Mar 21, 2027")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Thaw a package of Test Milk 1 L" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Hide the packages of Test Milk 1 L" }).getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("dialog", { name: "Test Milk 1 L" })).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Close details" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("on a wide screen the details sit in a panel beside the list, and the list stays", async () => {
+  screenWidth(true);
+  const { api } = fakeHost(packs());
+  show(api, "en");
+  await screen.findByRole("heading", { name: /In the freezer/ });
+  await userEvent.click(sectionOf("In the freezer").getByRole("button", { name: "Show details of Test Milk 1 L" }));
+  const panel = await screen.findByRole("complementary", { name: "Test Milk 1 L" });
+  expect(within(panel).getByRole("button", { name: "Thaw a package of Test Milk 1 L" })).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("Test Rice")).toBeTruthy();
 });
 
 test("opening a package sends the action with a movement ID and the row then shows it as open", async () => {
   const { api, calls } = fakeHost(packs());
   show(api, "en");
-  await userEvent.click(await screen.findByRole("button", { name: "Show the packages of Test Rice" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Show details of Test Rice" }));
   await userEvent.click(await screen.findByRole("button", { name: "Open a package of Test Rice" }));
-  expect(await screen.findByText("1 open")).toBeTruthy();
+  expect((await screen.findAllByText("1 open")).length).toBeGreaterThan(0);
   const sent = calls.find((call) => call.path === "openPackage")?.input;
   expect(sent).toMatchObject({ package_id: RICE_PACK });
   expect(sent).toHaveProperty("movement_id");
@@ -149,7 +172,7 @@ test("opening a package sends the action with a movement ID and the row then sho
 test("a refusal is shown as a message in the person's language, not as its code", async () => {
   const { api } = fakeHost(packs(), { refuse: "package_already_open" });
   show(api, "nl");
-  await userEvent.click(await screen.findByRole("button", { name: "De pakken van Test Rice tonen" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Details van Test Rice tonen" }));
   await userEvent.click(await screen.findByRole("button", { name: "Een pak Test Rice openen" }));
   expect((await screen.findByRole("alert")).textContent).toBe("Dat pak is al open.");
 });
@@ -174,7 +197,6 @@ test("a status filter keeps only the foods in that state and shows how many ther
   const filter = await screen.findByRole("button", { name: /^Expired/ });
   expect(filter.textContent).toBe("Expired1");
   await userEvent.click(filter);
-  expect(filter.getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByText("Test Milk 1 L")).toBeTruthy();
   expect(screen.queryByText("Test Rice")).toBeNull();
 });

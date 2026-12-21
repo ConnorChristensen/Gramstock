@@ -10,4 +10,4 @@ The look of every screen: [shadcn/ui](https://ui.shadcn.com) components (style `
 
 **Adding a component:** `cd ui && node node_modules/.bin/shadcn add <name>`, then pin any dependency it adds to an exact version in `package.json` (the CLI writes ranges) and run `bun run check`.
 
-**Rules:** it imports no module and no app (`ui-is-a-leaf`), and only a module's `ui/` package may import it (`only-module-screens-use-ui`); `bun run boundaries` checks both. Text is never written in a component: labels come from the caller's messages. The web shell tells Tailwind which folders to scan for classes (`web/src/app/globals.css`).
+**Rules:** it imports no module and no app (`ui-is-a-leaf`), and only a module's `ui/` package may import it (`only-module-screens-use-ui`); `bun run boundaries` checks both. Text is never written in a component: labels come from the caller's messages (the dialog takes its close button's name as a required `closeLabel`, where shadcn writes "Close"). The web shell tells Tailwind which folders to scan for classes (`web/src/app/globals.css`).

@@ -5,7 +5,10 @@ The stock screens ([D](../../../docs/features/d-stock/prd.md)), as React compone
 | File | What it holds |
 |---|---|
 | `src/stock-view.tsx` | **The stock view (D13):** the data, the search box and filters, and the two sections |
-| `src/stock-table.tsx` | A section as a dense table: a row per food, coloured by its worst status, opening to its packages and their actions (D4, D5, D6, D8, D9, D10, D14) |
+| `src/stock-table.tsx` | A section as a dense table: a row per food, coloured by its worst status; choosing a row selects the food (D13, D14) |
+| `src/stock-details.tsx` | The selected food's packages with their marks, dates and actions, in a side panel (wide screens) or a modal (D4, D5, D6, D8, D9, D10) |
+| `src/stock-display.ts` | The package actions and the wording of dates and statuses that table and details share |
+| `src/use-media-query.ts` | Whether the screen is wide enough for the side panel |
 | `src/stock-model.ts` | The rows, sorting, search and filters, as plain functions (tested without a screen) |
 | `src/api.tsx` | The provider and hook that carry the API utilities |
 | `src/errors.ts` | A refusal's code as a message. An exhaustive `switch`, so a new code in the contract does not compile until it has one |
