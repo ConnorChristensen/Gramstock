@@ -1,10 +1,11 @@
 # catalog/ui
 
-The food form ([B17](../../../docs/features/b-foods/prd.md)): one screen that creates a food with everything it needs, and edits it later. React components that the web shell mounts at `/foods/new` and `/foods/<id>` (ERD section 10, rule 6). They know nothing about the host's address: the shell gives them typed query utilities (`CatalogApiProvider`, `src/api.tsx`) made from the catalog and stock contracts, and the person's language as a prop.
+The food form ([B17](../../../docs/features/b-foods/prd.md)): one screen that creates a food with everything it needs, and edits it later. React components that the web shell mounts at `/foods` (the tree), `/foods/new` and `/foods/<id>` (ERD section 10, rule 6). They know nothing about the host's address: the shell gives them typed query utilities (`CatalogApiProvider`, `src/api.tsx`) made from the catalog and stock contracts, and the person's language as a prop.
 
 | File | What it holds |
 |---|---|
 | `src/food-form.tsx` | **The form (B1, B3, B4, B15, B17):** the food as one card: kind, name, measure, loose, brand, package size, barcodes with packages per scan, what the date means and shelf lives, "never kept in stock"; the look-alike check before a new food is saved; a floating Save button that saves the whole screen |
+| `src/food-browser.tsx` | **Browsing the food list (B10):** a tree from the top level, categories opening to their members on demand, each food naming its categories and linking to its form |
 | `src/food-tree.tsx` | **The family tree (B2, B10, B16):** the food's card in the middle with the categories above it and the foods inside it as more cards, joined by lines. A plus on top of a card adds a category above it, a plus under a category adds a food inside it; each new card starts empty and takes an existing food or the name of a new one, with one line on what a category does. A product's plus underneath is greyed out and says why |
 | `src/required-mark.tsx` | The * on a required box; a box with no star is optional, and nothing says "optional" |
 | `src/food-graph.ts` | The tree's state as pure functions: cards, lines, the lines read from the server, and what a save has to write |

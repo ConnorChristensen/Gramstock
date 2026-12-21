@@ -4,6 +4,13 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-22: Browsing the food list is a lazy tree; the shell's navigation reuses screen titles
+- **Decision:** `/foods` shows the top level (foods in no category) and opens a category to its members only when asked, one `browse` call per opened category. A food in several categories appears under each, and every food names the categories it is directly in (`parents`). Choosing a food opens its form. The shell's navigation bar (Stock, Expiring, Foods, Settings) takes its labels from the screens' own messages, so it has none of its own.
+- **Alternatives:** load every food and build the tree in the browser (`listFoods` plus memberships); a tree inside the food form only.
+- **Why:** hundreds of foods and deep categories stay quick on a phone, and the API already answers one level at a time. Labels from the screens keep each language's wording in one place.
+- **Given up:** a category's members load one level at a time, and a food's categories cost one small call per food shown.
+- **Affects:** B2, B10, J2, L1; `modules/catalog/ui`, `web`.
+
 ## 2026-12-22: Shelf lives can be typed in months or years, and are saved as days
 - **Decision:** each shelf-life box on the food form has an inline days / months / years toggle. The form turns what is typed into whole days (a month is 30 days, a year 365) and shows the result ("= 180 days") before saving; only days are ever sent. An edit always opens in days. Proposed by the agent, not yet confirmed by the user.
 - **Alternatives:** store the unit the person chose; calendar-exact months and years; opening an edit in the largest exact unit.
