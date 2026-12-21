@@ -36,7 +36,7 @@ Two kinds of household use it: **everyday** (less waste, easier planning) and **
 5. **Plan a week in minutes.** *Measure:* a week planned and the shopping list ready in under 15 minutes.
 6. **Each person sees their own day** (when nutrition is on): their planned portions in grams vs their own targets.
 7. **Usable anywhere.** *Measure:* it launches in two languages (English and Dutch); a household in any country sees its own language (where translated), number and date formats, week start and date-label wording, and no screen shows untranslated or cut-off text in the pseudo-locale and right-to-left tests.
-8. **Easy to host.** *Measure:* a self-hoster installs and opens it in under 10 minutes; a provider can set up one instance for each household.
+8. **Easy to self-host.** *Measure:* a self-hoster installs and opens it in under 10 minutes.
 
 ## 4. Product principles
 - **One food list, flexibly connected.** Everything (stock, recipes, plan, shopping, nutrition) refers to the same list of foods.
@@ -111,8 +111,7 @@ Alex and Sam are the [named personas](personas/README.md#named-personas) of the 
 - Custom fields and custom entities (like Grocy's userfields and userentities). A real need for extra data becomes a feature, or a new module (ERD section 10).
 - Compatibility with Grocy/Tandoor APIs.
 - Automatic whole-week meal generation (the shelved optimizer).
-- Payments and billing for hosting providers.
-- A hosted service run by the author: decided after the author's and a few test households' real use. It would run one instance per household (A6).
+- Hosting Gramstock for other households, by the author or anyone else, and the payments and billing it would need. Reconsidered only after real households have used Gramstock and said what they think of it.
 - Public recipe community.
 
 ## 8. Open questions

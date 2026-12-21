@@ -4,7 +4,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 
 ## Design notes
 - **AI only reads and suggests.** The ai module reads other modules through their public APIs and stores **suggestions**. It has no way to write to stock, the plan or recipes. When the user accepts a suggestion, the UI makes the ordinary API call to the owning module, exactly as if the user had done it by hand. This is how "never acts without confirmation" is enforced by design rather than by promise.
-- **Providers are adapters.** A local model, a hosted API, or a hosting provider's paid AI service all plug in the same way. This is the natural place for a paid convenience offer without closing any code.
+- **Providers are adapters.** A local model, a hosted API, or a paid AI service all plug in the same way. This is the natural place for a paid convenience offer without closing any code.
 
 ```mermaid
 erDiagram

@@ -315,7 +315,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 Build scripts, data-building scripts (FoodKeeper, the guideline) and tests are written in the project's typed languages, not shell. Configuration and data files (YAML, JSON) are validated against a schema in CI.
 
 ## 12. Running across processes: events, request context, workflows
-In the default host every module runs in one process. A hosting provider may run modules as separate services, and someone may run a Gramstock module next to their own code. The mechanisms below work the **same way in both setups**, so module code never knows which one it's in, and the multi-process setup isn't an untested special case.
+In the default host every module runs in one process. A host may run modules as separate services, and someone may run a Gramstock module next to their own code. The mechanisms below work the **same way in both setups**, so module code never knows which one it's in, and the multi-process setup isn't an untested special case.
 
 The choices rest on a few facts: the load is tiny (a household makes a few hundred changes a day), self-hosting must not need extra servers, modules must be usable outside Gramstock with plain HTTP, there is one maintainer, and silently wrong data is the worst failure. The reasoning and the options weighed are in [decisions/architecture.md](decisions/architecture.md).
 

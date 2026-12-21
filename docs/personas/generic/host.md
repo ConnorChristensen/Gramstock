@@ -2,7 +2,7 @@
 
 Part of the [personas](../README.md).
 
-**Who:** the person who installs Gramstock on a server and keeps it running for one household. Usually a self-hoster running it for their own household, as the author does; it can also be someone who sets up an instance for a household that can't, such as a friend or a paid provider. Either way it is one instance for one household ([A6](../../features/a-accounts-and-households/prd.md)); a second household gets a second instance.
+**Who:** the person in the household who installs Gramstock on a server and keeps it running for that household, as the author does. It is one instance for one household ([A6](../../features/a-accounts-and-households/prd.md)). Hosting for other households isn't a goal ([PRD section 7](../../prd.md#7-out-of-scope-for-now)), so the host is always one of the household's own people.
 
 **Uses it on:** a server, and the admin settings in the app.
 

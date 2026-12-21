@@ -4,6 +4,13 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-21: Hosting for other households isn't a goal
+- **Decision:** Gramstock is built for a household that self-hosts it. Hosting it for other households, whether by the author, a friend or a paid provider, is out of scope, along with the goal that a provider can set up an instance per household (goal 8). Decided by the user.
+- **Alternatives:** keep provider hosting as a goal, so the docs and the design keep a provider in mind (the earlier goal 8, the host persona and "No hosted service at launch").
+- **Why:** decided by the user: it's far enough away that Gramstock may never get there, and whether anyone wants it should be learned from real households first. Designing for it now would add work for a user who may not exist.
+- **Given up:** households that can't self-host can't use Gramstock, and nothing is shaped to make a hosted offer easier later. If one is wanted, it's a new decision.
+- **Affects:** PRD goal 8 and section 7; A6's reasoning; the [host](../personas/generic/host.md) and [Jamie](../personas/named/jamie.md) personas; README; [erd.md](../erd.md) section 12 wording. Extends "No hosted service at launch" below. "Open source; money only from convenience" in [licensing-and-reuse.md](licensing-and-reuse.md) still names hosting as a possible convenience; that stays a possibility, not a goal.
+
 ## 2026-12-21: Passwords only: no magic links, no external sign-in
 - **Decision:** people log in with an email address and a password (A1). Magic links and signing in with Google or another OIDC provider (A10) are removed. Decided by the user.
 - **Alternatives:** keep magic links at launch and external sign-in for later, as the earlier A1 and A10 had them.
@@ -68,7 +75,7 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 - **Given up:** US households must weigh in grams and convert cup-based recipes, which will put some of them off.
 - **Affects:** J5, L, PRD section 7.
 
-## 2026-12-19: No hosted service at launch
+## 2026-12-19: No hosted service at launch (extended by [Hosting for other households isn't a goal](#2026-12-21-hosting-for-other-households-isnt-a-goal))
 - **Decision:** the author doesn't run a hosted service at launch. If one is offered, it runs one instance per household (see "One household per instance" above), and the question is decided after the author's household and a few test households have used Gramstock.
 - **Alternatives:** a hosted service at launch; a free, invite-only hosted trial without billing.
 - **Why:** "fewer features first": all effort goes into the app itself, with no servers to run, no support duty and no billing. A hosted service would store other households' nutrition targets and eating records (and later body weight), which may count as health data under UK/EU GDPR, with stricter rules; that needs checking before offering hosting.
