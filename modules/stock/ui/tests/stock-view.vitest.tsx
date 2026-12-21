@@ -10,6 +10,7 @@ import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { StockApiProvider, type StockApi } from "../src/api.tsx";
 import type { Locale } from "../src/messages.ts";
+import { SettingsView } from "../src/settings-view.tsx";
 import { StockView } from "../src/stock-view.tsx";
 
 afterEach(() => {
@@ -33,7 +34,8 @@ interface Pack {
 }
 
 /** An in-memory stand-in for the host: the calls the view makes, and the changes its buttons ask for. */
-function fakeHost(packs: Pack[], options: { refuse?: string; statuses?: Record<string, string> } = {}) {
+function fakeHost(packs: Pack[], options: { refuse?: string; statuses?: Record<string, string>; order?: "dmy" | "mdy" } = {}) {
+  const settings: { caution: string; reminder_time: null; printed_date_order: "dmy" | "mdy"; updated_at: string | null } = { caution: "typical", reminder_time: null, printed_date_order: options.order ?? "dmy", updated_at: null };
   const calls: { path: string; input: unknown }[] = [];
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
@@ -55,6 +57,16 @@ function fakeHost(packs: Pack[], options: { refuse?: string; statuses?: Record<s
           return Promise.resolve(
             ids.map((id) => ({ kind: "product", food: { id, name: id === MILK ? "Test Milk 1 L" : "Test Rice", measure: id === MILK ? "ml" : "g" }, product: {} })),
           );
+        }
+        case "householdSettings":
+          return Promise.resolve({ ...settings });
+        case "updateHouseholdSettings": {
+          const body = typeof input === "object" && input !== null ? input : {};
+          if ("printed_date_order" in body && (body.printed_date_order === "dmy" || body.printed_date_order === "mdy")) {
+            settings.printed_date_order = body.printed_date_order;
+            settings.updated_at = "2026-12-21T10:00:00.000Z";
+          }
+          return Promise.resolve({ ...settings });
         }
         case "listFoods":
           return Promise.resolve([
@@ -262,7 +274,7 @@ test("D1: adding packages by hand sends one ID per package, the typed date read 
   await userEvent.clear(count);
   await userEvent.type(count, "3");
   await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "150327");
-  expect(screen.getByText("Read as Mar 15, 2027.")).toBeTruthy();
+  expect(screen.getByText(/Read as Mar 15, 2027\./)).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Add" }));
   expect(await screen.findByText("3 packages of Test Milk 1 L added.")).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -284,18 +296,19 @@ test("D1, B4: a loose product asks how much there is and adds one package of tha
   expect(calls.find((call) => call.path === "addPackages")?.input).toMatchObject({ product_id: LOOSE, amount: 250.5, date: "2027-03-31" });
 });
 
-test("a wrong amount or date is explained before anything is sent, and categories are not offered", async () => {
+test("a wrong date or amount is explained before anything is sent, and categories are not offered", async () => {
   const { api, calls } = fakeHost(packs());
   show(api, "en");
   await userEvent.click(await screen.findByRole("button", { name: "Add packages" }));
   expect(await screen.findByRole("button", { name: /Test Milk 1 L/ })).toBeTruthy();
   expect(screen.queryByText("Test Dairy")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: /Test Loose Rice/ }));
-  await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "9999");
+  const box = screen.getByRole("textbox", { name: /Date on the package/ });
+  await userEvent.type(box, "9999");
+  expect((await screen.findByRole("alert")).textContent).toBe("That date does not exist.");
+  await userEvent.clear(box);
   await userEvent.click(screen.getByRole("button", { name: "Add" }));
-  const alerts = (await screen.findAllByRole("alert")).map((alert) => alert.textContent);
-  expect(alerts).toContain("Type an amount above zero, such as 250.");
-  expect(alerts).toContain("That date does not exist.");
+  expect((await screen.findByRole("alert")).textContent).toBe("Type an amount above zero, such as 250.");
   expect(calls.some((call) => call.path === "addPackages")).toBe(false);
 });
 
@@ -307,4 +320,67 @@ test("a refusal when adding stays in the dialog as a message in the person's lan
   await userEvent.click(screen.getByRole("button", { name: "Toevoegen" }));
   expect((await screen.findAllByRole("alert")).map((alert) => alert.textContent)).toContain("Typ de datum van de verpakking.");
   expect(screen.getByRole("dialog")).toBeTruthy();
+});
+
+test("C6: the date box names the format and an example, and shows how the digits were read", async () => {
+  const { api } = fakeHost(packs());
+  show(api, "en");
+  await chooseProduct("milk", "Test Milk 1 L");
+  expect(await screen.findByText(/Format DDMMYY, for example 150327/)).toBeTruthy();
+  await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "150327");
+  expect(screen.getByText(/Format DDMMYY, for example 150327\. .*Read as Mar 15, 2027\./)).toBeTruthy();
+});
+
+test("C6: an invalid date is explained as it is typed and blocks the Add button until it is fixed or emptied", async () => {
+  const { api, calls } = fakeHost(packs());
+  show(api, "en");
+  await chooseProduct("milk", "Test Milk 1 L");
+  const add = screen.getByRole("button", { name: "Add" });
+  const box = screen.getByRole("textbox", { name: /Date on the package/ });
+  await userEvent.type(box, "320327");
+  expect((await screen.findByRole("alert")).textContent).toBe("That date does not exist.");
+  expect(add.hasAttribute("disabled")).toBe(true);
+  await userEvent.clear(box);
+  await userEvent.type(box, "150327");
+  expect(add.hasAttribute("disabled")).toBe(false);
+  await userEvent.clear(box);
+  await userEvent.type(box, "9");
+  expect(add.hasAttribute("disabled")).toBe(true);
+  await userEvent.clear(box);
+  expect(add.hasAttribute("disabled")).toBe(false);
+  expect(calls.some((call) => call.path === "addPackages")).toBe(false);
+});
+
+test("C6: with the household set to month-day-year the format, the example and the reading follow it", async () => {
+  const { api, calls } = fakeHost(packs(), { order: "mdy" });
+  show(api, "nl");
+  await userEvent.click(await screen.findByRole("button", { name: "Pakken toevoegen" }));
+  await userEvent.click(await screen.findByRole("button", { name: /Test Milk 1 L/ }));
+  expect(await screen.findByText(/Notatie MMDDJJ, bijvoorbeeld 031527/)).toBeTruthy();
+  await userEvent.type(screen.getByRole("textbox", { name: /Datum op het pak/ }), "031527");
+  expect(screen.getByText(/Gelezen als 15 mrt 2027/)).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Toevoegen" }));
+  await screen.findByText(/toegevoegd/);
+  expect(calls.find((call) => call.path === "addPackages")?.input).toMatchObject({ date: "2027-03-15" });
+});
+
+test("C6: the settings page shows the household's date order and saves the other one", async () => {
+  const { api, calls } = fakeHost(packs());
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <StockApiProvider api={api}>
+        <SettingsView locale="en" />
+      </StockApiProvider>
+    </QueryClientProvider>,
+  );
+  const dmy = await screen.findByRole("radio", { name: /Day, month, year/ });
+  expect(dmy).toHaveProperty("checked", true);
+  const save = screen.getByRole("button", { name: "Save" });
+  expect(save.hasAttribute("disabled")).toBe(true);
+  await userEvent.click(screen.getByRole("radio", { name: /Month, day, year/ }));
+  await userEvent.click(save);
+  expect(await screen.findByText("Saved.")).toBeTruthy();
+  expect(calls.find((call) => call.path === "updateHouseholdSettings")?.input).toMatchObject({ printed_date_order: "mdy", caution: "typical", expected_updated_at: null });
+  expect(await screen.findByRole("radio", { name: /Month, day, year/ })).toHaveProperty("checked", true);
 });

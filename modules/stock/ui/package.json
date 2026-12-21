@@ -7,6 +7,7 @@
   "exports": {
     "./api": "./src/api.tsx",
     "./stock-view": "./src/stock-view.tsx",
+    "./settings-view": "./src/settings-view.tsx",
     "./messages": "./src/messages.ts"
   },
   "dependencies": {

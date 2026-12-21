@@ -103,6 +103,9 @@ function ProductPicker(props: AddPackagesProps & { onChoose: (choice: Choice) =>
 function PackageForm(props: AddPackagesProps & { product: Choice; onChange: () => void }) {
   const { t, locale, product } = props;
   const api = useStockApi();
+  // The household's order for typing a date (C6): until it has been read, adding waits rather than reading digits in a guessed order.
+  const settings = useQuery(api.stock.householdSettings.queryOptions());
+  const order = settings.data?.printed_date_order ?? "dmy";
   const [count, setCount] = useState("1");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
@@ -126,11 +129,11 @@ function PackageForm(props: AddPackagesProps & { product: Choice; onChange: () =
 
   const countResult = needsAmount ? ({ ok: true, value: 1 } as const) : parseCount(count);
   const amountResult = needsAmount ? parseAmount(amount) : ({ ok: true, value: null } as const);
-  const dateResult = parseDateText(date, "dmy");
+  const dateResult = parseDateText(date, order);
   const send = () => {
     setSubmitted(true);
     setFailure(null);
-    if (!countResult.ok || !amountResult.ok || !dateResult.ok) {
+    if (settings.data === undefined || !countResult.ok || !amountResult.ok || !dateResult.ok) {
       return;
     }
     while (ids.current.length < countResult.value) {
@@ -173,14 +176,14 @@ function PackageForm(props: AddPackagesProps & { product: Choice; onChange: () =
       )}
       <Field
         label={t("add_date_label")}
-        hint={dateResult.ok && dateResult.value !== null ? t("add_date_read", { date: formatDate(dateResult.value, locale) }) : t("add_date_hint")}
-        error={submitted && !dateResult.ok ? t(`add_date_error_${dateResult.error}`) : null}
+        hint={`${t("add_date_hint", { format: t(`date_format_${order}`), example: t(`date_example_${order}`) })}${dateResult.ok && dateResult.value !== null ? ` ${t("add_date_read", { date: formatDate(dateResult.value, locale) })}` : ""}`}
+        error={dateResult.ok ? null : t(`add_date_error_${dateResult.error}`)}
       >
         <Input inputMode="numeric" value={date} onChange={(event) => { setDate(event.target.value); }} />
       </Field>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" className="h-11 px-4" onClick={props.onClose}>{t("add_cancel")}</Button>
-        <Button type="submit" className="h-11 px-4" disabled={add.isPending}>{t("add_submit")}</Button>
+        <Button type="submit" className="h-11 px-4" disabled={add.isPending || settings.data === undefined || !dateResult.ok}>{t("add_submit")}</Button>
       </div>
     </form>
   );
