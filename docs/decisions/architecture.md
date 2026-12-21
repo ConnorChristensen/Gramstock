@@ -4,6 +4,15 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-21: Web app dependencies pinned, and the language follows the browser until sign-in
+- **Decision:** the web app uses these exact versions: **Next.js 16.5.3**, **React and React DOM 19.3.1**, **TanStack Query 5.108.9**, **oRPC client, OpenAPI client and TanStack Query integration 1.17.4** (all MIT); for tests **Vitest 5.1.2**, **Vite 8.4.5**, **jsdom 31.3.0**, **Testing Library** (React 16.3.3, DOM 10.4.2, user-event 14.6.15) (all MIT). `@opentelemetry/api` 1.10.0 (Apache-2.0) is a development dependency for types only: oRPC's client types import it. The browser reaches the host through a Next.js rewrite (`/api/*`), so the phone needs one address and the host needs no CORS settings. Until sign-in exists the web app takes the person's language from `Accept-Language`, with `GRAMSTOCK_WEB_LOCALE` to override. Screen tests are named `*.vitest.tsx` so `bun test` leaves them alone, and sit in each module's `ui/tests/`.
+- **Alternatives:** the browser calling the host directly (needs CORS and a second address on the phone; the live stream in milestone 5 may reopen this); a header or cookie set by the person; a language switch in the page; screen tests with Playwright only.
+- **Why:** the rewrite keeps the host closed to other websites, which matters while development mode makes every caller the household. Reading `Accept-Language` needs no setting and lets the end-to-end tests choose a language with the browser's own locale. Component tests find a broken wiring (a button that sends the wrong call) in a second, where a browser run is slower and needs a download.
+- **Given up:** every request passes through Next.js on its way to the host, so it can slow a call a little. The language cannot yet differ from the browser's, and the host's development locale (`GRAMSTOCK_DEV_LOCALE`) and the web app's language can disagree until sign-in. Vitest and Next.js need Node.js, so `bun run check` needs both runtimes.
+- **Affects:** [erd.md](../erd.md) sections 11 and 13, D13, L1.
+
+---
+
 ## 2026-12-21: The web app is installable through its manifest only, and lint checks markup text only
 - **Decision:** the web app is made installable with Next.js's built-in `app/manifest.ts`, with no service worker and no extra dependency. The lint rule against user-facing text (ERD section 13, rule 8) is oxlint's `react/jsx-no-literals`, which checks text between tags; text in attributes (`title`, `alt`, `aria-label`, `placeholder`) is left to review.
 - **Alternatives:** Serwist 9.6.0 (`@serwist/next`, MIT) for offline caching and push, which no requirement of this slice needs; a custom lint rule or a longer list of attribute checks.
