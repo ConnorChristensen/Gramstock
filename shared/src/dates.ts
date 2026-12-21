@@ -102,6 +102,11 @@ export function addDays(date: LocalDate, days: number): LocalDate {
   return localDate(moved.getUTCFullYear(), moved.getUTCMonth() + 1, moved.getUTCDate());
 }
 
+/** The number of days from `from` to `to`: positive if `to` is later, negative if earlier, 0 for the same day. */
+export function daysBetween(from: LocalDate, to: LocalDate): number {
+  return Math.round((Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) / MS_PER_DAY);
+}
+
 /** Negative if `a` is before `b`, zero if the same day, positive if after. */
 export function compareDates(a: LocalDate, b: LocalDate): number {
   if (a < b) {

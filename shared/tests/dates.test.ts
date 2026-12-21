@@ -1,7 +1,7 @@
 // Tests of LocalDate, Timestamp and TimeZone: real calendar days only, date arithmetic, and the
 // household's "today" at the edges of the day (midnight, half-hour zones, daylight saving).
 import { expect, test } from "bun:test";
-import { addDays, compareDates, DateError, earlierDate, lastDayOfMonth, localDate, LocalDate, localDateOf, Timestamp, timestampFromMillis, timestampToMillis, TimeZone } from "../src/dates.ts";
+import { addDays, compareDates, daysBetween, DateError, earlierDate, lastDayOfMonth, localDate, LocalDate, localDateOf, Timestamp, timestampFromMillis, timestampToMillis, TimeZone } from "../src/dates.ts";
 
 const zone = (name: string): TimeZone => TimeZone.parse(name);
 const at = (iso: string): Timestamp => Timestamp.parse(iso);
@@ -132,4 +132,14 @@ test("daylight saving moves the local midnight", () => {
   expect(localDateOf(at("2026-03-28T23:00:00.000Z"), amsterdam)).toBe(day("2026-03-29"));
   expect(localDateOf(at("2026-03-29T21:59:59.999Z"), amsterdam)).toBe(day("2026-03-29"));
   expect(localDateOf(at("2026-03-29T22:00:00.000Z"), amsterdam)).toBe(day("2026-03-30"));
+});
+
+test("daysBetween counts whole days, across months, leap days and years, and is negative backwards", () => {
+  expect(daysBetween(day("2026-03-01"), day("2026-03-01"))).toBe(0);
+  expect(daysBetween(day("2026-03-01"), day("2026-03-02"))).toBe(1);
+  expect(daysBetween(day("2026-03-02"), day("2026-03-01"))).toBe(-1);
+  expect(daysBetween(day("2024-02-28"), day("2024-03-01"))).toBe(2); // leap year
+  expect(daysBetween(day("2025-02-28"), day("2025-03-01"))).toBe(1);
+  expect(daysBetween(day("2025-12-31"), day("2026-12-31"))).toBe(365);
+  expect(daysBetween(day("2026-03-01"), addDays(day("2026-03-01"), 1000))).toBe(1000);
 });
