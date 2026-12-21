@@ -8,6 +8,10 @@ import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
 import { timestampFromMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
+import { addOperations } from "./add-packages.ts";
+import type { AddOperations } from "./add-packages.ts";
+import { readOperations } from "./read-packages.ts";
+import type { ReadOperations } from "./read-packages.ts";
 import { settingsOperations } from "./stock-settings.ts";
 import type { SettingsOperations } from "./stock-settings.ts";
 
@@ -24,9 +28,9 @@ function systemNow(): Timestamp {
 }
 
 /** What is built so far; widens to `Stock` as the milestone's operations arrive. */
-export type StockSoFar = SettingsOperations;
+export type StockSoFar = SettingsOperations & AddOperations & ReadOperations;
 
 export function createStock(options: StockOptions): StockSoFar {
   const deps = { storage: options.storage, catalog: options.catalog, now: options.now ?? systemNow };
-  return { ...settingsOperations(deps) };
+  return { ...settingsOperations(deps), ...addOperations(deps), ...readOperations(deps) };
 }

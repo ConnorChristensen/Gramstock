@@ -19,6 +19,9 @@ export async function viaCatalog<Result>(work: () => Promise<Result>): Promise<R
       if (refusal.code === "food_not_found") {
         return fail({ code: "food_not_found", food_id: refusal.food_id });
       }
+      if (refusal.code === "invalid_input") {
+        return fail({ code: "invalid_input", field: refusal.field, reason: refusal.reason });
+      }
       if (refusal.code === "permission_denied") {
         return fail({ code: "permission_denied", permission: refusal.permission });
       }
