@@ -156,25 +156,27 @@ export type PackageIdInput = z.input<typeof PackageIdInput>;
 export const InStockProductsInput = z.object({ among: z.array(FoodId).max(10_000) });
 export type InStockProductsInput = z.input<typeof InStockProductsInput>;
 
+/** B9a: the food is never kept in stock: always available, never deducted or bought. */
+export const NotStockedView = z.object({ status: z.literal("not_stocked"), food_id: FoodId });
+
+/** What a stocked food has: the sum of its live, non-empty packages. */
+export const StockedView = z.object({
+  status: z.literal("stocked"),
+  food_id: FoodId,
+  /** The unit of `amount`: the food's own measure. */
+  measure: Measure,
+  /** The sum of the remaining amounts of every live, non-empty package of the food, or of every product inside a category, each once. */
+  amount: PackageAmount,
+  /** How many such packages. */
+  packages: z.int(),
+  /** D10: packages at 0 that are waiting for a scan-out. They are not in `amount` or `packages`. */
+  probably_empty: z.int(),
+  /** Products of the other measure inside a category, with stock, left out because no density is known (B ERD). */
+  left_out: z.array(z.object({ product_id: FoodId, measure: Measure })),
+});
+
 /** D4: a product's or category's stock, or "not stocked" (B9a). */
-export const AvailableView = z.discriminatedUnion("status", [
-  /** B9a: always available, never deducted or bought. */
-  z.object({ status: z.literal("not_stocked"), food_id: FoodId }),
-  z.object({
-    status: z.literal("stocked"),
-    food_id: FoodId,
-    /** The unit of `amount`: the food's own measure. */
-    measure: Measure,
-    /** The sum of the remaining amounts of every live, non-empty package of the food, or of every product inside a category, each once. */
-    amount: PackageAmount,
-    /** How many such packages. */
-    packages: z.int(),
-    /** D10: packages at 0 that are waiting for a scan-out. They are not in `amount` or `packages`. */
-    probably_empty: z.int(),
-    /** Products of the other measure inside a category, with stock, left out because no density is known (B ERD). */
-    left_out: z.array(z.object({ product_id: FoodId, measure: Measure })),
-  }),
-]);
+export const AvailableView = z.discriminatedUnion("status", [NotStockedView, StockedView]);
 export type AvailableView = z.infer<typeof AvailableView>;
 
 /** D14: how a package stands against its date. */

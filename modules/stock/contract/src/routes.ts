@@ -1,0 +1,176 @@
+// Stock's HTTP API (ERD section 3): one oRPC contract, written before the code. The module implements it
+// (`implement(stockContract)` in `src/router.ts`), callers get a typed client from it, and the committed
+// OpenAPI file is generated from it. Every procedure maps to `Stock` in `api.ts`.
+//
+// Refusals: every refusal is a `StockError` (a code and typed parameters) in the error's `data`. Its HTTP
+// status follows the kind of refusal, and its name is the status's: BAD_REQUEST (400) a field is wrong,
+// FORBIDDEN (403) no permission, NOT_FOUND (404) no such food, package or barcode, CONFLICT (409) it
+// clashes with what exists, with the package's state, or changed since it was read, REFUSED (422) a rule
+// says no.
+import { oc } from "@orpc/contract";
+import { z } from "zod";
+import { FoodId } from "@gramstock/shared/ids";
+import { ListEventsInput } from "@gramstock/shared/events";
+import type { StockError } from "./errors.ts";
+import { StockError as StockErrorSchema } from "./errors.ts";
+import { StockEvent } from "./events.ts";
+import {
+  AddPackagesInput,
+  ExpiryListInput,
+  FoodIdInput,
+  HouseholdSettingsView,
+  InStockProductsInput,
+  ListPackagesInput,
+  PackageActionInput,
+  PackageIdInput,
+  RemovePackageInput,
+  ScanInInput,
+  ScanOutInput,
+  SetFoodShelfLifeInput,
+  SetNotStockedInput,
+  ShelfLifeView,
+  UpdateHouseholdSettingsInput,
+} from "./inputs.ts";
+import { FoodShelfLifeRecord } from "./records.ts";
+import { AvailableWire, ExpiryListWire, MovementWire, PackageWire } from "./wire.ts";
+
+/** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
+export const STOCK_CONTRACT_VERSION = "0.1.0";
+
+/** The named refusals of the HTTP API, each carrying a `StockError`. */
+export const stockRefusals = {
+  BAD_REQUEST: { status: 400, data: StockErrorSchema },
+  FORBIDDEN: { status: 403, data: StockErrorSchema },
+  NOT_FOUND: { status: 404, data: StockErrorSchema },
+  CONFLICT: { status: 409, data: StockErrorSchema },
+  REFUSED: { status: 422, data: StockErrorSchema },
+} as const;
+
+/** Which named refusal carries a `StockError`. A new code fails to compile until it is placed. */
+export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
+  switch (error.code) {
+    case "invalid_input":
+    case "invalid_amount":
+      return "BAD_REQUEST";
+    case "permission_denied":
+      return "FORBIDDEN";
+    case "food_not_found":
+    case "barcode_not_found":
+    case "package_not_found":
+      return "NOT_FOUND";
+    case "food_archived":
+    case "package_removed":
+    case "package_already_open":
+    case "package_already_frozen":
+    case "package_not_frozen":
+    case "package_id_in_use":
+    case "movement_id_in_use":
+    case "food_has_packages":
+    case "shelf_life_changed_since_read":
+    case "settings_changed_since_read":
+      return "CONFLICT";
+    case "not_a_product":
+    case "food_not_stocked":
+    case "date_type_required":
+    case "date_required":
+    case "food_does_not_expire":
+    case "amount_required":
+    case "amount_not_allowed":
+    case "package_size_unknown":
+    case "package_count_mismatch":
+    case "no_package_to_remove":
+      return "REFUSED";
+  }
+}
+
+/** What an operation with nothing to return answers: JSON `null`. (`z.void()` has no JSON form, and OpenAPI would show it as an impossible schema.) */
+export const Done = z.null();
+
+const procedure = oc.errors(stockRefusals);
+const tags = ["stock"];
+
+export const stockContract = {
+  setFoodShelfLife: procedure
+    .route({ method: "PUT", path: "/foods/{food_id}/shelf-life", tags, summary: "Set a food's shelf-life settings as a whole (C2, C5). Refused with shelf_life_changed_since_read if they changed after expected_updated_at. Repeat-safe." })
+    .input(SetFoodShelfLifeInput)
+    .output(FoodShelfLifeRecord),
+  clearFoodShelfLife: procedure
+    .route({ method: "DELETE", path: "/foods/{food_id}/shelf-life", tags, summary: "Remove a food's own settings, so it inherits again. Repeat-safe." })
+    .input(FoodIdInput)
+    .output(Done),
+  getFoodShelfLife: procedure
+    .route({ method: "GET", path: "/foods/{food_id}/shelf-life", tags, summary: "A food's own settings, or null." })
+    .input(FoodIdInput)
+    .output(FoodShelfLifeRecord.nullable()),
+  effectiveShelfLife: procedure
+    .route({ method: "GET", path: "/foods/{food_id}/shelf-life/effective", tags, summary: "The settings that apply to a food after inheritance, each with where it came from (C1, C2, B6, C8)." })
+    .input(FoodIdInput)
+    .output(ShelfLifeView),
+
+  householdSettings: procedure.route({ method: "GET", path: "/settings", tags, summary: "The household's caution and reminder time (C4, D14)." }).output(HouseholdSettingsView),
+  updateHouseholdSettings: procedure
+    .route({ method: "PUT", path: "/settings", tags, summary: "Change them, checked with expected_updated_at. Repeat-safe." })
+    .input(UpdateHouseholdSettingsInput)
+    .output(HouseholdSettingsView),
+  setNotStocked: procedure
+    .route({ method: "PUT", path: "/foods/{food_id}/not-stocked", tags, summary: "Mark a food as never kept in stock, or put it back (B9a). Repeat-safe." })
+    .input(SetNotStockedInput)
+    .output(Done),
+
+  addPackages: procedure
+    .route({ method: "POST", path: "/packages", tags, summary: "Add sealed packages of a product (D1, C6). The caller chooses the IDs, so sending it twice changes nothing." })
+    .input(AddPackagesInput)
+    .output(z.array(PackageWire)),
+  scanIn: procedure
+    .route({ method: "POST", path: "/scan-in", tags, summary: "Scan a barcode in: one package, or as many as the barcode says (D1, B3). One ID per package." })
+    .input(ScanInInput)
+    .output(z.array(PackageWire)),
+
+  openPackage: procedure
+    .route({ method: "POST", path: "/packages/{package_id}/open", tags, summary: "Open a package (D5). Repeat-safe by movement_id." })
+    .input(PackageActionInput)
+    .output(PackageWire),
+  freezePackage: procedure
+    .route({ method: "POST", path: "/packages/{package_id}/freeze", tags, summary: "Freeze a package (D6). Repeat-safe by movement_id." })
+    .input(PackageActionInput)
+    .output(PackageWire),
+  thawPackage: procedure
+    .route({ method: "POST", path: "/packages/{package_id}/thaw", tags, summary: "Thaw a package (D6). Repeat-safe by movement_id." })
+    .input(PackageActionInput)
+    .output(PackageWire),
+  removePackage: procedure
+    .route({ method: "POST", path: "/packages/{package_id}/remove", tags, summary: "Take one package out, used up or binned, whatever amount is left (D8, D9). Repeat-safe by movement_id." })
+    .input(RemovePackageInput)
+    .output(PackageWire),
+  scanOut: procedure
+    .route({ method: "POST", path: "/scan-out", tags, summary: "Take out the product's package that deductions would draw from next (D8, D9, D10). Repeat-safe by movement_id." })
+    .input(ScanOutInput)
+    .output(PackageWire),
+
+  listPackages: procedure
+    .route({ method: "GET", path: "/packages", tags, summary: "Packages in the order deductions draw from them: probably empty first, then opened, then soonest date, frozen last (D13)." })
+    .input(ListPackagesInput)
+    .output(z.array(PackageWire)),
+  listMovements: procedure
+    .route({ method: "GET", path: "/packages/{package_id}/movements", tags, summary: "A package's history, oldest first (D15)." })
+    .input(PackageIdInput)
+    .output(z.array(MovementWire)),
+
+  available: procedure
+    .route({ method: "GET", path: "/foods/{food_id}/available", tags, summary: "What a product or category has in stock, or not_stocked (D4, B9a)." })
+    .input(FoodIdInput)
+    .output(AvailableWire),
+  inStockProducts: procedure
+    .route({ method: "POST", path: "/in-stock-products", tags, summary: "Which of the given products have a live, non-empty package. A read, sent as POST because the list of IDs can be long." })
+    .input(InStockProductsInput)
+    .output(z.array(FoodId)),
+  expiryList: procedure
+    .route({ method: "GET", path: "/expiring", tags, summary: "What is overdue, expired or about to be, with the household's today (C1, D14)." })
+    .input(ExpiryListInput)
+    .output(ExpiryListWire),
+
+  listEvents: procedure
+    .route({ method: "GET", path: "/events", tags, summary: "The household's events after one, oldest first (ERD section 12)." })
+    .input(ListEventsInput)
+    .output(z.array(StockEvent)),
+};

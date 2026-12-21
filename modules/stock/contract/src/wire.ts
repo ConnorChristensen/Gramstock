@@ -1,0 +1,40 @@
+// How stock's records cross the HTTP API. The module and its storage hold an amount as whole
+// thousandths; the API carries it as a JSON number in g or ml with at most 3 decimals (ERD section 9).
+// Each wire schema below is the record's own schema with its amount fields replaced, so a field renamed
+// in `records.ts` breaks this file at build time. The `…ToWire` functions are the only place thousandths
+// become numbers.
+import { z } from "zod";
+import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
+import { ExpiryItem, ExpiryList, NotStockedView, StockedView } from "./inputs.ts";
+import type { AvailableView as Available, ExpiryList as Expiry } from "./inputs.ts";
+import { MovementRecord, PackageRecord } from "./records.ts";
+import type { MovementRecord as Movement, PackageRecord as Package } from "./records.ts";
+
+export const PackageWire = PackageRecord.extend({ size: WireAmount, remaining: WireAmount });
+export type PackageWire = z.infer<typeof PackageWire>;
+
+export const MovementWire = MovementRecord.extend({ amount: WireAmount.nullable() });
+export type MovementWire = z.infer<typeof MovementWire>;
+
+export const AvailableWire = z.discriminatedUnion("status", [NotStockedView, StockedView.extend({ amount: WireAmount })]);
+export type AvailableWire = z.infer<typeof AvailableWire>;
+
+export const ExpiryItemWire = ExpiryItem.extend({ package: PackageWire });
+export const ExpiryListWire = ExpiryList.extend({ items: z.array(ExpiryItemWire) });
+export type ExpiryListWire = z.infer<typeof ExpiryListWire>;
+
+export function packageToWire(row: Package): PackageWire {
+  return { ...row, size: toNumber(row.size), remaining: toNumber(row.remaining) };
+}
+
+export function movementToWire(row: Movement): MovementWire {
+  return { ...row, amount: row.amount === null ? null : toNumber(row.amount) };
+}
+
+export function availableToWire(view: Available): AvailableWire {
+  return view.status === "not_stocked" ? view : { ...view, amount: toNumber(view.amount) };
+}
+
+export function expiryListToWire(list: Expiry): ExpiryListWire {
+  return { ...list, items: list.items.map((item) => ({ ...item, package: packageToWire(item.package) })) };
+}

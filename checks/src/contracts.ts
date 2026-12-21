@@ -9,8 +9,12 @@ import { CatalogError } from "@gramstock/catalog-contract/errors";
 import { CatalogEvent } from "@gramstock/catalog-contract/events";
 import { CATALOG_CONTRACT_VERSION, catalogContract } from "@gramstock/catalog-contract/routes";
 import { BarcodeMatchWire, FoodViewWire } from "@gramstock/catalog-contract/wire";
+import { StockError } from "@gramstock/stock-contract/errors";
+import { StockEvent } from "@gramstock/stock-contract/events";
+import { STOCK_CONTRACT_VERSION, stockContract } from "@gramstock/stock-contract/routes";
+import { AvailableWire, ExpiryListWire, MovementWire, PackageWire } from "@gramstock/stock-contract/wire";
 
-/** One module's generated files, by path relative to the repository root. */
+/** One generated file: its path relative to the repository root, and what it should hold. */
 export interface GeneratedFile {
   readonly path: string;
   readonly content: string;
@@ -23,19 +27,32 @@ function json(value: unknown): string {
 }
 
 export async function generateContractFiles(): Promise<GeneratedFile[]> {
+  // Schemas used again and again are written once, under components, and referred to.
   const catalog = await generator.generate(catalogContract, {
     info: { title: "Gramstock catalog", version: CATALOG_CONTRACT_VERSION },
     servers: [{ url: "/catalog" }],
-    // Schemas used again and again are written once, under components, and referred to.
     commonSchemas: {
       CatalogError: { schema: CatalogError, strategy: "output" },
       FoodView: { schema: FoodViewWire, strategy: "output" },
       BarcodeMatch: { schema: BarcodeMatchWire, strategy: "output" },
     },
   });
+  const stock = await generator.generate(stockContract, {
+    info: { title: "Gramstock stock", version: STOCK_CONTRACT_VERSION },
+    servers: [{ url: "/stock" }],
+    commonSchemas: {
+      StockError: { schema: StockError, strategy: "output" },
+      Package: { schema: PackageWire, strategy: "output" },
+      Movement: { schema: MovementWire, strategy: "output" },
+      Available: { schema: AvailableWire, strategy: "output" },
+      ExpiryList: { schema: ExpiryListWire, strategy: "output" },
+    },
+  });
   return [
     { path: "modules/catalog/contract/openapi.json", content: json(catalog) },
     { path: "modules/catalog/contract/events.schema.json", content: json(z.toJSONSchema(CatalogEvent, { io: "output" })) },
+    { path: "modules/stock/contract/openapi.json", content: json(stock) },
+    { path: "modules/stock/contract/events.schema.json", content: json(z.toJSONSchema(StockEvent, { io: "output" })) },
   ];
 }
 
