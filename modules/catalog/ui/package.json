@@ -7,15 +7,12 @@
   "exports": {
     "./*": "./src/*.tsx"
   },
-  "scripts": {
-    "messages": "paraglide-js compile --project ./project.inlang --outdir ./src/generated/paraglide --silent"
-  },
   "dependencies": {
-    "@gramstock/shared": "workspace:*"
+    "@gramstock/shared": "workspace:*",
+    "i18next": "27.2.16",
+    "i18next-icu": "2.7.1"
   },
   "devDependencies": {
-    "@inlang/paraglide-js": "3.5.1",
-    "@inlang/plugin-message-format": "4.6.4",
     "@types/react": "19.3.4"
   },
   "peerDependencies": {

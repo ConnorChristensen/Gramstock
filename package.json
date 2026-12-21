@@ -20,8 +20,7 @@
     "contracts": "bun checks/src/write-contracts.ts",
     "boundaries": "depcruise --config .dependency-cruiser.cjs shared host modules",
     "test": "bun test",
-    "check": "bun run messages && bun run lint && bun run boundaries && bun run test",
-    "messages": "bun run --filter './modules/*/ui' messages"
+    "check": "bun run lint && bun run boundaries && bun run test"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

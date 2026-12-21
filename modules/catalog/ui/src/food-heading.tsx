@@ -2,15 +2,15 @@
 // and a native app could reuse the messages.
 import { gram } from "@gramstock/shared/amounts/gram";
 import { toNumber } from "@gramstock/shared/amounts/shared";
-import { food_count, food_heading } from "./generated/paraglide/messages.js";
+import { catalogMessages } from "./messages.ts";
 
 export function FoodHeading(props: { locale: "en" | "nl"; count: number; sample: number }) {
-  const options = { locale: props.locale };
+  const t = catalogMessages(props.locale);
   const amount = new Intl.NumberFormat(props.locale, { style: "unit", unit: "gram" }).format(toNumber(gram.of(props.sample)));
   return (
     <section>
-      <h1>{food_heading({}, options)}</h1>
-      <p>{food_count({ count: props.count }, options)}</p>
+      <h1>{t("food_heading")}</h1>
+      <p>{t("food_count", { count: props.count })}</p>
       <p>{amount}</p>
     </section>
   );
