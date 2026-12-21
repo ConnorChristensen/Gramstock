@@ -18,6 +18,7 @@ export function contextFor(household: HouseholdId, permissions: string[] = ["cat
     person: newId(PersonId),
     household,
     locale: "en-US",
+    time_zone: "Europe/London",
     role: "owner",
     permissions,
   });

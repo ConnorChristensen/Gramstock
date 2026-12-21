@@ -5,6 +5,7 @@
 // Only requests made for a person exist so far; the host-issued context a module uses for its own jobs
 // (the day-end snapshot) comes with the multi-process work.
 import { z } from "zod";
+import { TimeZone } from "./dates.ts";
 import { HouseholdId, PersonId, UserId } from "./ids.ts";
 
 /** What a person may do in a household: owners invite and remove members (A). */
@@ -36,6 +37,8 @@ export const RequestContext = z.object({
   person: PersonId,
   household: HouseholdId,
   locale: Locale,
+  /** The household's time zone: what day it is for the household (expiry, planner days), built with `localDateOf`. */
+  time_zone: TimeZone,
   role: Role,
   permissions: z.array(Permission).readonly(),
 });

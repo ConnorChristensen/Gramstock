@@ -336,7 +336,7 @@ The choices rest on a few facts: the load is tiny (a household makes a few hundr
 | `<module>_subscription` | `source_module`, `last_event_id` |
 
 ### Request context: signed short-lived tokens
-1. **One typed context.** `shared/` defines `RequestContext`: user, person, household, locale, role, and permissions (e.g. `stock:read`, `planner:write`). Every module handler receives it; every module filters by its household and checks its role and permissions itself.
+1. **One typed context.** `shared/` defines `RequestContext`: user, person, household, locale, time zone, role, and permissions (e.g. `stock:read`, `planner:write`). Every module handler receives it; every module filters by its household and checks its role and permissions itself.
 2. **In one process,** the host checks the login and passes the context directly.
 3. **Across processes,** the host puts the same context in a **signed token** (JWT) that expires after **5 minutes**. Modules verify it with the host's **public** key, which the host publishes; they never hold a secret, so a module can't create tokens. Exactly one signing algorithm is accepted (EdDSA), using a well-tested library. After checking the signature the claims are validated with the same Zod schema as the in-process context.
 4. **Module-to-module calls** made for a user (planner asking nutrition for portions) pass the user's token on. Calls a module makes for itself (the day-end snapshot) use a token the host issues for that module, limited to what the job needs.

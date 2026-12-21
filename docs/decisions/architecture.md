@@ -4,6 +4,15 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-21: The request context carries the household's time zone
+- **Decision:** `RequestContext` has a `time_zone` field (an IANA name), next to `locale`. A module that needs "what day is it for this household" (stock: overdue, expired, today + shelf life) builds the date with `localDateOf(now, context.time_zone)`.
+- **Alternatives:** each module asks identity for the household when it needs the zone (a live dependency of every module on identity, which the signed-context decision avoids); each module stores its own copy of the zone (two sources of truth); using UTC dates (wrong around midnight for every household away from UTC, the bug the date types exist to prevent); the caller sends "today" with each request (a client's clock decides what is expired).
+- **Why:** the docs say identity stores the zone because several modules need it, but gave no way for them to read it. The context already travels with every call, in one process and across processes, and is validated by one schema, so the zone reaches every module the same way the language does.
+- **Given up:** a household that changes its time zone keeps the old one in tokens issued before the change, for up to 5 minutes. The context grows by one field that modules not using dates ignore.
+- **Affects:** C, D (expiry), F (planner days, day-end snapshots); [erd.md](../erd.md) sections 11 and 12; `shared/`.
+
+---
+
 ## 2026-12-21: No barrel files; import from the file that defines the thing
 - **Decision:** no file exists only to re-export others (`index.ts` with `export * from …`). Code imports from the defining file, and a package's `exports` point at its files (`shared` exports `"./*": "./src/*.ts"`, so `@gramstock/shared/amounts/gram`). Lint enforces it with oxlint's `oxc/no-barrel-file` at threshold 0.
 - **Alternatives:** one public `index.ts` per package (the first version of `shared/`), which keeps import paths short and gives each package a single place that says what is public.

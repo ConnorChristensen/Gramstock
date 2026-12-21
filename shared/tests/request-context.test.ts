@@ -10,6 +10,7 @@ function validContext(): Record<string, unknown> {
     person: newId(PersonId),
     household: newId(HouseholdId),
     locale: "nl-NL",
+    time_zone: "Europe/Amsterdam",
     role: "owner",
     permissions: ["catalog:read", "catalog:write", "stock:read"],
   };
@@ -20,7 +21,7 @@ test("a complete context is accepted", () => {
 });
 
 test("a context missing any field is refused", () => {
-  for (const field of ["user", "person", "household", "locale", "role", "permissions"]) {
+  for (const field of ["user", "person", "household", "locale", "time_zone", "role", "permissions"]) {
     const without = Object.fromEntries(Object.entries(validContext()).filter(([key]) => key !== field));
     expect(RequestContext.safeParse(without).success).toBe(false);
   }
@@ -54,4 +55,9 @@ test("permissions are explicit: write does not imply read", () => {
   expect(hasPermission(context, "planner:write")).toBe(true);
   expect(hasPermission(context, "planner:read")).toBe(false);
   expect(hasPermission(context, "stock:read")).toBe(false);
+});
+
+test("a time zone must be a real IANA name", () => {
+  expect(RequestContext.safeParse({ ...validContext(), time_zone: "Mars/Olympus" }).success).toBe(false);
+  expect(RequestContext.safeParse({ ...validContext(), time_zone: "" }).success).toBe(false);
 });
