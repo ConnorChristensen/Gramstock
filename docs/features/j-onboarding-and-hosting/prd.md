@@ -37,6 +37,11 @@ Export the household's data (open format) and import it back into a new instance
 
 A change made anywhere in the household (another phone, a cook, a put-away, a day-end snapshot) shows on every open screen within a few seconds, without reloading. A form being edited is never changed under the user: it says the item has changed, and **saving over the newer version is refused** with that reason (reload, then edit again). When the connection drops, the screen says it isn't live and catches up when it's back.
 
+### J9. Phones connect over HTTPS
+**M** · For: [Host], [Organiser], [Member]
+
+Phones use Gramstock over HTTPS, which the camera (D1) needs. The default install provides a local certificate and a **setup page** over plain HTTP: download the certificate, scan a QR code for the secure address, follow short steps for Android or iPhone. Every other plain HTTP address redirects to it. A screen that needs the camera on an address that isn't secure says why the camera can't start, links to the setup page, and still accepts a typed barcode. A household with its own domain or Tailscale skips the setup page ([decision](../../decisions/product.md#2026-12-22-phones-reach-gramstock-over-https-with-a-local-certificate-by-default)).
+
 ### J7. Brief offline use
 **L** (re-check before building) · For: [Organiser], [Member]
 

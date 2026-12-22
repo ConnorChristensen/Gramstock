@@ -312,6 +312,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 - Drizzle 1.0 is used as a release candidate (1.0.0-rc.6), pinned exactly; move to 1.0 final when it is out. Its migrations are one folder each (`drizzle/<timestamp>_<name>/migration.sql` and `snapshot.json`).
 - drizzle-kit, oRPC and the lint and boundary tools work under Bun's isolated installs. Next.js does too (next bullet).
 - Next.js 16.5.3 on Node.js renders each module's `ui/` package under Bun's isolated installs, with `transpilePackages` for the workspace packages (checked 2026-12-21). It is made installable with its built-in `app/manifest.ts`, which needs no service worker; offline use and push would need one (Serwist 9.6.0 supports Next.js, *unverified*). Chrome offers a true install only over HTTPS or on localhost.
+- The camera needs a secure origin, so phones reach the web app through Caddy with a local certificate by default (J9, [decision](decisions/product.md#2026-12-22-phones-reach-gramstock-over-https-with-a-local-certificate-by-default)). Check on real phones that Chrome on Android and Safari on iPhone trust a certificate authority the person installs, and write the exact steps for the setup page from what they show.
 - Check `Intl.Locale` week info support in the target browsers; fall back to CLDR data from a pinned package if it's missing.
 
 ### Tools and scripts
