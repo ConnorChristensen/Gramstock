@@ -65,7 +65,7 @@ function LookupNote(props: { t: CatalogMessages; locale: Locale; lookup: Barcode
   if (lookup.status !== "found") {
     return (
       <Alert>
-        <AlertDescription>{t(lookup.status === "not_found" ? "lookup_not_found" : "lookup_unavailable")}</AlertDescription>
+        <AlertDescription>{t(lookup.status === "not_found" ? "lookup_not_found" : lookup.reason === "declined" ? "lookup_declined" : "lookup_unavailable")}</AlertDescription>
       </Alert>
     );
   }

@@ -10,6 +10,7 @@ export default {
   lookup_found: "Ingevuld vanuit Open Food Facts. Controleer de naam, het merk en de inhoud voordat je opslaat: mensen typen die gegevens zelf in, en ze kunnen fout zijn.",
   lookup_other_language: "Open Food Facts heeft geen naam in jouw taal, dus de naam is in het {language}.",
   lookup_not_found: "Open Food Facts kent deze streepjescode niet. Vul het voedsel zelf in.",
+  lookup_declined: "Je hebt ervoor gekozen Open Food Facts niet te vragen, dus er is niets ingevuld. Vul het voedsel zelf in.",
   lookup_unavailable: "Open Food Facts was niet bereikbaar, dus er is niets ingevuld. Vul het voedsel zelf in.",
   kind_legend: "Soort voedsel",
   kind_product: "Product",

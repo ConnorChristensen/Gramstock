@@ -20,8 +20,8 @@ export const ProductSuggestion = z.object({
 });
 export type ProductSuggestion = z.infer<typeof ProductSuggestion>;
 
-/** Why a lookup gave no answer: the source can't be reached, answered with something unexpected, or is busy. A code, never a sentence. */
-export const LookupUnavailableReason = z.enum(["network", "busy", "invalid_response", "source_error"]);
+/** Why a lookup gave no answer: the source can't be reached, answered with something unexpected, is busy, or the person declined to ask it (the development confirmation). A code, never a sentence. */
+export const LookupUnavailableReason = z.enum(["network", "busy", "invalid_response", "source_error", "declined"]);
 export type LookupUnavailableReason = z.infer<typeof LookupUnavailableReason>;
 
 export const BarcodeLookup = z.discriminatedUnion("status", [

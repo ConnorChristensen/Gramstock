@@ -10,6 +10,7 @@ export default {
   lookup_found: "Filled in from Open Food Facts. Check the name, brand and size before saving: people type that data in, and it can be wrong.",
   lookup_other_language: "Open Food Facts has no name in your language, so the name is in {language}.",
   lookup_not_found: "Open Food Facts does not know this barcode. Fill the food in yourself.",
+  lookup_declined: "You chose not to ask Open Food Facts, so nothing was filled in. Fill the food in yourself.",
   lookup_unavailable: "Open Food Facts could not be reached, so nothing was filled in. Fill the food in yourself.",
   kind_legend: "What kind of food",
   kind_product: "Product",

@@ -3,6 +3,11 @@
 import { BARCODE_LOOKUP_PATH, BarcodeLookup } from "@gramstock/shared/barcode-lookup";
 
 export async function findBarcode(barcode: string): Promise<BarcodeLookup> {
+  // While developing (`next dev`; Next replaces NODE_ENV when it builds, so a production build never asks), every lookup waits for a yes:
+  // a bug that loops would otherwise hit Open Food Facts again and again and get this address blocked.
+  if (process.env.NODE_ENV === "development" && !window.confirm(`Development: ask Open Food Facts (a real request from your IP address) about barcode ${barcode}?`)) {
+    return { status: "unavailable", reason: "declined" };
+  }
   try {
     const response = await fetch(`/api${BARCODE_LOOKUP_PATH}/${encodeURIComponent(barcode)}`);
     if (!response.ok) {
