@@ -366,10 +366,10 @@ Six actions span several modules: **cooking** (F8), **undoing a cook** (F8a), **
 
 ### Live updates to the UI (J8)
 Built on the events above; no extra tables.
-1. **One stream per open app.** The host offers the UI a server-sent events stream that carries the events of every installed module, filtered by the request context's read permissions.
-2. **The UI refetches what it shows.** Events are short (type and subject), so the UI marks the data behind each affected screen as stale and fetches it again through the typed API. No state travels in the stream.
-3. **Catching up.** On reconnect the UI sends the last event ID it saw and the host replays from the modules' event tables. If that ID is older than they keep (30 days), the UI reloads everything. While disconnected, the UI shows that it isn't live.
-4. **Forms aren't overwritten.** An event for the row an open form is editing shows "changed since you opened it"; saving anyway is refused by rule 6.12.
+1. **One stream per open app.** The host serves `GET /live`, a server-sent events stream of the events of every installed module, refused unless the request context may read them. It sends `ready` first (the cursor as its ID, and whether it continued from the one the screen sent), then each event as a message with its event ID, and a comment line when quiet so nothing in between closes the connection. The host looks for new events once a second (the same read as `GET /events`), so a change shows within a few seconds. The web app serves the stream to the browser at its own address, `/api/live`, with every other API call (one address for a phone).
+2. **The UI refetches what it shows.** Events are short (type and subject), so any event marks every active query stale (events within 100 ms count once) and TanStack Query fetches them again through the typed API. No state travels in the stream.
+3. **Catching up.** A browser reconnects by itself and sends the last event ID it saw as `Last-Event-ID`; one that opens a new connection sends it as `?last_event_id=`. The host continues from it (`resumed: true`). With none, or one older than the events are kept (30 days), `ready` says `resumed: false`, the stream starts from now, and the UI fetches everything again. While not connected, the UI shows that it isn't live.
+4. **Forms aren't overwritten.** A form or settings page keeps the version it was opened with (rule 6.12) and compares it to the latest read after each refetch. If the row changed, it shows "changed since you opened it" and offers to reload; saving anyway still sends the opened version, so the module refuses it. What was typed is kept until then.
 5. **Across processes,** the host follows each module's `GET /events` and forwards to the streams. Module code is the same in both setups.
 
 ## 13. Languages and regions
