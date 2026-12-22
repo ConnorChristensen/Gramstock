@@ -82,6 +82,9 @@ An "expiring soon / overdue / expired" list and an optional daily reminder.
 
 History of additions, deductions and scan-outs, with a **drift report** (how much each scan-out corrected) and a waste overview.
 
+## Open questions
+- **The contact in Open Food Facts' User-Agent (D3).** Its API asks for `AppName/Version (ContactEmail)`. Each self-hosted instance makes its own requests, so whose contact goes there: none (`Gramstock/<version>`), a project address, or one the host sets? Needed before the lookup is built.
+
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md
 [nutrition tracker]: ../../personas/generic/nutrition-tracker.md
