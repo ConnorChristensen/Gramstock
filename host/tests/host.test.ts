@@ -168,3 +168,18 @@ test("restarting keeps the data and the registry, over a real socket", async () 
   expect(Events.parse((await call(second.app, "GET", "/events")).json).map((event) => event.type)).toEqual(["catalog.food.created"]);
   expect(z.array(z.object({ module: z.string() })).parse((await call(second.app, "GET", "/modules")).json)).toHaveLength(2);
 });
+
+test("a barcode lookup asks the source in the person's language and answers with what it found", async () => {
+  const asked: { barcode: string; language: string }[] = [];
+  const host = createHost(configFor(), undefined, {
+    lookupBarcode: (barcode, language) => {
+      asked.push({ barcode, language });
+      return Promise.resolve(barcode === "11111111" ? { status: "found", product: { barcode, name: "Test Milk 1 L", name_language: language, brand: null, measure: "ml", package_size: 1000, category_tags: [] } } : { status: "not_found" });
+    },
+  });
+  const found = await call(host.app, "GET", "/lookup/barcode/11111111");
+  expect(found).toEqual({ status: 200, json: { status: "found", product: { barcode: "11111111", name: "Test Milk 1 L", name_language: "en", brand: null, measure: "ml", package_size: 1000, category_tags: [] } } });
+  expect(await call(host.app, "GET", "/lookup/barcode/22222222")).toEqual({ status: 200, json: { status: "not_found" } });
+  // The development person's language is en-US: the source gets the language code, never the household or the person.
+  expect(asked).toEqual([{ barcode: "11111111", language: "en" }, { barcode: "22222222", language: "en" }]);
+});

@@ -27,6 +27,11 @@ const Settings = z.object({
   /** The development person's language (L1) and the household's time zone. */
   GRAMSTOCK_DEV_LOCALE: Locale.default(Locale.parse("en-US")),
   GRAMSTOCK_DEV_TIME_ZONE: TimeZone.default(TimeZone.parse(machineTimeZone())),
+  /** Where unknown barcodes are looked up (D3). The staging server `https://world.openfoodfacts.net` is for developing against. */
+  GRAMSTOCK_OPEN_FOOD_FACTS_URL: z
+    .url({ protocol: /^https?$/u, error: "open_food_facts_url_must_be_http" })
+    .transform((url) => url.replace(/\/+$/u, ""))
+    .default("https://world.openfoodfacts.org"),
 });
 
 export interface HostConfig {
@@ -36,6 +41,8 @@ export interface HostConfig {
   readonly port: number;
   readonly devLocale: Locale;
   readonly devTimeZone: TimeZone;
+  /** The Open Food Facts server, without a trailing slash. */
+  readonly openFoodFactsUrl: string;
 }
 
 /** What a setting got wrong: its name and a code, never a sentence. */
@@ -73,5 +80,6 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): H
     port: settings.GRAMSTOCK_PORT,
     devLocale: settings.GRAMSTOCK_DEV_LOCALE,
     devTimeZone: settings.GRAMSTOCK_DEV_TIME_ZONE,
+    openFoodFactsUrl: settings.GRAMSTOCK_OPEN_FOOD_FACTS_URL,
   };
 }

@@ -5,6 +5,8 @@ import { createCatalog } from "@gramstock/catalog/catalog";
 import { createSqliteStorage as createCatalogStorage } from "@gramstock/catalog-sqlite/sqlite-storage";
 import { createStock } from "@gramstock/stock/stock";
 import { createSqliteStorage as createStockStorage } from "@gramstock/stock-sqlite/sqlite-storage";
+import { createOpenFoodFacts } from "@gramstock/open-food-facts/open-food-facts";
+import type { BarcodeLookupPort } from "@gramstock/shared/barcode-lookup";
 import { createSerializer } from "@gramstock/shared/serializer";
 import { createApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
@@ -12,17 +14,23 @@ import type { HostConfig } from "./config.ts";
 import { migrateAll, openDatabase } from "./database.ts";
 import type { HostDatabase } from "./database.ts";
 import { devContext } from "./dev-context.ts";
+import { version } from "../package.json" with { type: "json" };
 
 /** Everything the host runs on: the database, the two modules wired together, and the HTTP app. */
-export function createHost(config: HostConfig, db: HostDatabase = openDatabase(config.databasePath)) {
+export function createHost(
+  config: HostConfig,
+  db: HostDatabase = openDatabase(config.databasePath),
+  /** Tests pass a fake; otherwise unknown barcodes go to Open Food Facts. */
+  lookup: BarcodeLookupPort = createOpenFoodFacts({ baseUrl: config.openFoodFactsUrl, version, fetch: (url, init) => fetch(url, init), sleep: (milliseconds) => Bun.sleep(milliseconds) }),
+) {
   migrateAll(db);
   // One connection, so one serializer: transactions of different modules wait for each other.
   const serialize = createSerializer();
   const catalog = createCatalog({ storage: createCatalogStorage(db, { serialize }) });
   const stock = createStock({ storage: createStockStorage(db, { serialize }), catalog });
   const context = devContext(config.devLocale, config.devTimeZone);
-  const app = createApp({ db, catalog, stock, contextOf: () => Promise.resolve(context) });
-  return { app, catalog, stock, db };
+  const app = createApp({ db, catalog, stock, lookup, contextOf: () => Promise.resolve(context) });
+  return { app, catalog, stock, lookup, db };
 }
 
 /** What the previous run of this file left to end, when `bun --hot` ran it again in the same process. */

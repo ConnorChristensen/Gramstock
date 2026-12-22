@@ -7,7 +7,7 @@ One Hono process on Bun that mounts the installed modules (catalog and stock so 
 | `src/config.ts` | Reads and checks the settings; a bad one stops the start and is named |
 | `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
 | `src/dev-context.ts` | The request context of development mode |
-| `src/app.ts` | The routes: `/catalog/*`, `/stock/*`, `/events`, `/live`, `/modules` |
+| `src/app.ts` | The routes: `/catalog/*`, `/stock/*`, `/lookup/barcode/{barcode}`, `/events`, `/live`, `/modules` |
 | `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
 | `src/main.ts` | Wires the real catalog into stock on one connection and one serializer, and starts the server |
 | `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`) and their migration |
@@ -62,6 +62,9 @@ Stop and start the host: the data is still there. Every route, with its inputs a
 - **A bug:** 500 with no detail (it is logged).
 - **`GET /events?after=<event id>&limit=`:** the events from both modules, oldest first, as CloudEvents ([ERD section 12](../docs/erd.md#events-saved-with-the-change-fetched-by-the-receiver)). Kept 30 days.
 
+## Looking up a barcode (D3)
+`GET /lookup/barcode/{barcode}` asks [Open Food Facts](../sources/open-food-facts/README.md) about a barcode and answers, in the asking person's language, one of `{ "status": "found", "product": { barcode, name, name_language, brand, measure, package_size, category_tags } }`, `{ "status": "not_found" }` or `{ "status": "unavailable", "reason": "network" | "busy" | "invalid_response" | "source_error" }`. It only suggests: nothing is written to a module, and the household confirms in the food form. The only thing sent to Open Food Facts is the barcode, with the User-Agent `Gramstock/<version>`. The first lookup of a barcode takes a few seconds when others are queued ahead of it (15 a minute at most); the host remembers answers until it restarts.
+
 ## Live updates (J8)
 `GET /live` is a server-sent events stream for open screens ([ERD section 12](../docs/erd.md#live-updates-to-the-ui-j8)). Try it with `curl -N localhost:3000/live` while changing something in another terminal.
 - **`ready`** comes first: `event: ready`, `id:` the cursor, `data: {"resumed": false}`, and `retry: 2000` (the wait before a browser reconnects). `resumed` is true only when the request named a last event (header `Last-Event-ID`, or `?last_event_id=`) that is newer than 30 days: the events after it follow. Otherwise the stream starts from now and the screen fetches everything again.
@@ -76,6 +79,7 @@ Stop and start the host: the data is still there. Every route, with its inputs a
 | `GRAMSTOCK_DEV_MODE` | none | must be `1` |
 | `DATABASE_URL` | `file:./gramstock.sqlite` | `file:<path>` or `file::memory:` |
 | `GRAMSTOCK_HOST`, `GRAMSTOCK_PORT` | `127.0.0.1`, `3000` | where to listen |
+| `GRAMSTOCK_OPEN_FOOD_FACTS_URL` | `https://world.openfoodfacts.org` | where unknown barcodes are looked up; an `http` or `https` address |
 | `GRAMSTOCK_DEV_LOCALE`, `GRAMSTOCK_DEV_TIME_ZONE` | `en-US`, the machine's | the development person's language and the household's time zone |
 
 ## Adding a migration

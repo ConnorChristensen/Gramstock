@@ -40,6 +40,13 @@ test("a bad port, database URL, locale or time zone is refused, every one named"
   expect(problems.find((problem) => problem.setting === "DATABASE_URL")?.reason).toBe("database_url_must_be_a_file");
 });
 
+test("the Open Food Facts server is the public one unless set, and must be an http(s) address", () => {
+  expect(loadConfig(GOOD).openFoodFactsUrl).toBe("https://world.openfoodfacts.org");
+  expect(loadConfig({ ...GOOD, GRAMSTOCK_OPEN_FOOD_FACTS_URL: "https://world.openfoodfacts.net/" }).openFoodFactsUrl).toBe("https://world.openfoodfacts.net");
+  expect(problemsOf({ ...GOOD, GRAMSTOCK_OPEN_FOOD_FACTS_URL: "ftp://example.test" }).map((problem) => problem.setting)).toEqual(["GRAMSTOCK_OPEN_FOOD_FACTS_URL"]);
+  expect(problemsOf({ ...GOOD, GRAMSTOCK_OPEN_FOOD_FACTS_URL: "nope" }).map((problem) => problem.setting)).toEqual(["GRAMSTOCK_OPEN_FOOD_FACTS_URL"]);
+});
+
 test("a database can be a file path or kept in memory", () => {
   expect(loadConfig({ ...GOOD, DATABASE_URL: "file:/data/g.sqlite" }).databasePath).toBe("/data/g.sqlite");
   expect(loadConfig({ ...GOOD, DATABASE_URL: "file::memory:" }).databasePath).toBe(":memory:");

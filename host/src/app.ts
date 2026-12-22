@@ -19,6 +19,7 @@ import { StockFailure } from "@gramstock/stock-contract/errors";
 import { refusalNameOf as stockRefusalName, stockRefusals } from "@gramstock/stock-contract/routes";
 import type { StockModule } from "@gramstock/stock/stock";
 import { createStockRouter, refuseInvalidInput as refuseInvalidStockInput } from "@gramstock/stock/router";
+import { BARCODE_LOOKUP_PATH, type BarcodeLookupPort } from "@gramstock/shared/barcode-lookup";
 import { MAX_EVENTS_PER_PAGE } from "@gramstock/shared/events";
 import { EventId } from "@gramstock/shared/ids";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
@@ -33,6 +34,8 @@ export interface AppDependencies {
   readonly db: HostDatabase;
   readonly catalog: CatalogModule;
   readonly stock: StockModule;
+  /** Where a barcode the catalog doesn't know is looked up (D3). */
+  readonly lookup: BarcodeLookupPort;
   /** Who is making this request (ERD section 12). Development mode answers with one fixed person. */
   readonly contextOf: (request: Request) => Promise<RequestContext>;
   /** How the live stream looks for changes. Tests make it quick. */
@@ -71,7 +74,7 @@ function refusalOf(error: unknown): { name: string; status: 400 | 403 | 404 | 40
 }
 
 export function createApp(deps: AppDependencies): Hono {
-  const { db, catalog, stock, contextOf } = deps;
+  const { db, catalog, stock, lookup, contextOf } = deps;
   const liveTiming = deps.liveTiming ?? DEFAULT_LIVE_TIMING;
   const now = deps.now ?? Date.now;
   // A query string holds only text: the plugin reads "7" as the number and "true" as the boolean where the schema says so.
@@ -109,6 +112,14 @@ export function createApp(deps: AppDependencies): Hono {
 
   app.all("/catalog/*", (c) => serve(c, catalogHandler, "/catalog"));
   app.all("/stock/*", (c) => serve(c, stockHandler, "/stock"));
+
+  // D3: a suggestion for a barcode, in the asking person's language. It writes nothing: the screen shows it and the household confirms.
+  // Any person of the household may ask, and the lookup passes on only the barcode (no name, no address of the household).
+  app.get(`${BARCODE_LOOKUP_PATH}/:barcode`, async (c) => {
+    const request = await contextOf(c.req.raw);
+    const language = new Intl.Locale(request.locale).language;
+    return c.json(await lookup.lookupBarcode(c.req.param("barcode"), language));
+  });
 
   app.get("/modules", (c) => c.json(listModules(db)));
 
