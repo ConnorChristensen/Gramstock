@@ -24,10 +24,10 @@ A screen whose module isn't installed is not in the navigation and its address i
 **Built, not reviewed.** One bar at the top of every screen, sticky, with the four destinations of the pantry slice (Stock, Scan, Foods, Settings), scrolling sideways if they don't fit. The current one is highlighted; `/foods/<id>` counts as Foods. Under it, a "not live" line when the live connection is down (J8).
 
 ### At full build
-**Proposed.** With nine destinations a top row no longer fits a phone, and the thumb can't reach the top.
+**Proposed.** Nine destinations no longer fit a top row. The web app is designed for a desk first ([principle 4](principles.md#4-desktop-first-still-works-on-a-phone)), so the side bar is the main layout and the bottom bar is its phone adaptation.
 
+- **Wide screens (1024 px and up): a side bar** at the start edge listing every destination, Scan first. There is room, and a desk is where the web app is mostly used: the organiser builds the food list, the recipes and the plan there.
 - **Phone (under 1024 px): a bar at the bottom with five places:** Today, Plan, **Scan** (in the middle, larger), Shopping, and **More**. More opens a sheet with Stock, Recipes, Foods and Settings. Scan is always one tap away from any screen (H3), because scanning happens with food in the other hand.
-- **Wide screens (1024 px and up): a side bar** at the start edge with every destination listed, Scan first. There is room, and a desk is where the organiser builds the food list and the plan.
 - The not-live line stays at the top of the content on both.
 
 Why five on a phone: a bottom bar of more than five has targets too small to hit with a thumb. Today, Plan and Shopping are what everyone uses daily or weekly (H, F, G); Stock is reached from Today's "what needs attention" and from Scan; Recipes from Plan; Foods mostly by the organiser.

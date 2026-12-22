@@ -8,16 +8,17 @@
 The [organiser], on Sunday (journey 3), planning the week in minutes and then making the shopping list. Members look at it to see the week; [nutrition trackers][nutrition tracker] look at their totals.
 
 ## Layout
-### Phone
-- **The week's days as a row of chips** at the top (Mon 13 … Sun 19, the week starting on the household's day, L4), with **‹ ›** for the previous and next week. Today is marked. A day with a flag shows a dot.
-- **One day at a time** below: its meal slots in order, each a card with its entries. Swiping sideways moves to the next day. One day at a time because seven columns don't fit 360 px.
+### Wide screen
+The main layout ([principle 4](../principles.md#4-desktop-first-still-works-on-a-phone)).
+- **The seven days as columns and the meal slots as rows,** so the week is seen at once, the week starting on the household's day (L4), with **‹ ›** for the previous and next week. Today is marked.
 - **An entry** shows the dish, who eats and their grams ("Alex 450 g · Sam 300 g"), and "from Monday's batch" for leftovers. With stock, a mark when stock doesn't cover it (F9).
 - **+ in each slot** adds an entry.
-- **At the bottom of the day:** each nutrition-on person's day totals and flags ([below](#totals-and-flags)).
+- **Under each day,** a row with each nutrition-on person's day totals and flags ([below](#totals-and-flags)).
 - **"Add missing to shopping"** as the floating button (G2), for the whole week.
 
-### Wide screen
-The seven days as columns and the slots as rows, so the week is seen at once; the totals as a row under each day.
+### Phone
+- **The week's days as a row of chips** at the top (Mon 13 … Sun 19) with **‹ ›**. A day with a flag shows a dot.
+- **One day at a time** below: its meal slots in order, each a card with its entries, and the day's totals at the bottom. Swiping sideways moves to the next day. One day at a time because seven columns don't fit 360 px.
 
 ## Adding an entry
 A sheet over the plan:
@@ -41,7 +42,7 @@ Each person's figures are visible to the household (A4), each under their own na
 ‹ goes back into history (F10): the same layout, read-only except for corrections (F10a: who ate, how much, adding or removing an entry). A past day says "saved as it was on 13 Jan" so nobody expects it to follow later recipe edits.
 
 ## Why
-- **Day at a time on a phone,** week at a time on a desk: the organiser plans at a desk or on a sofa, and everyone checks a day on a phone.
+- **Week at a time on a desk,** day at a time on a phone: the organiser plans the week at a desk, and anyone checking a day on a phone needs only that day.
 - **Portions in the add sheet,** not a later step: a meal without portions is half planned ([principle 2](../principles.md#2-nothing-behind-a-hidden-step)).
 - **Totals on the day** they belong to, so swapping a side on a low-fibre Tuesday (journey 3) happens where the flag is.
 

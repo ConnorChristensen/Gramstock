@@ -19,10 +19,10 @@ Everything about a thing is set on the screen that creates it. No setting appear
 
 A form sends nothing until its one Save button, which floats at the bottom end of the screen so a thumb reaches it from anywhere in a long form. Exceptions are quick actions on facts that already exist (open a package, tick a shopping entry, scan out): they happen at once, because they are one tap each and are repeated many times a day.
 
-### 4. Phone first, one hand
-**Built, not reviewed.**
+### 4. Desktop first, still works on a phone
+**Settled** ([decision](../../docs/decisions/product.md#2026-12-22-the-web-app-is-designed-for-a-desktop-browser-first-and-still-works-on-a-phone)).
 
-Design at 360 px wide first, then let wider screens use the room ([navigation.md](navigation.md)). Every tap target is at least 44 px high (`h-11`). The most frequent action of a screen sits within thumb reach: at the bottom, or as a floating button. Typing is the slow part on a phone, so the screen asks for as little as it can and fills in the rest from defaults (product principle "good defaults over data entry").
+Design for a desktop browser first (about 1280 px wide) and use the room: details beside the list, the week as columns, ingredients beside the steps. Then adapt each screen down to 360 px, where every job must still work: columns stack, side panels become modals or sheets ([navigation.md](navigation.md)). At phone width every tap target is at least 44 px high (`h-11`). **The jobs done with a phone in hand** (scan, ticking off the shopping list, today's meals) get the most care at phone width: one-handed, with the most frequent action within thumb reach, at the bottom or as a floating button. Phones are expected to be served best by the native app later (J10). On every screen the person types as little as possible, and the rest is filled in from defaults (product principle "good defaults over data entry").
 
 ### 5. Dense lists, details one tap down
 **Built, not reviewed** (the stock view's layout was decided by the user, [decision](../../docs/decisions/stock.md#2026-12-21-the-stock-view-is-a-dense-table-with-a-row-per-food-details-open-in-a-side-panel-or-a-modal)).

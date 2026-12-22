@@ -1,6 +1,6 @@
 # Instructions for agents
 
-Gramstock is a self-hostable, phone-first household food app: stock, recipes, the week plan, shopping and per-person nutrition around one shared food list, everything in grams and millilitres. See [README.md](README.md).
+Gramstock is a self-hostable household food app (a desktop-first web app now, a phone app later): stock, recipes, the week plan, shopping and per-person nutrition around one shared food list, everything in grams and millilitres. See [README.md](README.md).
 
 ## Where the project is
 **Build stage, first slice.** The product requirements (`docs/prd.md`, `docs/features/*/prd.md`) and the data model (`docs/erd.md`, `docs/features/*/erd.md`) are agreed enough to build from, and are still refined as the build teaches something. The code is built in milestones, each ending with something the user can try; don't start a milestone or a new package unless the user asks. The docs stay the authority: code that does something they don't describe is a bug or a missing doc change.
