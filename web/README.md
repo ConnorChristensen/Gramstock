@@ -2,6 +2,8 @@
 
 The reference web app: a Next.js shell (React, server-side rendering) that shows the installed modules' screens (`modules/*/ui`) and nothing else (ERD section 10, rule 6). It is a client of the module APIs like any other: it never reads storage.
 
+**How every screen should look and behave is in [docs/](docs/README.md).** Read the screen's file there before building or changing it.
+
 | File | What it does |
 |---|---|
 | `src/app/stock/page.tsx` | Fetches what the stock view shows on the server, then hands it to TanStack Query in the browser |

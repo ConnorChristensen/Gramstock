@@ -4,6 +4,15 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-22: Screens are designed in web/docs before they are built
+- **Decision:** how each screen looks and behaves (its layout, controls, order and the reasons) is written in `web/docs/`, one file per screen plus shared principles and patterns, before the screen is built. Each screen and section is marked **Settled** (decided by the user), **Built, not reviewed** or **Proposed**. Decided by the user.
+- **Alternatives:** leave layout to whoever builds a screen, guided by the requirements alone (how the first screens were built); a `ui.md` in each feature folder of `docs/features/`; mock-ups or a design file.
+- **Why:** requirements say what a person can do, not where on screen, and screens built from them alone came out redundant (an expiry page repeating the stock view's filters, links repeating the navigation) or unlike what the user pictured. Iterating on text is cheaper than rebuilding a screen. One folder for all screens, because a person meets them as one app, not as modules, and shared rules (navigation, pickers, notices) would otherwise be repeated per feature. Text over mock-ups: agents and the user can both edit it, and it sits in review with the code.
+- **Given up:** one more set of docs to keep true when a screen changes; the UI docs sit beside the web shell rather than with the PRD, and they cover screens that live in the modules' `ui/` packages.
+- **Affects:** every screen; `web/docs/`, `docs/contributing/docs.md`.
+
+---
+
 ## 2026-12-22: The Open Food Facts User-Agent names the app and its version, with no contact
 - **Decision:** every lookup to Open Food Facts (D3) sends `User-Agent: Gramstock/<version>`, and nothing that names a person, a household or an address. Decided by the user.
 - **Alternatives:** (1) **A project address** in every instance's User-Agent (`Gramstock/<version> (<contact>)`, the form Open Food Facts asks for): it can reach the project about a misbehaving instance, but it needs an address the project doesn't yet have and puts one maintainer's contact in every install. (2) **A contact the instance's owner sets,** empty by default: more to build, document and keep working for a field that most installs would leave empty.

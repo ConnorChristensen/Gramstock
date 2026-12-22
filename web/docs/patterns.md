@@ -1,0 +1,66 @@
+# Shared controls and patterns
+
+Part of the [web docs](README.md). Controls that appear on more than one screen behave the same everywhere, so a person learns each once. The components are shadcn/ui copies in the shared [`ui/`](../../ui/README.md) package ([decision](../../docs/decisions/architecture.md#2026-12-21-screens-use-shadcnui-from-a-shared-ui-package)); a pattern here that needs its own component gets it there, not in a module.
+
+## Choosing a food
+**Built, not reviewed** (in the stock view's Add packages and the family tree's cards).
+
+One search box that lists matching foods as the person types, case and accents ignored (L12), at most 6 at a time with "N more: type more to narrow down". Each result shows its kind (product or category). The pickers decide what may be chosen:
+
+| Where | Offers |
+|---|---|
+| Adding packages, scan entry | Products only (a package is always of a product) |
+| A category card above a food | Categories only |
+| A card inside a category, a recipe ingredient, a plan entry, keep-stocked, a shopping entry | Products and categories |
+
+### Create in place
+**Settled** ([B16](../../docs/features/b-foods/prd.md#b16-categories-are-quick-and-optional)).
+
+When nothing matches, or the person wants a new one, the last row of the list is **"Create the category ‘…’"** (or product) with what was typed. Choosing it makes a new food right there, marked **New**, saved with the screen's Save. A category made in place takes its measure from the food it was made for. Wherever a category can be created, one line says what a category does: recipes, keep-stocked and shopping can ask for "any of these", and settings on it apply to everything inside. There is no separate category setup screen.
+
+## Amounts
+**Built, not reviewed.**
+
+A number box with the unit named in its label ("Package size in grams"), `inputMode="decimal"`, reading the locale's decimal separator (ERD section 13, rule 3). Shown amounts go through `Intl`: g and ml become kg and L from 1000. Counts ("1 large egg") and spoons appear where B7 and B7a are built: **Proposed:** a unit picker beside the number with g or ml, tsp, tbsp, and the food's named portions, showing what the choice comes to in g or ml under the box ("2 large eggs = 100 g"), as the shelf-life box shows days.
+
+## Printed dates
+**Built, not reviewed** (C6, [decision](../../docs/decisions/stock.md#2026-12-21-a-printed-date-is-typed-day-month-year-unless-the-household-changes-it)).
+
+A box for the digits as printed, in the household's order, with separators allowed. Its hint names the format with an example; a fixed-height line under it says how the digits were read ("Read as 15 March 2027"), says nothing while digits are missing, and explains an impossible date, which blocks the button. Empty means the food's default shelf life. The line has a fixed height so the screen doesn't jump while typing.
+
+## Durations
+**Built, not reviewed** ([decision](../../docs/decisions/foods.md#2026-12-22-shelf-lives-can-be-typed-in-months-or-years-and-are-saved-as-days)).
+
+A number with an inline days / months / years switch and "= 180 days" under it. Only days are saved.
+
+## Refusals
+**Built, not reviewed** (ERD section 13, rule 1).
+
+A refusal from the server arrives as a code; each module's `errors.ts` turns it into a sentence that says what happened and what to do ("That package is already open."). A refusal about one box appears under that box; any other appears in a red alert at the top of the form or under the action that caused it. A generic "Something went wrong. Try again." is only for codes the screen can't know.
+
+## Notices
+- **Changed elsewhere** (J8): an alert at the top of a form, "Someone changed this food since you opened it", with Reload. **Settled.**
+- **Not live**: a line under the navigation. **Settled.**
+- **Done**: after an action, a short line that names what was done ("2 packages of Test Milk 1 L added."), where the person is looking: in the scan log, at the top of the list. **Built, not reviewed.** Proposed: no toasts that disappear before they are read.
+- **Partly saved**: when a form's write to one module succeeded and another failed, it says that the food itself is saved and that saving again finishes the rest. **Built, not reviewed.**
+
+## Confirmations
+**Built, not reviewed.**
+
+Ask only before something the person can't easily take back, and say in one sentence what stays ("Packages still on the shelf, past days and cooks that used it stay as they are."). The confirm button names the action and the thing ("Yes, delete Test Milk 1 L"); the other says what not confirming does ("Keep it"). Frequent actions that can be corrected (scan out, open, tick off) are not confirmed. Browser dialogs (`alert`, `confirm`) are never used.
+
+## Details beside or over the list
+**Built, not reviewed** (stock view).
+
+A panel at the end edge on wide screens (1024 px and up), with the list staying where it was; a modal on a phone, with a close button labelled by the screen. The same component for stock details, a recipe's quick view and a shopping entry.
+
+## Empty, loading and failed
+**Built, not reviewed** (J2).
+
+- **Loading:** grey skeleton rows in the shape of the content, and a hidden "Loading…" for screen readers.
+- **Empty:** a dashed box with a title ("No foods yet"), one sentence on what would be here, and the button that adds the first one.
+- **Nothing matches:** says so, with "Clear search and filter".
+- **Failed:** a red alert ("Stock could not be loaded.") and Try again.
+
+## Required and optional
+**Settled.** A `*` on required boxes, "* Required" once at the top of the form, and no "optional" anywhere.
