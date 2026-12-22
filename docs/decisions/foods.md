@@ -4,6 +4,15 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-22: Deleting a food archives it, from the food's own screen
+- **Decision:** the food form (B17) of an existing food has a "Delete food" button that asks once and then calls the catalog's `archiveFood`. The word the person sees is "delete"; the food is archived (ERD rule 6.3), so packages, past days and cooks that refer to it keep working. The button is absent on a new food and on one already deleted, which opens with a notice instead of a form that would be refused. A deleted category's members move to the top level of the food list. Proposed by the agent from the user's request to "allow a food to be deleted", not yet confirmed as the wording of the decision.
+- **Alternatives:** erase the row (breaks stock's packages, saved days and recipes, and the architecture decision of 2026-12-19 forbids it); a trash view with restore; a delete button in the browse list.
+- **Why:** people think "delete"; the data rule is "archive". Saying delete and archiving keeps the screen simple and the history whole. One confirmation is enough because nothing is lost.
+- **Given up:** a deleted food's name and barcodes stay taken, and there is no way to bring one back yet.
+- **Affects:** B17, B18, `modules/catalog/ui`.
+
+---
+
 ## 2026-12-22: Browsing the food list is a lazy tree; the shell's navigation reuses screen titles
 - **Decision:** `/foods` shows the top level (foods in no category) and opens a category to its members only when asked, one `browse` call per opened category. A food in several categories appears under each, and every food names the categories it is directly in (`parents`). Choosing a food opens its form. The shell's navigation bar (Stock, Expiring, Foods, Settings) takes its labels from the screens' own messages, so it has none of its own.
 - **Alternatives:** load every food and build the tree in the browser (`listFoods` plus memberships); a tree inside the food form only.

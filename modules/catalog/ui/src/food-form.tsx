@@ -252,6 +252,46 @@ function FoodFormBody(props: BodyProps) {
     },
   });
 
+  // B18: deleting archives the food, after one confirmation that says what stays.
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleted, setDeleted] = useState<string | null>(null);
+  const remove = useMutation({
+    mutationFn: async () => {
+      if (original !== null) {
+        await api.catalog.archiveFood.call({ id });
+      }
+    },
+    onSuccess: async () => {
+      setDeleted(original?.view.food.name ?? "");
+      await queryClient.invalidateQueries();
+    },
+    onError: (error) => {
+      setConfirmingDelete(false);
+      setFailure(errorMessage(t, error));
+    },
+  });
+
+  if (deleted !== null) {
+    return (
+      <section className={PAGE}>
+        <Alert>
+          <AlertDescription>{t("deleted", { name: deleted })}</AlertDescription>
+        </Alert>
+        <a href="/foods" className="inline-flex h-11 items-center px-2 text-sm underline">{t("back_to_foods")}</a>
+      </section>
+    );
+  }
+  if (original !== null && original.view.food.archived_at !== null) {
+    return (
+      <section className={PAGE}>
+        <Alert>
+          <AlertDescription>{t("already_deleted")}</AlertDescription>
+        </Alert>
+        <a href="/foods" className="inline-flex h-11 items-center px-2 text-sm underline">{t("back_to_foods")}</a>
+      </section>
+    );
+  }
+
   if (saved !== null) {
     return (
       <section className={PAGE}>
@@ -483,6 +523,24 @@ function FoodFormBody(props: BodyProps) {
       <p className="text-sm text-muted-foreground">{t("required_note")}</p>
       {alerts}
       <FoodTree t={t} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={submitted ? graphErrors : {}} />
+      {editing ? (
+        confirmingDelete ? (
+          <div role="alertdialog" aria-labelledby="delete-title" className="flex flex-col gap-2 rounded-md border border-destructive p-3">
+            <p id="delete-title" className="font-medium">{t("delete_confirm_title", { name: original.view.food.name })}</p>
+            <p className="text-sm text-muted-foreground">{t("delete_confirm_body")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="destructive" className="h-11 px-4" disabled={remove.isPending} onClick={() => { remove.mutate(); }}>
+                {remove.isPending ? t("deleting") : t("delete_confirm", { name: original.view.food.name })}
+              </Button>
+              <Button type="button" variant="outline" className="h-11 px-4" disabled={remove.isPending} onClick={() => { setConfirmingDelete(false); }}>{t("delete_cancel")}</Button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <Button type="button" variant="outline" className="h-11 px-4 text-destructive" onClick={() => { setConfirmingDelete(true); }}>{t("delete_food")}</Button>
+          </div>
+        )
+      ) : null}
       <div className="fixed bottom-4 end-4 z-30">
         <Button type="submit" size="lg" className="h-12 px-6 shadow-lg" disabled={save.isPending || checking}>{t(save.isPending ? "saving" : editing ? "save_edit" : "save_create")}</Button>
       </div>

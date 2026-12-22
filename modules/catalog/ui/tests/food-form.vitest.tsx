@@ -324,6 +324,29 @@ test("an edit opens with the food and its categories filled in, keeps its measur
   expect(calls.find((call) => call.path === "removeBarcode")?.input).toEqual({ barcode: "4001" });
 });
 
+test("deleting a food asks once, then archives it and says what happened (B18)", async () => {
+  const user = userEvent.setup();
+  const { api, calls, names } = fakeHost();
+  show(api, "en", MILK);
+  await user.click(await screen.findByRole("button", { name: "Delete food" }));
+  expect(names()).toEqual([]);
+  expect(screen.getByText("Delete Test Milk 1 L?")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Keep it" }));
+  expect(screen.queryByText("Delete Test Milk 1 L?")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Delete food" }));
+  await user.click(screen.getByRole("button", { name: "Yes, delete Test Milk 1 L" }));
+  expect(await screen.findByText("Test Milk 1 L was deleted.")).toBeTruthy();
+  expect(names()).toEqual(["archiveFood"]);
+  expect(calls.find((call) => call.path === "archiveFood")?.input).toEqual({ id: MILK });
+});
+
+test("a new food has no delete button", async () => {
+  const { api } = fakeHost();
+  show(api, "en");
+  await screen.findByLabelText(/^Name/);
+  expect(screen.queryByRole("button", { name: "Delete food" })).toBeNull();
+});
+
 test("an edit that someone else changed while it was open says so, keeps what was typed, and still saves against the version it opened", async () => {
   const user = userEvent.setup();
   const { api, calls, changeElsewhere } = fakeHost({ refuseOnce: { path: "updateFood", code: "changed_since_read" } });

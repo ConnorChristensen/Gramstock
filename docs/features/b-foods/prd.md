@@ -102,6 +102,11 @@ A product needs no category. A category is created **in place**, by typing its n
 
 **One screen creates a food with everything it needs:** measure, package size, barcodes, categories, nutrition, named portions, density, date type and shelf lives, keep-stocked and "not stocked", with the pre-filled values shown there to confirm. **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step.
 
+### B18. Delete a food
+**M** · For: [Organiser]
+
+A food can be **deleted** from its own screen, after one confirmation that says what stays. A deleted food leaves the food list, the pickers and the scan screen's choices, and can't be edited or given packages. **Nothing that points at it breaks:** packages still on the shelf stay there and can be scanned out, and past days and cooks keep showing its name. Its barcodes stay taken, so scanning one says the product was deleted. The food is archived, not erased (ERD rule 6.3, [decision](../../decisions/foods.md#2026-12-22-deleting-a-food-archives-it)).
+
 ### B12. Merge foods
 **L** (re-check before building) · For: [Organiser]
 
