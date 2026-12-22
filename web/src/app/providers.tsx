@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { CatalogApiProvider } from "@gramstock/catalog-ui/api";
 import { StockApiProvider } from "@gramstock/stock-ui/api";
 import { createApi } from "../api/clients.ts";
+import { LiveUpdates } from "../live/live-updates.tsx";
 
 export function Providers(props: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 5000 } } }));
@@ -11,7 +12,9 @@ export function Providers(props: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <StockApiProvider api={api}>
-        <CatalogApiProvider api={api}>{props.children}</CatalogApiProvider>
+        <CatalogApiProvider api={api}>
+          <LiveUpdates address="/api">{props.children}</LiveUpdates>
+        </CatalogApiProvider>
       </StockApiProvider>
     </QueryClientProvider>
   );

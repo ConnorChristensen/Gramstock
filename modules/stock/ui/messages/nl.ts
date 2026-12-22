@@ -122,5 +122,8 @@ export default {
   error_no_package_to_remove: "Er is geen pak van dat product om weg te halen.",
   error_shelf_life_changed_since_read: "De houdbaarheidsinstellingen zijn veranderd sinds je ze opende.",
   error_settings_changed_since_read: "De instellingen zijn veranderd sinds je ze opende.",
+  not_live: "Niet live: wijzigingen van elders verschijnen als de verbinding terug is.",
+  settings_changed_since_opened: "De instellingen zijn veranderd sinds je ze opende. Laad opnieuw om de nieuwe te zien voordat je iets wijzigt.",
+  reload: "Opnieuw laden",
   error_other: "Er ging iets mis. Probeer het opnieuw.",
 } as const;

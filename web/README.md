@@ -8,7 +8,8 @@ The reference web app: a Next.js shell (React, server-side rendering) that shows
 | `src/app/expiring/page.tsx`, `src/app/foods/page.tsx` | The expiry list and the food tree; both read in the browser |
 | `src/app/nav.tsx` | The navigation bar on every screen, labelled with the screens' own titles |
 | `src/app/settings/page.tsx` | The settings page; the stock view links to it |
-| `src/app/providers.tsx` | The query client and the API utilities the screens use |
+| `src/app/providers.tsx` | The query client, the API utilities the screens use, and the live connection |
+| `src/live/live-updates.tsx` | Live updates (J8): follows the host's stream through `/api/live`, marks every active query stale on an event (or on a connection that could not continue), and tells the navigation bar whether the screen is live |
 | `src/api/clients.ts` | Typed clients of the catalog and stock APIs, made from their contracts with oRPC |
 | `src/locale.ts` | The language of a request |
 | `src/app/manifest.ts` | Makes the app installable ("add to home screen"); there is no service worker |
