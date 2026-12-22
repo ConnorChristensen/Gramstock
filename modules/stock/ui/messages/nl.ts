@@ -135,6 +135,7 @@ export default {
   scan_hint_open: "Elke scan opent een gesloten pak van dat product, en de datum gaat naar de houdbaarheid na openen.",
   scan_binned: "Weggegooid, niet opgebruikt",
   camera_label: "Wat de camera ziet",
+  camera_waiting_permission: "Wachten op toestemming voor de camera. Verscheen er geen vraag, sta de camera dan toe voor deze site in de instellingen van de browser.",
   camera_starting: "De camera starten…",
   camera_problem_insecure: "De camera werkt alleen op een beveiligd adres (https://), en dit adres is dat niet. Je kunt de barcode hieronder wel intypen.",
   camera_problem_denied: "De camera is niet toegestaan. Sta hem toe voor deze site in de instellingen van de browser, of typ de barcode hieronder.",

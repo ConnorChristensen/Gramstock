@@ -135,6 +135,7 @@ export default {
   scan_hint_open: "Each scan opens a sealed package of that product, and its date moves to the opened shelf life.",
   scan_binned: "Thrown away, not used up",
   camera_label: "What the camera sees",
+  camera_waiting_permission: "Waiting for camera permission. If no question appeared, allow the camera for this site in the browser's settings.",
   camera_starting: "Starting the camera…",
   camera_problem_insecure: "The camera only works on a secure address (https://), and this one is not. You can still type the barcode below.",
   camera_problem_denied: "The camera was not allowed. Allow it for this site in the browser's settings, or type the barcode below.",

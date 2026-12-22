@@ -197,3 +197,14 @@ test("reads in Dutch", async () => {
   expect(await screen.findByRole("button", { name: "Uitscannen" })).toBeTruthy();
   expect(screen.getByText(/beveiligd adres/)).toBeTruthy();
 });
+
+test("while the camera waits for the person's answer it says so, and a refusal is named", async () => {
+  vi.stubGlobal("isSecureContext", true);
+  let refuse: (error: unknown) => void = () => undefined;
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => new Promise((_resolve, reject) => { refuse = reject; }) } });
+  const { api } = fakeHost();
+  show(api);
+  expect((await screen.findByText(/Waiting for camera permission/)).textContent).toContain("allow the camera");
+  refuse(new DOMException("no", "NotAllowedError"));
+  expect((await screen.findByText(/camera was not allowed/)).textContent).toContain("type the barcode");
+});

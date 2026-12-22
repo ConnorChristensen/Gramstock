@@ -20,6 +20,22 @@ export interface Detector {
 /** Why the camera is not showing: the address is not secure, there is no camera, it was refused, or it failed to start. */
 export type CameraProblem = "insecure" | "no_camera" | "denied" | "failed";
 
+/** How long the browser's own detector may take to say which formats it reads before the fallback reader is used instead. */
+const NATIVE_PROBE_MS = 3000;
+/** How long loading the fallback reader may take (it is about 940 KB) before the camera is reported as failed. */
+const READER_LOAD_MS = 30_000;
+
+/** The promise's value, or `fallback` if it hasn't settled within `ms` (a browser API that never answers must not hang the screen). */
+function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { resolve(fallback); }, ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error: unknown) => { clearTimeout(timer); reject(error instanceof Error ? error : new Error("failed")); },
+    );
+  });
+}
+
 function isDetector(value: unknown): value is Detector {
   return typeof value === "object" && value !== null && "detect" in value && typeof value.detect === "function";
 }
@@ -29,7 +45,9 @@ export async function createDetector(wasmUrl: string): Promise<Detector> {
   const native: unknown = Reflect.get(globalThis, "BarcodeDetector");
   if (typeof native === "function") {
     const getFormats: unknown = Reflect.get(native, "getSupportedFormats");
-    const supported: unknown = typeof getFormats === "function" ? await Reflect.apply(getFormats, native, []) : [];
+    // Chromium on Android asks Google Play services, which a phone without them never answers: then the fallback reader is used.
+    const asked: Promise<unknown> = typeof getFormats === "function" ? Promise.resolve(Reflect.apply(getFormats, native, [])).catch(() => []) : Promise.resolve([]);
+    const supported = await within<unknown>(asked, NATIVE_PROBE_MS, []);
     if (Array.isArray(supported) && FORMATS.every((format) => supported.includes(format))) {
       const made: unknown = Reflect.construct(native, [{ formats: [...FORMATS] }]);
       if (isDetector(made)) {
@@ -37,9 +55,16 @@ export async function createDetector(wasmUrl: string): Promise<Detector> {
       }
     }
   }
-  const { BarcodeDetector, prepareZXingModule } = await import("barcode-detector/ponyfill");
-  await prepareZXingModule({ overrides: { locateFile: (path, prefix) => (path.endsWith(".wasm") ? wasmUrl : prefix + path) }, fireImmediately: true });
-  return new BarcodeDetector({ formats: [...FORMATS] });
+  const loaded = (async () => {
+    const { BarcodeDetector, prepareZXingModule } = await import("barcode-detector/ponyfill");
+    await prepareZXingModule({ overrides: { locateFile: (path, prefix) => (path.endsWith(".wasm") ? wasmUrl : prefix + path) }, fireImmediately: true });
+    return new BarcodeDetector({ formats: [...FORMATS] });
+  })();
+  const ready = await within<Detector | null>(loaded, READER_LOAD_MS, null);
+  if (ready === null) {
+    throw new Error("reader_timeout");
+  }
+  return ready;
 }
 
 /** Whether this page may use a camera at all: it needs a secure address, and a browser that offers one. */
@@ -83,7 +108,8 @@ export function BarcodeCamera(props: BarcodeCameraProps) {
   // The server can't know; it assumes yes, and a browser without a camera says so once it has the page.
   const available = useSyncExternalStore(subscribeNever, cameraAvailable, () => true);
   const [problem, setProblem] = useState<CameraProblem | null>(null);
-  const [starting, setStarting] = useState(true);
+  // What the screen is waiting for: the person's answer to the camera prompt, or the reader.
+  const [stage, setStage] = useState<"permission" | "reader" | "ready">("permission");
   // The reading loop uses the latest callback and pause state without being restarted by them.
   const latest = useRef({ paused: props.paused, onCode: props.onCode });
   useEffect(() => {
@@ -106,10 +132,11 @@ export function BarcodeCamera(props: BarcodeCameraProps) {
       } catch (error) {
         if (!stopped) {
           setProblem(problemOf(error));
-          setStarting(false);
+          setStage("ready");
         }
         return;
       }
+      setStage("reader");
       try {
         const detector = await createDetector(wasmUrl);
         const element = video.current;
@@ -118,7 +145,7 @@ export function BarcodeCamera(props: BarcodeCameraProps) {
         }
         element.srcObject = streams[0] ?? null;
         await element.play();
-        setStarting(false);
+        setStage("ready");
         const read = async () => {
           if (stopped) {
             return;
@@ -136,7 +163,7 @@ export function BarcodeCamera(props: BarcodeCameraProps) {
       } catch {
         if (!stopped) {
           setProblem("failed");
-          setStarting(false);
+          setStage("ready");
         }
       }
     };
@@ -165,7 +192,7 @@ export function BarcodeCamera(props: BarcodeCameraProps) {
   return (
     <div className="relative overflow-hidden rounded-md bg-black">
       <video ref={video} muted playsInline aria-label={t("camera_label")} className="aspect-video w-full object-cover" />
-      {starting ? <p role="status" className="absolute inset-0 flex items-center justify-center text-sm text-white">{t("camera_starting")}</p> : null}
+      {stage === "ready" ? null : <p role="status" className="absolute inset-0 flex items-center justify-center p-3 text-center text-sm text-white">{t(stage === "permission" ? "camera_waiting_permission" : "camera_starting")}</p>}
     </div>
   );
 }
