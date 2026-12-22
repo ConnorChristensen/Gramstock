@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const HOST_PORT = 3100;
 const WEB_PORT = 3101;
+const STUB_PORT = 3102;
 export const HOST_URL = `http://127.0.0.1:${String(HOST_PORT)}`;
 
 const LOCALES = ["en", "nl", "en-XA", "en-XB"] as const;
@@ -25,9 +26,25 @@ export default defineConfig({
   ],
   webServer: [
     {
+      // Open Food Facts' stand-in: the run never reaches the real service.
+      command: "bun e2e/stub/open-food-facts.ts",
+      cwd: "..",
+      env: { STUB_PORT: String(STUB_PORT) },
+      url: `http://127.0.0.1:${String(STUB_PORT)}/ready`,
+      reuseExistingServer: false,
+    },
+    {
       command: "bun host/src/main.ts",
       cwd: "..",
-      env: { GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: "file::memory:", GRAMSTOCK_PORT: String(HOST_PORT), GRAMSTOCK_DEV_LOCALE: "en-US" },
+      env: {
+        GRAMSTOCK_DEV_MODE: "1",
+        DATABASE_URL: "file::memory:",
+        GRAMSTOCK_PORT: String(HOST_PORT),
+        GRAMSTOCK_DEV_LOCALE: "en-US",
+        GRAMSTOCK_OPEN_FOOD_FACTS_URL: `http://127.0.0.1:${String(STUB_PORT)}`,
+        // The stand-in has no rate limit, and five projects look barcodes up at once.
+        GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS: "0",
+      },
       url: `${HOST_URL}/catalog/browse`,
       reuseExistingServer: false,
     },

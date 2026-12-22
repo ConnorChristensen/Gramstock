@@ -1,0 +1,7 @@
+// Compiler settings for the stand-ins the end-to-end run starts: they run on Bun.
+
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["bun"] },
+  "include": ["."]
+}
