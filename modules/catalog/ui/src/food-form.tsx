@@ -46,13 +46,13 @@ const SELECT =
   "h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
 
 /** The form for a new food, or for the food with this ID. The ID is the route's text, so a wrong one is shown as not found. */
-export function FoodForm(props: { locale: Locale; foodId?: string }) {
+export function FoodForm(props: { locale: Locale; foodId?: string; initialBarcode?: string | undefined }) {
   const t = useMemo(() => catalogMessages(props.locale), [props.locale]);
   // Saving and then "add another" or "keep editing" starts the form afresh: a new ID, or the food as it now is.
   const [generation, setGeneration] = useState(0);
   const again = () => { setGeneration((value) => value + 1); };
   if (props.foodId === undefined) {
-    return <FoodFormBody key={generation} t={t} locale={props.locale} original={null} onAgain={again} />;
+    return <FoodFormBody key={generation} t={t} locale={props.locale} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} onAgain={again} />;
   }
   const id = FoodIdSchema.safeParse(props.foodId);
   return id.success ? <EditLoader key={generation} t={t} locale={props.locale} id={id.data} onAgain={again} /> : <Failed t={t} />;
@@ -146,7 +146,14 @@ interface BodyProps {
   /** The categories above the food and the foods inside it, as read, for an edit. */
   readonly parentViews?: readonly FoodViewWire[];
   readonly memberViews?: readonly FoodViewWire[];
+  /** A barcode to start a new food with (D3: the scan screen found it unknown). */
+  readonly initialBarcode?: string | undefined;
   readonly onAgain: () => void;
+}
+
+/** A new food's form, with the barcode it was opened for (if any) already in the first barcode box. */
+function withBarcode(form: FormState, barcode: string | undefined): FormState {
+  return barcode === undefined || barcode.trim() === "" ? form : { ...form, barcodes: [{ key: "new-scanned", code: barcode.trim(), perScan: "1" }] };
 }
 
 /** What the boxes hold when an edit opens. */
@@ -189,7 +196,7 @@ function FoodFormBody(props: BodyProps) {
   const editing = original !== null;
   const api = useCatalogApi();
   const queryClient = useQueryClient();
-  const [form, setForm] = useState<FormState>(() => (original === null ? emptyForm("product") : stateOf(original, locale)));
+  const [form, setForm] = useState<FormState>(() => (original === null ? withBarcode(emptyForm("product"), props.initialBarcode) : stateOf(original, locale)));
   const [submitted, setSubmitted] = useState(false);
   // The cards around the food (B2): the categories above it and the foods inside it, and what changes when the form is saved.
   const [graph, setGraph] = useState<Graph>(() => startGraph(mainNodeOf(original, id0), props.parentViews ?? [], props.memberViews ?? []));
