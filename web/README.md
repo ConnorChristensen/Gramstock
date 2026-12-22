@@ -5,7 +5,7 @@ The reference web app: a Next.js shell (React, server-side rendering) that shows
 | File | What it does |
 |---|---|
 | `src/app/stock/page.tsx` | Fetches what the stock view shows on the server, then hands it to TanStack Query in the browser |
-| `src/app/expiring/page.tsx`, `src/app/foods/page.tsx` | The expiry list and the food tree; both read in the browser |
+| `src/app/foods/page.tsx` | The food tree, read in the browser |
 | `src/app/nav.tsx` | The navigation bar on every screen, labelled with the screens' own titles |
 | `src/app/scan/page.tsx` | The scan screen; the camera and the lookups run in the browser |
 | `src/app/zxing-wasm/reader.wasm/route.ts` | Serves the barcode reader's `.wasm` from the installed `zxing-wasm` package, so scanning asks no CDN. It reads the file by path from `web/node_modules`, because the bundler would otherwise compile it into the app |

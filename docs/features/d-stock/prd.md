@@ -75,7 +75,7 @@ Stock view: frozen and not-frozen sections, amounts, overdue/expired badges, sea
 ### D14. Expiry list and reminder
 **M** · For: [Organiser], [Member]
 
-An "expiring soon / overdue / expired" list and an optional daily reminder.
+Expiring soon, overdue and expired packages are found with the status filters of the stock view (D13), which count each; there is no separate list. Plus an optional daily reminder.
 
 ### D15. History and drift report
 **L** (re-check before building) · For: [Organiser]

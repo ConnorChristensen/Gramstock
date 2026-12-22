@@ -1,5 +1,5 @@
-// The main flows of the stock and food screens, in every language of the run: add packages, open, freeze, use up, read overdue and
-// expiring, browse the food tree, move between screens. Labels come from the screens' own messages for the run's language.
+// The main flows of the stock and food screens, in every language of the run: add packages, open, freeze, use up, read overdue,
+// browse the food tree, move between screens. Labels come from the screens' own messages for the run's language.
 import { expect, test } from "@playwright/test";
 import { catalogMessages, dateIn, seedCategory, seedPackage, seedProduct, stockMessages, uniqueName } from "./support.ts";
 
@@ -56,20 +56,6 @@ test("adds packages by typing the date as printed", async ({ page, locale }) => 
 
   await page.getByRole("searchbox", { name: t("search_label") }).fill(name);
   await expect(page.getByRole("button", { name: t("row_details", { name }) })).toBeVisible();
-});
-
-test("the expiring list shows an overdue package, and the navigation reaches it", async ({ page, locale }) => {
-  const t = stockMessages(languageOf(locale));
-  const name = uniqueName("Yoghurt");
-  const food = await seedProduct(name);
-  await seedPackage(food, dateIn(-1));
-
-  await page.goto("/stock");
-  await page.getByRole("link", { name: t("expiring_title"), exact: true }).click();
-  await expect(page).toHaveURL(/\/expiring$/u);
-  await expect(page.getByRole("heading", { level: 1, name: t("expiring_title") })).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: name })).toBeVisible();
-  await expect(page.getByRole("link", { name: t("expiring_title"), exact: true })).toHaveAttribute("aria-current", "page");
 });
 
 test("browses the food tree: a category opens to its members, which name their categories", async ({ page, locale }) => {

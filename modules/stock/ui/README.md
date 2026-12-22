@@ -13,7 +13,6 @@ The stock screens ([D](../../../docs/features/d-stock/prd.md)), as React compone
 | `src/barcode-camera.tsx` | The camera and the detector: the browser's own `BarcodeDetector` where it reads EAN-13, EAN-8, UPC-A and UPC-E, else the `barcode-detector` ponyfill on zxing-wasm with its `.wasm` served from the address the shell gives (`wasmUrl`). Where the address is not secure (J9), or the camera is missing, refused or broken, it says which and the typed barcode remains |
 | `src/scan-model.ts` | What the scan screen decides without a camera: the same code within 3 seconds is one scan, what a typed barcode must look like, which package an open scan opens |
 | `src/field.tsx` | A labelled input with a fixed-height line for what is said about the typing, shared by the add dialog and the scan entry |
-| `src/expiring-view.tsx` | **The expiry list (D14):** expired, overdue and expiring-soon packages grouped worst first, with a 3, 7, 14 or 30 day window; read-only |
 | `src/settings-view.tsx` | **The settings page (C6):** the household's date order for typing a printed date, day-month-year or month-day-year, saved in stock's household settings. It saves against the version it opened with and says when the settings changed since (J8) |
 | `src/stock-display.ts` | The package actions and the wording of dates and statuses that table and details share |
 | `src/use-media-query.ts` | Whether the screen is wide enough for the side panel |
