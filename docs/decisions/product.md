@@ -4,6 +4,13 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-22: The Open Food Facts User-Agent names the app and its version, with no contact
+- **Decision:** every lookup to Open Food Facts (D3) sends `User-Agent: Gramstock/<version>`, and nothing that names a person, a household or an address. Decided by the user.
+- **Alternatives:** (1) **A project address** in every instance's User-Agent (`Gramstock/<version> (<contact>)`, the form Open Food Facts asks for): it can reach the project about a misbehaving instance, but it needs an address the project doesn't yet have and puts one maintainer's contact in every install. (2) **A contact the instance's owner sets,** empty by default: more to build, document and keep working for a field that most installs would leave empty.
+- **Why:** an instance sends the barcode and nothing else, so nothing about the people using it leaves their server, and a generic client name is what the project's rules ask for when a service asks automated clients for contact details. The lookup is made once per barcode and queued under Open Food Facts' 15 reads a minute per IP address, so an instance can't plausibly overload it; the contact is for reaching the owner of a client that does.
+- **Given up:** Open Food Facts can't write to the owner of an instance that misbehaves, and may block its address instead. If Open Food Facts asks for a contact, add the owner-set setting (alternative 2).
+- **Affects:** D3, `sources/open-food-facts/`.
+
 ## 2026-12-22: A native phone app will be needed eventually
 - **Decision:** Gramstock launches as a web app only, but a native phone app (J10) will be needed later, so that a household with no technical knowledge can connect a phone to its server without installing a certificate or changing a setting. It isn't built or designed yet; UI code keeps what a native app could reuse apart from web-only components, as the [Next.js decision](architecture.md#2026-12-20-the-reference-web-app-uses-nextjs-with-server-side-rendering-and-tanstack-query) already asks. Decided by the user.
 - **Alternatives:** the web app forever ("no native app needed", the earlier principle), with a domain or Tailscale for households that can't face the certificate step; building the native app now, before the web app has been used.
