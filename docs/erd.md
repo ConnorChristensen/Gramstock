@@ -216,6 +216,7 @@ gramstock/
   sources/              lookup adapters: open-food-facts/, usda-fdc/
   host/                 mounts the installed modules; auth, routing, events, migrations; messages/ for email
   web/                  the reference app shell: navigation, sign-in, and the installed modules' ui/
+  e2e/                  end-to-end tests: Playwright against the real host and web app (`bun run test:e2e`)
   data/                 shelf-life table, built-in guideline, nutrients, with the scripts that build them
   deploy/               container image, compose file, upgrade notes
 ```

@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-22: End-to-end tests run a production build, apart from `bun run check`
+- **Decision:** the end-to-end tests (Playwright 1.66.1, Apache-2.0, in `e2e/`) start the host in development mode on an empty in-memory database (port 3100) and a production build of the web app (port 3101, built into `.next-e2e`), and run each flow in `en`, `nl`, `en-XA`, `en-XB` and at phone width. Test data is seeded through the host's API and labels come from the screens' own messages. They run with `bun run test:e2e`, not inside `bun run check`.
+- **Alternatives:** the Next.js development server (it blocks its own scripts when the page is opened by IP address, so nothing hydrates, and it compiles on first visit); the development servers and database already running (tests would change the household's data); adding the run to `check`.
+- **Why:** a production build is what a household runs, and starts predictably. An in-memory database and separate ports mean a test run cannot touch real data or collide with the development servers. Reading labels from the messages keeps one test valid in every language, and fails when a screen shows text that is not a message. `check` stays quick and needs no browser download, as the user asked for the download to be explicit.
+- **Given up:** a run takes about a minute for the build, and a developer installs a browser once (`playwright install chromium`). Firefox and WebKit are not run yet.
+- **Affects:** L1, J2, ERD sections 11 and 13; `e2e/`, `web/next.config.ts`.
+
 ## 2026-12-22: The pseudo-locales are real locales made from the English messages
 - **Decision:** the screens accept two more languages, `en-XA` (accented letters, text 40 % longer) and `en-XB` (the same text forced right to left, and `dir="rtl"` on the page). Each module's message file stays English and Dutch only: `pseudoMessages` in `shared/src/pseudo-locale.ts` makes the two from the English messages when the screens load, keeping ICU arguments, plural words and `#` intact. They are asked for like any language (`Accept-Language: en-XA`, or `GRAMSTOCK_WEB_LOCALE`) and are what the end-to-end tests run in (ERD section 13, rule 8).
 - **Alternatives:** pseudo-locale message files kept by hand (they drift from English); transforming messages only in the test run (the app would never have been shown to render them); `ar-XB`, which also changes number and date formats to Arabic ones.

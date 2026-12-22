@@ -1,0 +1,24 @@
+{
+  "name": "@gramstock/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@gramstock/catalog-contract": "workspace:*",
+    "@gramstock/catalog-ui": "workspace:*",
+    "@gramstock/shared": "workspace:*",
+    "@gramstock/stock-contract": "workspace:*",
+    "@gramstock/stock-ui": "workspace:*",
+    "@orpc/client": "1.17.4",
+    "@orpc/contract": "1.17.4",
+    "@orpc/openapi-client": "1.17.4"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@playwright/test": "1.66.1"
+  }
+}

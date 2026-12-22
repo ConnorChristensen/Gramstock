@@ -1,0 +1,17 @@
+# e2e
+
+End-to-end tests (ERD section 13, rule 8): [Playwright](https://playwright.dev) drives a browser against the real host and the real web app, so a screen, its messages, the HTTP API and the modules are tested together.
+
+```sh
+bun install
+cd e2e && node node_modules/.bin/playwright install chromium   # once, and again after Playwright is upgraded
+bun run test:e2e                                               # from the repository root
+```
+
+| File | What it does |
+|---|---|
+| `playwright.config.ts` | Starts the host (development mode, an empty in-memory database, port 3100) and a production build of the web app (port 3101), then runs every test in five projects: `en`, `nl`, `en-XA` (accented, 40 % longer), `en-XB` (right to left) and `phone` (a Pixel 7, where details open in a modal) |
+| `tests/support.ts` | Seeds foods and packages through the host's API (set-up is not what is tested) and gives each test the screens' own messages for the run's language, so the same test reads English, Dutch and the pseudo-locales |
+| `tests/stock.e2e.ts` | The flows: open, freeze and use up packages and read overdue from the date; add packages by typing the date as printed; the expiry list and the navigation; browsing the food tree; the page's language and direction |
+
+Why it is built this way is in [decisions/architecture.md](../docs/decisions/architecture.md) (2026-12-22). In short: ports differ from the development servers' so both can run; the web app is a production build, because the development server blocks its own scripts when opened by IP address; each test makes foods under a name of its own, so tests share one database without meeting; files end in `.e2e.ts` because `bun test` would run `*.spec.ts`. These tests are not part of `bun run check`, which must stay quick and needs no browser.

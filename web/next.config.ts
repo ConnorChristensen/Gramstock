@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const host = process.env["GRAMSTOCK_HOST_URL"] ?? "http://127.0.0.1:3000";
 
 const config: NextConfig = {
+  // The end-to-end run builds elsewhere, so it can start while a development server of the same app is running.
+  distDir: process.env["GRAMSTOCK_WEB_DIST"] ?? ".next",
+  // That build has its own generated types, so its type check does not see the development server's.
+  typescript: { tsconfigPath: process.env["GRAMSTOCK_WEB_DIST"] === undefined ? "tsconfig.json" : "tsconfig.e2e.json" },
   // The workspace packages ship TypeScript source.
   transpilePackages: ["@gramstock/ui", "@gramstock/stock-ui", "@gramstock/catalog-ui", "@gramstock/stock-contract", "@gramstock/catalog-contract", "@gramstock/shared"],
   // The browser talks to the host through the web app's own address: one origin, so no CORS.

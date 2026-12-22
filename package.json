@@ -8,6 +8,7 @@
     "shared",
     "ui",
     "checks",
+    "e2e",
     "host",
     "web",
     "modules/*",
@@ -22,7 +23,8 @@
     "boundaries": "depcruise --config .dependency-cruiser.cjs shared ui host modules",
     "test": "bun test",
     "check": "bun run lint && bun run boundaries && bun run test && bun run test:web",
-    "test:web": "bun run --filter @gramstock/web test"
+    "test:web": "bun run --filter @gramstock/web test",
+    "test:e2e": "bun run --filter @gramstock/e2e test"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

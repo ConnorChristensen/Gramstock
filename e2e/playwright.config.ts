@@ -1,0 +1,44 @@
+// End-to-end tests (ERD section 13, rule 8): the real host (development mode, an empty in-memory database) and the real web app, driven in a
+// browser in English, Dutch and the two pseudo-locales, and at phone width. The ports differ from the development servers', so both can run.
+import { defineConfig, devices } from "@playwright/test";
+
+const HOST_PORT = 3100;
+const WEB_PORT = 3101;
+export const HOST_URL = `http://127.0.0.1:${String(HOST_PORT)}`;
+
+const LOCALES = ["en", "nl", "en-XA", "en-XB"] as const;
+
+export default defineConfig({
+  testDir: "tests",
+  // Not `*.spec.ts` or `*.test.ts`: `bun test` would run those.
+  testMatch: "**/*.e2e.ts",
+  // Every test seeds its own foods under a name of its own, so tests share the one database without meeting.
+  fullyParallel: true,
+  forbidOnly: true,
+  reporter: "list",
+  timeout: 60_000,
+  use: { baseURL: `http://127.0.0.1:${String(WEB_PORT)}`, trace: "retain-on-failure" },
+  projects: [
+    ...LOCALES.map((locale) => ({ name: locale, use: { ...devices["Desktop Chrome"], locale } })),
+    // A phone, where details open in a modal instead of beside the list.
+    { name: "phone", use: { ...devices["Pixel 7"], locale: "en" } },
+  ],
+  webServer: [
+    {
+      command: "bun host/src/main.ts",
+      cwd: "..",
+      env: { GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: "file::memory:", GRAMSTOCK_PORT: String(HOST_PORT), GRAMSTOCK_DEV_LOCALE: "en-US" },
+      url: `${HOST_URL}/catalog/browse`,
+      reuseExistingServer: false,
+    },
+    {
+      // A production build, as a household runs it (and the development server blocks its own scripts when opened by IP address).
+      command: `node node_modules/next/dist/bin/next build && node node_modules/next/dist/bin/next start -p ${String(WEB_PORT)}`,
+      cwd: "../web",
+      env: { GRAMSTOCK_HOST_URL: HOST_URL, GRAMSTOCK_WEB_DIST: ".next-e2e" },
+      url: `http://127.0.0.1:${String(WEB_PORT)}/stock`,
+      reuseExistingServer: false,
+      timeout: 240_000,
+    },
+  ],
+});

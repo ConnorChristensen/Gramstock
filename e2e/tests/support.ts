@@ -1,0 +1,49 @@
+// What the tests share: seeding foods and packages through the host's API (the screens are what is under test, not set-up), and the
+// screens' own messages for the language of the run, so the same test reads English, Dutch and the pseudo-locales.
+import type { ContractRouterClient } from "@orpc/contract";
+import { createORPCClient } from "@orpc/client";
+import { OpenAPILink } from "@orpc/openapi-client/fetch";
+import { catalogContract } from "@gramstock/catalog-contract/routes";
+import { catalogMessages } from "@gramstock/catalog-ui/messages";
+import { FoodId, newId, PackageId } from "@gramstock/shared/ids";
+import { stockContract } from "@gramstock/stock-contract/routes";
+import { stockMessages } from "@gramstock/stock-ui/messages";
+import { HOST_URL } from "../playwright.config.ts";
+
+const catalog: ContractRouterClient<typeof catalogContract> = createORPCClient(new OpenAPILink(catalogContract, { url: `${HOST_URL}/catalog` }));
+const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new OpenAPILink(stockContract, { url: `${HOST_URL}/stock` }));
+
+export { catalogMessages, stockMessages };
+
+/** A name no other test uses, so a test finds its own food in a list that every test adds to. */
+export function uniqueName(what: string): string {
+  return `Test ${what} ${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** A household-local date `days` from today, as the screens' API writes it. The host uses this machine's time zone. */
+export function dateIn(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return new Intl.DateTimeFormat("sv-SE").format(date);
+}
+
+/** A product of 1000 g or ml with a date that means "best before", ready to take packages. */
+export async function seedProduct(name: string, measure: "g" | "ml" = "ml"): Promise<FoodId> {
+  const id = newId(FoodId);
+  await catalog.createFood({ kind: "product", id, name, measure, package_size: 1000 });
+  await stock.setFoodShelfLife({ food_id: id, expected_updated_at: null, date_type: "best_before" });
+  return id;
+}
+
+export async function seedCategory(name: string, members: readonly FoodId[]): Promise<FoodId> {
+  const id = newId(FoodId);
+  await catalog.createFood({ kind: "category", id, name, measure: "ml" });
+  for (const member of members) {
+    await catalog.addMembership({ category_id: id, member_id: member });
+  }
+  return id;
+}
+
+export async function seedPackage(product: FoodId, date: string): Promise<void> {
+  await stock.addPackages({ ids: [newId(PackageId)], product_id: product, date });
+}
