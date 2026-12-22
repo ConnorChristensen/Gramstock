@@ -21,7 +21,7 @@ export function createHost(
   config: HostConfig,
   db: HostDatabase = openDatabase(config.databasePath),
   /** Tests pass a fake; otherwise unknown barcodes go to Open Food Facts. */
-  lookup: BarcodeLookupPort = createOpenFoodFacts({ baseUrl: config.openFoodFactsUrl, version, fetch: (url, init) => fetch(url, init), sleep: (milliseconds) => Bun.sleep(milliseconds) }),
+  lookup: BarcodeLookupPort = createOpenFoodFacts({ baseUrl: config.openFoodFactsUrl, minGapMs: config.openFoodFactsGapMs, version, fetch: (url, init) => fetch(url, init), sleep: (milliseconds) => Bun.sleep(milliseconds) }),
 ) {
   migrateAll(db);
   // One connection, so one serializer: transactions of different modules wait for each other.

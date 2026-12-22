@@ -32,6 +32,8 @@ const Settings = z.object({
     .url({ protocol: /^https?$/u, error: "open_food_facts_url_must_be_http" })
     .transform((url) => url.replace(/\/+$/u, ""))
     .default("https://world.openfoodfacts.org"),
+  /** The wait between two lookups. 4000 keeps under Open Food Facts' 15 reads a minute per IP address; lower it only for a server of your own or a test stand-in. */
+  GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS: z.coerce.number().pipe(z.int().min(0).max(60_000)).default(4000),
 });
 
 export interface HostConfig {
@@ -43,6 +45,8 @@ export interface HostConfig {
   readonly devTimeZone: TimeZone;
   /** The Open Food Facts server, without a trailing slash. */
   readonly openFoodFactsUrl: string;
+  /** Milliseconds between two lookups there. */
+  readonly openFoodFactsGapMs: number;
 }
 
 /** What a setting got wrong: its name and a code, never a sentence. */
@@ -81,5 +85,6 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): H
     devLocale: settings.GRAMSTOCK_DEV_LOCALE,
     devTimeZone: settings.GRAMSTOCK_DEV_TIME_ZONE,
     openFoodFactsUrl: settings.GRAMSTOCK_OPEN_FOOD_FACTS_URL,
+    openFoodFactsGapMs: settings.GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS,
   };
 }

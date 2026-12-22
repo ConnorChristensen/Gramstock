@@ -47,6 +47,13 @@ test("the Open Food Facts server is the public one unless set, and must be an ht
   expect(problemsOf({ ...GOOD, GRAMSTOCK_OPEN_FOOD_FACTS_URL: "nope" }).map((problem) => problem.setting)).toEqual(["GRAMSTOCK_OPEN_FOOD_FACTS_URL"]);
 });
 
+test("the wait between Open Food Facts lookups keeps its rate limit unless set lower, and must be a whole number of milliseconds", () => {
+  expect(loadConfig(GOOD).openFoodFactsGapMs).toBe(4000);
+  expect(loadConfig({ ...GOOD, GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS: "0" }).openFoodFactsGapMs).toBe(0);
+  expect(problemsOf({ ...GOOD, GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS: "-1" }).map((problem) => problem.setting)).toEqual(["GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS"]);
+  expect(problemsOf({ ...GOOD, GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS: "1.5" }).map((problem) => problem.setting)).toEqual(["GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS"]);
+});
+
 test("a database can be a file path or kept in memory", () => {
   expect(loadConfig({ ...GOOD, DATABASE_URL: "file:/data/g.sqlite" }).databasePath).toBe("/data/g.sqlite");
   expect(loadConfig({ ...GOOD, DATABASE_URL: "file::memory:" }).databasePath).toBe(":memory:");
