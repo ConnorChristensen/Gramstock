@@ -9,6 +9,7 @@ import { SmartCoercionPlugin } from "@orpc/json-schema";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import { Hono } from "hono";
 import type { Context } from "hono";
+import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import { catalogRefusals, refusalNameOf as catalogRefusalName } from "@gramstock/catalog-contract/routes";
@@ -21,8 +22,11 @@ import { createStockRouter, refuseInvalidInput as refuseInvalidStockInput } from
 import { MAX_EVENTS_PER_PAGE } from "@gramstock/shared/events";
 import { EventId } from "@gramstock/shared/ids";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
+import { cursorAt, cursorIsTooOld, LIVE_PATH } from "@gramstock/shared/live";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { HostDatabase } from "./database.ts";
+import { followEvents } from "./live.ts";
+import type { LiveTiming } from "./live.ts";
 import { listModules } from "./registry.ts";
 
 export interface AppDependencies {
@@ -31,7 +35,14 @@ export interface AppDependencies {
   readonly stock: StockModule;
   /** Who is making this request (ERD section 12). Development mode answers with one fixed person. */
   readonly contextOf: (request: Request) => Promise<RequestContext>;
+  /** How the live stream looks for changes. Tests make it quick. */
+  readonly liveTiming?: LiveTiming;
+  /** The time, in milliseconds. Tests set it. */
+  readonly now?: () => number;
 }
+
+/** A change shows on every open screen within a few seconds (J8): one second to notice it, and a comment line when quiet so nothing in between closes the connection. */
+const DEFAULT_LIVE_TIMING: LiveTiming = { pollMilliseconds: 1000, heartbeatMilliseconds: 5000 };
 
 /** The query of `GET /events`: events after one, at most `limit`. */
 const EventsQuery = z.object({
@@ -61,6 +72,8 @@ function refusalOf(error: unknown): { name: string; status: 400 | 403 | 404 | 40
 
 export function createApp(deps: AppDependencies): Hono {
   const { db, catalog, stock, contextOf } = deps;
+  const liveTiming = deps.liveTiming ?? DEFAULT_LIVE_TIMING;
+  const now = deps.now ?? Date.now;
   // A query string holds only text: the plugin reads "7" as the number and "true" as the boolean where the schema says so.
   const catalogHandler = new OpenAPIHandler(createCatalogRouter(catalog), {
     plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
@@ -70,6 +83,21 @@ export function createApp(deps: AppDependencies): Hono {
     plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
     clientInterceptors: [refuseInvalidStockInput],
   });
+
+  /** The installed modules' events after one, oldest first. Each module's come oldest first, so the oldest `limit` of both together are the first `limit` of the merge. */
+  async function readEvents(request: RequestContext, input: { after: EventId | null; limit: number }) {
+    const [fromCatalog, fromStock] = await Promise.all([catalog.listEvents(request, input), stock.listEvents(request, input)]);
+    return [...fromCatalog, ...fromStock].sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, input.limit);
+  }
+
+  /** A module's refusal as an error response; anything else is a bug and goes on to `onError`. */
+  function refuse(c: Context, error: unknown) {
+    const refusal = refusalOf(error);
+    if (refusal === null) {
+      throw error;
+    }
+    return c.json(errorBody(refusal.name, refusal.status, refusal.data, true), refusal.status);
+  }
 
   const app = new Hono();
 
@@ -91,19 +119,32 @@ export function createApp(deps: AppDependencies): Hono {
       return c.json(errorBody("BAD_REQUEST", 400, { code: "invalid_input", field: invalid?.field ?? "", reason: invalid?.reason ?? "invalid" }, true), 400);
     }
     const request = await contextOf(c.req.raw);
-    const input = { after: query.data.after ?? null, limit: query.data.limit };
     try {
-      // Each module's events come oldest first, so the oldest `limit` of both together are the first `limit` of the merge.
-      const [fromCatalog, fromStock] = await Promise.all([catalog.listEvents(request, input), stock.listEvents(request, input)]);
-      const merged = [...fromCatalog, ...fromStock].sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, input.limit);
-      return c.json(merged);
+      return c.json(await readEvents(request, { after: query.data.after ?? null, limit: query.data.limit }));
     } catch (error) {
-      const refusal = refusalOf(error);
-      if (refusal === null) {
-        throw error;
-      }
-      return c.json(errorBody(refusal.name, refusal.status, refusal.data, true), refusal.status);
+      return refuse(c, error);
     }
+  });
+
+  // J8: the stream every open screen follows. A browser sends the ID of the last event it saw as `Last-Event-ID` when it
+  // reconnects, and gets everything after it. Without one, or with one too old to continue from, the stream starts now and
+  // says so, and the screen fetches everything it shows again.
+  app.get(LIVE_PATH, async (c) => {
+    const request = await contextOf(c.req.raw);
+    // A browser that reconnects by itself sends the header; one that had to make a new connection (the old one failed for good) sends the query.
+    const sent = EventId.safeParse(c.req.header("last-event-id") ?? c.req.query("last_event_id"));
+    const resumable = sent.success && !cursorIsTooOld(sent.data, now());
+    const start = sent.success && resumable ? sent.data : cursorAt(now());
+    try {
+      // Read once before the stream starts, so a refusal (no permission to read) is an ordinary error response.
+      await readEvents(request, { after: start, limit: 1 });
+    } catch (error) {
+      return refuse(c, error);
+    }
+    const response = streamSSE(c, (stream) => followEvents(stream, { request, read: readEvents, start, ready: { resumed: resumable }, timing: liveTiming, now }));
+    // `no-transform` keeps a proxy (the web app's rewrite compresses by default) from holding the stream back to compress it.
+    response.headers.set("cache-control", "no-cache, no-transform");
+    return response;
   });
 
   app.notFound((c) => c.json(errorBody("NOT_FOUND", 404, undefined, false), 404));

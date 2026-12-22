@@ -7,7 +7,8 @@ One Hono process on Bun that mounts the installed modules (catalog and stock so 
 | `src/config.ts` | Reads and checks the settings; a bad one stops the start and is named |
 | `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
 | `src/dev-context.ts` | The request context of development mode |
-| `src/app.ts` | The routes: `/catalog/*`, `/stock/*`, `/events`, `/modules` |
+| `src/app.ts` | The routes: `/catalog/*`, `/stock/*`, `/events`, `/live`, `/modules` |
+| `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
 | `src/main.ts` | Wires the real catalog into stock on one connection and one serializer, and starts the server |
 | `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`) and their migration |
 | `tests/` | Config checks, and the whole flow over HTTP |
@@ -60,6 +61,14 @@ Stop and start the host: the data is still there. Every route, with its inputs a
 - **A refusal:** `{ "defined": true, "code": "REFUSED", "status": 422, "data": { "code": "no_package_to_remove", … } }`. `code` is one of `BAD_REQUEST` 400, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT` 409, `REFUSED` 422; `data.code` and its parameters say exactly what. Bad input is `BAD_REQUEST` with `data` `{ "code": "invalid_input", "field", "reason" }`.
 - **A bug:** 500 with no detail (it is logged).
 - **`GET /events?after=<event id>&limit=`:** the events from both modules, oldest first, as CloudEvents ([ERD section 12](../docs/erd.md#events-saved-with-the-change-fetched-by-the-receiver)). Kept 30 days.
+
+## Live updates (J8)
+`GET /live` is a server-sent events stream for open screens ([ERD section 12](../docs/erd.md#live-updates-to-the-ui-j8)). Try it with `curl -N localhost:3000/live` while changing something in another terminal.
+- **`ready`** comes first: `event: ready`, `id:` the cursor, `data: {"resumed": false}`, and `retry: 2000` (the wait before a browser reconnects). `resumed` is true only when the request named a last event (header `Last-Event-ID`, or `?last_event_id=`) that is newer than 30 days: the events after it follow. Otherwise the stream starts from now and the screen fetches everything again.
+- **Each event** is a message whose `id` is the event's ID and whose data is the CloudEvents envelope (the same as `GET /events`), from both modules in order.
+- **`: alive`** comment lines every 5 seconds when quiet. The host looks for new events once a second.
+- A person without permission to read gets the same 403 as `GET /events`, not a stream.
+- The response says `Cache-Control: no-cache, no-transform`, so a proxy such as the web app's rewrite does not compress and hold the stream back.
 
 ## Settings
 | Variable | Default | |
