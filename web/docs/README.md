@@ -5,7 +5,7 @@ What the screens of the reference web app do, how each one is laid out, and why.
 The screens themselves live in the modules' `ui/` packages (ERD section 10, rule 6); `web/` only mounts them. These docs cover all of them in one place, because a person meets them as one app, not as modules.
 
 ## Why this folder exists
-Requirements alone left too much to whoever built a screen, and some screens came out redundant (an expiry page that repeated the stock view's filters, a Settings link on the stock view beside the same link in the navigation) or not as the product owner pictured them. Changing a doc is cheaper than changing a screen, so screens are designed here first and iterated on as text (decided by the user, [decision](../../docs/decisions/product.md#2026-12-22-screens-are-designed-in-webdocs-before-they-are-built)).
+Requirements alone leave too much room for interpretation. Changing a doc is cheaper than changing a screen, so screens are designed here first and iterated on as text (decided by the user, [decision](../../docs/decisions/product.md#2026-12-22-screens-are-designed-in-webdocs-before-they-are-built)).
 
 ## How to read the status marks
 Every screen and every major section carries one:
