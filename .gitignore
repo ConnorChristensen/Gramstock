@@ -1,6 +1,8 @@
-# Files git never tracks: installed packages, build info, local environment files, macOS clutter.
+# Files git never tracks: installed packages, build info, local environment files, editor settings, macOS clutter.
 
 .DS_Store
+# Obsidian's settings, from opening the repository as a vault to read the docs.
+.obsidian
 .env
 node_modules
 *.tsbuildinfo
