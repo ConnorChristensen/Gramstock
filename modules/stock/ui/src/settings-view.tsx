@@ -18,12 +18,19 @@ export function SettingsView(props: { locale: Locale }) {
   const api = useStockApi();
   const queryClient = useQueryClient();
   const settings = useQuery(api.stock.householdSettings.queryOptions());
+  // The settings as they were when the page opened: saving is checked against this version (ERD rule 6.12), so a later read (a live
+  // update, J8) must not replace it. `settings.data` is the latest read, only compared to this.
+  const [opened, setOpened] = useState<typeof settings.data>(undefined);
+  if (opened === undefined && settings.data !== undefined) {
+    setOpened(settings.data);
+  }
   const [choice, setChoice] = useState<DateOrder | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const save = useMutation(
     api.stock.updateHouseholdSettings.mutationOptions({
-      onSuccess: async () => {
+      onSuccess: async (saved) => {
+        setOpened(saved);
         setFailure(null);
         setSaved(true);
         setChoice(null);
@@ -42,7 +49,8 @@ export function SettingsView(props: { locale: Locale }) {
       <a href="/stock" className="text-sm underline">{t("settings_back")}</a>
     </div>
   );
-  if (settings.isError) {
+  // A failed refetch (the connection dropped) must not take the form away: only a read that never succeeded is a failure.
+  if (settings.isError && opened === undefined) {
     return (
       <section className={page}>
         {heading}
@@ -53,7 +61,7 @@ export function SettingsView(props: { locale: Locale }) {
       </section>
     );
   }
-  if (settings.data === undefined) {
+  if (settings.data === undefined || opened === undefined) {
     return (
       <section className={page} role="status">
         <span className="sr-only">{t("loading")}</span>
@@ -62,11 +70,24 @@ export function SettingsView(props: { locale: Locale }) {
       </section>
     );
   }
-  const current = settings.data;
+  const current = opened;
+  const changedElsewhere = settings.data.updated_at !== opened.updated_at;
   const chosen = choice ?? current.printed_date_order;
   return (
     <section className={page}>
       {heading}
+      {changedElsewhere ? (
+        <Alert>
+          <AlertDescription>
+            <div className="flex flex-col gap-2">
+              <p>{t("settings_changed_since_opened")}</p>
+              <div>
+                <Button type="button" variant="outline" className="h-11 px-4" onClick={() => { setOpened(settings.data); setChoice(null); setFailure(null); }}>{t("reload")}</Button>
+              </div>
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {

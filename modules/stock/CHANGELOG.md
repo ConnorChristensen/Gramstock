@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- UI: the settings page says when the settings changed since it opened and saves against the version it opened with (J8); a "not live" message for the shell.
 - Contract version 0.2.0: the household settings carry `printed_date_order` (`dmy` or `mdy`, C6), and `updateHouseholdSettings` requires it. Migration adds the column with default `dmy`.
 - First slice: shelf-life settings with inheritance, adding packages (by hand, by barcode, loose, multipack), open, freeze, thaw, scan out and tap out, stock totals, `in_stock_products`, the expiry list, the in-memory storage adapter.
 - Events (ERD section 12), HTTP routes with a generated OpenAPI file (contract version 0.1.0), and a SQLite storage adapter with its migration.
