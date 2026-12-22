@@ -11,6 +11,8 @@ import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { CatalogApiProvider, type CatalogApi } from "../src/api.tsx";
 import { FoodForm } from "../src/food-form.tsx";
+import { FoodFromBarcode } from "../src/food-from-barcode.tsx";
+import type { BarcodeLookup } from "@gramstock/shared/barcode-lookup";
 import type { Locale } from "../src/messages.ts";
 
 afterEach(cleanup);
@@ -398,4 +400,52 @@ test("speaks Dutch", async () => {
   show(api, "nl");
   expect(await screen.findByRole("heading", { name: "Nieuw voedsel" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Voedsel opslaan" })).toBeTruthy();
+});
+
+// D3: an unknown barcode opens the form with what Open Food Facts suggested, and the form opens whatever the answer was.
+function showFromBarcode(api: CatalogApi, locale: Locale, find: (barcode: string) => Promise<BarcodeLookup>) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <CatalogApiProvider api={api}>
+        <FoodFromBarcode locale={locale} barcode="5449000000996" find={find} />
+      </CatalogApiProvider>
+    </QueryClientProvider>,
+  );
+}
+
+const SUGGESTION: BarcodeLookup = {
+  status: "found",
+  product: { barcode: "5449000000996", name: "Test Cola", name_language: "en", brand: "Testco", measure: "ml", package_size: 330, category_tags: ["en:colas"] },
+};
+
+test("a found barcode fills in the name, brand, size and measure, and says to check them", async () => {
+  const host = fakeHost();
+  showFromBarcode(host.api, "en", () => Promise.resolve(SUGGESTION));
+  expect(screen.getByText("Looking this barcode up on Open Food Facts…")).toBeTruthy();
+  expect(await screen.findByText(/Filled in from Open Food Facts/u)).toBeTruthy();
+  expect(screen.getByDisplayValue("Test Cola")).toBeTruthy();
+  expect(screen.getByDisplayValue("Testco")).toBeTruthy();
+  expect(screen.getByDisplayValue("330")).toBeTruthy();
+  expect(screen.getByDisplayValue("5449000000996")).toBeTruthy();
+  expect(screen.getByRole("radio", { name: /millilit/iu })).toHaveProperty("checked", true);
+});
+
+test("a name in another language than the household's is marked as such", async () => {
+  const host = fakeHost();
+  showFromBarcode(host.api, "nl", () => Promise.resolve(SUGGESTION));
+  expect(await screen.findByText(/geen naam in jouw taal/u)).toBeTruthy();
+  expect(screen.getByText(/in het Engels/u)).toBeTruthy();
+});
+
+test("an unknown barcode and an unreachable source each open an empty form with the barcode, and say why", async () => {
+  const unknown = fakeHost();
+  showFromBarcode(unknown.api, "en", () => Promise.resolve({ status: "not_found" }));
+  expect(await screen.findByText(/does not know this barcode/u)).toBeTruthy();
+  expect(screen.getByDisplayValue("5449000000996")).toBeTruthy();
+  cleanup();
+  const down = fakeHost();
+  showFromBarcode(down.api, "en", () => Promise.resolve({ status: "unavailable", reason: "busy" }));
+  expect(await screen.findByText(/could not be reached/u)).toBeTruthy();
+  expect(screen.getByDisplayValue("5449000000996")).toBeTruthy();
 });

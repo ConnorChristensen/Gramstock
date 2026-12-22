@@ -37,6 +37,7 @@ import { changesOf, dropChildren, existingNode, readGraph, startGraph, type Grap
 import { FoodTree } from "./food-tree.tsx";
 import { RequiredMark } from "./required-mark.tsx";
 import { changedSinceOpened, newProgress, saveFood, type Original } from "./food-save.ts";
+import type { BarcodeLookup } from "@gramstock/shared/barcode-lookup";
 import { catalogMessages, type CatalogMessages, type Locale } from "./messages.ts";
 
 const PAGE = "mx-auto flex w-full max-w-xl flex-col gap-5 p-2 sm:p-4";
@@ -46,16 +47,40 @@ const SELECT =
   "h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
 
 /** The form for a new food, or for the food with this ID. The ID is the route's text, so a wrong one is shown as not found. */
-export function FoodForm(props: { locale: Locale; foodId?: string; initialBarcode?: string | undefined }) {
+export function FoodForm(props: { locale: Locale; foodId?: string; initialBarcode?: string | undefined; lookup?: BarcodeLookup | undefined }) {
   const t = useMemo(() => catalogMessages(props.locale), [props.locale]);
   // Saving and then "add another" or "keep editing" starts the form afresh: a new ID, or the food as it now is.
   const [generation, setGeneration] = useState(0);
   const again = () => { setGeneration((value) => value + 1); };
   if (props.foodId === undefined) {
-    return <FoodFormBody key={generation} t={t} locale={props.locale} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} onAgain={again} />;
+    return <FoodFormBody key={generation} t={t} locale={props.locale} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} lookup={generation === 0 ? props.lookup : undefined} onAgain={again} />;
   }
   const id = FoodIdSchema.safeParse(props.foodId);
   return id.success ? <EditLoader key={generation} t={t} locale={props.locale} id={id.data} onAgain={again} /> : <Failed t={t} />;
+}
+
+/** What the lookup found, said once above the form (D3). A name in another language than the household's is marked as such (L10). */
+function LookupNote(props: { t: CatalogMessages; locale: Locale; lookup: BarcodeLookup }) {
+  const { t, locale, lookup } = props;
+  if (lookup.status !== "found") {
+    return (
+      <Alert>
+        <AlertDescription>{t(lookup.status === "not_found" ? "lookup_not_found" : "lookup_unavailable")}</AlertDescription>
+      </Alert>
+    );
+  }
+  const { name_language: language } = lookup.product;
+  const other = lookup.product.name !== null && language !== null && language !== new Intl.Locale(locale).language;
+  return (
+    <Alert>
+      <AlertDescription>
+        <div className="flex flex-col gap-1">
+          <p>{t("lookup_found")}</p>
+          {other ? <p>{t("lookup_other_language", { language: new Intl.DisplayNames([locale], { type: "language", fallback: "code" }).of(language) ?? language })}</p> : null}
+        </div>
+      </AlertDescription>
+    </Alert>
+  );
 }
 
 function Failed(props: { t: CatalogMessages; retry?: () => void }) {
@@ -148,12 +173,28 @@ interface BodyProps {
   readonly memberViews?: readonly FoodViewWire[];
   /** A barcode to start a new food with (D3: the scan screen found it unknown). */
   readonly initialBarcode?: string | undefined;
+  /** What Open Food Facts said about that barcode (D3): a suggestion fills the name, brand and size, and every answer is said above the form. */
+  readonly lookup?: BarcodeLookup | undefined;
   readonly onAgain: () => void;
 }
 
 /** A new food's form, with the barcode it was opened for (if any) already in the first barcode box. */
 function withBarcode(form: FormState, barcode: string | undefined): FormState {
   return barcode === undefined || barcode.trim() === "" ? form : { ...form, barcodes: [{ key: "new-scanned", code: barcode.trim(), perScan: "1" }] };
+}
+
+/** A new food's form with what Open Food Facts suggested typed in (D3); the household changes or confirms it. A missing part stays empty: nothing is guessed. */
+function withSuggestion(form: FormState, lookup: BarcodeLookup | undefined, locale: Locale): FormState {
+  if (lookup?.status !== "found") {
+    return form;
+  }
+  const { name, brand, measure, package_size } = lookup.product;
+  return {
+    ...form,
+    name: name ?? form.name,
+    brand: brand ?? form.brand,
+    ...(measure !== null && package_size !== null ? { measure, packageSize: numberText(package_size, locale) } : {}),
+  };
 }
 
 /** What the boxes hold when an edit opens. */
@@ -196,7 +237,7 @@ function FoodFormBody(props: BodyProps) {
   const editing = original !== null;
   const api = useCatalogApi();
   const queryClient = useQueryClient();
-  const [form, setForm] = useState<FormState>(() => (original === null ? withBarcode(emptyForm("product"), props.initialBarcode) : stateOf(original, locale)));
+  const [form, setForm] = useState<FormState>(() => (original === null ? withSuggestion(withBarcode(emptyForm("product"), props.initialBarcode), props.lookup, locale) : stateOf(original, locale)));
   const [submitted, setSubmitted] = useState(false);
   // The cards around the food (B2): the categories above it and the foods inside it, and what changes when the form is saved.
   const [graph, setGraph] = useState<Graph>(() => startGraph(mainNodeOf(original, id0), props.parentViews ?? [], props.memberViews ?? []));
@@ -331,6 +372,7 @@ function FoodFormBody(props: BodyProps) {
   const changedElsewhere = !started && original !== null && props.original !== null && changedSinceOpened(original, props.original);
   const alerts = (
     <>
+      {original === null && props.lookup !== undefined ? <LookupNote t={t} locale={locale} lookup={props.lookup} /> : null}
       {changedElsewhere ? (
         <Alert>
           <AlertDescription>
