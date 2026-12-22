@@ -42,6 +42,11 @@ A change made anywhere in the household (another phone, a cook, a put-away, a da
 
 Phones use Gramstock over HTTPS, which the camera (D1) needs. The default install provides a local certificate and a **setup page** over plain HTTP: download the certificate, scan a QR code for the secure address, follow short steps for Android or iPhone. Every other plain HTTP address redirects to it. A screen that needs the camera on an address that isn't secure says why the camera can't start, links to the setup page, and still accepts a typed barcode. A household with its own domain or Tailscale skips the setup page ([decision](../../decisions/product.md#2026-12-22-phones-reach-gramstock-over-https-with-a-local-certificate-by-default)).
 
+### J10. A phone app that connects without a certificate step
+**L** (re-check before building) · For: [Organiser], [Member]
+
+A native phone app connects to the household's server **without the person installing a certificate or changing a phone setting**, and does on the phone what the web app does. Needed because even the one-time certificate step of J9 is too much for households without technical knowledge ([decision](../../decisions/product.md#2026-12-22-a-native-phone-app-will-be-needed-eventually)).
+
 ### J7. Brief offline use
 **L** (re-check before building) · For: [Organiser], [Member]
 

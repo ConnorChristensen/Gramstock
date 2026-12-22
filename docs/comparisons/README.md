@@ -60,6 +60,7 @@ Gramstock deliberately leaves these out, so pick another app if you need them (s
 - Logging food you ate that wasn't planned (snacks, restaurant meals): use Cronometer, MyFitnessPal or SparkyFitness.
 - Importing recipes from a web page at launch: use Mealie, Tandoor or Paprika.
 - Exercise, weight, sleep or wearable tracking: SparkyFitness, Cronometer.
-- Prices and budgets, non-food items (foil, cleaning products), imperial units, storage locations beyond frozen/not frozen, native mobile apps, Bluetooth scanners.
+- Prices and budgets, non-food items (foil, cleaning products), imperial units, storage locations beyond frozen/not frozen, Bluetooth scanners.
+- Native mobile apps at launch (one is planned for later, J10).
 - Automatic whole-week meal generation to hit macros: Eat This Much.
 - A mature, widely used project today. Gramstock has no code yet.

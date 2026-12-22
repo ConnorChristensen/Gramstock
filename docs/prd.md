@@ -53,7 +53,7 @@ Two kinds of household use it: **everyday** (less waste, easier planning) and **
 - **Good defaults over data entry.** Shelf lives come pre-filled for common foods, at the level of caution the household chooses, and the household can override any of them.
 - **The plan is the record.** What was planned, with each person's portions, is the history. There is no separate food diary.
 - **Deterministic core, optional AI.** Every feature works the same way every time without AI. AI helpers are optional, off by default, and **only suggest**: they never change stock, plans or recipes without the user confirming.
-- **Phone first.** Every job works one-handed on a phone. Installable as a web app; no native app needed.
+- **Phone first.** Every job works one-handed on a phone. Installable as a web app at launch. A native app comes later, so that households without technical knowledge can connect a phone without trusting a certificate (J10).
 - **Nutrition is optional.** Everyday households never see a calorie unless they turn it on.
 - **Your data is yours.** Users enter or confirm the data. The app pre-fills from Open Food Facts, USDA FoodData Central and the shelf-life table, but never makes up products, categories, recipes or nutrient values. Export everything at any time.
 - **Small and calm.** Few settings, good defaults, advanced options tucked away.
@@ -105,7 +105,7 @@ Alex and Sam are the [named personas](personas/README.md#named-personas) of the 
 - Imperial units, in any country (everything else regional is in L).
 - Connected (Bluetooth/smart) kitchen scales; weighing is done on any kitchen scale and typed in.
 - AI that acts without confirmation.
-- Native mobile apps.
+- Native mobile apps at launch. One will be needed later (J10), for households that can't trust the local certificate.
 - Prices and budgets.
 - Chores and non-food items (foil, cleaning products, toiletries, medicine). Households that track these in Grocy today stop tracking them.
 - Custom fields and custom entities (like Grocy's userfields and userentities). A real need for extra data becomes a feature, or a new module (ERD section 10).
