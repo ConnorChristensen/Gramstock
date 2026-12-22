@@ -1,0 +1,7 @@
+// Compiler settings for the Open Food Facts adapter's src: no Bun or Node types, so it also runs on Node.js. `fetch` and the wait are passed in.
+
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": [] },
+  "include": ["src"]
+}

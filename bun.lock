@@ -50,6 +50,7 @@
         "@gramstock/catalog": "workspace:*",
         "@gramstock/catalog-contract": "workspace:*",
         "@gramstock/catalog-sqlite": "workspace:*",
+        "@gramstock/open-food-facts": "workspace:*",
         "@gramstock/shared": "workspace:*",
         "@gramstock/stock": "workspace:*",
         "@gramstock/stock-contract": "workspace:*",
@@ -226,6 +227,14 @@
         "zod": "4.6.7",
       },
     },
+    "sources/open-food-facts": {
+      "name": "@gramstock/open-food-facts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/shared": "workspace:*",
+        "zod": "4.6.7",
+      },
+    },
     "ui": {
       "name": "@gramstock/ui",
       "version": "0.0.0",
@@ -377,6 +386,8 @@
     "@gramstock/e2e": ["@gramstock/e2e@workspace:e2e"],
 
     "@gramstock/host": ["@gramstock/host@workspace:host"],
+
+    "@gramstock/open-food-facts": ["@gramstock/open-food-facts@workspace:sources/open-food-facts"],
 
     "@gramstock/shared": ["@gramstock/shared@workspace:shared"],
 

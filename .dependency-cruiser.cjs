@@ -46,6 +46,13 @@ module.exports = {
       from: { path: "^shared/" },
       to: { path: "^(modules|host|web|sources|data|deploy|checks)/" },
     },
+    {
+      name: "source-uses-only-shared",
+      comment: "A source adapter suggests data and the host carries it on: it imports shared/ (the lookup types) and nothing else in the repo.",
+      severity: "error",
+      from: { path: "^sources/([^/]+)/" },
+      to: { path: "^(modules|host|web|ui|data|deploy|checks)/" },
+    },
     { name: "no-circular", severity: "error", from: {}, to: { circular: true } },
     { name: "not-to-unresolvable", severity: "error", from: {}, to: { couldNotResolve: true } },
   ],

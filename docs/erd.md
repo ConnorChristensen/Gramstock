@@ -228,6 +228,7 @@ gramstock/
 4. **Each module is tested alone.** CI installs each module from its built package, with only its required dependencies and fakes for the rest, and runs its tests. Every storage adapter runs its module's storage test suite.
 5. **Each piece is published as its own package** with its own semantic version: the module, each storage adapter, the contract, and the module's UI package. Breaking a contract means a new major version of that module only.
 6. **The UI is split the same way.** Each module ships its own screens in `ui/`; `web/` is only a shell that shows the screens of the installed modules. A pantry app is the shell + catalog UI + stock UI.
+7. **A source adapter imports only `shared/`.** What it suggests crosses in a type from `shared/` (such as `shared/src/barcode-lookup.ts`), the host carries it, and a screen shows it; it never imports a module and never writes to one. The boundary check enforces it.
 
 ### Taking a module out
 | To… | Do this |

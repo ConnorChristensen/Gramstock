@@ -1,0 +1,7 @@
+// Compiler settings for the adapter's tests: the same, plus Bun's types for bun:test.
+
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": { "types": ["bun"] },
+  "include": ["../src", "."]
+}

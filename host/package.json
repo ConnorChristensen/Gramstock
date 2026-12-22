@@ -8,6 +8,7 @@
     "@gramstock/catalog": "workspace:*",
     "@gramstock/catalog-contract": "workspace:*",
     "@gramstock/catalog-sqlite": "workspace:*",
+    "@gramstock/open-food-facts": "workspace:*",
     "@gramstock/shared": "workspace:*",
     "@gramstock/stock": "workspace:*",
     "@gramstock/stock-contract": "workspace:*",
