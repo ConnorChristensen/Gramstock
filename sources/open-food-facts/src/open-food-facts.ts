@@ -23,6 +23,8 @@ export interface OpenFoodFactsOptions {
   readonly minGapMs?: number;
   /** How many times a 429 or 503 is tried again. */
   readonly retries?: number;
+  /** How many lookups may wait in the queue; one more is answered `busy` at once and sends nothing. */
+  readonly maxWaiting?: number;
   /** The wait, in milliseconds: passed in because `setTimeout` is not part of the language, and tests move the clock by hand instead. */
   readonly sleep: (milliseconds: number) => Promise<void>;
   /** The clock, in milliseconds. Defaults to the system's. */
@@ -37,6 +39,8 @@ const BARCODE = /^\d{6,14}$/u;
 export function createOpenFoodFacts(options: OpenFoodFactsOptions): BarcodeLookupPort {
   const minGap = options.minGapMs ?? 4000;
   const retries = options.retries ?? 3;
+  const maxWaiting = options.maxWaiting ?? 5;
+  let waiting = 0;
   const now = options.now ?? Date.now;
   const { sleep } = options;
   const headers = { "user-agent": `Gramstock/${options.version}`, accept: "application/json" };
@@ -104,6 +108,10 @@ export function createOpenFoodFacts(options: OpenFoodFactsOptions): BarcodeLooku
       if (known !== undefined) {
         return Promise.resolve(known);
       }
+      if (waiting >= maxWaiting) {
+        return Promise.resolve({ status: "unavailable", reason: "busy" });
+      }
+      waiting += 1;
       const next = tail.then(async () => {
         // A request that was waiting behind another for the same barcode finds its answer remembered by then.
         const earlier = remembered.get(key);
@@ -119,7 +127,7 @@ export function createOpenFoodFacts(options: OpenFoodFactsOptions): BarcodeLooku
           remembered.set(key, answer);
         }
         return answer;
-      });
+      }).finally(() => { waiting -= 1; });
       tail = next.catch(() => undefined);
       return next;
     },

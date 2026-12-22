@@ -123,3 +123,10 @@ test("no network, an answer that is not JSON, one of the wrong shape and a serve
   expect(await setup([{ status: 404, body: { status: "failure", result: { id: "something_else" } } }]).source.lookupBarcode("11111111", "en")).toEqual({ status: "unavailable", reason: "invalid_response" });
   expect(await setup([{ status: 500, body: {} }]).source.lookupBarcode("11111111", "en")).toEqual({ status: "unavailable", reason: "source_error" });
 });
+
+test("more lookups waiting than the queue holds are answered busy at once, and send nothing", async () => {
+  const { source, asked } = setup([found({ product_name: "A" })]);
+  const answers = await Promise.all(Array.from({ length: 8 }, (_, index) => source.lookupBarcode(String(11111111 + index), "en")));
+  expect(answers.map((answer) => answer.status)).toEqual(["found", "found", "found", "found", "found", "unavailable", "unavailable", "unavailable"]);
+  expect(asked).toHaveLength(5);
+});
