@@ -102,6 +102,8 @@ export default {
   error_loose_product_has_no_brand: "A loose product has no brand.",
   error_barcode_taken: "The barcode {barcode} already belongs to another product.",
   error_changed_since_read: "Someone changed this food since you opened it. Reload the page and make your changes again.",
+  changed_since_opened: "Someone changed this food since you opened it. Reload to see their version before you change anything: saving this one would be refused.",
+  reload: "Reload",
   error_not_an_ancestor: "That category is not above this food.",
   error_shelf_life_changed_since_read: "The shelf life of this food changed since you opened it. Reload the page and make your changes again.",
   error_food_has_packages: "This food still has packages, so it cannot be marked as never kept in stock.",

@@ -48,7 +48,7 @@ function fakeHost(options: Options = {}) {
       calls.push({ path: name, input: body });
       if (options.refuseOnce?.path === name && !refused) {
         refused = true;
-        return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuseOnce.code, barcode: "4000", product_id: MILK } }));
+        return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuseOnce.code, barcode: "4000", product_id: MILK, food_id: MILK, current_updated_at: VERSION } }));
       }
       switch (name) {
         case "listFoods":
@@ -62,7 +62,8 @@ function fakeHost(options: Options = {}) {
         case "createFood":
           return Promise.resolve({ kind: body["kind"], food: { id: body["id"], name: body["name"], measure: body["measure"], updated_at: VERSION }, product: {} });
         case "getFood":
-          return Promise.resolve(milk);
+          // A copy, as a response over the network is: the screen's earlier read must not change when the stand-in does.
+          return Promise.resolve(structuredClone(milk));
         case "updateFood":
           return Promise.resolve({ ...milk, food: { ...milk.food, name: body["name"], updated_at: "2026-12-21T09:30:00.000Z" } });
         case "parents":
@@ -85,7 +86,12 @@ function fakeHost(options: Options = {}) {
   const catalog = createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link));
   const stock = createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof stockContract>>(link));
   const api: CatalogApi = { catalog, stock: options.stock === false ? null : stock };
-  return { api, calls, names: () => calls.map((call) => call.path).filter((path) => !["listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "getFoodShelfLife", "available"].includes(path)) };
+  /** Someone else renames the milk on another phone: later reads of it show a newer version. */
+  const changeElsewhere = () => {
+    milk.food.name = "Test Milk 1 L Organic";
+    milk.food.updated_at = "2026-12-21T10:00:00.000Z";
+  };
+  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "getFoodShelfLife", "available"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string) {
@@ -95,6 +101,7 @@ function show(api: CatalogApi, locale: Locale, foodId?: string) {
       <CatalogApiProvider api={api}>{foodId === undefined ? <FoodForm locale={locale} /> : <FoodForm locale={locale} foodId={foodId} />}</CatalogApiProvider>
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 /** An element a query found, or a failure that says there was none. */
@@ -315,6 +322,32 @@ test("an edit opens with the food and its categories filled in, keeps its measur
   expect(calls.find((call) => call.path === "addMembership")?.input).toEqual({ category_id: OTHER_MILK, member_id: MILK });
   expect(calls.find((call) => call.path === "removeMembership")?.input).toEqual({ category_id: DAIRY, member_id: MILK });
   expect(calls.find((call) => call.path === "removeBarcode")?.input).toEqual({ barcode: "4001" });
+});
+
+test("an edit that someone else changed while it was open says so, keeps what was typed, and still saves against the version it opened", async () => {
+  const user = userEvent.setup();
+  const { api, calls, changeElsewhere } = fakeHost({ refuseOnce: { path: "updateFood", code: "changed_since_read" } });
+  const queryClient = show(api, "en", MILK);
+  const name = present((await screen.findAllByLabelText(/^Name/))[1]);
+  await user.clear(name);
+  await user.type(name, "Test Milk 1 L Whole");
+  expect(screen.queryByText(/Someone changed this food since you opened it\. Reload to see/)).toBeNull();
+
+  // A live update (J8) makes the screen fetch again, and the fetch shows a newer version.
+  changeElsewhere();
+  await queryClient.invalidateQueries();
+  expect(await screen.findByText(/Someone changed this food since you opened it\. Reload to see/)).toBeTruthy();
+  expect(name).toHaveProperty("value", "Test Milk 1 L Whole");
+
+  // Saving still sends the version the form opened with, so the host refuses it (rule 6.12) instead of overwriting.
+  await pressSave(user, "Save changes");
+  expect(calls.find((call) => call.path === "updateFood")?.input).toMatchObject({ id: MILK, expected_updated_at: VERSION });
+  expect(await screen.findByText(/Reload the page and make your changes again/)).toBeTruthy();
+
+  // Reload starts again from what is there now.
+  await user.click(screen.getByRole("button", { name: "Reload" }));
+  expect(present((await screen.findAllByLabelText(/^Name/))[1])).toHaveProperty("value", "Test Milk 1 L Organic");
+  expect(screen.queryByText(/Someone changed this food since you opened it\. Reload to see/)).toBeNull();
 });
 
 test("a category above can be renamed from the food's form, and keeps growing upward", async () => {

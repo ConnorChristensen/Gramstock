@@ -21,6 +21,16 @@ export interface Original {
   readonly notStocked: boolean;
 }
 
+/** Whether the food, its barcodes or its stock settings are not what they were when a form opened (J8): saving over them would be refused. */
+export function changedSinceOpened(opened: Original, latest: Original): boolean {
+  return (
+    opened.view.food.updated_at !== latest.view.food.updated_at ||
+    (opened.shelfLife?.updated_at ?? null) !== (latest.shelfLife?.updated_at ?? null) ||
+    opened.notStocked !== latest.notStocked ||
+    JSON.stringify(opened.barcodes) !== JSON.stringify(latest.barcodes)
+  );
+}
+
 export interface SaveInput {
   readonly id: FoodId;
   readonly kind: Kind;

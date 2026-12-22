@@ -36,7 +36,7 @@ import {
 import { changesOf, dropChildren, existingNode, readGraph, startGraph, type Graph, type GraphNode } from "./food-graph.ts";
 import { FoodTree } from "./food-tree.tsx";
 import { RequiredMark } from "./required-mark.tsx";
-import { newProgress, saveFood, type Original } from "./food-save.ts";
+import { changedSinceOpened, newProgress, saveFood, type Original } from "./food-save.ts";
 import { catalogMessages, type CatalogMessages, type Locale } from "./messages.ts";
 
 const PAGE = "mx-auto flex w-full max-w-xl flex-col gap-5 p-2 sm:p-4";
@@ -79,7 +79,8 @@ function EditLoader(props: { t: CatalogMessages; locale: Locale; id: FoodId; onA
   const barcodes = useQuery(catalog.listBarcodes.queryOptions({ input: { id: props.id } }));
   // What a category holds is read too, so the cards below it can be shown (a product holds nothing).
   const members = useQuery({ ...catalog.browse.queryOptions({ input: { category_id: props.id } }), enabled: food.data?.kind === "category" });
-  if (food.isError || parents.isError || barcodes.isError || members.isError) {
+  // A failed refetch (the connection dropped) must not take the form away from someone typing in it: only a read that never succeeded is a failure.
+  if ((food.isError && food.data === undefined) || (parents.isError && parents.data === undefined) || (barcodes.isError && barcodes.data === undefined) || (members.isError && members.data === undefined)) {
     return (
       <Failed
         t={t}
@@ -108,7 +109,7 @@ function WithStockSettings(props: { t: CatalogMessages; locale: Locale; id: Food
   const { t, stock } = props;
   const shelfLife = useQuery(stock.getFoodShelfLife.queryOptions({ input: { food_id: props.id } }));
   const available = useQuery(stock.available.queryOptions({ input: { food_id: props.id } }));
-  if (shelfLife.isError || available.isError) {
+  if ((shelfLife.isError && shelfLife.data === undefined) || (available.isError && available.data === undefined)) {
     return (
       <Failed
         t={t}
@@ -179,7 +180,10 @@ function mainNodeOf(original: Original | null, id: FoodId): GraphNode {
 }
 
 function FoodFormBody(props: BodyProps) {
-  const { t, locale, original } = props;
+  const { t, locale } = props;
+  // The food as it was when the form opened: its versions are what saving checks against (ERD rule 6.12), so a later read (a live
+  // update, J8) must not replace it. `props.original` is the latest read, only compared to this.
+  const [original] = useState(props.original);
   // Chosen once, before anything else uses it.
   const [id0] = useState<FoodId>(() => original?.view.food.id ?? newId(FoodIdSchema));
   const editing = original !== null;
@@ -276,8 +280,22 @@ function FoodFormBody(props: BodyProps) {
     change({ barcodes: form.barcodes.map((row) => (row.key === key ? { ...row, ...patch } : row)) });
   };
 
+  // J8: someone else changed the food while this form was open. Saving would be refused, so say so now, and offer to start again.
+  const changedElsewhere = !started && original !== null && props.original !== null && changedSinceOpened(original, props.original);
   const alerts = (
     <>
+      {changedElsewhere ? (
+        <Alert>
+          <AlertDescription>
+            <div className="flex flex-col gap-2">
+              <p>{t("changed_since_opened")}</p>
+              <div>
+                <Button type="button" variant="outline" className="h-11 px-4" onClick={props.onAgain}>{t("reload")}</Button>
+              </div>
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {submitted && (!read.ok || Object.keys(graphErrors).length > 0) ? (
         <Alert variant="destructive">
           <AlertDescription>{t("error_form_invalid")}</AlertDescription>

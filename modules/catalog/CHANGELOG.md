@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- UI: the food form says when the food changed since it opened, keeps what was typed, and offers to reload (J8, rule 6.12).
 - Contract version 0.3.0: `listFoods` reads every food that is not archived, by name (B10, D1), for a screen that lets someone pick a food. Additive.
 - Contract version 0.2.0: `getFoods` reads several foods in one call (B10, D13), so a screen with hundreds of rows makes one request. Additive: nothing existing changes.
 - First slice: foods (products and categories), membership with loops refused, barcodes, inheritance choices, duplicate check by name, in-memory storage adapter.

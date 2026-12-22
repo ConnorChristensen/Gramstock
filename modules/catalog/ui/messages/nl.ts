@@ -102,6 +102,8 @@ export default {
   error_loose_product_has_no_brand: "Een los product heeft geen merk.",
   error_barcode_taken: "De streepjescode {barcode} hoort al bij een ander product.",
   error_changed_since_read: "Iemand heeft dit voedsel veranderd nadat je het opende. Laad de pagina opnieuw en doe je wijzigingen nog eens.",
+  changed_since_opened: "Iemand heeft dit voedsel veranderd nadat je het opende. Laad opnieuw om hun versie te zien voordat je iets wijzigt: deze opslaan wordt geweigerd.",
+  reload: "Opnieuw laden",
   error_not_an_ancestor: "Die categorie staat niet boven dit voedsel.",
   error_shelf_life_changed_since_read: "De houdbaarheid van dit voedsel is veranderd nadat je het opende. Laad de pagina opnieuw en doe je wijzigingen nog eens.",
   error_food_has_packages: "Dit voedsel heeft nog verpakkingen, dus het kan niet als nooit op voorraad worden gemarkeerd.",

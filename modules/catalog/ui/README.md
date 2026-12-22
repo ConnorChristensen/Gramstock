@@ -10,7 +10,7 @@ The food form ([B17](../../../docs/features/b-foods/prd.md)): one screen that cr
 | `src/required-mark.tsx` | The * on a required box; a box with no star is optional, and nothing says "optional" |
 | `src/food-graph.ts` | The tree's state as pure functions: cards, lines, the lines read from the server, and what a save has to write |
 | `src/food-form-model.ts` | What is typed, read into values, as pure functions with a code for each failure |
-| `src/food-save.ts` | The writes of a save, in order: the food, the foods made in place, renames, the lines, then barcodes, then stock's shelf life and "not stocked"; only what changed in an edit |
+| `src/food-save.ts` | The writes of a save, in order: the food, the foods made in place, renames, the lines, then barcodes, then stock's shelf life and "not stocked"; only what changed in an edit; and `changedSinceOpened`, whether the food, its barcodes or stock settings changed since the form opened (J8) |
 | `src/errors.ts` | A refusal's code as a message. An exhaustive `switch` over the catalog's codes |
 | `src/api.tsx` | The provider and hook that carry the API utilities; `stock` is null when stock is not installed |
 | `src/messages.ts`, `messages/` | The messages (English and Dutch), typed down to their parameters |
