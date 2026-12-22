@@ -3,7 +3,7 @@
 // product how much there is. The date is typed as printed and read for the person's locale (C6). The caller chooses every package's
 // ID, kept while the dialog is open, so sending the form twice adds the packages once (ERD rule 6.8).
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { FoodId, PackageId } from "@gramstock/shared/ids";
 import { PackageId as PackageIdSchema, newId } from "@gramstock/shared/ids";
@@ -16,6 +16,7 @@ import { Input } from "@gramstock/ui/components/input";
 import { useStockApi } from "./api.tsx";
 import { parseAmount, parseCount, parseDateText } from "./add-form.ts";
 import { errorMessage } from "./errors.ts";
+import { Field, type Status } from "./field.tsx";
 import { formatAmount, formatDate } from "./format.ts";
 import type { Locale, StockMessages } from "./messages.ts";
 
@@ -192,29 +193,5 @@ function PackageForm(props: AddPackagesProps & { product: Choice; onChange: () =
         <Button type="submit" className="h-11 px-4" disabled={add.isPending || settings.data === undefined || !dateResult.ok}>{t("add_submit")}</Button>
       </div>
     </form>
-  );
-}
-
-/** What a field says about what was typed: an error, or a plain note such as how a date was read. */
-interface Status {
-  readonly text: string;
-  readonly tone: "error" | "note";
-}
-
-/**
- * A labelled input with its hint, which stays as it is, and a line for what is said about the typing. That line has a fixed
- * height, so the form does not move as the text under the box changes while someone types. The label is tied to the input by being around it.
- */
-function Field(props: { label: string; hint: string | null; status: Status | null; children: ReactNode }) {
-  const { status } = props;
-  return (
-    <label className="flex flex-col gap-1 text-sm font-medium">
-      {props.label}
-      {props.children}
-      {props.hint === null ? null : <span className="text-sm font-normal text-muted-foreground">{props.hint}</span>}
-      <span role={status?.tone === "error" ? "alert" : undefined} className={`min-h-5 text-sm font-normal ${status?.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}>
-        {status?.text}
-      </span>
-    </label>
   );
 }
