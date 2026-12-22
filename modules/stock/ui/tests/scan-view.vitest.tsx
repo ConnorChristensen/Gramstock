@@ -1,0 +1,199 @@
+// The scan screen in a DOM, against a small stand-in for the APIs. The camera can't run here (the test browser has none and is not on a
+// secure address), which is the case the typed barcode is for: it takes the same path a scanned one does.
+import { createORPCClient, ORPCError, type ClientContext, type ClientLink } from "@orpc/client";
+import type { ContractRouterClient } from "@orpc/contract";
+import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { catalogContract } from "@gramstock/catalog-contract/routes";
+import { stockContract } from "@gramstock/stock-contract/routes";
+import { StockApiProvider, type StockApi } from "../src/api.tsx";
+import type { Locale } from "../src/messages.ts";
+import { ScanView } from "../src/scan-view.tsx";
+
+beforeEach(() => {
+  vi.stubGlobal("isSecureContext", false);
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const MILK = "01900000-0000-7000-8000-000000000001";
+const RICE = "01900000-0000-7000-8000-000000000003";
+const SEALED = "01900000-0000-7000-8000-0000000000a1";
+const OPENED = "01900000-0000-7000-8000-0000000000a2";
+
+/** Barcodes the stand-in knows: a 1 L milk, a multipack of three, loose rice by weight. */
+const MILK_CODE = "4000000000001";
+const PACK_CODE = "4000000000002";
+const RICE_CODE = "4000000000003";
+
+function match(code: string) {
+  const loose = code === RICE_CODE;
+  const id = loose ? RICE : MILK;
+  return {
+    barcode: { barcode: code, product_id: id, packages_per_scan: code === PACK_CODE ? 3 : 1 },
+    product: { kind: "product", food: { id, name: loose ? "Test Rice" : "Test Milk 1 L", measure: loose ? "g" : "ml" }, product: { package_size: loose ? null : 1000, loose } },
+  };
+}
+
+function fakeHost(options: { refuseScanIn?: string } = {}) {
+  const calls: { path: string; input: unknown }[] = [];
+  const link: ClientLink<ClientContext> = {
+    call: (path, input) => {
+      const name = path.join(".");
+      calls.push({ path: name, input });
+      switch (name) {
+        case "householdSettings":
+          return Promise.resolve({ caution: "typical", reminder_time: null, printed_date_order: "dmy", updated_at: null });
+        case "findByBarcode": {
+          const code = typeof input === "object" && input !== null && "barcode" in input ? String(input.barcode) : "";
+          return Promise.resolve([MILK_CODE, PACK_CODE, RICE_CODE].includes(code) ? match(code) : null);
+        }
+        case "scanIn": {
+          if (options.refuseScanIn !== undefined) {
+            return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuseScanIn, product_id: MILK } }));
+          }
+          const ids: unknown[] = typeof input === "object" && input !== null && "ids" in input && Array.isArray(input.ids) ? input.ids : [];
+          return Promise.resolve(ids.map((id) => ({ id })));
+        }
+        case "scanOut":
+          return Promise.resolve({ id: SEALED, remaining: 300 });
+        case "listPackages":
+          return Promise.resolve([
+            { id: OPENED, product_id: MILK, size: 1000, remaining: 400, opened_at: "2026-12-20T10:00:00.000Z", frozen: false, removed_at: null },
+            { id: SEALED, product_id: MILK, size: 1000, remaining: 1000, opened_at: null, frozen: false, removed_at: null },
+          ]);
+        case "openPackage":
+          return Promise.resolve({ id: SEALED });
+        case "expiryList":
+          return Promise.resolve({ today: "2026-12-22", items: [] });
+        default:
+          return Promise.reject(new Error(`unexpected call ${name}`));
+      }
+    },
+  };
+  const api: StockApi = {
+    stock: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof stockContract>>(link)),
+    catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)),
+  };
+  return { api, calls };
+}
+
+function show(api: StockApi, locale: Locale = "en") {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <StockApiProvider api={api}>
+        <ScanView locale={locale} wasmUrl="/zxing-wasm/reader.wasm" />
+      </StockApiProvider>
+    </QueryClientProvider>,
+  );
+}
+
+async function typeBarcode(code: string) {
+  await userEvent.type(screen.getByLabelText("Type a barcode"), code);
+  await userEvent.click(screen.getByRole("button", { name: "Look up" }));
+}
+
+function inputOf(calls: { path: string; input: unknown }[], path: string): Record<string, unknown> {
+  const call = calls.find((candidate) => candidate.path === path);
+  return typeof call?.input === "object" && call.input !== null ? { ...call.input } : {};
+}
+
+test("on an address that is not secure it says why the camera can't start, and a typed barcode still works", async () => {
+  const { api } = fakeHost();
+  show(api);
+  expect((await screen.findByRole("status")).textContent).toContain("secure address");
+  expect(screen.getByLabelText("Type a barcode")).toBeTruthy();
+});
+
+test("a known barcode asks for the date, adds one package with it, and is ready for the next", async () => {
+  const { api, calls } = fakeHost();
+  show(api);
+  await typeBarcode(MILK_CODE);
+  await userEvent.type(await screen.findByLabelText(/^Date on the package/), "150327");
+  expect(await screen.findByText("Read as Mar 15, 2027.")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Add" }));
+  expect(await screen.findByText("1 package of Test Milk 1 L added.")).toBeTruthy();
+  const sent = inputOf(calls, "scanIn");
+  expect(sent["barcode"]).toBe(MILK_CODE);
+  expect(sent["date"]).toBe("2027-03-15");
+  expect(sent["ids"]).toHaveLength(1);
+  // The entry is gone and the box is free for the next barcode.
+  expect(screen.queryByLabelText(/^Date on the package/)).toBeNull();
+  expect(screen.getByLabelText("Type a barcode")).toHaveProperty("disabled", false);
+});
+
+test("a multipack barcode sends one ID per package, and a loose product asks for the amount", async () => {
+  const { api, calls } = fakeHost();
+  show(api);
+  await typeBarcode(PACK_CODE);
+  expect(await screen.findByText("This barcode adds 3 packages.")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Add" }));
+  expect(await screen.findByText("3 packages of Test Milk 1 L added.")).toBeTruthy();
+  expect(inputOf(calls, "scanIn")["ids"]).toHaveLength(3);
+
+  await typeBarcode(RICE_CODE);
+  await userEvent.type(await screen.findByLabelText(/^Amount in g/), "750");
+  await userEvent.click(screen.getByRole("button", { name: "Add" }));
+  expect(await screen.findByText("1 package of Test Rice added.")).toBeTruthy();
+  const rice = calls.filter((call) => call.path === "scanIn")[1];
+  expect(typeof rice?.input === "object" && rice.input !== null && "amount" in rice.input ? rice.input.amount : null).toBe(750);
+});
+
+test("a refusal keeps the entry open, so the date can be typed and Add pressed again", async () => {
+  const { api } = fakeHost({ refuseScanIn: "date_required" });
+  show(api);
+  await typeBarcode(MILK_CODE);
+  await userEvent.click(await screen.findByRole("button", { name: "Add" }));
+  expect(await screen.findByText("Type the date from the package.")).toBeTruthy();
+  expect(screen.getByLabelText(/^Date on the package/)).toBeTruthy();
+});
+
+test("an unknown barcode links to the food form with the barcode filled in", async () => {
+  const { api } = fakeHost();
+  show(api);
+  await typeBarcode("4999999999999");
+  expect(await screen.findByText("Unknown barcode 4999999999999.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Add it as a food" }).getAttribute("href")).toBe("/foods/new?barcode=4999999999999");
+});
+
+test("a barcode with a space in it is refused before anything is sent", async () => {
+  const { api, calls } = fakeHost();
+  show(api);
+  await typeBarcode("12 34");
+  expect((await screen.findByRole("alert")).textContent).toContain("without spaces");
+  expect(calls.some((call) => call.path === "findByBarcode")).toBe(false);
+});
+
+test("scan out takes out the next package, as binned when asked", async () => {
+  const { api, calls } = fakeHost();
+  show(api);
+  await userEvent.click(screen.getByRole("button", { name: "Scan out" }));
+  await userEvent.click(screen.getByLabelText("Thrown away, not used up"));
+  await typeBarcode(MILK_CODE);
+  expect(await screen.findByText("Binned a package of Test Milk 1 L, with 300 mL left in it.")).toBeTruthy();
+  const sent = inputOf(calls, "scanOut");
+  expect(sent["product_id"]).toBe(MILK);
+  expect(sent["removed_as"]).toBe("binned");
+});
+
+test("open opens the first sealed package, not the one already open", async () => {
+  const { api, calls } = fakeHost();
+  show(api);
+  await userEvent.click(screen.getByRole("button", { name: "Open" }));
+  await typeBarcode(MILK_CODE);
+  expect(await screen.findByText("Opened a package of Test Milk 1 L.")).toBeTruthy();
+  expect(inputOf(calls, "openPackage")["package_id"]).toBe(SEALED);
+});
+
+test("reads in Dutch", async () => {
+  const { api } = fakeHost();
+  show(api, "nl");
+  expect(await screen.findByRole("button", { name: "Uitscannen" })).toBeTruthy();
+  expect(screen.getByText(/beveiligd adres/)).toBeTruthy();
+});

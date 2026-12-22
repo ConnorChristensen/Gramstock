@@ -47,3 +47,13 @@ export async function seedCategory(name: string, members: readonly FoodId[]): Pr
 export async function seedPackage(product: FoodId, date: string): Promise<void> {
   await stock.addPackages({ ids: [newId(PackageId)], product_id: product, date });
 }
+
+/** A barcode no other test uses (the catalog keeps each barcode once), 13 digits like an EAN. */
+export function uniqueBarcode(): string {
+  return String(Math.floor(Math.random() * 9_000_000_000_000) + 1_000_000_000_000);
+}
+
+/** Gives a product a barcode, as scanning it would find it. */
+export async function seedBarcode(product: FoodId, barcode: string, packagesPerScan = 1): Promise<void> {
+  await catalog.setBarcode({ barcode, product_id: product, packages_per_scan: packagesPerScan });
+}

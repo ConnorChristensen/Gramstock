@@ -9,6 +9,7 @@
     "./stock-view": "./src/stock-view.tsx",
     "./settings-view": "./src/settings-view.tsx",
     "./expiring-view": "./src/expiring-view.tsx",
+    "./scan-view": "./src/scan-view.tsx",
     "./messages": "./src/messages.ts"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "@orpc/contract": "1.17.4",
     "@orpc/tanstack-query": "1.17.4",
     "@tanstack/react-query": "5.108.9",
+    "barcode-detector": "3.2.6",
     "i18next": "27.2.16",
     "i18next-icu": "2.7.1",
     "lucide-react": "1.94.0"

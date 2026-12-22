@@ -25,7 +25,8 @@
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tailwindcss": "4.3.5"
+    "tailwindcss": "4.3.5",
+    "zxing-wasm": "3.1.9"
   },
   "devDependencies": {
     "@opentelemetry/api": "1.10.0",

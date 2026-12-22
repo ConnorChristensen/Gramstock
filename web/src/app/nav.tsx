@@ -12,6 +12,7 @@ export function Nav(props: { locale: Locale }) {
   const catalog = catalogMessages(props.locale);
   const links = [
     { href: "/stock", label: stock("title") },
+    { href: "/scan", label: stock("scan_title") },
     { href: "/expiring", label: stock("expiring_title") },
     { href: "/foods", label: catalog("browse_title") },
     { href: "/settings", label: stock("settings_title") },
