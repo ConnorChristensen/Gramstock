@@ -72,6 +72,11 @@ Filter by **cookable now** (stock covers every ingredient amount for the planned
 
 **Start cooking** on a recipe opens cook mode for the batch being made ("Making about 1,500 g", scaled as in E7). First the ingredients to gather, each with its amount and a note from stock where it helps ("300 g in the freezer"), ticked off one by one, or all at once with "Got everything". Then the steps in order, each with its own ingredients (E1) to tick as they go in, each step marked done in turn. Cook mode never changes stock: **Cooked** opens the cook confirmation (F8), and stock changes only when that is saved. "Stop cooking" leaves without changing anything.
 
+### E12. Template recipes
+**M** · For: [Organiser], [Nutrition tracker]
+
+A **template** says what a meal is made of, and the app picks the foods from what is in the house each time it is used ("Korean rice bowl": rice, a protein, two vegetables, a sauce, garnishes). A template has a name and **parts**. Each part has the foods it may use (ticked from a category, or searched one by one; a part of one food has nothing to choose), and may also allow recipes (a homemade sauce, E5); **how many** of them go in one bowl, at least as many as it allows; the **grams each**, where one person's bowl starts (a whole number above 0, which a food may set for itself, such as 5 g of sesame seeds); whether it is **optional**; and what to do with it ("Fry it and lay it on top"). An optional part is left out when none of its foods is in the house; the others are always there. Templates are listed with the recipes and marked as templates. A template is used by planning a meal from it (F14); changing it leaves meals already planned as they are.
+
 ### E9. Import from a web page
 **L** (re-check before building) · For: [Organiser]
 

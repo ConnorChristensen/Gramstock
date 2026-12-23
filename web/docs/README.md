@@ -29,7 +29,6 @@ The product owner draws the screens in Claude Design (decided by the user, [deci
 ### When a design and the requirements disagree
 The PRDs decide what Gramstock does; the designs decide how it looks. A design that shows something no requirement describes, or that contradicts one, is a question for the owner before it is built. The answer changes the PRD or the design, and is recorded in [decisions/](../../docs/decisions/README.md). Known disagreements:
 
-2. **Template recipes** (a meal made of parts the app fills from stock) have no requirement.
 3. **"Log a meal"** on Home, and logging from a template, record unplanned eating, which PRD section 7 puts out of scope.
 
 ## Other files

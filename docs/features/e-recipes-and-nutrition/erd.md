@@ -11,6 +11,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Recipes holds no nutrient data.** Nutrition computes recipe nutrition on read (E4) by walking the ingredient tree through the recipes API. A recipe manager without the nutrition module has no nutrition anywhere.
 - **Loops are refused** on write (E5): an ingredient can't be the output of the recipe itself or of any recipe that (at any depth) uses this recipe's output, **and can't be a category that contains, at any depth, such an output**.
 - **Loops created later are loud errors.** Catalog doesn't know about recipes, so it can't refuse a membership change that creates a loop (e.g. adding homemade tomato sauce to "Pasta sauce" after a tomato sauce recipe already uses "Pasta sauce"). Recipes hears `catalog.membership.changed`, checks its recipes, and marks every recipe in a loop as **broken**, naming the loop. A broken recipe can't be calculated, planned or cooked until the loop is removed. Nothing is skipped silently.
+- **A template is not a recipe** (E12): it has parts, not ingredients, and no output product, so it can't be planned or cooked itself. Planning a meal from it (F14) makes a recipe with `from_template_id` set, whose ingredients are the foods chosen for that meal; that recipe is not listed among the household's recipes.
 - **One output per recipe.** A recipe that really makes two things (broth and shredded chicken) isn't supported: nobody can tell how the ingredients' nutrients split between the outputs. Adding outputs later only changes the recipes module (a `recipes_output` table instead of `output_food_id`).
 
 ```mermaid
@@ -41,8 +42,37 @@ erDiagram
 | no_cooking | bool | E3: always use the ingredient sum |
 | finished_weight_g | decimal, null | E2; null = estimated from ingredients |
 | finished_weight_set_at | timestamp, null | |
+| from_template_id | id → recipes_template, null | set on the recipe made for one meal from a template (F14); such a recipe isn't listed among the recipes |
 | broken_loop | json, null | set when a later category change put this recipe in a loop: the foods and recipes in it |
 | archived_at | timestamp, null | |
+
+### recipes_template
+E12.
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| name | text | |
+| archived_at | timestamp, null | |
+
+### recipes_template_part
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| template_id | id → recipes_template | |
+| position | int | |
+| name | text | "Rice", "Vegetables" |
+| pick_count | int | how many of its choices go in one bowl; 1 or more, and no more than it has choices |
+| grams_each | int | where one person's portion of each starts; above 0 |
+| optional | bool | left out when none of its choices is in the house |
+| instructions | text, null | what to do with it |
+
+### recipes_template_choice
+A food or recipe a part may use.
+| Field | Type | Notes |
+|---|---|---|
+| part_id | id → recipes_template_part | |
+| food_id | ref → catalog.food | a product, or a recipe's output product (E5); primary key with `part_id` |
+| grams_each | int, null | overrides the part's grams for this food |
 
 ### recipes_ingredient
 | Field | Type | Notes |
@@ -133,6 +163,9 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
 
 ## Computed by recipes with stock (no tables)
 - **Cookable now / missing 1 / missing 2** (E8): for each non-optional ingredient, `available` from stock vs the amount for the batch.
+
+## Open questions
+1. **How a meal from a template stores one person's swaps** (F14): one recipe per different bowl, with each person's portion pointing at theirs, or one recipe with per-person ingredient rows. The planner's `planner_portion` assumes every eater eats the same dish.
 
 ## Events
 - `recipes.recipe.changed`: nutrition drops cached values for the recipe and every recipe above it.

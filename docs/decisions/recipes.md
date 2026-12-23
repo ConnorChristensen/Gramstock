@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-23: Template recipes build a meal from what is in the house
+- **Decision:** besides recipes, a household can keep templates: a meal described by parts (a rice, a protein, two vegetables), each with the foods it may use, how many, and starting grams. Planning a meal from a template fills the parts from stock on that day, lets anyone swap foods for everyone or for one person, and turns the result into a recipe for that meal (E12, F14). Decided by the user, in the [designs](../../web/docs/README.md#the-designs).
+- **Alternatives:** (1) **A recipe with category ingredients** (E1a): "any rice, any protein". (2) **Many near-identical recipes,** one per combination.
+- **Why:** a category ingredient keeps the dish the same and leaves the product to stock (D7); a bowl meal changes in kind from day to day (salmon or tofu, spinach or peas), and that choice is made when planning, from what needs using up. Filling the parts soonest date first turns the template into a way to use up stock. Making a recipe for each meal keeps cooking, leftovers and saved nutrition working as for any recipe.
+- **Given up:** one more kind of thing to learn beside recipes and categories. Per-person swaps mean one meal can hold different dishes for different people, which the plan's data model doesn't yet store ([open question](../features/e-recipes-and-nutrition/erd.md#open-questions)).
+- **Affects:** E12, F3, F14, G2; [E's ERD](../features/e-recipes-and-nutrition/erd.md) (`recipes_template`, `recipes_template_part`, `recipes_template_choice`, `recipes_recipe.from_template_id`).
+
 ## 2026-12-23: Ingredients belong to the step they go in at
 - **Decision:** each step of a recipe holds the ingredients that go in at that moment; a step may hold none. The recipe still shows all its ingredients together, in step order (E1). Decided by the user, in the [designs](../../web/docs/README.md#the-designs).
 - **Alternatives:** one ingredient list for the recipe, with steps as text only.

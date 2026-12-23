@@ -77,6 +77,11 @@ Change who ate an entry and how many grams, or add or remove an entry. Existing 
 
 Each person's totals say what they rest on: plates eyeballed vs weighed, recipes with a weighed finished weight vs "estimated" weights, **generic ingredients** (categories rather than products) whose nutrition is a range, ingredients with an **assumed density** (B8a), and ingredients without an amount (E1c, e.g. "salt to taste") that aren't counted. Users know how far to trust the numbers.
 
+### F14. A meal from a template
+**M** · For: [Organiser], [Nutrition tracker]
+
+Adding a template (E12) to a meal fills each part with its allowed foods that are **in the house on that day**, soonest date first, after the meals planned before it have used their share (F9); a food that will be used up or past its date by then says so. A part that isn't optional and has nothing in the house takes a food that isn't, which goes on the shopping list (G2); a recipe whose ingredient is missing puts that ingredient there. Any food can be **swapped**, for everyone or for one person's bowl only, or left out of an optional part; "Undo all swaps" goes back to the filled-in bowl. Each person's grams start from the template's and are adjusted to their targets (F3); members without nutrition get the template's grams. The meal becomes **its own recipe for that meal**, so later changes to the template don't touch it, and it is cooked like any planned recipe (F8).
+
 ### F12. Copy a week, reuse favourites
 **L** (re-check before building) · For: [Organiser]
 
