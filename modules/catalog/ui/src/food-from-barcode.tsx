@@ -14,6 +14,8 @@ export function FoodFromBarcode(props: {
   barcode: string;
   /** Asks the source, and answers `unavailable` (never throws) when it can't. The web app provides it. */
   find: (barcode: string) => Promise<BarcodeLookup>;
+  /** Called instead of the "saved" note when a new product was saved with this barcode, so the shell can go back to scanning it. */
+  onBarcodeSaved?: (() => void) | undefined;
 }) {
   const t = useMemo(() => catalogMessages(props.locale), [props.locale]);
   const lookup = useQuery({
@@ -34,5 +36,5 @@ export function FoodFromBarcode(props: {
       </section>
     );
   }
-  return <FoodForm locale={props.locale} initialBarcode={props.barcode} lookup={lookup.isError ? { status: "unavailable", reason: "network" } : lookup.data} />;
+  return <FoodForm locale={props.locale} initialBarcode={props.barcode} onBarcodeSaved={props.onBarcodeSaved} lookup={lookup.isError ? { status: "unavailable", reason: "network" } : lookup.data} />;
 }

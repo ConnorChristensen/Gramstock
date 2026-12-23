@@ -6,7 +6,7 @@
 // or opens the food form with it filled in (D3). A typed barcode does the same as a scanned one, which is also the way in when the camera can't be used (J9).
 // Every action sends IDs the screen chose (ERD rule 6.8), kept for as long as the entry is open.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BarcodeMatchWire } from "@gramstock/catalog-contract/wire";
 import { MovementId, newId, PackageId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
@@ -32,7 +32,12 @@ interface LogLine {
   readonly tone: "done" | "problem";
   readonly text: string;
   /** For an unknown barcode: what to add, and the mode it was scanned in. */
-  readonly unknown: string | null;
+  readonly unknown: Unknown | null;
+}
+
+interface Unknown {
+  readonly barcode: string;
+  readonly mode: Mode;
 }
 
 /** A known barcode waiting for its date (and amount): the package IDs are chosen once, so Add pressed twice adds once. */
@@ -62,6 +67,8 @@ export interface ScanViewProps {
   readonly locale: Locale;
   /** Where the shell serves zxing's reader `.wasm` (used only where the browser can't read barcodes itself). */
   readonly wasmUrl: string;
+  /** A barcode to scan in as the screen opens: the food form returns here with the one it just saved (D3). */
+  readonly initialBarcode?: string | undefined;
 }
 
 export function ScanView(props: ScanViewProps) {
@@ -77,7 +84,7 @@ export function ScanView(props: ScanViewProps) {
   const [log, setLog] = useState<readonly LogLine[]>([]);
   const [typed, setTyped] = useState("");
   const [typedInvalid, setTypedInvalid] = useState(false);
-  const [adding, setAdding] = useState<string | null>(null);
+  const [adding, setAdding] = useState<Unknown | null>(null);
   const lineKey = useRef(0);
   const last = useRef<LastScan | null>(null);
   // A code that arrives while another is being handled is dropped: one product at a time.
@@ -87,7 +94,7 @@ export function ScanView(props: ScanViewProps) {
   const scanOut = useMutation(api.stock.scanOut.mutationOptions());
   const openPackage = useMutation(api.stock.openPackage.mutationOptions());
 
-  const say = useCallback((tone: LogLine["tone"], text: string, unknown: string | null = null) => {
+  const say = useCallback((tone: LogLine["tone"], text: string, unknown: Unknown | null = null) => {
     lineKey.current += 1;
     const line: LogLine = { key: lineKey.current, tone, text, unknown };
     setLog((lines) => [line, ...lines].slice(0, LOG_LINES));
@@ -106,7 +113,7 @@ export function ScanView(props: ScanViewProps) {
         const match = await queryClient.query(api.catalog.findByBarcode.queryOptions({ input: { barcode: code }, staleTime: 0 }));
         beep();
         if (match === null) {
-          say("problem", t("scan_unknown", { barcode: code }), code);
+          say("problem", t("scan_unknown", { barcode: code }), { barcode: code, mode });
           return;
         }
         if (match.product.kind !== "product") {
@@ -140,6 +147,18 @@ export function ScanView(props: ScanViewProps) {
     },
     [api, binned, locale, mode, openPackage, queryClient, refresh, say, scanOut, t],
   );
+
+  const { initialBarcode } = props;
+  const opened = useRef(false);
+  useEffect(() => {
+    if (initialBarcode === undefined || opened.current) {
+      return;
+    }
+    opened.current = true;
+    // Out of the address, so reloading the page doesn't open the entry again.
+    window.history.replaceState(null, "", window.location.pathname);
+    void handleCode(initialBarcode);
+  }, [initialBarcode, handleCode]);
 
   const onCameraCode = (code: string) => {
     const now = Date.now();
@@ -240,8 +259,9 @@ export function ScanView(props: ScanViewProps) {
         <AddBarcodeDialog
           t={t}
           locale={locale}
-          barcode={adding}
-          createHref={`/foods/new?barcode=${encodeURIComponent(adding)}`}
+          barcode={adding.barcode}
+          // Only unpacking comes back here after saving, to type the date of what is in the person's hand.
+          createHref={`/foods/new?barcode=${encodeURIComponent(adding.barcode)}${adding.mode === "in" ? "&back=scan" : ""}`}
           // The same code held up again is now a new scan.
           onAttached={() => { last.current = null; }}
           onClose={() => { setAdding(null); }}

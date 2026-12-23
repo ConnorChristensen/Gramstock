@@ -57,7 +57,7 @@ interface Folds {
 }
 
 /** The form for a new food, or for the food with this ID. The ID is the route's text, so a wrong one is shown as not found. */
-export function FoodForm(props: { locale: Locale; foodId?: string; initialBarcode?: string | undefined; lookup?: BarcodeLookup | undefined }) {
+export function FoodForm(props: { locale: Locale; foodId?: string; initialBarcode?: string | undefined; lookup?: BarcodeLookup | undefined; onBarcodeSaved?: (() => void) | undefined }) {
   const t = useMemo(() => catalogMessages(props.locale), [props.locale]);
   // A saved change, "add another" and "reload" start the form afresh: a new ID, or the food as it now is.
   const [generation, setGeneration] = useState(0);
@@ -74,7 +74,7 @@ export function FoodForm(props: { locale: Locale; foodId?: string; initialBarcod
   const [folds, setFolds] = useState<Folds>({ shelf: false, rare: false });
   const fold = (patch: Partial<Folds>) => { setFolds((current) => ({ ...current, ...patch })); };
   if (props.foodId === undefined) {
-    return <FoodFormBody key={generation} t={t} locale={props.locale} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} lookup={generation === 0 ? props.lookup : undefined} folds={folds} onFold={fold} justSaved={false} onSaved={setSaved} onAgain={again} />;
+    return <FoodFormBody key={generation} t={t} locale={props.locale} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} lookup={generation === 0 ? props.lookup : undefined} onBarcodeSaved={generation === 0 ? props.onBarcodeSaved : undefined} folds={folds} onFold={fold} justSaved={false} onSaved={setSaved} onAgain={again} />;
   }
   const id = FoodIdSchema.safeParse(props.foodId);
   if (!id.success) {
@@ -228,6 +228,8 @@ interface BodyProps extends FormProps {
   readonly initialBarcode?: string | undefined;
   /** What Open Food Facts said about that barcode (D3): a suggestion fills the name, brand and size, and every answer is said above the form. */
   readonly lookup?: BarcodeLookup | undefined;
+  /** See `FoodFromBarcode`: taken only when the product saved has the barcode the form opened with. */
+  readonly onBarcodeSaved?: (() => void) | undefined;
 }
 
 /** A new food's form, with the barcode it was opened for (if any) already in the first barcode box. */
@@ -338,8 +340,11 @@ function FoodFormBody(props: BodyProps) {
       setFailure(null);
       await queryClient.invalidateQueries();
       // A change keeps the person on the form, which starts afresh from what was read just now; a new food is confirmed instead.
+      const scanned = props.initialBarcode?.trim();
       if (editing) {
         props.onSaved(cleanText(form.name));
+      } else if (props.onBarcodeSaved !== undefined && form.kind === "product" && read.ok && read.value.barcodes.some((row) => row.code === scanned)) {
+        props.onBarcodeSaved();
       } else {
         setSaved(typed);
       }

@@ -87,12 +87,12 @@ function fakeHost(options: { refuseScanIn?: string } = {}) {
   return { api, calls };
 }
 
-function show(api: StockApi, locale: Locale = "en") {
+function show(api: StockApi, locale: Locale = "en", initialBarcode?: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
       <StockApiProvider api={api}>
-        <ScanView locale={locale} wasmUrl="/zxing-wasm/reader.wasm" />
+        <ScanView locale={locale} wasmUrl="/zxing-wasm/reader.wasm" initialBarcode={initialBarcode} />
       </StockApiProvider>
     </QueryClientProvider>,
   );
@@ -197,6 +197,28 @@ test("the product list says when nothing matches, and Escape closes the list bef
   expect(screen.getByRole("dialog")).toBeTruthy();
   await userEvent.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("a new product for an unknown barcode comes back to scanning only when it was being scanned in", async () => {
+  const { api } = fakeHost();
+  show(api);
+  await openPanel();
+  expect(screen.getByRole("link", { name: "Create a new product" }).getAttribute("href")).toBe(`/foods/new?barcode=${UNKNOWN}&back=scan`);
+  await userEvent.click(screen.getByRole("button", { name: "Close" }));
+  await userEvent.click(screen.getByRole("button", { name: "Scan out" }));
+  await typeBarcode(UNKNOWN);
+  const [newest] = await screen.findAllByRole("button", { name: "Add it as a food" });
+  if (newest === undefined) {
+    throw new Error("no line for the second scan");
+  }
+  await userEvent.click(newest);
+  expect(screen.getByRole("link", { name: "Create a new product" }).getAttribute("href")).toBe(`/foods/new?barcode=${UNKNOWN}`);
+});
+
+test("a barcode the screen was opened with is scanned in, asking for its date", async () => {
+  const { api } = fakeHost();
+  show(api, "en", MILK_CODE);
+  expect(await screen.findByLabelText(/^Date on the package/)).toBeTruthy();
 });
 
 test("a barcode with a space in it is refused before anything is sent", async () => {

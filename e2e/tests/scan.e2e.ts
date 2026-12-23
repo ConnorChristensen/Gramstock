@@ -77,7 +77,7 @@ test("an unknown barcode leads to the food form with the barcode already in it",
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
   await page.getByRole("button", { name: t("scan_unknown_add") }).click();
   await page.getByRole("link", { name: t("barcode_create") }).click();
-  await expect(page).toHaveURL(new RegExp(`/foods/new\\?barcode=${code}`));
+  await expect(page).toHaveURL(new RegExp(`/foods/new\\?barcode=${code}&back=scan`));
   await expect(page.getByLabel(c("barcode_label", { number: 1 }), { exact: true })).toHaveValue(code);
 });
 
@@ -102,10 +102,9 @@ test("an unknown barcode that Open Food Facts knows opens the food form filled i
   const name = Math.random().toString(36).slice(2, 12);
   await page.getByLabel(new RegExp(`^${c("name_label")}`)).fill(name);
   await page.getByRole("button", { name: c("save_create") }).click();
-  await expect(page.getByText(c("saved_create", { name }))).toBeVisible();
-  await page.goto("/scan");
-  await page.getByLabel(t("scan_typed_label")).fill(code);
-  await page.getByRole("button", { name: t("scan_typed_submit") }).click();
+  // Back on the scan screen with the new product's date entry open (D3).
+  await expect(page).toHaveURL(/\/scan$/);
+  await expect(page.getByText(name)).toBeVisible();
   await expect(page.getByLabel(new RegExp(`^${t("add_date_label")}`))).toBeVisible();
 });
 
