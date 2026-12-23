@@ -4,6 +4,13 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-23: Light or dark follows the device's setting
+- **Decision:** the web app is shown light or dark according to the operating system's setting, and changes with it. There is no choice in the app. Decided by the user.
+- **Alternative:** a light, dark or automatic setting of each person's own.
+- **Why:** decided by the user: it is chosen automatically. The device already holds the person's preference, so there is nothing to set or store (product principle "good defaults over data entry").
+- **Given up:** nobody can have Gramstock dark on a light device, or the other way round.
+- **Affects:** every screen; [web/docs/principles.md](../../web/docs/principles.md) rule 14.
+
 ## 2026-12-23: People sign in with a username, and Gramstock sends no email
 - **Decision:** a person signs in with a username and a password; the username is also the name others see (A1). Invitations are links, one per person, on which they choose their username and password (A2). A forgotten password is replaced through a new link an organiser makes for that person. Gramstock never sends email. Decided by the user, in the [designs](../../web/docs/README.md#the-designs).
 - **Alternatives:** (1) **Email and password,** with invitations sent by email. (2) **Email as the login, with a reset link sent by email.**

@@ -69,6 +69,11 @@ Layout uses start and end, never left and right; icons that point mirror. Every 
 
 A person with nutrition off never sees kcal, targets or ranges, on any screen. Screens that show nutrition (food form, recipe view, plan, today) hide those parts, not grey them out.
 
+### 14. Light or dark, as the device is set
+**Settled** ([decision](../../docs/decisions/product.md#2026-12-23-light-or-dark-follows-the-devices-setting)).
+
+Every screen works in both, and switches with the operating system's setting, at once and without a reload. There is no switch in the app. Colours come from the theme's names (`bg-background`, `text-muted-foreground`); a fixed colour is given its `dark:` partner.
+
 ## Settling the next UI question
 When a screen question comes up that no doc answers, these are the tests the user's decisions so far have applied, in order:
 1. **Does an existing screen already do this job?** Then add a filter, a sort or a link there (rule 1).

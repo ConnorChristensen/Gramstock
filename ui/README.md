@@ -5,7 +5,7 @@ The look of every screen: [shadcn/ui](https://ui.shadcn.com) components (style `
 | Path | What it holds |
 |---|---|
 | `src/components/` | The shadcn components, copied in by the shadcn CLI: change them like any code of ours |
-| `src/styles/globals.css` | Tailwind, the shadcn theme (colours, radius, dark mode) and its base rules; system fonts, so the app calls no font service |
+| `src/styles/globals.css` | Tailwind, the shadcn theme (colours, radius; light or dark as the device is set) and its base rules; system fonts, so the app calls no font service |
 | `components.json` | Tells the CLI where things go and which style to use (`rtl` is on, so components use start/end, not left/right) |
 
 **Adding a component:** `cd ui && node node_modules/.bin/shadcn add <name>`, then pin any dependency it adds to an exact version in `package.json` (the CLI writes ranges) and run `bun run check`.
