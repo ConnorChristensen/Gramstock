@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-23: Ingredients belong to the step they go in at
+- **Decision:** each step of a recipe holds the ingredients that go in at that moment; a step may hold none. The recipe still shows all its ingredients together, in step order (E1). Decided by the user, in the [designs](../../web/docs/README.md#the-designs).
+- **Alternatives:** one ingredient list for the recipe, with steps as text only.
+- **Why:** a cook with wet hands needs to see what goes in now, without matching the step's words against a list. Cook mode walks the steps with each one's ingredients (E11), which needs the link. Nutrition, deductions and shopping read the full list, so nothing else changes.
+- **Given up:** typing a recipe takes a little longer, since each ingredient is placed in a step; a recipe imported from a web page (E9) arrives as one list and needs its ingredients placed by hand or put in the first step.
+- **Affects:** E1, E9, E11; [E's ERD](../features/e-recipes-and-nutrition/erd.md) (`recipes_ingredient.step_id`).
+
 ## 2026-12-19: Ingredients can be "to taste", left out of nutrition
 - **Decision:** an ingredient may have no amount if it's explicitly marked "to taste" (or "for frying", "for boiling"). It must be in stock for cookable now, but it's never deducted or put on the shopping list from the plan, and it's left out of nutrition, with the recipe and the day's accuracy notes naming it.
 - **Alternatives:** require an amount on every ingredient (the earlier rule); estimate a typical amount; count it as an optional ingredient.

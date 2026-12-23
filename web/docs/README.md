@@ -31,7 +31,6 @@ The PRDs decide what Gramstock does; the designs decide how it looks. A design t
 
 2. **Template recipes** (a meal made of parts the app fills from stock) have no requirement.
 3. **"Log a meal"** on Home, and logging from a template, record unplanned eating, which PRD section 7 puts out of scope.
-4. **Ingredients belong to steps** in the recipe editor; E1 and the recipes ERD give a recipe one ingredient list.
 5. **Cook mode** (gather the ingredients, then cook step by step) has no requirement.
 6. **Stock grouped by category,** with Broader and More detail and "by smallest category" as the default; the [stock view decision](../../docs/decisions/stock.md#2026-12-21-the-stock-view-is-a-dense-table-with-a-row-per-food-details-open-in-a-side-panel-or-a-modal) gives one row per food.
 

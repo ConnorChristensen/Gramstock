@@ -10,7 +10,7 @@ The [organiser] enters and cooks recipes. Finished weights, ranges and per-nutri
 ### E1. A recipe
 **M** · For: [Organiser]
 
-A recipe has a name, ingredients, steps, an image, time and tags (meal slot, main/side). **No servings field**. An ingredient is **any food from the food list, at any level** (a specific product, or a category like "Chocolate"), **or another recipe**, with an amount in g/ml, in spoons (B7a) or as a named portion (B7).
+A recipe has a name, steps, an image, time and tags (meal slot, main/side). **No servings field**. **Each step holds the ingredients that go in at that moment**, in order, and a step may have none ("simmer for 40 minutes"); the recipe also lists all its ingredients together, in step order. An ingredient is **any food from the food list, at any level** (a specific product, or a category like "Chocolate"), **or another recipe**, with an amount in g/ml, in spoons (B7a) or as a named portion (B7).
 
 ### E1a. Generic ingredients
 **M** · For: [Organiser], [Nutrition tracker]

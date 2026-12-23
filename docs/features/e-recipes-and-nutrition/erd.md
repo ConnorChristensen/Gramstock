@@ -5,6 +5,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 ## Design notes
 - **Every ingredient is a food.** An ingredient points at a catalog food: a product, a category, or a **recipe's output product**. A sub-recipe (E5) is simply an ingredient whose food is another recipe's output. One kind of reference covers all three, and a category can mix bought and homemade foods (E5a: "Pasta sauce" holds jarred sauce and homemade tomato sauce).
 - **Each recipe owns exactly one output product** in the catalog (`prepared = true`). Recipes creates it with the recipe and keeps its name in step. Through it, the dish can sit in categories, be planned, be bought as leftovers in stock (D12), and have a shelf life (C, via `stock_food_shelf_life` on that product).
+- **Ingredients belong to steps** (E1). Each ingredient row names its step; the recipe's full ingredient list is every step's ingredients in step order. A recipe's nutrition, deductions and shopping read the full list, so the steps only decide where each ingredient is shown.
 - **No servings field** (E1). The recipe stores a finished weight once weighed (E2); until then it's the ingredient sum, marked estimated (E3).
 - **A cook is a record of a batch made.** `recipes_cook` is what stock deductions, leftover packages and plan entries point to. Cooking from the planner (F8) and "cook now" from a recipe both create one.
 - **Recipes holds no nutrient data.** Nutrition computes recipe nutrition on read (E4) by walking the ingredient tree through the recipes API. A recipe manager without the nutrition module has no nutrition anywhere.
@@ -14,8 +15,8 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 
 ```mermaid
 erDiagram
-  recipes_recipe ||--o{ recipes_ingredient : has
   recipes_recipe ||--o{ recipes_step : has
+  recipes_step ||--o{ recipes_ingredient : "puts in"
   recipes_recipe ||--o{ recipes_tag : has
   recipes_recipe ||..|| catalog_food : "output product"
   catalog_food ||..o{ recipes_ingredient : "is"
@@ -48,7 +49,8 @@ erDiagram
 |---|---|---|
 | id | id | |
 | recipe_id | id → recipes_recipe | |
-| position | int | |
+| step_id | id → recipes_step | the step it goes in at (E1) |
+| position | int | order within the step |
 | food_id | ref → catalog.food | product, category or recipe output |
 | amount | decimal, null | in the food's measure (g or ml); null only when `to_taste` |
 | to_taste | bool | E1c: no amount, on purpose; excluded from nutrition, the finished-weight estimate, deductions and shopping |

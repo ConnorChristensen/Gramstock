@@ -144,7 +144,8 @@ erDiagram
   catalog_food ||..o{ stock_package : "product in"
   catalog_food ||..o{ nutrition_food_value : "values of"
   catalog_food ||..o{ recipes_ingredient : "used as"
-  recipes_recipe ||--o{ recipes_ingredient : has
+  recipes_recipe ||--o{ recipes_step : has
+  recipes_step ||--o{ recipes_ingredient : "puts in"
   recipes_recipe ||..|| catalog_food : "outputs"
   recipes_recipe ||--o{ recipes_cook : "made as"
   recipes_cook ||..o{ stock_movement : "deducts"
