@@ -18,7 +18,7 @@ Part of the [contributing rules](README.md).
 | Modules, ownership, contracts, rules every module follows, the index of tables | [erd.md](../erd.md) |
 | A feature's tables and design notes | `features/<letter>-<name>/erd.md` |
 | A decision that involved a tradeoff | the topic's file in [decisions/](../decisions/README.md) |
-| How a screen looks and behaves: layout, controls, navigation, shared patterns | [web/docs/](../../web/docs/README.md) |
+| How a screen looks and behaves: the designs, navigation, shared principles and patterns | [web/docs/](../../web/docs/README.md) |
 | Existing code Gramstock can use, port or learn from | [reuse.md](../reuse.md) |
 | How Gramstock compares with another app | `comparisons/<app>.md`, plus the matrix in [comparisons/README.md](../comparisons/README.md) |
 | How to contribute | here, `contributing/` |

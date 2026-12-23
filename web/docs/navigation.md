@@ -3,34 +3,30 @@
 Part of the [web docs](README.md). The shell (`web/`) draws the navigation and mounts the modules' screens at their addresses; it has no screens or words of its own (ERD section 10, rule 6; [principle 11](principles.md#11-the-same-words-everywhere)).
 
 ## The screens and their addresses
-| Address | Screen | Module | Status | Doc |
+| Address | Screen | Module | Built | Design |
 |---|---|---|---|---|
-| `/` | Redirects to the home screen: `/stock` now, `/today` once H is built | shell | Built | |
-| `/today` | Today: meals, portions, what needs attention, scan | planner | Proposed | [today.md](screens/today.md) |
-| `/stock` | Stock view, with Add packages | stock | Built, not reviewed | [stock.md](screens/stock.md) |
-| `/scan` | Scan in, scan out, open | stock | Built, not reviewed | [scan.md](screens/scan.md) |
-| `/foods` | The food list as a tree | catalog | Built, not reviewed | [foods.md](screens/foods.md) |
-| `/foods/new`, `/foods/<id>` | The food form; `?barcode=` fills the first barcode | catalog | **Settled** | [food-form.md](screens/food-form.md) |
-| `/recipes`, `/recipes/<id>`, `/recipes/new` | Recipe list, view, editor | recipes | Proposed | [recipes.md](screens/recipes.md) |
-| `/plan` | The week planner | planner | Proposed | [plan.md](screens/plan.md) |
-| `/shopping` | The shopping list | shopping | Proposed | [shopping.md](screens/shopping.md) |
-| `/settings` | Household and personal settings | each module adds its section | Built (date order only), not reviewed | [settings.md](screens/settings.md) |
-| `/setup`, `/sign-in`, `/welcome` | Certificate setup, sign-in, first run | host, identity | Proposed | [household.md](screens/household.md) |
+| `/` | Redirects to the home screen: `/stock` now, `/today` once H is built | shell | Yes | |
+| `/today` | Home: today's meals, portions, what needs attention (H) | planner | No | [Home](<design/Desktop/Home.png>) |
+| `/stock` | Stock view, with Add package | stock | Yes | [Stock](<design/Desktop/Stock, by smallest category (default).png>) |
+| `/scan` | Scan in, scan out, open | stock | Yes | [Scan](<design/Desktop/Scan.png>) |
+| `/foods` | The food list | catalog | Yes | [Foods list](<design/Recipes, foods and lists/Foods list.png>) |
+| `/foods/new`, `/foods/<id>` | The food form; `?barcode=` fills the first barcode | catalog | Yes | [Food form](<design/Recipes, foods and lists/Food form, product from an unknown barcode.png>) |
+| `/recipes`, `/recipes/<id>`, `/recipes/new` | Recipe list, view, editor | recipes | No | [Recipes](<design/Recipes, foods and lists/Recipes.png>) |
+| `/plan` | The week planner | planner | No | [Week planner](<design/Desktop/Week planner (nutrition on).png>) |
+| `/shopping` | The shopping list | shopping | No | [Shopping list](<design/Desktop/Shopping list, filling from the plan.png>) |
+| `/settings` | Household and personal settings | each module adds its section | Date order only | [Settings](<design/Setup and settings/Settings.png>) |
+| `/setup`, `/sign-in`, `/welcome` | Certificate setup, sign-in, first run | host, identity | No | [Setup and settings](<design/Setup and settings/>) |
 
-A screen whose module isn't installed is not in the navigation and its address is not found. A pantry install (catalog + stock) shows Stock, Scan, Foods and Settings.
+A screen whose module isn't installed is not in the navigation and its address is not found. A pantry install (catalog + stock) shows Scan, Stock, Foods and Settings ([design](<design/States, RTL and dark/Stock, pantry-only install.png>)).
 
-## The navigation bar
-### Now
-**Built, not reviewed.** One bar at the top of every screen, sticky, with the four destinations of the pantry slice (Stock, Scan, Foods, Settings), scrolling sideways if they don't fit. The current one is highlighted; `/foods/<id>` counts as Foods. Under it, a "not live" line when the live connection is down (J8).
+## The navigation
+The designs show it; this section keeps the reasons.
 
-### At full build
-**Proposed.** Nine destinations no longer fit a top row. The web app is designed for a desk first ([principle 4](principles.md#4-desktop-first-still-works-on-a-phone)), so the side bar is the main layout and the bottom bar is its phone adaptation.
+- **Wide screens: a side bar** at the start edge with the household's name at the top, every destination (Scan first, then Home, Plan, Shopping, Stock, Recipes, Foods, Settings), and the signed-in person at the bottom. A desk is where the web app is mostly used ([principle 4](principles.md#4-desktop-first-still-works-on-a-phone)): the organiser builds the food list, the recipes and the plan there.
+- **Phone: a bar at the bottom with five places:** Home, Plan, **Scan** (in the middle), Shopping and **More**, which opens a sheet with Stock, Recipes, Foods, Settings and sign out. Scan is one tap away from any screen (H3), because scanning happens with food in the other hand.
+- **Not live:** a line at the top of the content when the live connection is down (J8).
 
-- **Wide screens (1024 px and up): a side bar** at the start edge listing every destination, Scan first. There is room, and a desk is where the web app is mostly used: the organiser builds the food list, the recipes and the plan there.
-- **Phone (under 1024 px): a bar at the bottom with five places:** Today, Plan, **Scan** (in the middle, larger), Shopping, and **More**. More opens a sheet with Stock, Recipes, Foods and Settings. Scan is always one tap away from any screen (H3), because scanning happens with food in the other hand.
-- The not-live line stays at the top of the content on both.
-
-Why five on a phone: a bottom bar of more than five has targets too small to hit with a thumb. Today, Plan and Shopping are what everyone uses daily or weekly (H, F, G); Stock is reached from Today's "what needs attention" and from Scan; Recipes from Plan; Foods mostly by the organiser.
+Why five on a phone: a bottom bar of more than five has targets too small to hit with a thumb. Home, Plan and Shopping are what everyone uses daily or weekly (H, F, G); Stock is reached from Home's "Needs attention" and from Scan; Recipes from Plan; Foods mostly by the organiser.
 
 Rejected: a hamburger menu for everything (hides the daily jobs behind a tap); a top bar (out of thumb reach, and Grocy's long menu shows what happens when everything gets a top-level entry).
 
@@ -38,10 +34,6 @@ Rejected: a hamburger menu for everything (hides the daily jobs behind a tap); a
 - **No links in a screen's header that the bar already gives** ([principle 1](principles.md#1-one-place-for-each-job)): no "Back to stock", no Settings link on the stock view. A screen reached from another (a food's form from its stock details) may offer one link back to where the person came from.
 - **A floating button for the screen's main action** where the screen has one: Save on a form, Add on a list. It sits at the bottom end, above the phone's bottom bar.
 
-## Gaps between this doc and the code
-- The stock view's header repeats the Settings link and has a "New food" link; the food form has "Back to stock" in its header and after saving. Remove them when the navigation is next touched (principle 1).
-- The bottom bar and the side bar are not built.
-
-## Open questions
-1. **Which five on the phone bar?** The proposal puts Stock under More. A household that only uses the pantry for months (before recipes and the plan exist) would want Stock in the bar; one option is that the bar shows the installed modules' screens in a fixed order of importance, so a pantry install gets Stock, Scan, Foods, Settings.
-2. **Is Today the home screen for a member without nutrition?** H says it is the first screen everyone sees; for a pantry-only household Stock might be the better first screen.
+## Gaps between the designs and the code
+- The built shell has one bar at the top with Stock, Scan, Foods and Settings; the side bar and the bottom bar are not built.
+- The stock view's header repeats the Settings link and has a "New food" link; the food form has "Back to stock" in its header and after saving (principle 1).

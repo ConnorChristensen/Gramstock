@@ -73,8 +73,8 @@ A person with nutrition off never sees kcal, targets or ranges, on any screen. S
 When a screen question comes up that no doc answers, these are the tests the user's decisions so far have applied, in order:
 1. **Does an existing screen already do this job?** Then add a filter, a sort or a link there (rule 1).
 2. **Can it be done without leaving the screen the person is on?** Then fold it in place, or create in place (rule 2, [patterns.md](patterns.md#create-in-place)).
-3. **Is it drawn more clearly than listed?** Relationships are: the family tree of cards beat a list of category chips ([food-tree.md](screens/food-tree.md#why-a-drawn-tree)).
+3. **Is it drawn more clearly than listed?** Relationships are: the family tree of cards beat a list of category chips ([decision](../../docs/decisions/foods.md#2026-12-22-categories-are-shown-as-cards-in-a-family-tree-on-the-food-form)).
 4. **What did Grocy or Tandoor do, and did the user like it?** Keep what worked for the author (the dense stock table, consume by scan), avoid the [pain points](inspiration.md).
 5. **Fewer controls wins.** If two layouts serve the job equally, choose the one with fewer screens, settings and buttons (contributing rule 6).
 
-Then write the answer in the screen's doc, mark it **Proposed**, and ask the user.
+Then propose the answer to the user. Once decided, it goes into the design, and its reason into [decisions/](../../docs/decisions/README.md).

@@ -17,7 +17,7 @@ The docs matter as much as the code. **Someone new should be able to pick up thi
 
 ## Before you change anything
 1. Follow the contributing rules in [`docs/contributing/`](docs/contributing/README.md). They apply to agents and people alike, and they're the source of truth: don't restate them here.
-2. Read the docs that cover the area you're changing: the overview (`docs/prd.md` or `docs/erd.md`), the feature's own `prd.md` and `erd.md`, and the entries in `docs/decisions/` that affect it. Check that your change doesn't contradict an earlier decision. For a screen, also read its file in [`web/docs/`](web/docs/README.md): build what it marks settled, and ask before building what it marks proposed.
+2. Read the docs that cover the area you're changing: the overview (`docs/prd.md` or `docs/erd.md`), the feature's own `prd.md` and `erd.md`, and the entries in `docs/decisions/` that affect it. Check that your change doesn't contradict an earlier decision. For a screen, also look at its design in [`web/docs/`](web/docs/README.md): build what it shows, and ask before going beyond it or where it disagrees with a PRD.
 
 ## Working with the user
 - **The user is the product owner.** Propose product decisions, scope changes and module-boundary changes; don't write them in as settled. When they decide, record it in the right file of `docs/decisions/` with "decided by the user".
