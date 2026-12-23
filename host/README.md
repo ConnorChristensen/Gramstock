@@ -65,6 +65,32 @@ Stop and start the host: the data is still there. Every route, with its inputs a
 ## Looking up a barcode (D3)
 `GET /lookup/barcode/{barcode}` asks [Open Food Facts](../sources/open-food-facts/README.md) about a barcode and answers, in the asking person's language, one of `{ "status": "found", "product": { barcode, name, name_language, brand, measure, package_size, category_tags } }`, `{ "status": "not_found" }` or `{ "status": "unavailable", "reason": "network" | "busy" | "invalid_response" | "source_error" }`. It only suggests: nothing is written to a module, and the household confirms in the food form. The only thing sent to Open Food Facts is the barcode, with the User-Agent `Gramstock/<version>`. Under `next dev` the web app asks for confirmation in a dialog before every lookup (a bug that loops must not get your address blocked); a production build never asks. The first lookup of a barcode takes a few seconds when others are queued ahead of it (15 a minute at most); the host remembers answers until it restarts.
 
+## Scanning with a phone, by hand
+Browsers allow the camera only over HTTPS or on `localhost`. Until the install sets this up (J3, J9, [decision](../docs/decisions/product.md#2026-12-22-phones-reach-gramstock-over-https-with-a-local-certificate-by-default)), [Caddy](https://caddyserver.com) can be run by hand in front of the web app. **There is no sign-in yet: while Caddy runs, anyone on the network can read and change your data.**
+
+1. Start the host (`bun run dev` in the repository root). Stop the web app's dev server if it runs, then start a built one, which a phone can use through a proxy:
+   ```sh
+   cd web && bun run build && bun run start -H 127.0.0.1 -p 3001
+   ```
+2. Save this as `Caddyfile` outside the repository, with this computer's network address in place of `192.168.1.20` (on macOS, `ipconfig getifaddr "$(route -n get default | awk '/interface:/{print $2}')"`):
+   ```
+   {
+   	auto_https disable_redirects
+   }
+
+   https://192.168.1.20:8443 {
+   	bind 192.168.1.20
+   	tls internal
+   	reverse_proxy 127.0.0.1:3001
+   }
+   ```
+3. Run `caddy run --config Caddyfile`. It may ask for your password, to make this computer trust its certificate too.
+4. Send the phone Caddy's root certificate, **only the `.crt`, never the `.key`**: on macOS `~/Library/Application Support/Caddy/pki/authorities/local/root.crt`; `caddy environ` shows the data folder as `caddy.AppDataDir` elsewhere.
+5. Trust it on the phone (*unverified* on a real phone). **iPhone:** AirDrop the file, install the downloaded profile in Settings, then switch it on under General, About, Certificate Trust Settings. **Android:** search Settings for "CA certificate" and install the file as one.
+6. Open `https://192.168.1.20:8443/scan` on the phone.
+
+Stop Caddy when you're done, and remove the certificate from the phone if you won't use it again.
+
 ## Live updates (J8)
 `GET /live` is a server-sent events stream for open screens ([ERD section 12](../docs/erd.md#live-updates-to-the-ui-j8)). Try it with `curl -N localhost:3000/live` while changing something in another terminal.
 - **`ready`** comes first: `event: ready`, `id:` the cursor, `data: {"resumed": false}`, and `retry: 2000` (the wait before a browser reconnects). `resumed` is true only when the request named a last event (header `Last-Event-ID`, or `?last_event_id=`) that is newer than 30 days: the events after it follow. Otherwise the stream starts from now and the screen fetches everything again.
