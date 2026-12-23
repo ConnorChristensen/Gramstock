@@ -87,6 +87,9 @@ Copy a previous week; reuse favourite meals.
 
 Trends over weeks from the plan history (e.g. average protein vs target, weeks meeting guideline goals).
 
+## Open questions
+1. **Can a planned entry be moved** to another day or meal slot, or is it removed and added again? No requirement says.
+
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md
 [nutrition tracker]: ../../personas/generic/nutrition-tracker.md

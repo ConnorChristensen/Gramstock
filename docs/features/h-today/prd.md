@@ -22,6 +22,9 @@ Expiring soon, overdue, expired, opened products to use up, "check stock" flags,
 
 One tap to scan.
 
+## Open questions
+1. **Does Today show tomorrow's meals** ("Tomorrow: chili, take it out of the freezer")? Useful for thawing, but it starts to repeat the week plan.
+
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md
 [nutrition tracker]: ../../personas/generic/nutrition-tracker.md

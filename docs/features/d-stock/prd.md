@@ -82,6 +82,9 @@ Expiring soon, overdue and expired packages are found with the status filters of
 
 History of additions, deductions and scan-outs, with a **drift report** (how much each scan-out corrected) and a waste overview.
 
+## Open questions
+1. **After a new food is saved from an unknown scan, does the app return to the scan screen** with that barcode's entry open, so the printed date is typed next and unpacking carries on (journey 2)? D1 and D3 don't say where the person lands.
+2. **Which scan mode is chosen when the scan screen opens:** always Scan in, or the last mode used? The last mode risks scanning something out by mistake a day later.
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

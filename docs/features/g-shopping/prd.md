@@ -37,6 +37,10 @@ Check off in the shop; at home, checked entries turn into stock packages in one 
 
 Group by store area.
 
+## Open questions
+1. **When do ticked entries that weren't put away leave the list** (free text, a category): by themselves after a day, or only with "Clear ticked"?
+2. **Does scanning a product in remove its entry from the list** without a tick? It fits journey 10, but G5 only covers putting away ticked entries.
+
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md
 [nutrition tracker]: ../../personas/generic/nutrition-tracker.md
