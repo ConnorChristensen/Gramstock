@@ -4,6 +4,13 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-23: People sign in with a username, and Gramstock sends no email
+- **Decision:** a person signs in with a username and a password; the username is also the name others see (A1). Invitations are links, one per person, on which they choose their username and password (A2). A forgotten password is replaced through a new link an organiser makes for that person. Gramstock never sends email. Decided by the user, in the [designs](../../web/docs/README.md#the-designs).
+- **Alternatives:** (1) **Email and password,** with invitations sent by email. (2) **Email as the login, with a reset link sent by email.**
+- **Why:** an instance holds one household (A6), whose members know each other and can pass a link on by hand, so email adds nothing an organiser can't do. Without email, a self-hoster doesn't have to set up outgoing mail before anyone can join or reset a password, and the app stores no email addresses.
+- **Given up:** a person who forgets their password can't reset it alone: they need an organiser. An organiser who forgets theirs is locked out unless another organiser makes them a link. Nothing can notify a person outside the app.
+- **Affects:** A1, A2, L1; [A's ERD](../features/a-accounts-and-households/erd.md) (`identity_user`, `identity_invite`); [L's ERD](../features/l-languages-and-regions/erd.md); [erd.md](../erd.md) sections 10 and 13.
+
 ## 2026-12-23: Screens are designed in Claude Design and kept as pictures in web/docs/design
 - **Decision:** how each screen looks and behaves is drawn by the product owner in Claude Design, before the screen is built. A PNG of every design is committed in `web/docs/design/`, and every design is settled: an agent builds what it shows and asks before going beyond it. Shared principles, patterns and navigation stay as text in `web/docs/`; the reasons for UI choices stay in `decisions/`. Product questions a design raises go to the feature PRDs. Decided by the user.
 - **Alternatives:** (1) **A text file per screen in `web/docs/screens/`** (layout, controls, order, reasons, status marks), how screens were designed before. (2) **Leave layout to whoever builds a screen,** guided by the requirements alone, how the first screens were built. (3) **Commit the designs' HTML** instead of pictures.
@@ -63,7 +70,7 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 - **Affects:** PRD goal 8 and section 7; A6's reasoning; the [host](../personas/generic/host.md) and [Jamie](../personas/named/jamie.md) personas; README; [erd.md](../erd.md) section 12 wording. Extends "No hosted service at launch" below. "Open source; money only from convenience" in [licensing-and-reuse.md](licensing-and-reuse.md) still names hosting as a possible convenience; that stays a possibility, not a goal.
 
 ## 2026-12-21: Passwords only: no magic links, no external sign-in
-- **Decision:** people log in with an email address and a password (A1). Magic links and signing in with Google or another OIDC provider (A10) are removed. Decided by the user.
+- **Decision:** people log in with a username and a password (A1). Magic links and signing in with Google or another OIDC provider (A10) are removed. Decided by the user.
 - **Alternatives:** keep magic links at launch and external sign-in for later, as the earlier A1 and A10 had them.
 - **Why:** decided by the user, to keep Gramstock focused and avoid building more than one household needs. One sign-in method is also less to build, test and secure, and magic links would need the host to set up outgoing email before anyone could log in.
 - **Given up:** everyone has one more password to remember, and a self-hoster who already runs an OIDC provider can't use it.

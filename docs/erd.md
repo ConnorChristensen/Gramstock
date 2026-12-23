@@ -214,7 +214,7 @@ gramstock/
       README.md  LICENSE  CHANGELOG.md
     identity/ catalog/ recipes/ nutrition/ planner/ shopping/ ai/   (same shape)
   sources/              lookup adapters: open-food-facts/, usda-fdc/
-  host/                 mounts the installed modules; auth, routing, events, migrations; messages/ for email
+  host/                 mounts the installed modules; auth, routing, events, migrations
   web/                  the reference app shell: navigation, sign-in, and the installed modules' ui/
   e2e/                  end-to-end tests: Playwright against the real host and web app (`bun run test:e2e`)
   data/                 shelf-life table, built-in guideline, nutrients, with the scripts that build them
@@ -378,14 +378,14 @@ Built on the events above; no extra tables.
 Gramstock is built for households anywhere, so every module follows these rules from the first line of code. Requirements are in [L](features/l-languages-and-regions/prd.md); the fields they add are listed in [its ERD](features/l-languages-and-regions/erd.md).
 
 1. **Codes, not text, in every contract.** Errors, data gaps, flags, accuracy notes and event payloads are a code plus typed parameters, defined as a Zod discriminated union in the module's contract, so a new code breaks every UI `switch` that misses it. Error responses carry the code and parameters, never only an English message.
-2. **Every user-facing string lives in a message file**, in the module's `ui/messages/<language>.ts` (email: `host/messages/`): a TypeScript object written `as const`, so i18next's types read the message text. A missing message, a wrong key or a wrong or missing parameter is a compile error, like any other type error. Messages use ICU plurals and selects, never strings glued together. Each module's UI package puts its messages in its own i18next namespace and makes its translate function per request and locale (`catalogMessages(locale)`), never from global state.
+2. **Every user-facing string lives in a message file**, in the module's `ui/messages/<language>.ts`: a TypeScript object written `as const`, so i18next's types read the message text. A missing message, a wrong key or a wrong or missing parameter is a compile error, like any other type error. Messages use ICU plurals and selects, never strings glued together. Each module's UI package puts its messages in its own i18next namespace and makes its translate function per request and locale (`catalogMessages(locale)`), never from global state.
 3. **Formatting uses `Intl`** (numbers, units, dates, lists, plural rules, collation, week info), with the person's locale from the request context. No hand-written formats. Amount fields parse the locale's decimal separator.
 4. **One meaning per stored value:** g/ml, kcal, salt, carbohydrate excluding fibre, UTC timestamps, household-local dates. Conversions happen on display (kJ) or in source adapters on the way in (US carbohydrate, sodium).
 5. **Built-in reference data is identified by codes** and translated in message files, so a new language needs no migration.
 6. **Text is UTF-8 and stored as typed** (normalised to NFC). Search folds case and accents in the adapter (L12).
 7. **Layout uses logical directions** (start/end, not left/right), so right-to-left languages work. Icons that point a direction mirror.
 8. **CI enforces it:** a lint rule rejects string literals in UI markup; every message in the source language (English) must exist; the UI's end-to-end tests also run in a **pseudo-locale** (accented, 40 % longer text) and a **right-to-left pseudo-locale**, so hard-coded text, cut-off labels and broken mirroring fail the build. Other languages may be incomplete: a missing translation falls back to English and the coverage is reported.
-9. **Request context carries the locale** (`RequestContext` gains `locale`), so module-to-module calls and emails use the person's language.
+9. **Request context carries the locale** (`RequestContext` gains `locale`), so module-to-module calls use the person's language.
 
 ## 14. Open questions
 None at the moment. Feature-specific questions are in each feature's `erd.md`.

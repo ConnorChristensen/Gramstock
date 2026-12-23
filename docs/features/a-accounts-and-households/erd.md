@@ -31,8 +31,7 @@ One row per instance.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| email | text | unique, stored lower-case |
-| display_name | text | any script; one name, not first and last (L13) |
+| username | text | unique; signs in with it, and it is the name others see; any script, one name, not first and last (L13) |
 | is_instance_admin | bool | the host's account: instance settings such as the AI provider (K) |
 | locale | text | BCP 47 tag, e.g. `nl-NL`: the person's language and formats (L1–L3) |
 | disabled_at | timestamp, null | set when an admin removes the user |
@@ -54,7 +53,7 @@ One row per instance (A6).
 | id | id | |
 | name | text | |
 | time_zone | text | IANA name, e.g. `Europe/London` |
-| locale | text | BCP 47 tag; default language for household-wide text such as default slot names and emails to people not yet signed up (L2, L8) |
+| locale | text | BCP 47 tag; default language for household-wide text such as default slot names and the invitation page for someone not yet signed up (L2, L8) |
 | country | text | ISO 3166-1 alpha-2, e.g. `NL`; regional defaults and data sources (L2, L4, L5, L9, L10) |
 
 ### identity_person
@@ -63,7 +62,7 @@ A member of a household, with or without a login.
 |---|---|---|
 | id | id | |
 | user_id | id → identity_user, null | null for members without a login (A5); unique |
-| display_name | text | |
+| display_name | text | for a person with a login, their username |
 | role | enum(owner, member) | owners invite and remove members |
 | archived_at | timestamp, null | left or removed (A2); kept so past plans still name them |
 
@@ -72,9 +71,9 @@ A member of a household, with or without a login.
 |---|---|---|
 | id | id | |
 | invited_by | id → identity_person | |
-| email | text, null | null for a shareable link |
+| purpose | enum(join, new_password) | `join` makes a login (A2); `new_password` replaces the password of `for_person_id`'s user (A1) |
 | token_hash | text | |
-| for_person_id | id → identity_person, null | lets a login be attached to an existing member without one (A5 → full member) |
+| for_person_id | id → identity_person, null | `join`: attaches a login to an existing member without one (A5 → full member); `new_password`: whose password is replaced |
 | expires_at | timestamp | |
 | accepted_at | timestamp, null | |
 

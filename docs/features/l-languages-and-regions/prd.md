@@ -14,7 +14,7 @@ Every persona, in any country. The [organiser] and [members][member] read the ap
 ### L1. Everything can be translated
 **M** · For: [Organiser], [Member], [Nutrition tracker], [Host]
 
-**Everything a person reads can be translated:** every screen, message, error, data-gap notice, guideline flag, accuracy note and email (invites). Nothing is shown in a fixed language. Gramstock **launches in two languages, English and Dutch**, so translation is proven by real use rather than assumed.
+**Everything a person reads can be translated:** every screen, message, error, data-gap notice, guideline flag, accuracy note and invitation page. Nothing is shown in a fixed language. Gramstock **launches in two languages, English and Dutch**, so translation is proven by real use rather than assumed.
 
 ### L2. Each person picks their language
 **M** · For: [Organiser], [Member], [Nutrition tracker]

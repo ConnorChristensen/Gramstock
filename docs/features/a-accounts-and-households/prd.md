@@ -7,15 +7,15 @@ The [organiser] creates the household and invites the others; [members][member] 
 
 ## Requirements
 
-### A1. Log in with email and password
+### A1. Log in with a username and password
 **M** · For: [Organiser], [Member]
 
-Log in with an email address and a password. An account is created at first run (J1) or by accepting an invitation (A2). There is no other way to sign in.
+Log in with a username and a password. The username is what the person signs in with and the name others in the household see; no two people have the same one. An account is created at first run (J1) or by accepting an invitation (A2). There is no other way to sign in, and Gramstock never sends email. A person changes their own password in settings, which signs out their other devices. **A forgotten password** is replaced through a new link that an organiser makes for that person, on which they choose a new one.
 
 ### A2. The household and its members
 **M** · For: [Organiser]
 
-The instance's household is created when the instance is set up; invite members by link or email; a member can leave or be removed. **Joining is only by invitation:** there are no open sign-ups and no sign-up setting.
+The instance's household is created when the instance is set up; invite members by link, one link per person, on which they choose their own username and password; a member can leave or be removed. **Joining is only by invitation:** there are no open sign-ups and no sign-up setting.
 
 ### A3. What the household shares
 **M** · For: [Organiser], [Member]
