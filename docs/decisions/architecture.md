@@ -4,6 +4,14 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-23: Varlock loads the development environment
+- **Decision:** the dev scripts run through [Varlock](https://varlock.dev) (`varlock` 1.26.0, MIT, a development dependency). `.env.schema` in the repository root, committed, declares the ports and the host's address with their types and development defaults; `.env.local` or the shell overrides them. Its telemetry is off for the repository (`.varlock/config.json`).
+- **Alternatives:** Bun's and Next.js's own `.env` loading; ports written into each script.
+- **Why:** decided by the user. One checked file gives both processes the same values: Bun runs the host from the root and Next.js runs from `web/`, and each reads `.env` files only where it starts.
+- **Given up:** one more tool, and the web app's dev script needs a `sh`, because `next dev` takes its port as an argument.
+- **Not done:** Varlock's Next.js integration (the dev scripts only need variables in the environment), and production builds and the end-to-end tests don't go through it.
+- **Affects:** [erd.md](../erd.md) section 11.
+
 ## 2026-12-22: The live stream keeps polling; waking on commit and WebSocket are not built
 - **Decision:** the host keeps finding new events by reading the modules' event tables once a second per open screen, and keeps server-sent events as the transport. Decided by the user, after the alternatives below were weighed. This confirms the polling part of the entry below it.
 - **Alternatives:** (1) **Wake on commit.** The host or the storage adapter calls a `notify()` after a transaction that wrote events commits, and each stream loop waits for it with a slow fallback poll (about 30 seconds). The best place for the call is the adapter's commit path, which the host can hand a callback as it hands over the database. Reading from the log by cursor stays the source of truth, so a lost signal only delays an update. (2) **Database notification:** Postgres `LISTEN`/`NOTIFY` once the Postgres adapter exists. SQLite has no cross-process notification, and its update hook only fires on the connection that wrote. (3) **Change data capture** from the replication log (Debezium, Supabase Realtime, ElectricSQL). (4) **A message broker** (Redis, NATS), already a "later, if wanted" item in ERD section 12. (5) **WebSocket** instead of server-sent events.

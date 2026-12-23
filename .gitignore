@@ -4,6 +4,8 @@
 # Obsidian's settings, from opening the repository as a vault to read the docs.
 .obsidian
 .env
+.env.local
+.env.*.local
 node_modules
 *.tsbuildinfo
 # A development database (host/README.md): real household data never goes in the repository.

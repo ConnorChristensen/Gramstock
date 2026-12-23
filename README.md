@@ -2,7 +2,7 @@
 
 Gramstock is a self-hostable household food app, with a web app designed for the desktop first and a phone app to come. It covers stock, recipes, the week plan, shopping and per-person nutrition, all built around **one shared food list**. Stock and recipes are in grams and millilitres, which is where the name comes from: your stock, in grams. Recipes have a weighed finished weight instead of servings, so one recipe's output can feed another, and each person gets a portion in grams. It is meant for other households too, not only this one: each household self-hosts its own instance.
 
-**Status:** product requirements and a first-draft ERD (modules and data model), both being iterated. The build has started: the workspace, the `shared/` package and the catalog and stock modules (logic, HTTP routes, events, memory and SQLite storage) and the host that serves them exist. `bun run dev` starts the host on a SQLite file in development mode (no sign-in); [host/README.md](host/README.md) has the `curl` commands to try it. `web/` is the web app: the stock view, the expiry list, the food list and its form, and settings (`web/README.md`). Run the checks with `bun install && bun run check`; the end-to-end tests are `bun run test:e2e` (`e2e/README.md`).
+**Status:** product requirements and a first-draft ERD (modules and data model), both being iterated. The build has started: the workspace, the `shared/` package and the catalog and stock modules (logic, HTTP routes, events, memory and SQLite storage) and the host that serves them exist. `web/` is the web app: the stock view, the expiry list, the food list and its form, and settings (`web/README.md`). Run the checks with `bun install && bun run check`; the end-to-end tests are `bun run test:e2e` (`e2e/README.md`).
 
 Gramstock has its own repository: one repo, with modules anyone can take out (see [erd.md](docs/erd.md#10-repository-one-repo-modules-you-can-take-out)). The author's current Grocy + Tandoor + glue system stays in a separate repo; the [comparisons](docs/comparisons/README.md) record what was learned from it.
 
@@ -16,6 +16,27 @@ Gramstock has its own repository: one repo, with modules anyone can take out (se
 | [docs/features/](docs/features/) | One folder per lettered section (A–L): `prd.md` holds its requirements (must-have or later) and open questions; `erd.md` holds the tables it needs |
 | [docs/comparisons/](docs/comparisons/README.md) | How Gramstock compares with Grocy, Tandoor and other apps, written as "choose this if you need…" in both directions; includes the author's pain points with Grocy and Tandoor |
 | [docs/contributing/](docs/contributing/README.md) | How to contribute: rules for the docs, code and git, for people and AI agents alike |
+
+## Running in development mode
+There is no sign-in yet, so Gramstock only runs in development mode: every request is made by one fixed person with every permission. You need [Bun](https://bun.sh) and, for the web app, Node.js.
+
+Start the host (the API) in one terminal, from the repository root:
+```sh
+bun install
+bun run dev            # http://127.0.0.1:3000
+```
+and the web app in a second one:
+```sh
+cd web
+bun run dev            # http://127.0.0.1:3001
+```
+Then open `http://localhost:3001/stock`. Both reload when you change code. Your data is kept in `gramstock.sqlite` in the repository root (ignored by git); delete it while the host is stopped to start empty.
+
+Both ports, and the address where the web app finds the host, come from [`.env.schema`](.env.schema), read by [Varlock](https://varlock.dev). To change one on your machine, put it in `.env.local` in the repository root (ignored by git), for example `GRAMSTOCK_PORT=4000`, or set it in the shell, which wins.
+
+**The web app's dev script listens on `127.0.0.1` only.** It passes `/api/*` on to the host, so on your whole network anyone there would be the household.
+
+The host's other settings (database file, language) and `curl` commands to try the API are in [host/README.md](host/README.md); the web app's are in [web/README.md](web/README.md).
 
 ## Repository layout
 Code lives in `shared/` (what every module may use), `ui/` (the components every module's screens use) and, as the milestones need them, `modules/`, `host/` and `web/` ([ERD section 10](docs/erd.md#10-repository-one-repo-modules-you-can-take-out)). `checks/` tests the repository's own checks, and `docs/` holds the documentation. Each folder has a README saying what it is for.

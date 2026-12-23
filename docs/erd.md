@@ -301,6 +301,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 | Storage | **Drizzle ORM** and drizzle-kit; SQLite through Bun's built-in `bun:sqlite`. An adapter receives its Drizzle database from the host, so it also works with a Node.js SQLite driver |
 | Runtimes | **Bun** for the host, modules, adapters and scripts; **Node.js** (Active LTS at pin time) for the Next.js web app. `shared/` and contracts work on both |
 | Tests | **`bun test`** (backend: unit, storage, contract), **Vitest** (web app), **Playwright** (end-to-end, also in the pseudo-locales) |
+| Development environment | **Varlock**: the dev scripts read the ports and the host's address from `.env.schema` |
 | Host HTTP server | **Hono** on Bun, mounting the modules' oRPC handlers |
 | Components and styling | **shadcn/ui** (style `radix-nova`, on Radix UI; its source is copied into the shared `ui/` package) and **Tailwind CSS 4**, with logical (start/end) classes so right-to-left works |
 | Reference web app | **Next.js** (React) with server-side rendering; **TanStack Query** for fetching and refetching, through the oRPC client |

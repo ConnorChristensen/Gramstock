@@ -14,7 +14,7 @@ One Hono process on Bun that mounts the installed modules (catalog and stock so 
 | `tests/` | Config checks, and the whole flow over HTTP |
 
 ## Development mode
-There is no sign-in yet. The host starts only with `GRAMSTOCK_DEV_MODE=1` (`bun run dev` sets it), and then every request is made by one fixed person with every permission. It listens on `127.0.0.1` only by default. Don't expose it: anyone who can reach the port is the household. Settings are in [`.env.example`](.env.example).
+There is no sign-in yet. The host starts only with `GRAMSTOCK_DEV_MODE=1` (`bun run dev` sets it), and then every request is made by one fixed person with every permission. It listens on `127.0.0.1` only by default. Don't expose it: anyone who can reach the port is the household. `bun run dev` takes the port from [`.env.schema`](../.env.schema); the other settings are in [`.env.example`](.env.example).
 
 ## Try it
 ```sh

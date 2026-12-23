@@ -18,7 +18,7 @@
     "modules/*/ui"
   ],
   "scripts": {
-    "dev": "GRAMSTOCK_DEV_MODE=1 bun --hot host/src/main.ts",
+    "dev": "GRAMSTOCK_DEV_MODE=1 varlock run -- bun --hot host/src/main.ts",
     "lint": "oxlint --report-unused-disable-directives",
     "contracts": "bun checks/src/write-contracts.ts",
     "boundaries": "depcruise --config .dependency-cruiser.cjs shared ui host sources modules",
@@ -32,6 +32,7 @@
     "dependency-cruiser": "18.9.1",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.1.2000",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "varlock": "1.26.0"
   }
 }
