@@ -71,6 +71,15 @@ D11: a deduction needed more than was in stock.
 | occurred_at | timestamp | |
 | resolved_at | timestamp, null | cleared when the food is scanned in or the user dismisses it; while unresolved the food shows "check stock" |
 
+### stock_unknown_scan
+D16: an unknown barcode scanned in, so every device can show it among the last hour's scans. Packages scanned in are read from `stock_movement` (`add`).
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| barcode | text | |
+| person_id | ref → identity.person, null | who scanned it |
+| occurred_at | timestamp | rows older than an hour are no longer shown and may be deleted |
+
 Keep-stocked rules (B9) are in [B](../b-foods/erd.md); shelf-life settings in [C](../c-expiry-defaults/erd.md).
 
 ## Interfaces stock provides to other modules

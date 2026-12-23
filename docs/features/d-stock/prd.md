@@ -77,6 +77,11 @@ Stock view: frozen and not-frozen sections, amounts, overdue/expired badges, sea
 
 Expiring soon, overdue and expired packages are found with the status filters of the stock view (D13), which count each; there is no separate list. Plus an optional daily reminder.
 
+### D16. What was just scanned in
+**M** · For: [Organiser], [Member]
+
+The scan screen can show, in place of the camera, **every package scanned in during the last hour from any device** in the household, newest first, with how long ago each was and how many packages were added. It updates by itself (J8), so a screen in the kitchen shows what others are unpacking with their phones. An unknown barcode scanned in shows as "not in stock yet", with the way to add it as a food (D3).
+
 ### D15. History and drift report
 **L** (re-check before building) · For: [Organiser]
 
