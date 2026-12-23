@@ -67,6 +67,11 @@ A recipe's finished output can also belong to categories (e.g. "Tomato sauce (ho
 
 Filter by **cookable now** (stock covers every ingredient amount for the planned batch), **missing 1**, **missing 2**, and by slot or tag; per ingredient show "have 300 g of 500 g"; optional ingredients don't count, and an ingredient without an amount (E1c) only needs to be in stock.
 
+### E11. Cook mode
+**M** · For: [Organiser], [Member]
+
+**Start cooking** on a recipe opens cook mode for the batch being made ("Making about 1,500 g", scaled as in E7). First the ingredients to gather, each with its amount and a note from stock where it helps ("300 g in the freezer"), ticked off one by one, or all at once with "Got everything". Then the steps in order, each with its own ingredients (E1) to tick as they go in, each step marked done in turn. Cook mode never changes stock: **Cooked** opens the cook confirmation (F8), and stock changes only when that is saved. "Stop cooking" leaves without changing anything.
+
 ### E9. Import from a web page
 **L** (re-check before building) · For: [Organiser]
 
