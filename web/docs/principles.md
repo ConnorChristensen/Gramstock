@@ -25,7 +25,7 @@ A form sends nothing until its one Save button, which floats at the bottom end o
 Design for a desktop browser first (about 1280 px wide) and use the room: details beside the list, the week as columns, ingredients beside the steps. Then adapt each screen down to 360 px, where every job must still work: columns stack, side panels become modals or sheets ([navigation.md](navigation.md)). At phone width every tap target is at least 44 px high (`h-11`). **The jobs done with a phone in hand** (scan, ticking off the shopping list, today's meals) get the most care at phone width: one-handed, with the most frequent action within thumb reach, at the bottom or as a floating button. Phones are expected to be served best by the native app later (J10). On every screen the person types as little as possible, and the rest is filled in from defaults (product principle "good defaults over data entry").
 
 ### 5. Dense lists, details one tap down
-**Built, not reviewed** (the stock view's layout was decided by the user, [decision](../../docs/decisions/stock.md#2026-12-21-the-stock-view-is-a-dense-table-with-a-row-per-food-details-open-in-a-side-panel-or-a-modal)).
+**Built, not reviewed** (the stock view's layout was decided by the user, [decision](../../docs/decisions/stock.md#2026-12-21-the-stock-view-is-a-dense-table-details-open-in-a-side-panel-or-a-modal)).
 
 A list of many things (stock, foods, recipes) is **one compact row per thing**, searchable and filterable, so a household with 300 foods finds one quickly. Details and the actions on them open **beside the list on a wide screen and in a modal on a phone**. Rows never expand in place: that moves the list under the reader's eyes.
 
