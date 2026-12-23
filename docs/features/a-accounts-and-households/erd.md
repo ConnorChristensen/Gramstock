@@ -63,6 +63,7 @@ A member of a household, with or without a login.
 | id | id | |
 | user_id | id → identity_user, null | null for members without a login (A5); unique |
 | display_name | text | for a person with a login, their username |
+| colour | text | A11; shown behind the person's initial |
 | role | enum(owner, member) | owners invite and remove members |
 | archived_at | timestamp, null | left or removed (A2); kept so past plans still name them |
 

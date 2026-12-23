@@ -107,6 +107,11 @@ A product needs no category. A category is created **in place**, by typing its n
 
 A food can be **deleted** from its own screen, after one confirmation that says what stays. A deleted food leaves the food list, the pickers and the scan screen's choices, and can't be edited or given packages. **Nothing that points at it breaks:** packages still on the shelf stay there and can be scanned out, and past days and cooks keep showing its name. Its barcodes stay taken, so scanning one says the product was deleted. The food is archived, not erased (ERD rule 6.3, [decision](../../decisions/foods.md#2026-12-22-deleting-a-food-archives-it)).
 
+### B19. How products are shown
+**M** · For: [Organiser], [Member]
+
+A product's name says what it is, without its brand or amount ("Dark chocolate 70%"); the brand and package size are its own fields (B3). **Each person chooses how products are shown to them**, everywhere in the app, as a pattern: `{name}`, `{amount}` (the package size) and `{brand}` are filled in for each product, and anything else shows as typed. The default is `{name} - {amount} - ({brand})`, shown as "Dark chocolate 70% - 100 g - (Cacao Lane)". A pattern without `{name}` is refused, so that products can be told apart. Categories are always shown by their name.
+
 ### B12. Merge foods
 **L** (re-check before building) · For: [Organiser]
 
@@ -116,6 +121,9 @@ Merge two foods that turn out to be the same.
 **L** (re-check before building) · For: [Organiser]
 
 Contribute a missing product back to Open Food Facts.
+
+## Open questions
+1. **How does a name pattern (B19) show a product with no brand or no package size,** such as a loose product: are the missing part and the text around it left out ("Bananas"), or shown empty?
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

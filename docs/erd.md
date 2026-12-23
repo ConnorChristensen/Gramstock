@@ -160,7 +160,7 @@ erDiagram
 | Table | Module | Defined in |
 |---|---|---|
 | `identity_instance`, `identity_user`, `identity_credential`, `identity_household`, `identity_person`, `identity_invite` | identity | [A](features/a-accounts-and-households/erd.md) |
-| `catalog_food`, `catalog_product`, `catalog_membership`, `catalog_barcode`, `catalog_named_portion`, `catalog_external_ref`, `catalog_household_settings`, `catalog_inheritance_choice` | catalog | [B](features/b-foods/erd.md) |
+| `catalog_food`, `catalog_product`, `catalog_membership`, `catalog_barcode`, `catalog_named_portion`, `catalog_external_ref`, `catalog_household_settings`, `catalog_person_settings`, `catalog_inheritance_choice` | catalog | [B](features/b-foods/erd.md) |
 | `nutrition_nutrient`, `nutrition_food_value` | nutrition | [B](features/b-foods/erd.md) |
 | `stock_keep_stocked`, `stock_untracked_food` | stock | [B](features/b-foods/erd.md) |
 | `stock_shelf_life_reference`, `stock_shelf_life_match`, `stock_food_shelf_life`, `stock_household_settings` | stock | [C](features/c-expiry-defaults/erd.md) |

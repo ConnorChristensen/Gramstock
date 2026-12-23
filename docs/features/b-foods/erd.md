@@ -108,6 +108,12 @@ Where a food's data was pre-filled from, so it can be refreshed or contributed b
 | id | int | always 1: the instance's one household has one row |
 | assumed_density_margin_pct | int | B8a; 0–90, default 15; anything outside is refused |
 
+### catalog_person_settings
+| Field | Type | Notes |
+|---|---|---|
+| person_id | ref → identity.person | primary key |
+| product_name_format | text | B19; must contain `{name}`; default `{name} - {amount} - ({brand})` |
+
 ### catalog_inheritance_choice
 The household's pick when two categories at the same distance disagree on a setting (B6).
 | Field | Type | Notes |

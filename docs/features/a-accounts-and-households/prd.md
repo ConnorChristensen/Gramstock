@@ -37,6 +37,11 @@ Members can be added without nutrition tracking or a login of their own (e.g. a 
 
 One instance holds one household. Another household runs its own instance.
 
+### A11. Each person's colour
+**M** · For: [Organiser], [Member]
+
+Each person has a colour, which they choose in their settings. It is shown behind their initial wherever the app marks a person, so the others can tell at a glance whose it is.
+
 ### A8. Private targets and totals
 **L** (re-check before building) · For: [Nutrition tracker]
 
