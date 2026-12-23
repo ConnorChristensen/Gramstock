@@ -12,3 +12,6 @@ node_modules
 *.sqlite-wal
 # The Claude Design source files, downloaded for agents to read (web/docs/README.md); the PNGs beside them are the committed copy.
 web/docs/design/html/
+
+# temporary code to migrate data from grocy database
+grocy/*
