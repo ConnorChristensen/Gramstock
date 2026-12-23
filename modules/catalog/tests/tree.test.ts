@@ -198,3 +198,13 @@ test("descendants of an empty category is empty; of a product or a missing food 
   const missing = newId(FoodId);
   expect(await refusal(() => fixture.catalog.descendants(fixture.home, { id: missing }))).toEqual({ code: "food_not_found", food_id: missing });
 });
+
+test("D13: every membership edge in one call, leaving out archived foods", async () => {
+  const fixture = newFixture();
+  const dairy = await makeCategory(fixture, "Test Dairy");
+  const milk = await makeCategory(fixture, "Test Milk", [dairy]);
+  const gone = await makeProduct(fixture, "Test Gone", [milk]);
+  await fixture.catalog.archiveFood(fixture.home, { id: gone });
+  const edges = await fixture.catalog.listMemberships(fixture.home);
+  expect(edges.map((edge) => [edge.category_id, edge.member_id])).toEqual([[dairy, milk]]);
+});

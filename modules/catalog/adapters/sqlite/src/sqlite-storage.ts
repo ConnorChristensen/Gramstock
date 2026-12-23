@@ -119,6 +119,7 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
           .all()
           .map((row) => MembershipRecord.parse(row)),
       ),
+    listMemberships: () => run(() => db.select().from(catalogMembership).all().map((row) => MembershipRecord.parse(row))),
     insertMembership: (row) =>
       run(() => {
         const made = db.insert(catalogMembership).values(row).onConflictDoNothing().returning({ id: catalogMembership.member_id }).all();

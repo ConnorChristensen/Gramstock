@@ -54,6 +54,8 @@ export interface CatalogTransaction {
   listParents(memberId: FoodId): Promise<MembershipRecord[]>;
   /** The edges from `categoryId` to what is inside it. */
   listMembers(categoryId: FoodId): Promise<MembershipRecord[]>;
+  /** Every edge of the household, in no particular order. */
+  listMemberships(): Promise<MembershipRecord[]>;
   insertMembership(row: MembershipRecord): Promise<void>;
   /** Removes the edge; false if there was none. */
   deleteMembership(categoryId: FoodId, memberId: FoodId): Promise<boolean>;

@@ -181,6 +181,8 @@ export function storageTests(create: () => CatalogStorage): StorageTest[] {
     expectData(parents.map((row) => row.category_id).sort(), [pasta.id, grain.id].sort(), "parents of penne");
     const members = await storage.transaction((tx) => tx.listMembers(pasta.id));
     expectData(members.map((row) => row.member_id), [penne.id], "members of pasta");
+    const all = await storage.transaction((tx) => tx.listMemberships());
+    expectData(all.map((row) => row.category_id).sort(), [pasta.id, grain.id].sort(), "every edge");
     check(await storage.transaction((tx) => tx.deleteMembership(pasta.id, penne.id)), "delete of an existing edge");
     check(!(await storage.transaction((tx) => tx.deleteMembership(pasta.id, penne.id))), "delete of a missing edge");
     expectData((await storage.transaction((tx) => tx.listParents(penne.id))).map((row) => row.category_id), [grain.id], "parents after delete");

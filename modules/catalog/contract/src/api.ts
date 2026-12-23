@@ -40,6 +40,8 @@ export interface Catalog {
   addMembership(context: RequestContext, input: MembershipInput): Promise<MembershipRecord>;
   /** Takes a member out of a category. Repeating it changes nothing. */
   removeMembership(context: RequestContext, input: MembershipInput): Promise<void>;
+  /** D13: every membership edge between foods that are not archived, so a screen can group hundreds of foods by category with one call. */
+  listMemberships(context: RequestContext): Promise<MembershipRecord[]>;
   /** Every category above a food with its distance: the input of the inheritance rule (ERD section 7). */
   ancestors(context: RequestContext, input: FoodIdInput): Promise<Ancestor[]>;
   /** B2, D4: every food inside a category at any depth, each once however many paths lead to it, by name. Archived ones are included (stock keeps their packages): the caller reads `archived_at`. Refused for a product. */

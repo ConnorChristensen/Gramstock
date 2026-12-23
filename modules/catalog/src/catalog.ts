@@ -310,6 +310,14 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       return storage.transaction(async (tx) => viewsOf(tx, (await tx.listFoods()).filter((food) => food.archived_at === null)));
     },
 
+    async listMemberships(context) {
+      requirePermission(context, "catalog:read");
+      return storage.transaction(async (tx) => {
+        const live = new Set((await tx.listFoods()).filter((food) => food.archived_at === null).map((food) => food.id));
+        return (await tx.listMemberships()).filter((edge) => live.has(edge.category_id) && live.has(edge.member_id));
+      });
+    },
+
     async addMembership(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(MembershipInput, raw);

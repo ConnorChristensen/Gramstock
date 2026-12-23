@@ -116,6 +116,7 @@ function transactionOver(tables: Tables): CatalogTransaction {
           .filter((row) => row.category_id === categoryId)
           .map((row) => ({ ...row })),
       ),
+    listMemberships: () => Promise.resolve(Array.from(tables.memberships.values()).map((row) => ({ ...row }))),
     insertMembership: (row) =>
       done(() => {
       insertNew(tables.memberships, "catalog_membership", edgeKey(row.category_id, row.member_id), row);

@@ -29,7 +29,7 @@ import { BarcodeRecord, InheritanceChoiceRecord, MembershipRecord } from "./reco
 import { AncestorWire, BarcodeMatchWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.3.0";
+export const CATALOG_CONTRACT_VERSION = "0.4.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -97,6 +97,9 @@ export const catalogContract = {
     .route({ method: "DELETE", path: "/categories/{category_id}/members/{member_id}", tags, summary: "Take a food out of a category. Repeat-safe." })
     .input(MembershipInput)
     .output(Done),
+  listMemberships: procedure
+    .route({ method: "GET", path: "/memberships", tags, summary: "Every membership edge between foods that are not archived (D13): the household's category graph in one call." })
+    .output(z.array(MembershipRecord)),
   ancestors: procedure
     .route({ method: "GET", path: "/foods/{id}/ancestors", tags, summary: "Every category above a food, with its distance (the input of the inheritance rule, ERD section 7)." })
     .input(FoodIdInput)
