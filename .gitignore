@@ -10,3 +10,5 @@ node_modules
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+# The Claude Design source files, downloaded for agents to read (web/docs/README.md); the PNGs beside them are the committed copy.
+web/docs/design/html/
