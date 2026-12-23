@@ -35,7 +35,7 @@ A later meal can be **planned from leftovers** of an earlier batch ("Tuesday lun
 ### F6. Totals against targets
 **M** · For: [Nutrition tracker]
 
-Live day and week totals vs targets per person (nutrition-on members only), with each person's figures visible to the household (A4). When a meal has a generic ingredient, totals are shown as a **min–max range** ("1,820–1,950 kcal"). When a meal's value for a nutrient is unknown (E6), that nutrient's total shows **the known part as "at least"** ("fibre: at least 18 g, pesto unknown"), never treating unknown as zero.
+Live day and week totals vs targets per person (nutrition-on members only), each person's figures visible to everyone else who has nutrition on (A4). When a meal has a generic ingredient, totals are shown as a **min–max range** ("1,820–1,950 kcal"). When a meal's value for a nutrient is unknown (E6), that nutrient's total shows **the known part as "at least"** ("fibre: at least 18 g, pesto unknown"), never treating unknown as zero.
 
 ### F6a. Targets against a range
 **M** · For: [Nutrition tracker]

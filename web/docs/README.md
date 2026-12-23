@@ -37,7 +37,6 @@ The PRDs decide what Gramstock does; the designs decide how it looks. A design t
 6. **Stock grouped by category,** with Broader and More detail and "by smallest category" as the default; the [stock view decision](../../docs/decisions/stock.md#2026-12-21-the-stock-view-is-a-dense-table-with-a-row-per-food-details-open-in-a-side-panel-or-a-modal) gives one row per food.
 7. **The kitchen screen** ("Scanned in, last hour", from any device) has no requirement.
 8. **Settings:** each person's product name format (`{name}`, `{amount}`, `{brand}`) and colour have no requirement.
-9. **Who sees nutrition:** settings say others see yours only if they track nutrition too; A4 says every household member sees it by default.
 
 ## Other files
 | File | What it covers |

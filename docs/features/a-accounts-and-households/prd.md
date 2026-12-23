@@ -25,7 +25,7 @@ Shared within the household: the food list, stock, recipes, plan, shopping list.
 ### A4. What each person has
 **M** · For: [Nutrition tracker]
 
-Per person: nutrition on/off, targets. **Visible to every household member by default**.
+Per person: nutrition on/off, targets. **Nutrition is shared among the people who have it on:** someone with nutrition on sees their own figures and those of everyone else in the household who has it on. Someone with it off sees no nutrition at all, for anyone, and nobody sees theirs: a person who never turned it on has nothing to show, and turning it off hides their figures from then on.
 
 ### A5. Members without nutrition or a login
 **M** · For: [Organiser]

@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-23: Nutrition is shared only among the people who have it on
+- **Decision:** a person with nutrition on sees their own figures and those of everyone in the household who has it on. A person with it off sees no nutrition for anyone, and their own figures are shown to nobody; turning it off hides them from then on (A4). Decided by the user.
+- **Alternatives:** (1) **Everyone in the household sees everyone's figures,** whether or not they track nutrition themselves. (2) **Anyone who ever set up nutrition stays visible** after turning it off.
+- **Why:** decided by the user: a person who hasn't set up nutrition has no figures to show, and someone who turns it off has stopped tracking, so their figures would only mislead. Hiding all nutrition from someone with it off keeps the product principle "nutrition is optional" ([principle 13](../../web/docs/principles.md#13-nutrition-stays-out-of-sight-until-its-on)): their screens show no kcal, targets or ranges.
+- **Given up:** a person with nutrition off can't look at a partner's totals, for instance to help plan a meal for them, without turning it on.
+- **Affects:** A4, F6, H1; the settings and nutrition-off [designs](../../web/docs/README.md#the-designs).
+
 ## 2026-12-19: Food-group tags are pre-filled and count before they're confirmed
 - **Decision:** food-group tags are pre-filled from built-in rules (Open Food Facts categories, USDA food categories, name words), count straight away, and are marked unconfirmed until the household confirms or removes them. Flags say how many unconfirmed tags they rest on.
 - **Alternatives:** households tag each food by hand (the earlier I3); pre-fill but count only confirmed tags.
