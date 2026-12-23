@@ -5,7 +5,7 @@
 // a date typed from a package is read by `parsePrintedDate` in shared/ before it gets here (C6).
 import { z } from "zod";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
+import { FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { DateOrder } from "@gramstock/shared/printed-date";
 import {
@@ -148,6 +148,33 @@ export const ScanOutInput = z.object({
   removed_as: RemovedAs.default("used_up"),
 });
 export type ScanOutInput = z.input<typeof ScanOutInput>;
+
+/** D16: takes back a package that was added by mistake. */
+export const UndoAddInput = z.object({ movement_id: MovementId, package_id: PackageId });
+export type UndoAddInput = z.input<typeof UndoAddInput>;
+
+/** D16: an unknown barcode was scanned in. The caller chooses the ID, so sending it twice records it once. */
+export const RecordUnknownScanInput = z.object({ id: UnknownScanId, barcode: z.string().regex(/^\S{1,64}$/u) });
+export type RecordUnknownScanInput = z.input<typeof RecordUnknownScanInput>;
+
+/** D16: one line of the last hour's scans. */
+export const RecentScan = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("package"),
+    package: PackageRecord,
+    added_at: Timestamp,
+    /** What the package's date means, read from the product now; null if unknown. */
+    date_type: DateType.nullable(),
+    /** Whether `undoAdd` would still take it back. */
+    can_undo: z.boolean(),
+  }),
+  z.object({ kind: z.literal("unknown"), id: UnknownScanId, barcode: z.string(), scanned_at: Timestamp }),
+]);
+export type RecentScan = z.infer<typeof RecentScan>;
+
+/** D16: newest first. `now` is the host's clock, so "2 min ago" doesn't depend on the device's. */
+export const RecentScans = z.object({ now: Timestamp, items: z.array(RecentScan) });
+export type RecentScans = z.infer<typeof RecentScans>;
 
 /** D13: the packages of one product, or of every product when `product_id` is null; removed ones only if asked. */
 export const ListPackagesInput = z.object({

@@ -17,12 +17,15 @@ import type {
   ListPackagesInput,
   PackageActionInput,
   PackageIdInput,
+  RecentScans,
+  RecordUnknownScanInput,
   RemovePackageInput,
   ScanInInput,
   ScanOutInput,
   SetFoodShelfLifeInput,
   SetNotStockedInput,
   ShelfLifeView,
+  UndoAddInput,
   UpdateHouseholdSettingsInput,
 } from "./inputs.ts";
 import type { FoodShelfLifeRecord, MovementRecord, PackageRecord } from "./records.ts";
@@ -61,6 +64,13 @@ export interface Stock {
   removePackage(context: RequestContext, input: RemovePackageInput): Promise<PackageRecord>;
   /** D8, D9, D10: takes out the package the deductions would draw from next, whatever amount is left on it. */
   scanOut(context: RequestContext, input: ScanOutInput): Promise<PackageRecord>;
+
+  /** D16: takes back a package added by mistake. Refused once anything else has happened to it. */
+  undoAdd(context: RequestContext, input: UndoAddInput): Promise<PackageRecord>;
+  /** D16: notes an unknown barcode that was scanned in. Repeating it changes nothing. */
+  recordUnknownScan(context: RequestContext, input: RecordUnknownScanInput): Promise<void>;
+  /** D16: what was scanned in during the last hour, newest first. */
+  recentScans(context: RequestContext): Promise<RecentScans>;
 
   /** D13: packages in the order deductions draw from them (probably empty first, then opened, then soonest date, frozen last). */
   listPackages(context: RequestContext, input: ListPackagesInput): Promise<PackageRecord[]>;

@@ -48,7 +48,22 @@ export const stockMovement = sqliteTable(
     foreignKey({ columns: [table.package_id], foreignColumns: [stockPackage.id] }),
     foreignKey({ columns: [table.reverses_id], foreignColumns: [table.id] }),
     index("stock_movement_by_package").on(table.package_id),
+    index("stock_movement_by_time").on(table.occurred_at),
   ],
+);
+
+/** D16: unknown barcodes scanned in, kept for an hour. */
+export const stockUnknownScan = sqliteTable(
+  "stock_unknown_scan",
+  {
+    id: text("id").notNull(),
+    barcode: text("barcode").notNull(),
+    person_id: text("person_id"),
+    occurred_at: text("occurred_at").notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.id] })],
 );
 
 export const stockFoodShelfLife = sqliteTable(

@@ -6,7 +6,7 @@
 // (the work awaits between statements, so without it two transactions on one connection would interleave).
 // Every row read is parsed with the contract's schema, so what comes out of the database is checked like
 // any other input (ERD section 11). Lists come back ordered by ID, which is creation order for UUIDv7.
-import { and, asc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import {
@@ -14,6 +14,7 @@ import {
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  UnknownScanRecord,
   UntrackedFoodRecord,
 } from "@gramstock/stock-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/stock-contract/storage";
@@ -21,7 +22,7 @@ import type { StockStorage, StockTransaction } from "@gramstock/stock-contract/s
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { stockEvent, stockFoodShelfLife, stockHouseholdSettings, stockMovement, stockPackage, stockUntrackedFood } from "./schema.ts";
+import { stockEvent, stockFoodShelfLife, stockHouseholdSettings, stockMovement, stockPackage, stockUnknownScan, stockUntrackedFood } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -116,6 +117,44 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         if (made.length === 0) {
           throw new StorageConflict("stock_movement");
         }
+      }),
+
+    listAddsSince: (since) =>
+      run(() =>
+        db
+          .select()
+          .from(stockMovement)
+          .where(and(eq(stockMovement.kind, "add"), gte(stockMovement.occurred_at, since)))
+          .orderBy(asc(stockMovement.id))
+          .all()
+          .map((row) => MovementRecord.parse(row)),
+      ),
+
+    getUnknownScan: (id) =>
+      run(() => {
+        const row = first(db.select().from(stockUnknownScan).where(eq(stockUnknownScan.id, id)).all());
+        return row === null ? null : UnknownScanRecord.parse(row);
+      }),
+    insertUnknownScan: (row) =>
+      run(() => {
+        const made = db.insert(stockUnknownScan).values(row).onConflictDoNothing().returning({ id: stockUnknownScan.id }).all();
+        if (made.length === 0) {
+          throw new StorageConflict("stock_unknown_scan");
+        }
+      }),
+    listUnknownScansSince: (since) =>
+      run(() =>
+        db
+          .select()
+          .from(stockUnknownScan)
+          .where(gte(stockUnknownScan.occurred_at, since))
+          .orderBy(asc(stockUnknownScan.id))
+          .all()
+          .map((row) => UnknownScanRecord.parse(row)),
+      ),
+    deleteUnknownScansBefore: (cutoff) =>
+      run(() => {
+        db.delete(stockUnknownScan).where(lt(stockUnknownScan.occurred_at, cutoff)).run();
       }),
 
     getFoodShelfLife: (foodId) =>

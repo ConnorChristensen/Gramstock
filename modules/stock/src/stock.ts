@@ -16,6 +16,7 @@ import { eventOf } from "./events.ts";
 import { expiryOperations } from "./expiry.ts";
 import { stateOperations } from "./change-state.ts";
 import { readOperations } from "./read-packages.ts";
+import { recentScanOperations } from "./recent-scans.ts";
 import { removeOperations } from "./remove-packages.ts";
 import { settingsOperations } from "./stock-settings.ts";
 import { parseInput, requirePermission } from "./support.ts";
@@ -46,6 +47,7 @@ export function createStock(options: StockOptions): StockModule {
     ...addOperations(deps),
     ...stateOperations(deps),
     ...removeOperations(deps),
+    ...recentScanOperations(deps),
     ...readOperations(deps),
     ...availabilityOperations(deps),
     ...expiryOperations(deps),

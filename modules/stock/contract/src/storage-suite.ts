@@ -5,12 +5,13 @@
 import { gram } from "@gramstock/shared/amounts/gram";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { EventId, FoodId, MovementId, newId, PackageId, PersonId } from "@gramstock/shared/ids";
+import { EventId, FoodId, MovementId, newId, PackageId, PersonId, UnknownScanId } from "@gramstock/shared/ids";
 import type {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  UnknownScanRecord,
   UntrackedFoodRecord,
 } from "./records.ts";
 import { StorageConflict, StorageNotFound } from "./storage.ts";
@@ -74,6 +75,10 @@ function packageOf(product: FoodId = newId(FoodId), removed = false, id: Package
     created_at: T1,
     updated_at: T1,
   };
+}
+
+function unknownScanOf(at: Timestamp): UnknownScanRecord {
+  return { id: newId(UnknownScanId), barcode: "4001234567890", person_id: newId(PersonId), occurred_at: at, created_at: at, updated_at: at };
 }
 
 function movementOf(packageId: PackageId): MovementRecord {
@@ -315,6 +320,36 @@ export function storageTests(create: () => StockStorage): StorageTest[] {
     check((await storage.transaction((tx) => tx.deleteEventsBefore(T2))) === 3, "number deleted");
     expectData(await storage.transaction((tx) => tx.listEvents(null, 10)), [recent], "events left");
     check((await storage.transaction((tx) => tx.deleteEventsBefore(T2))) === 0, "deleting again");
+  });
+
+  add("adds since a moment are listed, and no other movements", async (storage) => {
+    const row = packageOf();
+    const early = movementOf(row.id);
+    const late = { ...movementOf(row.id), occurred_at: T2 };
+    const other = { ...movementOf(row.id), kind: "open" as const, occurred_at: T2 };
+    await storage.transaction(async (tx) => {
+      await tx.insertPackage(row);
+      for (const movement of [early, late, other]) {
+        await tx.insertMovement(movement);
+      }
+    });
+    expectData(await storage.transaction((tx) => tx.listAddsSince(T2)), [late], "adds since the later moment");
+    expectData(await storage.transaction((tx) => tx.listAddsSince(T1)), [early, late], "adds since the earlier moment");
+  });
+
+  add("unknown scans are saved once, listed since a moment and deleted before one", async (storage) => {
+    const early = unknownScanOf(T1);
+    const late = unknownScanOf(T2);
+    await storage.transaction(async (tx) => {
+      await tx.insertUnknownScan(early);
+      await tx.insertUnknownScan(late);
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.insertUnknownScan(early)), StorageConflict, "second insert");
+    expectData(await storage.transaction((tx) => tx.getUnknownScan(early.id)), early, "read back");
+    expectData(await storage.transaction((tx) => tx.listUnknownScansSince(T1)), [early, late], "both");
+    expectData(await storage.transaction((tx) => tx.listUnknownScansSince(T2)), [late], "the later one");
+    await storage.transaction((tx) => tx.deleteUnknownScansBefore(T2));
+    expectData(await storage.transaction((tx) => tx.listUnknownScansSince(T1)), [late], "after deleting");
   });
 
   return tests;

@@ -100,6 +100,8 @@ export default {
   error_amount_not_allowed: "This package has a fixed size, so no amount can be given.",
   error_package_size_unknown: "This product has no package size yet.",
   error_package_count_mismatch: "The number of packages does not match the barcode.",
+  error_package_changed_since_added: "The package has been opened, frozen or used since it was added, so this can't be undone.",
+  error_unknown_scan_id_in_use: "That scan was already recorded for another barcode.",
   error_no_package_to_remove: "There is no package of that product to take out.",
   error_shelf_life_changed_since_read: "The shelf-life settings changed since you opened them.",
   error_settings_changed_since_read: "The settings changed since you opened them.",

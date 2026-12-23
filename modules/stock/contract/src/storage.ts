@@ -8,12 +8,13 @@
 // is creation order for UUIDv7.
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { EventId, FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
+import type { EventId, FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
 import type {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  UnknownScanRecord,
   UntrackedFoodRecord,
 } from "./records.ts";
 
@@ -56,6 +57,15 @@ export interface StockTransaction {
   /** A package's movements, oldest first. */
   listMovements(packageId: PackageId): Promise<MovementRecord[]>;
   insertMovement(row: MovementRecord): Promise<void>;
+  /** The `add` movements that happened at `since` or later. */
+  listAddsSince(since: Timestamp): Promise<MovementRecord[]>;
+
+  getUnknownScan(id: UnknownScanId): Promise<UnknownScanRecord | null>;
+  insertUnknownScan(row: UnknownScanRecord): Promise<void>;
+  /** The unknown scans that happened at `since` or later. */
+  listUnknownScansSince(since: Timestamp): Promise<UnknownScanRecord[]>;
+  /** Deletes the unknown scans that happened before `cutoff`. */
+  deleteUnknownScansBefore(cutoff: Timestamp): Promise<void>;
 
   getFoodShelfLife(foodId: FoodId): Promise<FoodShelfLifeRecord | null>;
   /** The rows that exist for these foods; a food with none is missing from the result. */

@@ -5,8 +5,8 @@
 // become numbers.
 import { z } from "zod";
 import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
-import { ExpiryItem, ExpiryList, NotStockedView, StockedView } from "./inputs.ts";
-import type { AvailableView as Available, ExpiryList as Expiry } from "./inputs.ts";
+import { ExpiryItem, ExpiryList, NotStockedView, RecentScan, RecentScans, StockedView } from "./inputs.ts";
+import type { AvailableView as Available, ExpiryList as Expiry, RecentScans as Recent } from "./inputs.ts";
 import { MovementRecord, PackageRecord } from "./records.ts";
 import type { MovementRecord as Movement, PackageRecord as Package } from "./records.ts";
 
@@ -23,6 +23,12 @@ export const ExpiryItemWire = ExpiryItem.extend({ package: PackageWire });
 export const ExpiryListWire = ExpiryList.extend({ items: z.array(ExpiryItemWire) });
 export type ExpiryListWire = z.infer<typeof ExpiryListWire>;
 
+const [RecentPackage, RecentUnknown] = RecentScan.options;
+export const RecentScanWire = z.discriminatedUnion("kind", [RecentPackage.extend({ package: PackageWire }), RecentUnknown]);
+export type RecentScanWire = z.infer<typeof RecentScanWire>;
+export const RecentScansWire = RecentScans.extend({ items: z.array(RecentScanWire) });
+export type RecentScansWire = z.infer<typeof RecentScansWire>;
+
 export function packageToWire(row: Package): PackageWire {
   return { ...row, size: toNumber(row.size), remaining: toNumber(row.remaining) };
 }
@@ -37,4 +43,8 @@ export function availableToWire(view: Available): AvailableWire {
 
 export function expiryListToWire(list: Expiry): ExpiryListWire {
   return { ...list, items: list.items.map((item) => ({ ...item, package: packageToWire(item.package) })) };
+}
+
+export function recentScansToWire(recent: Recent): RecentScansWire {
+  return { ...recent, items: recent.items.map((item) => (item.kind === "package" ? { ...item, package: packageToWire(item.package) } : item)) };
 }

@@ -3,11 +3,13 @@
 // (`stock_event`), and kept 30 days. The JSON Schema generated from `StockEvent` is committed.
 import { z } from "zod";
 import { eventSchema } from "@gramstock/shared/events";
-import { FoodId, PackageId } from "@gramstock/shared/ids";
+import { FoodId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
 
 export const StockEvent = z.discriminatedUnion("type", [
   /** A package was added, opened, frozen, thawed, or taken out (D1, D5, D6, D8). `product_id` tells which food's totals changed. */
   eventSchema("stock", "stock.package.changed", PackageId, z.object({ product_id: FoodId })),
+  /** An unknown barcode was scanned in (D16). */
+  eventSchema("stock", "stock.unknown_scan.recorded", UnknownScanId, z.object({})),
   /** A food's shelf-life settings were set or cleared (C2). */
   eventSchema("stock", "stock.shelf_life.changed", FoodId, z.object({})),
   /** A food was marked as never kept in stock, or put back (B9a). */

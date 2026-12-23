@@ -20,6 +20,9 @@ export type PackageId = z.infer<typeof PackageId>;
 export const MovementId = z.uuidv7().brand<"MovementId">();
 export type MovementId = z.infer<typeof MovementId>;
 
+export const UnknownScanId = z.uuidv7().brand<"UnknownScanId">();
+export type UnknownScanId = z.infer<typeof UnknownScanId>;
+
 export const EventId = z.uuidv7().brand<"EventId">();
 export type EventId = z.infer<typeof EventId>;
 

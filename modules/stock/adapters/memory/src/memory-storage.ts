@@ -6,6 +6,7 @@ import type {
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  UnknownScanRecord,
   UntrackedFoodRecord,
 } from "@gramstock/stock-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/stock-contract/storage";
@@ -18,6 +19,7 @@ import type { FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
 interface Tables {
   packages: Map<string, PackageRecord>;
   movements: Map<string, MovementRecord>;
+  unknownScans: Map<string, UnknownScanRecord>;
   shelfLives: Map<string, FoodShelfLifeRecord>;
   /** The one row of the instance's household, if it was ever saved. */
   settings: HouseholdSettingsRecord | null;
@@ -26,7 +28,7 @@ interface Tables {
 }
 
 function emptyTables(): Tables {
-  return { packages: new Map(), movements: new Map(), shelfLives: new Map(), settings: null, untracked: new Map(), events: new Map() };
+  return { packages: new Map(), movements: new Map(), unknownScans: new Map(), shelfLives: new Map(), settings: null, untracked: new Map(), events: new Map() };
 }
 
 function copyTable<Row extends object>(table: Map<string, Row>): Map<string, Row> {
@@ -42,6 +44,7 @@ function copyTables(tables: Tables): Tables {
   return {
     packages: copyTable(tables.packages),
     movements: copyTable(tables.movements),
+    unknownScans: copyTable(tables.unknownScans),
     shelfLives: copyTable(tables.shelfLives),
     settings: tables.settings === null ? null : { ...tables.settings },
     untracked: copyTable(tables.untracked),
@@ -116,6 +119,35 @@ function transactionOver(tables: Tables): StockTransaction {
     insertMovement: (row) =>
       done(() => {
         insertNew(tables.movements, "stock_movement", movementKey(row.id), row);
+      }),
+
+    listAddsSince: (since) =>
+      Promise.resolve(
+        Array.from(tables.movements.values())
+          .filter((row) => row.kind === "add" && timestampToMillis(row.occurred_at) >= timestampToMillis(since))
+          .sort(byId)
+          .map((row) => ({ ...row })),
+      ),
+
+    getUnknownScan: (id) => Promise.resolve(copyOrNull(tables.unknownScans.get(id))),
+    insertUnknownScan: (row) =>
+      done(() => {
+        insertNew(tables.unknownScans, "stock_unknown_scan", row.id, row);
+      }),
+    listUnknownScansSince: (since) =>
+      Promise.resolve(
+        Array.from(tables.unknownScans.values())
+          .filter((row) => timestampToMillis(row.occurred_at) >= timestampToMillis(since))
+          .sort(byId)
+          .map((row) => ({ ...row })),
+      ),
+    deleteUnknownScansBefore: (cutoff) =>
+      done(() => {
+        for (const [key, row] of tables.unknownScans) {
+          if (timestampToMillis(row.occurred_at) < timestampToMillis(cutoff)) {
+            tables.unknownScans.delete(key);
+          }
+        }
       }),
 
     getFoodShelfLife: (foodId) => Promise.resolve(copyOrNull(tables.shelfLives.get(foodKey(foodId)))),

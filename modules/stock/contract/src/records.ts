@@ -7,7 +7,7 @@ import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { FoodId, MovementId, PackageId, PersonId } from "@gramstock/shared/ids";
+import { FoodId, MovementId, PackageId, PersonId, UnknownScanId } from "@gramstock/shared/ids";
 import { DateOrder } from "@gramstock/shared/printed-date";
 
 /** An amount of a package, in thousandths of the product's measure: grams for a food in g, millilitres for one in ml. */
@@ -93,6 +93,17 @@ export const MovementRecord = z.object({
   updated_at: Timestamp,
 });
 export type MovementRecord = z.infer<typeof MovementRecord>;
+
+/** stock_unknown_scan (D16): an unknown barcode scanned in, kept so every device can show it among the last hour's scans. */
+export const UnknownScanRecord = z.object({
+  id: UnknownScanId,
+  barcode: z.string(),
+  person_id: PersonId.nullable(),
+  occurred_at: Timestamp,
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type UnknownScanRecord = z.infer<typeof UnknownScanRecord>;
 
 /** stock_food_shelf_life (C): the household's settings for one food, product or category. A field left null is unset, which means inherit (B6). */
 export const FoodShelfLifeRecord = z.object({

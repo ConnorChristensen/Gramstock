@@ -46,6 +46,10 @@ export function errorMessage(t: StockMessages, error: unknown): string {
       return t("error_package_id_in_use");
     case "movement_id_in_use":
       return t("error_movement_id_in_use");
+    case "package_changed_since_added":
+      return t("error_package_changed_since_added");
+    case "unknown_scan_id_in_use":
+      return t("error_unknown_scan_id_in_use");
     case "food_not_stocked":
       return t("error_food_not_stocked");
     case "food_has_packages":

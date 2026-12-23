@@ -100,6 +100,8 @@ export default {
   error_amount_not_allowed: "Dit pak heeft een vaste grootte, dus je kunt geen hoeveelheid opgeven.",
   error_package_size_unknown: "Dit product heeft nog geen pakgrootte.",
   error_package_count_mismatch: "Het aantal pakken past niet bij de barcode.",
+  error_package_changed_since_added: "Het pak is sinds het toevoegen geopend, ingevroren of gebruikt, dus dit kan niet ongedaan worden gemaakt.",
+  error_unknown_scan_id_in_use: "Die scan was al voor een andere barcode vastgelegd.",
   error_no_package_to_remove: "Er is geen pak van dat product om weg te halen.",
   error_shelf_life_changed_since_read: "De houdbaarheidsinstellingen zijn veranderd sinds je ze opende.",
   error_settings_changed_since_read: "De instellingen zijn veranderd sinds je ze opende.",

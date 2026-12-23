@@ -2,7 +2,7 @@
 // a UI `switch` that misses a new code fails to compile. No English sentences cross the contract.
 import { z } from "zod";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
+import { FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
 import { Permission } from "@gramstock/shared/request-context";
 
 /** Why an amount was refused; the same codes as `AmountErrorCode` in shared/. */
@@ -37,6 +37,10 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("package_id_in_use"), package_id: PackageId }),
   /** The ID is already used by a different movement (a repeat of the same action is fine). */
   z.object({ code: z.literal("movement_id_in_use"), movement_id: MovementId }),
+  /** D16: the package was opened, frozen, thawed or drawn from since it was added, so adding it can't be undone. */
+  z.object({ code: z.literal("package_changed_since_added"), package_id: PackageId }),
+  /** The ID is already used by the scan of another barcode. */
+  z.object({ code: z.literal("unknown_scan_id_in_use"), id: UnknownScanId }),
   /** B9a: the food is never kept in stock, so it can't be scanned in or given packages. */
   z.object({ code: z.literal("food_not_stocked"), food_id: FoodId }),
   /** B9a: the food has packages, so it can't be marked "not stocked" until they are gone. */

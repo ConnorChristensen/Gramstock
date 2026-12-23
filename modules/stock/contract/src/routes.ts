@@ -23,19 +23,21 @@ import {
   ListPackagesInput,
   PackageActionInput,
   PackageIdInput,
+  RecordUnknownScanInput,
   RemovePackageInput,
   ScanInInput,
   ScanOutInput,
   SetFoodShelfLifeInput,
   SetNotStockedInput,
   ShelfLifeView,
+  UndoAddInput,
   UpdateHouseholdSettingsInput,
 } from "./inputs.ts";
 import { FoodShelfLifeRecord } from "./records.ts";
-import { AvailableWire, ExpiryListWire, MovementWire, PackageWire } from "./wire.ts";
+import { AvailableWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.3.0";
+export const STOCK_CONTRACT_VERSION = "0.4.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -64,6 +66,8 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
     case "package_already_frozen":
     case "package_not_frozen":
     case "package_id_in_use":
+    case "package_changed_since_added":
+    case "unknown_scan_id_in_use":
     case "movement_id_in_use":
     case "food_has_packages":
     case "shelf_life_changed_since_read":
@@ -146,6 +150,18 @@ export const stockContract = {
     .route({ method: "POST", path: "/scan-out", tags, summary: "Take out the product's package that deductions would draw from next (D8, D9, D10). Repeat-safe by movement_id." })
     .input(ScanOutInput)
     .output(PackageWire),
+
+  undoAdd: procedure
+    .route({ method: "POST", path: "/packages/{package_id}/undo-add", tags, summary: "Take back a package added by mistake: neither used up nor binned (D16). Repeat-safe by movement_id." })
+    .input(UndoAddInput)
+    .output(PackageWire),
+  recordUnknownScan: procedure
+    .route({ method: "POST", path: "/unknown-scans", tags, summary: "Note an unknown barcode that was scanned in (D16). Repeat-safe by id." })
+    .input(RecordUnknownScanInput)
+    .output(Done),
+  recentScans: procedure
+    .route({ method: "GET", path: "/recent-scans", tags, summary: "Packages and unknown barcodes scanned in during the last hour, newest first (D16)." })
+    .output(RecentScansWire),
 
   listPackages: procedure
     .route({ method: "GET", path: "/packages", tags, summary: "Packages in the order deductions draw from them: probably empty first, then opened, then soonest date, frozen last (D13)." })
