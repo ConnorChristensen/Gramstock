@@ -3,7 +3,8 @@
 // barcodes, categories (made in place by typing a name, B16), what the date on the package means and the shelf lives, and "never
 // kept in stock". Nothing is reachable only after saving. Rarely needed boxes are folded away, not moved to another step.
 // A new name is checked against the foods that already exist before saving (B15). The dates and "not stocked" belong to stock and
-// are left out when stock is not installed.
+// are left out when stock is not installed. A saved change keeps the form open and says so in the Save button.
+import { Check } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
@@ -46,17 +47,59 @@ const TREE_PAGE = "mx-auto flex w-full max-w-5xl flex-col gap-4 p-2 pb-28 sm:p-4
 const SELECT =
   "h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
 
+/** How long the Save button says that a change was saved. */
+const SAVED_MS = 2000;
+
+/** Which folded boxes are open: kept above the form, so the fresh form after a save looks as it did. */
+interface Folds {
+  shelf: boolean;
+  rare: boolean;
+}
+
 /** The form for a new food, or for the food with this ID. The ID is the route's text, so a wrong one is shown as not found. */
 export function FoodForm(props: { locale: Locale; foodId?: string; initialBarcode?: string | undefined; lookup?: BarcodeLookup | undefined }) {
   const t = useMemo(() => catalogMessages(props.locale), [props.locale]);
-  // Saving and then "add another" or "keep editing" starts the form afresh: a new ID, or the food as it now is.
+  // A saved change, "add another" and "reload" start the form afresh: a new ID, or the food as it now is.
   const [generation, setGeneration] = useState(0);
   const again = () => { setGeneration((value) => value + 1); };
+  // The name of the food whose changes were just saved, while the Save button says so.
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => {
+    if (saved === null) {
+      return;
+    }
+    const timer = setTimeout(() => { setSaved(null); }, SAVED_MS);
+    return () => { clearTimeout(timer); };
+  }, [saved]);
+  const [folds, setFolds] = useState<Folds>({ shelf: false, rare: false });
+  const fold = (patch: Partial<Folds>) => { setFolds((current) => ({ ...current, ...patch })); };
   if (props.foodId === undefined) {
-    return <FoodFormBody key={generation} t={t} locale={props.locale} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} lookup={generation === 0 ? props.lookup : undefined} onAgain={again} />;
+    return <FoodFormBody key={generation} t={t} locale={props.locale} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} lookup={generation === 0 ? props.lookup : undefined} folds={folds} onFold={fold} justSaved={false} onSaved={setSaved} onAgain={again} />;
   }
   const id = FoodIdSchema.safeParse(props.foodId);
-  return id.success ? <EditLoader key={generation} t={t} locale={props.locale} id={id.data} onAgain={again} /> : <Failed t={t} />;
+  if (!id.success) {
+    return <Failed t={t} />;
+  }
+  return (
+    <>
+      {/* Outside the form, which starts afresh on a save: a screen reader only hears a change to a region that was already there. */}
+      <p role="status" className="sr-only">{saved === null ? "" : t("saved_edit", { name: saved })}</p>
+      <EditLoader
+        key={generation}
+        t={t}
+        locale={props.locale}
+        id={id.data}
+        folds={folds}
+        onFold={fold}
+        justSaved={saved !== null}
+        onSaved={(name) => {
+          setSaved(name);
+          again();
+        }}
+        onAgain={again}
+      />
+    </>
+  );
 }
 
 /** What the lookup found, said once above the form (D3). A name in another language than the household's is marked as such (L10). */
@@ -96,7 +139,7 @@ function Failed(props: { t: CatalogMessages; retry?: () => void }) {
 }
 
 /** Reads the food, its categories, barcodes and stock settings, then shows the form with them filled in. */
-function EditLoader(props: { t: CatalogMessages; locale: Locale; id: FoodId; onAgain: () => void }) {
+function EditLoader(props: FormProps & { id: FoodId }) {
   const { t } = props;
   const { catalog, stock } = useCatalogApi();
   const food = useQuery(catalog.getFood.queryOptions({ input: { id: props.id } }));
@@ -124,13 +167,13 @@ function EditLoader(props: { t: CatalogMessages; locale: Locale; id: FoodId; onA
   const original = { view: food.data, barcodes: barcodes.data, shelfLife: null, notStocked: false };
   const around = { parentViews: parents.data, memberViews: members.data ?? [] };
   if (stock === null) {
-    return <FoodFormBody t={t} locale={props.locale} original={original} {...around} onAgain={props.onAgain} />;
+    return <FoodFormBody {...props} original={original} {...around} />;
   }
   return <WithStockSettings {...props} stock={stock} original={original} {...around} />;
 }
 
 /** The part of an edit that stock keeps: the food's own shelf-life settings and whether it is never kept in stock. */
-function WithStockSettings(props: { t: CatalogMessages; locale: Locale; id: FoodId; stock: NonNullable<CatalogApi["stock"]>; original: Original; parentViews: readonly FoodViewWire[]; memberViews: readonly FoodViewWire[]; onAgain: () => void }) {
+function WithStockSettings(props: FormProps & { id: FoodId; stock: NonNullable<CatalogApi["stock"]>; original: Original; parentViews: readonly FoodViewWire[]; memberViews: readonly FoodViewWire[] }) {
   const { t, stock } = props;
   const shelfLife = useQuery(stock.getFoodShelfLife.queryOptions({ input: { food_id: props.id } }));
   const available = useQuery(stock.available.queryOptions({ input: { food_id: props.id } }));
@@ -149,7 +192,7 @@ function WithStockSettings(props: { t: CatalogMessages; locale: Locale; id: Food
     return <Loading t={t} />;
   }
   const original = { ...props.original, shelfLife: shelfLife.data, notStocked: available.data.status === "not_stocked" };
-  return <FoodFormBody t={t} locale={props.locale} original={original} parentViews={props.parentViews} memberViews={props.memberViews} onAgain={props.onAgain} />;
+  return <FoodFormBody {...props} original={original} />;
 }
 
 function Loading(props: { t: CatalogMessages }) {
@@ -163,9 +206,19 @@ function Loading(props: { t: CatalogMessages }) {
   );
 }
 
-interface BodyProps {
+/** What every layer between the form and its boxes passes down. */
+interface FormProps {
   readonly t: CatalogMessages;
   readonly locale: Locale;
+  readonly folds: Folds;
+  readonly onFold: (patch: Partial<Folds>) => void;
+  /** A change was saved a moment ago. */
+  readonly justSaved: boolean;
+  readonly onSaved: (name: string) => void;
+  readonly onAgain: () => void;
+}
+
+interface BodyProps extends FormProps {
   /** The food as it was read, or null for a new one. */
   readonly original: Original | null;
   /** The categories above the food and the foods inside it, as read, for an edit. */
@@ -175,7 +228,6 @@ interface BodyProps {
   readonly initialBarcode?: string | undefined;
   /** What Open Food Facts said about that barcode (D3): a suggestion fills the name, brand and size, and every answer is said above the form. */
   readonly lookup?: BarcodeLookup | undefined;
-  readonly onAgain: () => void;
 }
 
 /** A new food's form, with the barcode it was opened for (if any) already in the first barcode box. */
@@ -284,8 +336,13 @@ function FoodFormBody(props: BodyProps) {
     },
     onSuccess: async () => {
       setFailure(null);
-      setSaved(typed);
       await queryClient.invalidateQueries();
+      // A change keeps the person on the form, which starts afresh from what was read just now; a new food is confirmed instead.
+      if (editing) {
+        props.onSaved(cleanText(form.name));
+      } else {
+        setSaved(typed);
+      }
     },
     onError: (error) => {
       setStarted(progress.current.foodSaved);
@@ -337,10 +394,10 @@ function FoodFormBody(props: BodyProps) {
     return (
       <section className={PAGE}>
         <Alert>
-          <AlertDescription>{t(editing ? "saved_edit" : "saved_create", { name: saved })}</AlertDescription>
+          <AlertDescription>{t("saved_create", { name: saved })}</AlertDescription>
         </Alert>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" className="h-11 px-4" onClick={props.onAgain}>{t(editing ? "edit_again" : "another")}</Button>
+          <Button type="button" className="h-11 px-4" onClick={props.onAgain}>{t("another")}</Button>
           <a href="/stock" className="inline-flex h-11 items-center px-2 text-sm underline">{t("back_to_stock")}</a>
         </div>
       </section>
@@ -369,7 +426,8 @@ function FoodFormBody(props: BodyProps) {
   };
 
   // J8: someone else changed the food while this form was open. Saving would be refused, so say so now, and offer to start again.
-  const changedElsewhere = !started && original !== null && props.original !== null && changedSinceOpened(original, props.original);
+  // This form's own save is not someone else's change.
+  const changedElsewhere = !started && !save.isPending && !save.isSuccess && original !== null && props.original !== null && changedSinceOpened(original, props.original);
   const alerts = (
     <>
       {original === null && props.lookup !== undefined ? <LookupNote t={t} locale={locale} lookup={props.lookup} /> : null}
@@ -516,7 +574,7 @@ function FoodFormBody(props: BodyProps) {
                 <option value="none">{t("date_type_none")}</option>
               </select>
             </Field>
-            <details className="rounded-md border p-3">
+            <details className="rounded-md border p-3" open={props.folds.shelf} onToggle={(event) => { props.onFold({ shelf: event.currentTarget.open }); }}>
               <summary className="min-h-8 cursor-pointer font-medium">{t("shelf_more")}</summary>
               <div className="mt-3 flex flex-col gap-3">
                 <p className="text-sm text-muted-foreground">{t("shelf_more_hint")}</p>
@@ -534,7 +592,7 @@ function FoodFormBody(props: BodyProps) {
               </div>
             </details>
           </fieldset>
-          <details className="rounded-md border p-3">
+          <details className="rounded-md border p-3" open={props.folds.rare} onToggle={(event) => { props.onFold({ rare: event.currentTarget.open }); }}>
             <summary className="min-h-8 cursor-pointer font-medium">{t("rare_more")}</summary>
             <label className="mt-3 flex min-h-11 items-start gap-2 text-sm font-medium">
               <input type="checkbox" className="mt-0.5 size-5" checked={form.notStocked} onChange={(event) => { change({ notStocked: event.target.checked }); }} />
@@ -584,7 +642,16 @@ function FoodFormBody(props: BodyProps) {
         )
       ) : null}
       <div className="fixed bottom-18 end-4 z-30 md:bottom-4">
-        <Button type="submit" size="lg" className="h-12 px-6 shadow-lg" disabled={save.isPending || checking}>{t(save.isPending ? "saving" : editing ? "save_edit" : "save_create")}</Button>
+        <Button type="submit" size="lg" className="h-12 px-6 shadow-lg" disabled={save.isPending || checking}>
+          {props.justSaved && !save.isPending ? (
+            <span className="flex items-center gap-2 animate-in fade-in zoom-in-50 duration-300 motion-reduce:animate-none">
+              <Check aria-hidden="true" className="size-5" />
+              {t("saved_button")}
+            </span>
+          ) : (
+            t(save.isPending ? "saving" : editing ? "save_edit" : "save_create")
+          )}
+        </Button>
       </div>
     </form>
   );

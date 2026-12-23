@@ -42,6 +42,7 @@ A refusal from the server arrives as a code; each module's `errors.ts` turns it 
 - **Changed elsewhere** (J8): an alert at the top of a form, "Someone changed this food since you opened it", with Reload. **Settled.**
 - **Not live**: a line under the navigation. **Settled.**
 - **Done**: after an action, a short line that names what was done ("2 packages of Test Milk 1 L added."), where the person is looking: in the scan log, at the top of the list. **Built, not reviewed.** Proposed: no toasts that disappear before they are read.
+- **Saved**: after a change to a food is saved, its Save button shows a tick and "Saved" for a moment, and the form stays open ([decision](../../docs/decisions/foods.md#2026-12-23-a-saved-change-to-a-food-is-confirmed-in-the-save-button)). **Built, not reviewed.**
 - **Partly saved**: when a form's write to one module succeeded and another failed, it says that the food itself is saved and that saving again finishes the rest. **Built, not reviewed.**
 
 ## Confirmations

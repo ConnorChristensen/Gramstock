@@ -4,6 +4,14 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-23: A saved change to a food is confirmed in the Save button
+- **Decision:** saving a change to a food keeps its form open, and the Save button shows a tick and "Saved", animated in, for two seconds (no animation where the device asks for reduced motion). Screen readers hear which food was saved. A new food still leads to a confirmation that offers to add another. Decided by the user.
+- **Alternatives:** a confirmation page that offers to keep editing.
+- **Why:** confirming a change needs no page of its own; the person stays where they were.
+- **Affects:** B17, `modules/catalog/ui`.
+
+---
+
 ## 2026-12-22: Deleting a food archives it, from the food's own screen
 - **Decision:** the food form (B17) of an existing food has a "Delete food" button that asks once and then calls the catalog's `archiveFood`. The word the person sees is "delete"; the food is archived (ERD rule 6.3), so packages, past days and cooks that refer to it keep working. The button is absent on a new food and on one already deleted, which opens with a notice instead of a form that would be refused. A deleted category's members move to the top level of the food list. Proposed by the agent from the user's request to "allow a food to be deleted", not yet confirmed as the wording of the decision.
 - **Alternatives:** erase the row (breaks stock's packages, saved days and recipes, and the architecture decision of 2026-12-19 forbids it); a trash view with restore; a delete button in the browse list.

@@ -319,6 +319,10 @@ test("an edit opens with the food and its categories filled in, keeps its measur
   await pressSave(user, "Save changes");
 
   expect(await screen.findByText("Changes to Test Milk 1 L Whole were saved.")).toBeTruthy();
+  // The form stays open, and the Save button says so for a moment.
+  expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Edit food" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Save changes" }, { timeout: 4000 })).toBeTruthy();
   expect(names()).toEqual(["updateFood", "addMembership", "removeMembership", "removeBarcode"]);
   expect(calls.find((call) => call.path === "updateFood")?.input).toMatchObject({ id: MILK, expected_updated_at: VERSION, name: "Test Milk 1 L Whole", loose: false, package_size: 1000, brand: "Test Dairy Co" });
   expect(calls.find((call) => call.path === "addMembership")?.input).toEqual({ category_id: OTHER_MILK, member_id: MILK });
