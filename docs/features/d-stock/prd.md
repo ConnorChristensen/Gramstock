@@ -20,7 +20,7 @@ Scan several products in a row without leaving the camera ("unpacking mode").
 ### D3. Unknown barcodes
 **M** · For: [Organiser]
 
-Unknown barcode: Open Food Facts lookup, then confirm the product (or attach the barcode to an existing product), optionally put it in categories (suggested from its Open Food Facts category and similar products; new ones created in place, B16), and confirm the package size and the shelf-life defaults (inherited from its categories where set), all asked once per barcode ever.
+Unknown barcode: **attach it to a product already in the food list**, found by name or brand (the next scan of it then adds a package as for any known barcode), or **create a new product**: an Open Food Facts lookup, then confirm the product, optionally put it in categories (suggested from its Open Food Facts category and similar products; new ones created in place, B16), and confirm the package size and the shelf-life defaults (inherited from its categories where set), all asked once per barcode ever. **After a new product from a barcode that was being scanned in is saved, the scan screen comes back with that product's entry open** (D1), so the printed date is typed next and unpacking carries on.
 
 ### D4. Stock totals
 **M** · For: [Organiser], [Member]
@@ -88,8 +88,7 @@ The scan screen can show, in place of the camera, **every package scanned in dur
 History of additions, deductions and scan-outs, with a **drift report** (how much each scan-out corrected) and a waste overview.
 
 ## Open questions
-1. **After a new food is saved from an unknown scan, does the app return to the scan screen** with that barcode's entry open, so the printed date is typed next and unpacking carries on (journey 2)? D1 and D3 don't say where the person lands.
-2. **Which scan mode is chosen when the scan screen opens:** always Scan in, or the last mode used? The last mode risks scanning something out by mistake a day later.
+1. **Which scan mode is chosen when the scan screen opens:** always Scan in, or the last mode used? The last mode risks scanning something out by mistake a day later.
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

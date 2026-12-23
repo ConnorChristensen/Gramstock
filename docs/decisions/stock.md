@@ -4,6 +4,20 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-23: An unknown barcode is attached or created from a panel on the scan screen, and a new product returns there
+- **Decision:** "Add it as a food" on an unknown scan opens a panel over the scan screen: find a product by name or brand and add the barcode to it, or create a new product ([design](<../../web/docs/design/Desktop/Scan, add an unknown barcode.png>)). An attached barcode adds one package per scan; a multipack's count is set on the food form (B3). Saving a new product from a barcode that was being scanned in goes back to the scan screen with its entry open; from scan out or open, the form stays. Decided by the user.
+- **Alternatives:** for attaching, a "Already have this food?" box on the new-product form; after saving, staying on the form.
+- **Why:** attaching is one short choice, so it shouldn't need the whole food form, a lookup at Open Food Facts or leaving the scan screen. After saving, the package is still in the person's hand and its date is the next thing to type (D2).
+- **Given up:** the list of what was scanned so far is lost when the food form is opened and saved (D16 will keep it); a multipack attached here needs a second step for its count.
+- **Affects:** D3, D2, B3; `modules/stock/ui`.
+
+## 2026-12-23: Category suggestions for a scanned product wait
+- **Decision:** D3's suggestions of categories, from the product's Open Food Facts codes and from similar products, are built later, not with camera scanning. Categories are added with the plus on the food form. Decided by the user.
+- **Alternatives:** suggest the household's own categories now, from products with the same codes; also offer new categories named after Open Food Facts' ones.
+- **Why:** decided by the user. Suggestions from the household's own categories would offer nothing until some products are categorised, and no design shows them.
+- **Given up:** every new product is categorised by hand, and the codes the lookup returns aren't saved, so products added before this is built have none.
+- **Affects:** D3, B16.
+
 ## 2026-12-23: Stock is grouped by category, at a level the person chooses
 - **Decision:** the stock view (D13) groups products under their categories. It starts with each product under the categories it is directly in; Broader and More detail move up towards the top categories or down to one row per product. A product in two categories at the shown level counts in each, and the view says so. Frozen packages are marked on their row ("some frozen") instead of filling a section of their own. Decided by the user, in the [designs](../../web/docs/README.md#the-designs).
 - **Alternatives:** (1) **One row per product,** in a not-frozen and a frozen section. (2) **A fixed grouping,** such as top categories only.
