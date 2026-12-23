@@ -108,12 +108,14 @@ const PackageIds = z
  * changes nothing (ERD rule 6.8). Each package gets the product's package size as its size and remaining
  * amount. A **loose** product has no package size: `amount` (g or ml) is required and becomes the size.
  * `date` is the date printed on the package (C6); without it the default for the package's state is used.
+ * `frozen` says whether they go straight into the freezer (D1); null takes the product's default (B6).
  */
 export const AddPackagesInput = z.object({
   ids: PackageIds,
   product_id: FoodId,
   amount: z.number().nullable().default(null),
   date: LocalDate.nullable().default(null),
+  frozen: z.boolean().nullable().default(null),
   added_via: z.enum(["manual", "shopping"]).default("manual"),
 });
 export type AddPackagesInput = z.input<typeof AddPackagesInput>;

@@ -45,9 +45,10 @@ function sizeFor(view: ProductView, amount: number | null): PackageAmount {
 }
 
 /** True if the package that exists is what this request would have made, so repeating the request changes nothing. */
-function isSameAdd(existing: PackageRecord, wanted: { product: FoodId; size: PackageAmount; date: LocalDate | null; via: AddedVia }): boolean {
+function isSameAdd(existing: PackageRecord, wanted: { product: FoodId; size: PackageAmount; date: LocalDate | null; frozen: boolean | null; via: AddedVia }): boolean {
   const dateMatches = wanted.date === null ? existing.date_origin === "default" : existing.date === wanted.date && existing.date_origin === "printed";
-  return existing.product_id === wanted.product && existing.size === wanted.size && existing.added_via === wanted.via && dateMatches;
+  const frozenMatches = wanted.frozen === null || existing.frozen === wanted.frozen;
+  return existing.product_id === wanted.product && existing.size === wanted.size && existing.added_via === wanted.via && dateMatches && frozenMatches;
 }
 
 export function addOperations({ storage, catalog, now }: AddDeps): AddOperations {
@@ -58,6 +59,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
     ids: readonly PackageId[],
     amount: number | null,
     typedDate: LocalDate | null,
+    askedFrozen: boolean | null,
     via: AddedVia,
   ): Promise<PackageRecord[]> {
     const productId = view.food.id;
@@ -69,7 +71,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
       for (const id of ids) {
         const row = await tx.getPackage(id);
         if (row !== null) {
-          if (!isSameAdd(row, { product: productId, size, date: typedDate, via })) {
+          if (!isSameAdd(row, { product: productId, size, date: typedDate, frozen: askedFrozen, via })) {
             fail({ code: "package_id_in_use", package_id: id });
           }
           existing.set(id, row);
@@ -85,7 +87,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
       }
       const stamp = now();
       const settings = await resolveShelfLife(tx, tree);
-      const frozen = valueOf(settings.usually_frozen) === true;
+      const frozen = askedFrozen ?? valueOf(settings.usually_frozen) === true;
       const dateType = valueOf(settings.date_type);
       // Every package needs to know what its date means (C1), so the food needs a date type first.
       if (dateType === null) {
@@ -156,7 +158,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
       requirePermission(context, "stock:write");
       const input = parseInput(AddPackagesInput, raw);
       const view = await activeProductOf(catalog, context, input.product_id);
-      return addTo(context, view, input.ids, input.amount, input.date, input.added_via);
+      return addTo(context, view, input.ids, input.amount, input.date, input.frozen, input.added_via);
     },
 
     async scanIn(context, raw) {
@@ -171,7 +173,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
       if (input.ids.length !== expected) {
         return fail({ code: "package_count_mismatch", expected, given: input.ids.length });
       }
-      return addTo(context, view, input.ids, input.amount, input.date, "scan");
+      return addTo(context, view, input.ids, input.amount, input.date, null, "scan");
     },
 
     async setNotStocked(context, raw) {

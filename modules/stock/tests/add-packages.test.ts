@@ -355,3 +355,24 @@ test("C1, B6: the date type can come from a category; categories that disagree l
   fixture.catalog.choose(fixture.home, dip, "stock.shelf_life", snacks);
   expect(await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: dip, date })).toHaveLength(1);
 });
+
+test("D1: the request can say whether packages go straight into the freezer, over the product's default", async () => {
+  const fixture = newFixture();
+  const peas = await makeProduct(fixture, "Test Peas");
+  await setShelfLife(fixture, peas, { date_type: "best_before", sealed_days: 30, frozen_days: 300, usually_frozen: true });
+  const [thawed] = await fixture.stock.addPackages(fixture.home, { ids: ids(1), product_id: peas, frozen: false });
+  expect(thawed).toMatchObject({ frozen: false, frozen_at: null, date: "2026-03-31" });
+
+  const bread = await makeProduct(fixture, "Test Bread");
+  await setShelfLife(fixture, bread, { date_type: "best_before", sealed_days: 3, frozen_days: 90 });
+  const [id] = ids(1);
+  if (id === undefined) {
+    throw new Error("no id");
+  }
+  const request = { ids: [id], product_id: bread, frozen: true };
+  const [frozen] = await fixture.stock.addPackages(fixture.home, request);
+  expect(frozen).toMatchObject({ frozen: true, frozen_at: "2026-03-01T10:00:00.000Z", date: "2026-05-30" });
+  // The same request again changes nothing; the same ID asking for the other place is refused.
+  expect(await fixture.stock.addPackages(fixture.home, request)).toHaveLength(1);
+  expect(await refusal(() => fixture.stock.addPackages(fixture.home, { ...request, frozen: false }))).toEqual({ code: "package_id_in_use", package_id: id });
+});
