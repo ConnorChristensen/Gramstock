@@ -34,7 +34,7 @@ interface Pack {
 }
 
 /** An in-memory stand-in for the host: the calls the view makes, and the changes its buttons ask for. */
-function fakeHost(packs: Pack[], options: { refuse?: string; statuses?: Record<string, string>; order?: "dmy" | "mdy" } = {}) {
+function fakeHost(packs: Pack[], options: { grouped?: boolean; refuse?: string; statuses?: Record<string, string>; order?: "dmy" | "mdy" } = {}) {
   const settings: { caution: string; reminder_time: null; printed_date_order: "dmy" | "mdy"; updated_at: string | null } = { caution: "typical", reminder_time: null, printed_date_order: options.order ?? "dmy", updated_at: null };
   const calls: { path: string; input: unknown }[] = [];
   const link: ClientLink<ClientContext> = {
@@ -55,7 +55,7 @@ function fakeHost(packs: Pack[], options: { refuse?: string; statuses?: Record<s
         case "getFoods": {
           const ids: unknown[] = typeof input === "object" && input !== null && "ids" in input && Array.isArray(input.ids) ? input.ids : [];
           return Promise.resolve(
-            ids.map((id) => ({ kind: "product", food: { id, name: id === MILK ? "Test Milk 1 L" : "Test Rice", measure: id === MILK ? "ml" : "g" }, product: {} })),
+            ids.map((id) => ({ kind: "product", food: { id, name: id === MILK ? "Test Milk" : "Test Rice", measure: id === MILK ? "ml" : "g" }, product: { brand: id === MILK ? "Test Dairyco" : null, package_size: id === MILK ? 1000 : 500, loose: false } })),
           );
         }
         case "householdSettings":
@@ -70,10 +70,12 @@ function fakeHost(packs: Pack[], options: { refuse?: string; statuses?: Record<s
         }
         case "listFoods":
           return Promise.resolve([
-            { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml" }, product: { package_size: 1000, loose: false } },
-            { kind: "product", food: { id: LOOSE, name: "Test Loose Rice", measure: "g" }, product: { package_size: null, loose: true } },
+            { kind: "product", food: { id: MILK, name: "Test Milk", measure: "ml" }, product: { brand: "Test Dairyco", package_size: 1000, loose: false } },
+            { kind: "product", food: { id: LOOSE, name: "Test Loose Rice", measure: "g" }, product: { brand: null, package_size: null, loose: true } },
             { kind: "category", food: { id: CATEGORY, name: "Test Dairy", measure: "ml" } },
           ]);
+        case "listMemberships":
+          return Promise.resolve(options.grouped === true ? [{ category_id: CATEGORY, member_id: MILK }] : []);
         case "addPackages": {
           if (options.refuse !== undefined) {
             return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuse, product_id: MILK } }));
@@ -89,7 +91,7 @@ function fakeHost(packs: Pack[], options: { refuse?: string; statuses?: Record<s
           return Promise.resolve(ids.map((id) => ({ id })));
         }
         case "effectiveShelfLife":
-          return Promise.resolve({ date_type: { kind: "own", value: "best_before" } });
+          return Promise.resolve({ date_type: { kind: "own", value: "best_before" }, sealed_days: { kind: "unset" }, frozen_days: { kind: "own", value: 90 }, usually_frozen: { kind: "unset" } });
         case "openPackage": {
           if (options.refuse !== undefined) {
             return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuse, package_id: MILK } }));
@@ -135,31 +137,55 @@ const packs = (): Pack[] => [
   { id: RICE_PACK, product_id: RICE, size: 500, remaining: 500, opened_at: null, frozen: false, date: null },
 ];
 
-/** The section with this heading, so a food that is in both sections is read in the right one. */
-function sectionOf(heading: string) {
-  return within(screen.getByRole("heading", { name: new RegExp(heading) }).closest("section") ?? document.body);
-}
+const row = (name: RegExp | string) => screen.findByRole("button", { name: typeof name === "string" ? `Show details of ${name}` : name });
 
-test("shows a row per food in each section, with its amount and next date, and no package buttons until a food is chosen", async () => {
+test("shows one table with a row per food, its amount and how far away its next date is, and marks what is frozen", async () => {
   const { api } = fakeHost(packs());
   show(api, "en");
-  expect(await screen.findByRole("heading", { name: /In the cupboard and fridge/ })).toBeTruthy();
-  const freezer = sectionOf("In the freezer");
-  expect(freezer.getByText("Test Milk 1 L")).toBeTruthy();
-  expect(freezer.getByText("1 L")).toBeTruthy();
-  expect(freezer.getByText("Mar 21, 2027")).toBeTruthy();
-  const fresh = sectionOf("In the cupboard and fridge");
-  expect(fresh.getByText("Jan 15, 2027")).toBeTruthy();
-  expect(fresh.getByText("No date")).toBeTruthy();
+  await row("Test Milk - 1 L - (Test Dairyco)");
+  expect(screen.getAllByRole("table")).toHaveLength(1);
+  expect(screen.getByText("2 L")).toBeTruthy();
+  expect(screen.getByText("in 25 days")).toBeTruthy();
+  expect(screen.getByText("Never expires")).toBeTruthy();
+  expect(screen.getByText("some frozen")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Open a package/ })).toBeNull();
 });
 
 test("shows the same in Dutch, with Dutch formats", async () => {
   const { api } = fakeHost(packs());
   show(api, "nl");
-  expect(await screen.findByRole("heading", { name: /In de vriezer/ })).toBeTruthy();
-  expect(sectionOf("In de vriezer").getByText("1 l")).toBeTruthy();
-  expect(sectionOf("In de vriezer").getByText("21 mrt 2027")).toBeTruthy();
+  await screen.findByRole("button", { name: /Details van Test Milk/ });
+  expect(screen.getByText("2 l")).toBeTruthy();
+  expect(screen.getByText("over 25 dagen")).toBeTruthy();
+});
+
+test("D13: products are grouped under their category; More detail goes down to a row per product with brand and size", async () => {
+  screenWidth(true);
+  const { api } = fakeHost(packs(), { grouped: true });
+  show(api, "en");
+  await row("Test Dairy");
+  expect(screen.queryByRole("button", { name: /Test Milk/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "Broader" }).hasAttribute("disabled")).toBe(true);
+  await userEvent.click(screen.getByRole("button", { name: "More detail" }));
+  await row("Test Milk");
+  expect(screen.getByRole("columnheader", { name: "Brand" })).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "Remaining" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "More detail" }).hasAttribute("disabled")).toBe(true);
+});
+
+test("D13: a category's details list its products, and a product there opens its packages with a way back", async () => {
+  screenWidth(true);
+  const { api } = fakeHost(packs(), { grouped: true });
+  show(api, "en");
+  await userEvent.click(await row("Test Dairy"));
+  const panel = within(await screen.findByRole("complementary", { name: "Test Dairy" }));
+  expect(panel.getByText("2 L in 2 packages")).toBeTruthy();
+  expect(panel.getByRole("link", { name: "Open this category" }).getAttribute("href")).toBe(`/foods/${CATEGORY}`);
+  await userEvent.click(panel.getByRole("button", { name: /Test Milk - 1 L/ }));
+  const product = within(await screen.findByRole("complementary", { name: "Test Milk - 1 L - (Test Dairyco)" }));
+  expect(product.getAllByRole("button", { name: /Open a package/ })).toHaveLength(2);
+  await userEvent.click(product.getByRole("button", { name: "Test Dairy" }));
+  expect(await screen.findByRole("complementary", { name: "Test Dairy" })).toBeTruthy();
 });
 
 /** Makes the screen count as wide (a desktop) or not (a phone), whatever size the test browser's window is. */
@@ -167,15 +193,14 @@ function screenWidth(wide: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: wide, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
 }
 
-test("choosing a food shows its packages in a modal on a small screen, with what the date means and their actions", async () => {
+test("choosing a food shows its packages over the list on a small screen, with what the date means and their actions", async () => {
   screenWidth(false);
   const { api } = fakeHost(packs());
   show(api, "en");
-  await screen.findByRole("heading", { name: /In the freezer/ });
-  await userEvent.click(sectionOf("In the freezer").getByRole("button", { name: "Show details of Test Milk 1 L" }));
-  expect(await screen.findByText("Best before Mar 21, 2027")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Thaw a package of Test Milk 1 L" })).toBeTruthy();
-  expect(screen.getByRole("dialog", { name: "Test Milk 1 L" })).toBeTruthy();
+  await userEvent.click(await row(/Show details of Test Milk/));
+  expect(await screen.findByText("Best before Mar 21, 2027 · in 3 months")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Thaw a package of Test Milk" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Test Milk - 1 L - (Test Dairyco)" })).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Close details" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
@@ -184,20 +209,20 @@ test("on a wide screen the details sit in a panel beside the list, and the list 
   screenWidth(true);
   const { api } = fakeHost(packs());
   show(api, "en");
-  await screen.findByRole("heading", { name: /In the freezer/ });
-  await userEvent.click(sectionOf("In the freezer").getByRole("button", { name: "Show details of Test Milk 1 L" }));
-  const panel = await screen.findByRole("complementary", { name: "Test Milk 1 L" });
-  expect(within(panel).getByRole("button", { name: "Thaw a package of Test Milk 1 L" })).toBeTruthy();
+  await userEvent.click(await row(/Show details of Test Milk/));
+  const panel = await screen.findByRole("complementary", { name: "Test Milk - 1 L - (Test Dairyco)" });
+  expect(within(panel).getByRole("button", { name: "Thaw a package of Test Milk" })).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText("Test Rice")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Show details of Test Rice - 500 g" })).toBeTruthy();
 });
 
 test("opening a package sends the action with a movement ID and the row then shows it as open", async () => {
   const { api, calls } = fakeHost(packs());
   show(api, "en");
-  await userEvent.click(await screen.findByRole("button", { name: "Show details of Test Rice" }));
+  await userEvent.click(await screen.findByRole("button", { name: /Show details of Test Rice/ }));
   await userEvent.click(await screen.findByRole("button", { name: "Open a package of Test Rice" }));
   expect((await screen.findAllByText("1 open")).length).toBeGreaterThan(0);
+  expect(screen.getByText("Package opened")).toBeTruthy();
   const sent = calls.find((call) => call.path === "openPackage")?.input;
   expect(sent).toMatchObject({ package_id: RICE_PACK });
   expect(sent).toHaveProperty("movement_id");
@@ -206,23 +231,24 @@ test("opening a package sends the action with a movement ID and the row then sho
 test("a refusal is shown as a message in the person's language, not as its code", async () => {
   const { api } = fakeHost(packs(), { refuse: "package_already_open" });
   show(api, "nl");
-  await userEvent.click(await screen.findByRole("button", { name: "Details van Test Rice tonen" }));
+  await userEvent.click(await screen.findByRole("button", { name: /Details van Test Rice.* tonen/ }));
   await userEvent.click(await screen.findByRole("button", { name: "Een pak Test Rice openen" }));
   expect((await screen.findByRole("alert")).textContent).toBe("Dat pak is al open.");
 });
 
-test("the search box narrows the list ignoring case and accents, and says so when nothing matches", async () => {
+test("the search box narrows the list by name or brand, ignoring case, and says so when nothing matches", async () => {
   const { api } = fakeHost(packs());
   show(api, "en");
-  await screen.findByRole("heading", { name: /In the freezer/ });
-  await userEvent.type(screen.getByRole("searchbox", { name: "Search foods" }), "RICE");
-  expect(screen.getByText("Test Rice")).toBeTruthy();
-  expect(screen.queryByText("Test Milk 1 L")).toBeNull();
-  await userEvent.clear(screen.getByRole("searchbox", { name: "Search foods" }));
-  await userEvent.type(screen.getByRole("searchbox", { name: "Search foods" }), "zzz");
-  expect(await screen.findByText("No foods match")).toBeTruthy();
-  await userEvent.click(screen.getByRole("button", { name: "Clear search and filter" }));
-  expect(await screen.findByText("Test Rice")).toBeTruthy();
+  await row(/Show details of Test Rice/);
+  const box = screen.getByRole("searchbox", { name: "Search stock" });
+  await userEvent.type(box, "DAIRYCO");
+  expect(screen.getByRole("button", { name: /Test Milk/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Test Rice/ })).toBeNull();
+  await userEvent.clear(box);
+  await userEvent.type(box, "zzz");
+  expect(await screen.findByText("No food matches")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Clear search and filters" }));
+  expect(await row(/Show details of Test Rice/)).toBeTruthy();
 });
 
 test("a status filter keeps only the foods in that state and shows how many there are", async () => {
@@ -230,16 +256,18 @@ test("a status filter keeps only the foods in that state and shows how many ther
   show(api, "en");
   const filter = await screen.findByRole("button", { name: /^Expired/ });
   expect(filter.textContent).toBe("Expired1");
+  expect(screen.getByRole("button", { name: /^All/ }).textContent).toBe("All2");
   await userEvent.click(filter);
-  expect(screen.getByText("Test Milk 1 L")).toBeTruthy();
-  expect(screen.queryByText("Test Rice")).toBeNull();
+  expect(screen.getByRole("button", { name: /Test Milk/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Test Rice/ })).toBeNull();
 });
 
-test("with no packages it explains what to do instead of showing a blank page", async () => {
+test("with no packages it explains what to do and offers both ways to add", async () => {
   const { api } = fakeHost([]);
   show(api, "en");
   expect(await screen.findByText("Nothing in stock yet")).toBeTruthy();
-  expect(screen.getByText("Add a food and its first package, and it will show up here.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Start scanning in" }).getAttribute("href")).toBe("/scan");
+  expect(screen.getByRole("button", { name: "Add package by hand" })).toBeTruthy();
 });
 
 test("a list of 300 foods is read with one call for the names, not one per food", async () => {
@@ -254,44 +282,57 @@ test("a list of 300 foods is read with one call for the names, not one per food"
   }));
   const { api, calls } = fakeHost(many);
   show(api, "en");
-  await screen.findByRole("heading", { name: /In the cupboard and fridge/ });
+  await screen.findByRole("table");
   expect(calls.filter((call) => call.path === "getFoods")).toHaveLength(1);
   expect(calls.filter((call) => call.path === "effectiveShelfLife")).toHaveLength(0);
 });
 
 /** Choose a product in the add dialog by typing part of its name. */
 async function chooseProduct(search: string, name: string) {
-  await userEvent.click(await screen.findByRole("button", { name: "Add packages" }));
-  await userEvent.type(await screen.findByRole("searchbox", { name: "Find a product" }), search);
-  await userEvent.click(await screen.findByRole("button", { name: new RegExp(name) }));
+  await userEvent.click(await screen.findByRole("button", { name: "Add package" }));
+  await userEvent.type(await screen.findByRole("searchbox", { name: /^Product/ }), search);
+  await userEvent.click(await screen.findByRole("button", { name: new RegExp(`^${name}`) }));
+  await screen.findByRole("checkbox", { name: "This goes straight into the freezer" });
 }
 
-test("D1: adding packages by hand sends one ID per package, the typed date read for the locale, and shows the new stock", async () => {
+const submit = () => within(screen.getByRole("dialog")).getByRole("button", { name: "Add package" });
+const dateBox = () => screen.getByRole("textbox", { name: /date/i });
+
+test("D1: adding a package by hand sends its ID and the typed date read for the locale, and shows the new stock", async () => {
   const { api, calls } = fakeHost(packs());
   show(api, "en");
-  await chooseProduct("milk", "Test Milk 1 L");
-  const count = screen.getByRole("textbox", { name: /Number of packages/ });
-  await userEvent.clear(count);
-  await userEvent.type(count, "3");
-  await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "150327");
-  expect(screen.getByText(/Read as Mar 15, 2027\./)).toBeTruthy();
-  await userEvent.click(screen.getByRole("button", { name: "Add" }));
-  expect(await screen.findByText("3 packages of Test Milk 1 L added.")).toBeTruthy();
+  await chooseProduct("milk", "Test Milk");
+  await userEvent.type(await screen.findByRole("textbox", { name: /Best before date, as printed/ }), "150327");
+  expect(screen.getByText("Reads as Monday, March 15, 2027.")).toBeTruthy();
+  await userEvent.click(submit());
+  expect(await screen.findByText("1 package of Test Milk added.")).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
   const sent = calls.find((call) => call.path === "addPackages")?.input;
-  expect(sent).toMatchObject({ product_id: MILK, date: "2027-03-15", added_via: "manual" });
+  // The freezer box was left alone, so the product's own default stands.
+  expect(sent).toMatchObject({ product_id: MILK, date: "2027-03-15", frozen: null, added_via: "manual" });
   expect(sent).toHaveProperty("ids");
-  expect(new Set(typeof sent === "object" && sent !== null && "ids" in sent && Array.isArray(sent.ids) ? sent.ids : []).size).toBe(3);
 });
 
-test("D1, B4: a loose product asks how much there is and adds one package of that amount", async () => {
+test("D1: a package can go straight into the freezer, which changes whether a date has to be typed", async () => {
+  const { api, calls } = fakeHost(packs());
+  show(api, "en");
+  await chooseProduct("milk", "Test Milk");
+  const box = await screen.findByRole("textbox", { name: /date/i });
+  expect(box.getAttribute("aria-required")).toBe("true");
+  await userEvent.click(screen.getByRole("checkbox", { name: "This goes straight into the freezer" }));
+  expect(box.getAttribute("aria-required")).toBe("false");
+  await userEvent.click(submit());
+  await screen.findByText("1 package of Test Milk added.");
+  expect(calls.find((call) => call.path === "addPackages")?.input).toMatchObject({ frozen: true, date: null });
+});
+
+test("D1, B4: a loose product asks how much there is", async () => {
   const { api, calls } = fakeHost(packs());
   show(api, "en");
   await chooseProduct("loose", "Test Loose Rice");
-  expect(screen.queryByRole("textbox", { name: /Number of packages/ })).toBeNull();
   await userEvent.type(screen.getByRole("textbox", { name: /Amount in grams/ }), "250,5");
-  await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "0327");
-  await userEvent.click(screen.getByRole("button", { name: "Add" }));
+  await userEvent.type(dateBox(), "0327");
+  await userEvent.click(submit());
   await screen.findByText("1 package of Test Loose Rice added.");
   expect(calls.find((call) => call.path === "addPackages")?.input).toMatchObject({ product_id: LOOSE, amount: 250.5, date: "2027-03-31" });
 });
@@ -299,15 +340,14 @@ test("D1, B4: a loose product asks how much there is and adds one package of tha
 test("a wrong date or amount is explained before anything is sent, and categories are not offered", async () => {
   const { api, calls } = fakeHost(packs());
   show(api, "en");
-  await userEvent.click(await screen.findByRole("button", { name: "Add packages" }));
-  expect(await screen.findByRole("button", { name: /Test Milk 1 L/ })).toBeTruthy();
-  expect(screen.queryByText("Test Dairy")).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: /Test Loose Rice/ }));
-  const box = screen.getByRole("textbox", { name: /Date on the package/ });
-  await userEvent.type(box, "9999");
+  await userEvent.click(await screen.findByRole("button", { name: "Add package" }));
+  expect(await screen.findByRole("button", { name: /^Test Milk/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Test Dairy/ })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: /^Test Loose Rice/ }));
+  await userEvent.type(dateBox(), "9999");
   expect((await screen.findByRole("alert")).textContent).toBe("That date does not exist.");
-  await userEvent.clear(box);
-  await userEvent.click(screen.getByRole("button", { name: "Add" }));
+  await userEvent.clear(dateBox());
+  await userEvent.click(submit());
   expect((await screen.findByRole("alert")).textContent).toBe("Type an amount above zero, such as 250.");
   expect(calls.some((call) => call.path === "addPackages")).toBe(false);
 });
@@ -315,9 +355,9 @@ test("a wrong date or amount is explained before anything is sent, and categorie
 test("a refusal when adding stays in the dialog as a message in the person's language", async () => {
   const { api } = fakeHost(packs(), { refuse: "date_required" });
   show(api, "nl");
-  await userEvent.click(await screen.findByRole("button", { name: "Pakken toevoegen" }));
-  await userEvent.click(await screen.findByRole("button", { name: /Test Milk 1 L/ }));
-  await userEvent.click(screen.getByRole("button", { name: "Toevoegen" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Pak toevoegen" }));
+  await userEvent.click(await screen.findByRole("button", { name: /^Test Milk/ }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Pak toevoegen" }));
   expect((await screen.findAllByRole("alert")).map((alert) => alert.textContent)).toContain("Typ de datum van de verpakking.");
   expect(screen.getByRole("dialog")).toBeTruthy();
 });
@@ -325,45 +365,43 @@ test("a refusal when adding stays in the dialog as a message in the person's lan
 test("C6: the date box names the format and an example, and shows how the digits were read", async () => {
   const { api } = fakeHost(packs());
   show(api, "en");
-  await chooseProduct("milk", "Test Milk 1 L");
+  await chooseProduct("milk", "Test Milk");
   expect(await screen.findByText(/Format DDMMYY, for example 150327/)).toBeTruthy();
-  await userEvent.type(screen.getByRole("textbox", { name: /Date on the package/ }), "150327");
+  await userEvent.type(dateBox(), "150327");
   expect(screen.getByText(/Format DDMMYY, for example 150327/)).toBeTruthy();
-  expect(screen.getByText("Read as Mar 15, 2027.")).toBeTruthy();
+  expect(screen.getByText("Reads as Monday, March 15, 2027.")).toBeTruthy();
 });
 
 test("C6: an invalid date is explained as it is typed and blocks the Add button until it is fixed or emptied", async () => {
   const { api, calls } = fakeHost(packs());
   show(api, "en");
-  await chooseProduct("milk", "Test Milk 1 L");
-  const add = screen.getByRole("button", { name: "Add" });
-  const box = screen.getByRole("textbox", { name: /Date on the package/ });
-  await userEvent.type(box, "320327");
+  await chooseProduct("milk", "Test Milk");
+  await userEvent.type(dateBox(), "320327");
   expect((await screen.findByRole("alert")).textContent).toBe("That date does not exist.");
-  expect(add.hasAttribute("disabled")).toBe(true);
-  await userEvent.clear(box);
-  await userEvent.type(box, "150327");
-  expect(add.hasAttribute("disabled")).toBe(false);
-  await userEvent.clear(box);
-  await userEvent.type(box, "9");
-  expect(add.hasAttribute("disabled")).toBe(true);
+  expect(submit().hasAttribute("disabled")).toBe(true);
+  await userEvent.clear(dateBox());
+  await userEvent.type(dateBox(), "150327");
+  expect(submit().hasAttribute("disabled")).toBe(false);
+  await userEvent.clear(dateBox());
+  await userEvent.type(dateBox(), "9");
+  expect(submit().hasAttribute("disabled")).toBe(true);
   // Too few digits is a quiet note, not a red alert, so it does not flash while someone is still typing.
   expect(screen.getByText("Type a day, month and year, or a month and year.")).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
-  await userEvent.clear(box);
-  expect(add.hasAttribute("disabled")).toBe(false);
+  await userEvent.clear(dateBox());
+  expect(submit().hasAttribute("disabled")).toBe(false);
   expect(calls.some((call) => call.path === "addPackages")).toBe(false);
 });
 
 test("C6: with the household set to month-day-year the format, the example and the reading follow it", async () => {
   const { api, calls } = fakeHost(packs(), { order: "mdy" });
   show(api, "nl");
-  await userEvent.click(await screen.findByRole("button", { name: "Pakken toevoegen" }));
-  await userEvent.click(await screen.findByRole("button", { name: /Test Milk 1 L/ }));
+  await userEvent.click(await screen.findByRole("button", { name: "Pak toevoegen" }));
+  await userEvent.click(await screen.findByRole("button", { name: /^Test Milk/ }));
   expect(await screen.findByText(/Notatie MMDDJJ, bijvoorbeeld 031527/)).toBeTruthy();
-  await userEvent.type(screen.getByRole("textbox", { name: /Datum op het pak/ }), "031527");
-  expect(screen.getByText("Gelezen als 15 mrt 2027.")).toBeTruthy();
-  await userEvent.click(screen.getByRole("button", { name: "Toevoegen" }));
+  await userEvent.type(screen.getByRole("textbox", { name: /zoals gedrukt/ }), "031527");
+  expect(screen.getByText("Gelezen als maandag 15 maart 2027.")).toBeTruthy();
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Pak toevoegen" }));
   await screen.findByText(/toegevoegd/);
   expect(calls.find((call) => call.path === "addPackages")?.input).toMatchObject({ date: "2027-03-15" });
 });

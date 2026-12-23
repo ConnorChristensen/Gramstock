@@ -27,9 +27,9 @@ test("Dutch has every message English has, so nothing falls back to English", ()
 
 test("plurals follow each language", () => {
   const t = stockMessages("nl");
-  expect<string>(t("all_probably_empty", { count: 1 })).toBe("1 pak, waarschijnlijk leeg");
-  expect<string>(t("all_probably_empty", { count: 2 })).toBe("2 pakken, waarschijnlijk leeg");
-  expect<string>(stockMessages("en")("all_probably_empty", { count: 2 })).toBe("2 packages, probably empty");
+  expect<string>(t("added", { count: 1, name: "Test" })).toBe("1 pak van Test toegevoegd.");
+  expect<string>(t("added", { count: 2, name: "Test" })).toBe("2 pakken van Test toegevoegd.");
+  expect<string>(stockMessages("en")("added", { count: 2, name: "Test" })).toBe("2 packages of Test added.");
 });
 
 test("the pseudo-locales keep every message's parameters, so they format like English", () => {

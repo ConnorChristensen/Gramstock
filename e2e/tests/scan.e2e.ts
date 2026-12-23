@@ -1,7 +1,7 @@
 // The scan screen (D1, D2, D5, D8, D9, J9): the camera can't run in these tests, so a typed barcode takes the path a scanned one does, and
 // the screen is expected to say why the camera is off. The reader's .wasm file is checked to come from the app itself.
 import { expect, test } from "@playwright/test";
-import { catalogMessages, dateIn, seedBarcode, seedPackage, seedProduct, stockMessages, uniqueBarcode, uniqueName } from "./support.ts";
+import { catalogMessages, dateIn, seedBarcode, seedPackage, seedProduct, stockMessages, uniqueBarcode, uniqueName, rowDetails } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
@@ -38,7 +38,7 @@ test("scans in a known barcode with the printed date, then the next one, without
 
   await page.goto("/stock");
   await page.getByRole("searchbox", { name: t("search_label") }).fill(first);
-  await expect(page.getByRole("button", { name: t("row_details", { name: first }) })).toBeVisible();
+  await expect(page.getByRole("button", { name: rowDetails(t, first) })).toBeVisible();
 });
 
 test("opens a package and scans one out as binned by barcode", async ({ page, locale }) => {
@@ -64,7 +64,7 @@ test("opens a package and scans one out as binned by barcode", async ({ page, lo
   // The only package is gone: the food no longer shows in the stock.
   await page.goto("/stock");
   await page.getByRole("searchbox", { name: t("search_label") }).fill(name);
-  await expect(page.getByRole("button", { name: t("row_details", { name }) })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: rowDetails(t, name) })).toHaveCount(0);
 });
 
 test("an unknown barcode leads to the food form with the barcode already in it", async ({ page, locale }) => {

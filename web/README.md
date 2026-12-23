@@ -12,7 +12,7 @@ The reference web app: a Next.js shell (React, server-side rendering) that shows
 | `src/app/scan/page.tsx` | The scan screen; the camera and the lookups run in the browser |
 | `src/app/zxing-wasm/reader.wasm/route.ts` | Serves the barcode reader's `.wasm` from the installed `zxing-wasm` package, so scanning asks no CDN. It reads the file by path from `web/node_modules`, because the bundler would otherwise compile it into the app |
 | `src/app/foods/new/page.tsx` | The new-food form; `?barcode=` fills its first barcode box (an unknown scan comes here) |
-| `src/app/settings/page.tsx` | The settings page; the stock view links to it |
+| `src/app/settings/page.tsx` | The settings page |
 | `src/app/providers.tsx` | The query client, the API utilities the screens use, and the live connection |
 | `src/live/live-updates.tsx` | Live updates (J8): follows the host's stream through `/api/live`, marks every active query stale on an event (or on a connection that could not continue), and tells the navigation bar whether the screen is live |
 | `src/api/clients.ts` | Typed clients of the catalog and stock APIs, made from their contracts with oRPC |

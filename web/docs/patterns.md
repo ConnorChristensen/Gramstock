@@ -3,13 +3,13 @@
 Part of the [web docs](README.md). Controls that appear on more than one screen behave the same everywhere, so a person learns each once. The components are shadcn/ui copies in the shared [`ui/`](../../ui/README.md) package ([decision](../../docs/decisions/architecture.md#2026-12-21-screens-use-shadcnui-from-a-shared-ui-package)); a pattern here that needs its own component gets it there, not in a module.
 
 ## Choosing a food
-**Built, not reviewed** (in the stock view's Add packages and the family tree's cards).
+**Built, not reviewed** (in the stock view's Add package and the family tree's cards).
 
 One search box that lists matching foods as the person types, case and accents ignored (L12), at most 6 at a time with "N more: type more to narrow down". Each result shows its kind (product or category). The pickers decide what may be chosen:
 
 | Where | Offers |
 |---|---|
-| Adding packages, scan entry | Products only (a package is always of a product) |
+| Adding a package, scan entry | Products only (a package is always of a product) |
 | A category card above a food | Categories only |
 | A card inside a category, a recipe ingredient, a plan entry, keep-stocked, a shopping entry | Products and categories |
 

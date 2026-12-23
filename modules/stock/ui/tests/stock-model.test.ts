@@ -1,78 +1,109 @@
 import { expect, test } from "bun:test";
 import { FoodId, PackageId, newId } from "@gramstock/shared/ids";
-import { buildRows, daysBetween, passes, sortRows, sum, type PackageRow, type Product, type Status } from "../src/stock-model.ts";
+import { productName } from "../src/product-name.ts";
+import { buildItems, buildRows, categoriesAt, daysBetween, passes, sortRows, sum, topLevel, type PackageRow, type Product, type Row, type Status, type Tree } from "../src/stock-model.ts";
 
-const milk = newId(FoodId);
-const rice = newId(FoodId);
-const crème = newId(FoodId);
+const [dark, milkBar, bread, chocolate, baking, snacks] = [newId(FoodId), newId(FoodId), newId(FoodId), newId(FoodId), newId(FoodId), newId(FoodId)];
+const darkChocolate = newId(FoodId);
+const milkChocolate = newId(FoodId);
+
 const products = new Map<FoodId, Product>([
-  [milk, { name: "Test Milk 1 L", measure: "ml" }],
-  [rice, { name: "Test Rice", measure: "g" }],
-  [crème, { name: "Test Crème fraîche", measure: "g" }],
+  [dark, { name: "Test Dark", measure: "g", brand: "Test Brand", size: 100 }],
+  [milkBar, { name: "Test Crème bar", measure: "g", brand: null, size: 200 }],
+  [bread, { name: "Test Bread", measure: "g", brand: null, size: null }],
 ]);
+// Dark chocolate is in Chocolate and Baking, milk chocolate in Chocolate only, and Chocolate in Snacks.
+const tree: Tree = {
+  names: new Map([[darkChocolate, "Test Dark chocolate"], [milkChocolate, "Test Milk chocolate"], [chocolate, "Test Chocolate"], [baking, "Test Baking"], [snacks, "Test Snacks"]]),
+  parents: new Map([[darkChocolate, [chocolate, baking]], [milkChocolate, [chocolate]], [chocolate, [snacks]]]),
+};
+const memberships = [
+  { category_id: darkChocolate, member_id: dark },
+  { category_id: milkChocolate, member_id: milkBar },
+];
 
 function pack(productId: FoodId, over: Partial<PackageRow> = {}): PackageRow {
   return { id: newId(PackageId), product_id: productId, size: 1000, remaining: 1000, opened_at: null, frozen: false, date: null, ...over };
 }
 
-test("a row sums what is left, counts open packages and takes the earliest date and the worst status", () => {
-  const sealed = pack(milk, { date: "2027-02-01" });
-  const opened = pack(milk, { remaining: 300, opened_at: "2026-12-20T10:00:00.000Z", date: "2026-12-25" });
-  const empty = pack(milk, { remaining: 0, date: "2026-01-01" });
-  const statuses = new Map<PackageId, Status | null>([[opened.id, "expiring_soon"], [sealed.id, null], [empty.id, "expired"]]);
-  const rows = buildRows([sealed, opened, empty], products, statuses, false);
-  expect(rows).toHaveLength(1);
-  expect(rows[0]?.amount).toBe(1300);
-  expect(rows[0]?.opened).toBe(1);
-  expect(rows[0]?.nextDate).toBe("2026-12-25");
-  expect(rows[0]?.status).toBe("expiring_soon");
-  expect(rows[0]?.packages).toHaveLength(3);
+const none = new Map<PackageId, Status | null>();
+const itemsOf = (packs: readonly PackageRow[]) => buildItems(packs, products, tree, memberships);
+const names = (rows: readonly Row[]) => rows.map((row) => row.name).sort();
+
+test("level 0 is a row per product; level 1 groups by the categories a product is directly in", () => {
+  const items = itemsOf([pack(dark), pack(milkBar), pack(bread)]);
+  expect(names(buildRows(items, 0, tree, none).rows)).toEqual(["Test Bread", "Test Crème bar", "Test Dark"]);
+  expect(names(buildRows(items, 1, tree, none).rows)).toEqual(["Test Bread", "Test Dark chocolate", "Test Milk chocolate"]);
 });
 
-test("frozen and not-frozen packages of one food make a row in each section", () => {
-  const fresh = pack(milk);
-  const frozen = pack(milk, { frozen: true });
-  const none = new Map<PackageId, Status | null>();
-  expect(buildRows([fresh, frozen], products, none, false).map((row) => row.packages.length)).toEqual([1]);
-  expect(buildRows([fresh, frozen], products, none, true).map((row) => row.packages.length)).toEqual([1]);
-  expect(buildRows([fresh, frozen], products, none, true)[0]?.key).not.toBe(buildRows([fresh, frozen], products, none, false)[0]?.key);
+test("each broader level swaps a category for its parents, up to the top, and says when a product counts twice", () => {
+  const items = itemsOf([pack(dark), pack(milkBar)]);
+  expect(topLevel(items, tree)).toBe(3);
+  const second = buildRows(items, 2, tree, none);
+  expect(names(second.rows)).toEqual(["Test Baking", "Test Chocolate"]);
+  expect(second.countedTwice).toBe(true);
+  expect(names(buildRows(items, 3, tree, none).rows)).toEqual(["Test Baking", "Test Snacks"]);
+  const [first] = items;
+  expect(first === undefined ? [] : [...categoriesAt(first, 3, tree)].sort()).toEqual([snacks, baking].sort());
+});
+
+test("a category row holding only part of what is in stock under it is marked", () => {
+  const snackBar = newId(FoodId);
+  const items = buildItems(
+    [pack(dark), pack(snackBar)],
+    new Map([...products, [snackBar, { name: "Test Snack", measure: "g", brand: null, size: 1 }]]),
+    tree,
+    [...memberships, { category_id: snacks, member_id: snackBar }],
+  );
+  const rows = buildRows(items, 1, tree, none).rows;
+  expect(rows.find((row) => row.categoryId === snacks)?.partial).toBe(true);
+  expect(rows.find((row) => row.categoryId === darkChocolate)?.partial).toBe(false);
+});
+
+test("without categories there is nothing broader than the products themselves", () => {
+  expect(topLevel(itemsOf([pack(bread)]), tree)).toBe(1);
+});
+
+test("a row sums what is left, counts open packages, and takes the earliest date, the worst status and how many have it", () => {
+  const sealed = pack(dark, { date: "2027-02-01" });
+  const opened = pack(dark, { remaining: 300, opened_at: "2026-12-20T10:00:00.000Z", date: "2026-12-25", frozen: true });
+  const empty = pack(dark, { remaining: 0, date: "2026-01-01" });
+  const statuses = new Map<PackageId, Status | null>([[opened.id, "expiring_soon"], [empty.id, "expired"]]);
+  const [row] = buildRows(itemsOf([sealed, opened, empty]), 0, tree, statuses).rows;
+  expect(row?.facts).toEqual({ amounts: [{ measure: "g", amount: 1300 }], counted: 2, packages: 3, opened: 1, frozen: true, nextDate: "2026-12-25", status: "expiring_soon", statusCount: 1 });
 });
 
 test("a food the catalog did not answer for is left out, and a food of only empty packages has no amount", () => {
-  const unknown = newId(FoodId);
-  const empty = pack(rice, { remaining: 0 });
-  const rows = buildRows([pack(unknown), empty], products, new Map(), false);
-  expect(rows.map((row) => row.productId)).toEqual([rice]);
-  expect(rows[0]?.amount).toBe(0);
-  expect(rows[0]?.nextDate).toBeNull();
+  const rows = buildRows(itemsOf([pack(newId(FoodId)), pack(bread, { remaining: 0 })]), 0, tree, none).rows;
+  expect(rows.map((row) => row.name)).toEqual(["Test Bread"]);
+  expect(rows[0]?.facts.amounts).toEqual([]);
 });
 
-test("sorting by name follows the language, and sorting by date puts the soonest first and no date last", () => {
-  const rows = buildRows(
-    [pack(milk, { date: "2027-03-01" }), pack(rice), pack(crème, { date: "2026-12-30" })],
-    products,
-    new Map(),
-    false,
-  );
-  expect(sortRows(rows, "name", "en").map((row) => row.product.name)).toEqual(["Test Crème fraîche", "Test Milk 1 L", "Test Rice"]);
-  expect(sortRows(rows, "date", "en").map((row) => row.product.name)).toEqual(["Test Crème fraîche", "Test Milk 1 L", "Test Rice"]);
-  const reversed = buildRows([pack(rice, { date: "2026-12-01" }), pack(milk, { date: "2027-03-01" })], products, new Map(), false);
-  expect(sortRows(reversed, "date", "en").map((row) => row.product.name)).toEqual(["Test Rice", "Test Milk 1 L"]);
+test("sorting goes either way, by name in the language's order or by date with the soonest first and no date last", () => {
+  const rows = buildRows(itemsOf([pack(dark, { date: "2027-03-01" }), pack(bread), pack(milkBar, { date: "2026-12-30" })]), 0, tree, none).rows;
+  const sorted = (by: "name" | "date", ascending: boolean) => sortRows(rows, { by, ascending }, "en").map((row) => row.name);
+  expect(sorted("name", true)).toEqual(["Test Bread", "Test Crème bar", "Test Dark"]);
+  expect(sorted("date", true)).toEqual(["Test Crème bar", "Test Dark", "Test Bread"]);
+  expect(sorted("date", false)).toEqual(["Test Bread", "Test Dark", "Test Crème bar"]);
 });
 
-test("search ignores case and accents, and the status filter keeps only that status", () => {
-  const statuses = new Map<PackageId, Status | null>();
-  const old = pack(crème, { date: "2026-01-01" });
-  statuses.set(old.id, "overdue");
-  const [row] = buildRows([old], products, statuses, false);
+test("search finds a row by its name, or a product's name or brand in it, ignoring case and accents", () => {
+  const old = pack(dark, { date: "2026-01-01" });
+  const [row] = buildRows(itemsOf([old]), 1, tree, new Map([[old.id, "overdue"]])).rows;
   if (row === undefined) {
     throw new Error("expected a row");
   }
-  expect(passes(row, "CREME", "all")).toBe(true);
-  expect(passes(row, "  fraiche ", "all")).toBe(true);
-  expect(passes(row, "milk", "all")).toBe(false);
+  expect(passes(row, "dark choc", "all")).toBe(true);
+  expect(passes(row, "  BRAND ", "all")).toBe(true);
+  expect(passes(row, "bread", "all")).toBe(false);
   expect(passes(row, "", "overdue")).toBe(true);
   expect(passes(row, "", "expired")).toBe(false);
+});
+
+test("B19: a product is named with its size and brand, leaving out what it lacks", () => {
+  expect<string | undefined>([dark, milkBar, bread].map((id) => products.get(id)).map((product) => (product === undefined ? "" : productName(product, "en"))).join("|")).toBe(
+    "Test Dark - 100 g - (Test Brand)|Test Crème bar - 200 g|Test Bread",
+  );
 });
 
 test("whole days between two dates, negative once passed, unaffected by the time zone", () => {

@@ -57,3 +57,9 @@ export function uniqueBarcode(): string {
 export async function seedBarcode(product: FoodId, barcode: string, packagesPerScan = 1): Promise<void> {
   await catalog.setBarcode({ barcode, product_id: product, packages_per_scan: packagesPerScan });
 }
+
+/** The row button of a food: its name may be followed by the package size and brand. */
+export function rowDetails(t: ReturnType<typeof stockMessages>, name: string): RegExp {
+  const parts = t("row_details", { name: "\n" }).split("\n").map((part) => part.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
+  return new RegExp(parts.join(`${name}( - .*)?`), "u");
+}

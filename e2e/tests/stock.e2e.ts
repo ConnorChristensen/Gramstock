@@ -1,7 +1,7 @@
 // The main flows of the stock and food screens, in every language of the run: add packages, open, freeze, use up, read overdue,
 // browse the food tree, move between screens. Labels come from the screens' own messages for the run's language.
 import { expect, test } from "@playwright/test";
-import { catalogMessages, dateIn, seedCategory, seedPackage, seedProduct, stockMessages, uniqueName } from "./support.ts";
+import { catalogMessages, dateIn, seedCategory, seedPackage, seedProduct, stockMessages, uniqueName, rowDetails } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
@@ -18,16 +18,16 @@ test("opens, freezes and uses up a package, and reads overdue from the date", as
 
   await page.goto("/stock");
   await page.getByRole("searchbox", { name: t("search_label") }).fill(name);
-  const row = page.getByRole("button", { name: t("row_details", { name }) });
+  const row = page.getByRole("button", { name: rowDetails(t, name) });
   await expect(row).toBeVisible();
   // The past date tints the row and the screen-reader text says why.
-  await expect(page.getByRole("row", { name: new RegExp(t("badge_overdue")) })).toHaveCount(1);
+  await expect(page.getByRole("row", { name: new RegExp(t("count_overdue", { count: 1 })) })).toHaveCount(1);
 
   await row.click();
   await expect(page.getByRole("button", { name: t("action_label_open", { name }) })).toHaveCount(2);
   await page.getByRole("button", { name: t("action_label_open", { name }) }).first().click();
   await expect(page.getByRole("button", { name: t("action_label_open", { name }) })).toHaveCount(1);
-  await expect(page.getByText(t("package_opened"), { exact: true })).toBeVisible();
+  await expect(page.getByText(`${t("package_opened")} ·`)).toBeVisible();
 
   await page.getByRole("button", { name: t("action_label_freeze", { name }) }).first().click();
   await expect(page.getByRole("button", { name: t("action_label_thaw", { name }) })).toHaveCount(1);
@@ -35,8 +35,9 @@ test("opens, freezes and uses up a package, and reads overdue from the date", as
   // The frozen package is last in the order packages are used, so the first "used up" is the sealed one: nothing is left in the cupboard.
   await expect(page.getByRole("button", { name: t("action_label_used_up", { name }) })).toHaveCount(2);
   await page.getByRole("button", { name: t("action_label_used_up", { name }) }).first().click();
-  await expect(page.getByRole("heading", { level: 2, name: new RegExp(t("section_not_frozen")) })).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 2, name: new RegExp(t("section_frozen")) })).toBeVisible();
+  // Only the frozen package is left, which its row says.
+  await expect(page.getByRole("button", { name: t("action_label_used_up", { name }) })).toHaveCount(1);
+  await expect(page.getByText(t("some_frozen"), { exact: true })).toHaveCount(1);
 });
 
 test("adds packages by typing the date as printed", async ({ page, locale }) => {
@@ -47,15 +48,14 @@ test("adds packages by typing the date as printed", async ({ page, locale }) => 
   await page.goto("/stock");
   await page.getByRole("button", { name: t("add_button") }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("searchbox", { name: t("add_search_label") }).fill(name);
+  await dialog.getByRole("searchbox", { name: t("add_product_label") }).fill(name);
   await dialog.getByRole("button", { name: new RegExp(name) }).click();
-  await dialog.getByLabel(t("add_count_label")).fill("2");
-  await dialog.getByLabel(t("add_date_label")).fill("010133");
+  await dialog.getByLabel(t("add_date_label_best_before")).fill("010133");
   await dialog.getByRole("button", { name: t("add_submit") }).click();
   await expect(dialog).toBeHidden();
 
   await page.getByRole("searchbox", { name: t("search_label") }).fill(name);
-  await expect(page.getByRole("button", { name: t("row_details", { name }) })).toBeVisible();
+  await expect(page.getByRole("button", { name: rowDetails(t, name) })).toBeVisible();
 });
 
 test("browses the food tree: a category opens to its members, which name their categories", async ({ page, locale }) => {
@@ -67,7 +67,7 @@ test("browses the food tree: a category opens to its members, which name their c
   await seedCategory(categoryName, [food]);
 
   await page.goto("/stock");
-  await page.getByRole("link", { name: t("browse_title"), exact: true }).click();
+  await page.getByRole("link", { name: t("browse_title"), exact: true }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/foods$/u);
   await expect(page.getByText(name)).toHaveCount(0);
   await page.getByRole("button", { name: t("browse_expand", { name: categoryName }) }).click();

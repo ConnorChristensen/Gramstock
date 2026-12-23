@@ -19,11 +19,15 @@ export default async function Page() {
   const api = createApi(hostUrl);
   // The server fetches what the view shows first, so the page arrives with its data; the browser then keeps it fresh.
   const queryClient = new QueryClient();
-  const packages = await queryClient.query(api.stock.listPackages.queryOptions({ input: {} }));
+  // If the host does not answer, the view in the browser asks again and says so.
+  await quietly(queryClient.query(api.stock.listPackages.queryOptions({ input: {} })));
+  const packages = queryClient.getQueryData(api.stock.listPackages.queryKey({ input: {} })) ?? [];
   // The same IDs, in the same order, as the view asks for, so the browser finds this answer waiting.
   const productIds = [...new Set(packages.map((row) => row.product_id))].sort();
   await Promise.all([
     quietly(queryClient.query(api.stock.expiryList.queryOptions({ input: { within_days: 7 } }))),
+    quietly(queryClient.query(api.catalog.listFoods.queryOptions())),
+    quietly(queryClient.query(api.catalog.listMemberships.queryOptions())),
     productIds.length === 0 ? Promise.resolve() : quietly(queryClient.query(api.catalog.getFoods.queryOptions({ input: { ids: productIds } }))),
   ]);
   return (

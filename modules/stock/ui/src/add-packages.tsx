@@ -1,33 +1,34 @@
 "use client";
-// Adding packages by hand (D1, D13): choose a product, say how many packages and what date is printed on them, and for a loose
-// product how much there is. The date is typed as printed and read for the person's locale (C6). The caller chooses every package's
-// ID, kept while the dialog is open, so sending the form twice adds the packages once (ERD rule 6.8).
+// Adding a package by hand (D1, D13), as one form: find the product, type the date as printed (C6), say whether it goes straight
+// into the freezer, and for a loose product how much there is. The caller chooses the package's ID, kept while the dialog is open,
+// so sending the form twice adds it once (ERD rule 6.8).
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { Search } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 import type { Measure } from "@gramstock/shared/amounts/shared";
-import type { FoodId, PackageId } from "@gramstock/shared/ids";
-import { PackageId as PackageIdSchema, newId } from "@gramstock/shared/ids";
+import { FoodId, PackageId, newId } from "@gramstock/shared/ids";
 import { foldText } from "@gramstock/shared/text";
-import { MAX_PACKAGES_PER_CALL } from "@gramstock/stock-contract/inputs";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
 import { Input } from "@gramstock/ui/components/input";
 import { useStockApi } from "./api.tsx";
-import { parseAmount, parseCount, parseDateText } from "./add-form.ts";
+import { parseAmount, parseDateText } from "./add-form.ts";
 import { errorMessage } from "./errors.ts";
 import { Field, type Status } from "./field.tsx";
-import { formatAmount, formatDate } from "./format.ts";
+import { formatFullDate } from "./format.ts";
 import type { Locale, StockMessages } from "./messages.ts";
+import { productName } from "./product-name.ts";
+import type { Product } from "./stock-model.ts";
 
 /** The most products listed at once: past it, the person narrows the search. */
-const MOST_LISTED = 30;
+const MOST_LISTED = 6;
+/** Stands in for the product in a query that is switched off until one is chosen. */
+const NO_FOOD = FoodId.parse("00000000-0000-7000-8000-000000000000");
 
-interface Choice {
+interface Choice extends Product {
   readonly id: FoodId;
-  readonly name: string;
   readonly measure: Measure;
-  readonly packageSize: number | null;
   readonly loose: boolean;
 }
 
@@ -44,37 +45,57 @@ export function AddPackagesDialog(props: AddPackagesProps) {
   const [chosen, setChosen] = useState<Choice | null>(null);
   return (
     <Dialog open onOpenChange={(open) => { if (!open) { props.onClose(); } }}>
-      <DialogContent closeLabel={t("details_close")} className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent closeLabel={t("details_close")} className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("add_title")}</DialogTitle>
-          <DialogDescription>{t("add_description")}</DialogDescription>
+          <DialogDescription>{t("add_required")}</DialogDescription>
         </DialogHeader>
-        {chosen === null ? <ProductPicker {...props} onChoose={setChosen} /> : <PackageForm {...props} product={chosen} onChange={() => { setChosen(null); }} />}
+        {/* A new product starts the other boxes afresh. */}
+        <PackageForm key={chosen?.id ?? ""} {...props} product={chosen} onChoose={setChosen} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function ProductPicker(props: AddPackagesProps & { onChoose: (choice: Choice) => void }) {
-  const { t } = props;
+function ProductBox(props: AddPackagesProps & { product: Choice | null; onChoose: (choice: Choice | null) => void }) {
+  const { t, locale } = props;
   const api = useStockApi();
+  const id = useId();
   const [search, setSearch] = useState("");
   const foods = useQuery(api.catalog.listFoods.queryOptions());
   const products = useMemo(() => {
     const list: Choice[] = [];
     for (const view of foods.data ?? []) {
       if (view.kind === "product") {
-        list.push({ id: view.food.id, name: view.food.name, measure: view.food.measure, packageSize: view.product.package_size, loose: view.product.loose });
+        list.push({ id: view.food.id, name: view.food.name, measure: view.food.measure, brand: view.product.brand, size: view.product.package_size, loose: view.product.loose });
       }
     }
     return list;
   }, [foods.data]);
   const wanted = foldText(search.trim());
-  const matches = products.filter((product) => wanted === "" || foldText(product.name).includes(wanted));
+  const matches = products.filter((product) => wanted === "" || foldText(`${product.name} ${product.brand ?? ""}`).includes(wanted));
   return (
-    <div className="flex flex-col gap-3">
-      <Input type="search" value={search} autoFocus aria-label={t("add_search_label")} placeholder={t("search_placeholder")} onChange={(event) => { setSearch(event.target.value); }} />
-      {foods.isError ? (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium">
+        {t("add_product_label")}
+        <span aria-hidden="true">{" *"}</span>
+      </label>
+      <div className="relative">
+        <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input
+          id={id}
+          type="search"
+          className="ps-8 max-md:h-11"
+          autoFocus={props.product === null}
+          aria-required="true"
+          value={props.product === null ? search : productName(props.product, locale)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            props.onChoose(null);
+          }}
+        />
+      </div>
+      {props.product !== null ? null : foods.isError ? (
         <Alert variant="destructive">
           <AlertDescription>{t("load_failed")}</AlertDescription>
         </Alert>
@@ -84,12 +105,11 @@ function ProductPicker(props: AddPackagesProps & { onChoose: (choice: Choice) =>
         <p className="text-sm text-muted-foreground">{products.length === 0 ? t("add_no_products") : t("add_no_matches")}</p>
       ) : (
         <>
-          <ul className="flex max-h-72 flex-col divide-y overflow-y-auto rounded-md border">
+          <ul className="flex flex-col divide-y rounded-md border">
             {matches.slice(0, MOST_LISTED).map((product) => (
               <li key={product.id}>
-                <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-start hover:bg-muted" onClick={() => { props.onChoose(product); }}>
-                  <span>{product.name}</span>
-                  <span className="text-sm text-muted-foreground">{product.loose ? t("add_loose") : product.packageSize === null ? null : formatAmount(product.packageSize, product.measure, props.locale)}</span>
+                <button type="button" className="flex min-h-11 w-full items-center px-3 py-2 text-start hover:bg-muted" onClick={() => { props.onChoose(product); }}>
+                  {productName(product, locale)}
                 </button>
               </li>
             ))}
@@ -97,30 +117,30 @@ function ProductPicker(props: AddPackagesProps & { onChoose: (choice: Choice) =>
           {matches.length > MOST_LISTED ? <p className="text-sm text-muted-foreground">{t("add_more_matches", { count: matches.length - MOST_LISTED })}</p> : null}
         </>
       )}
+      <p className="text-sm text-muted-foreground">{t("add_product_hint")}</p>
     </div>
   );
 }
 
-function PackageForm(props: AddPackagesProps & { product: Choice; onChange: () => void }) {
+function PackageForm(props: AddPackagesProps & { product: Choice | null; onChoose: (choice: Choice | null) => void }) {
   const { t, locale, product } = props;
   const api = useStockApi();
   // The household's order for typing a date (C6): until it has been read, adding waits rather than reading digits in a guessed order.
   const settings = useQuery(api.stock.householdSettings.queryOptions());
   const order = settings.data?.printed_date_order ?? "dmy";
-  const [count, setCount] = useState("1");
+  // What the date means, whether one has to be typed, and where the product is usually kept.
+  const shelfLife = useQuery({ ...api.stock.effectiveShelfLife.queryOptions({ input: { food_id: product?.id ?? NO_FOOD } }), enabled: product !== null });
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
+  const [askedFrozen, setAskedFrozen] = useState<boolean | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  // One ID per package, kept for as long as the form is open: a second send of the same form adds nothing more.
-  const ids = useRef<PackageId[]>([]);
-  // A loose product has no package size: it asks how much, and adds one package of that amount (D1).
-  const size = product.loose ? null : product.packageSize;
-  const needsAmount = size === null;
+  // Kept for as long as the form is open: a second send of the same form adds nothing more.
+  const [packageId] = useState(() => newId(PackageId));
   const add = useMutation(
     api.stock.addPackages.mutationOptions({
       onSuccess: async (added) => {
-        await props.onAdded(product.name, added.length);
+        await props.onAdded(product?.name ?? "", added.length);
       },
       onError: (error) => {
         setFailure(errorMessage(t, error));
@@ -128,7 +148,14 @@ function PackageForm(props: AddPackagesProps & { product: Choice; onChange: () =
     }),
   );
 
-  const countResult = needsAmount ? ({ ok: true, value: 1 } as const) : parseCount(count);
+  const resolved = shelfLife.data;
+  const usualFrozen = resolved !== undefined && "value" in resolved.usually_frozen && resolved.usually_frozen.value;
+  const frozen = askedFrozen ?? usualFrozen;
+  const dateType = resolved !== undefined && "value" in resolved.date_type ? resolved.date_type.value : null;
+  // Without a default shelf life for where it goes, the date on the package is the only date there is.
+  const dateRequired = resolved !== undefined && !("value" in (frozen ? resolved.frozen_days : resolved.sealed_days));
+  // A loose product has no package size: it asks how much (D1).
+  const needsAmount = product !== null && (product.loose || product.size === null);
   const amountResult = needsAmount ? parseAmount(amount) : ({ ok: true, value: null } as const);
   const dateResult = parseDateText(date, order);
   // While the digits are still too few the line says so quietly, and turns red only for a date that cannot be right.
@@ -136,62 +163,53 @@ function PackageForm(props: AddPackagesProps & { product: Choice; onChange: () =
     ? { text: t(`add_date_error_${dateResult.error}`), tone: dateResult.error === "wrong_length" ? "note" : "error" }
     : dateResult.value === null
       ? null
-      : { text: t("add_date_read", { date: formatDate(dateResult.value, locale) }), tone: "note" };
+      : { text: t("add_date_reads", { date: formatFullDate(dateResult.value, locale) }), tone: "note" };
   const send = () => {
     setSubmitted(true);
     setFailure(null);
-    if (settings.data === undefined || !countResult.ok || !amountResult.ok || !dateResult.ok) {
+    if (product === null || settings.data === undefined || !amountResult.ok || !dateResult.ok) {
       return;
     }
-    while (ids.current.length < countResult.value) {
-      ids.current.push(newId(PackageIdSchema));
-    }
-    add.mutate({ ids: ids.current.slice(0, countResult.value), product_id: product.id, amount: amountResult.value, date: dateResult.value, added_via: "manual" });
+    add.mutate({ ids: [packageId], product_id: product.id, amount: amountResult.value, date: dateType === "none" ? null : dateResult.value, frozen: askedFrozen, added_via: "manual" });
   };
 
-  const unit = product.measure === "g" ? t("unit_g") : t("unit_ml");
+  const unit = product?.measure === "g" ? t("unit_g") : t("unit_ml");
+  const dateLabel = dateType === "best_before" ? t("add_date_label_best_before") : dateType === "use_by" ? t("add_date_label_use_by") : t("add_date_label");
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
         send();
       }}
     >
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-medium">{product.name}</p>
-        <Button type="button" variant="ghost" size="sm" onClick={props.onChange}>{t("add_change_food")}</Button>
-      </div>
       {failure === null ? null : (
         <Alert variant="destructive">
           <AlertDescription>{failure}</AlertDescription>
         </Alert>
       )}
+      <ProductBox {...props} />
       {needsAmount ? (
-        <Field label={t("add_amount_label", { unit })} hint={t("add_amount_hint")} status={submitted && !amountResult.ok ? { text: t("add_amount_invalid"), tone: "error" } : null}>
-          <Input inputMode="decimal" value={amount} autoFocus onChange={(event) => { setAmount(event.target.value); }} />
+        <Field label={t("add_amount_label", { unit })} required hint={t("add_amount_hint")} status={submitted && !amountResult.ok ? { text: t("add_amount_invalid"), tone: "error" } : null}>
+          <Input inputMode="decimal" className="max-md:h-11" aria-required="true" value={amount} autoFocus onChange={(event) => { setAmount(event.target.value); }} />
         </Field>
-      ) : (
-        <Field
-          label={t("add_count_label")}
-          hint={t("add_count_hint", { size: formatAmount(size, product.measure, locale) })}
-          status={submitted && !countResult.ok ? { text: t("add_count_invalid", { max: MAX_PACKAGES_PER_CALL }), tone: "error" } : null}
-        >
-          <Input inputMode="numeric" value={count} autoFocus onChange={(event) => { setCount(event.target.value); }} />
+      ) : null}
+      {product === null || dateType === "none" ? null : (
+        <Field label={dateLabel} required={dateRequired} hint={t(dateRequired ? "add_date_hint_required" : "add_date_hint", { format: t(`date_format_${order}`), example: t(`date_example_${order}`) })} status={dateStatus}>
+          <Input inputMode="numeric" className="max-md:h-11" aria-required={dateRequired} value={date} autoFocus={!needsAmount} onChange={(event) => { setDate(event.target.value); }} />
         </Field>
       )}
-      <Field
-        label={t("add_date_label")}
-        hint={t("add_date_hint", { format: t(`date_format_${order}`), example: t(`date_example_${order}`) })}
-        status={dateStatus}
-      >
-        <Input inputMode="numeric" value={date} onChange={(event) => { setDate(event.target.value); }} />
-      </Field>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" className="h-11 px-4" onClick={props.onClose}>{t("add_cancel")}</Button>
-        <Button type="submit" className="h-11 px-4" disabled={add.isPending || settings.data === undefined || !dateResult.ok}>{t("add_submit")}</Button>
-      </div>
+      {product === null ? null : (
+        <label className="flex items-center gap-2 text-sm max-md:min-h-11">
+          <input type="checkbox" className="size-4 accent-primary" checked={frozen} onChange={(event) => { setAskedFrozen(event.target.checked); }} />
+          {t("add_freezer")}
+        </label>
+      )}
+      <DialogFooter className="flex-row justify-end">
+        <Button type="button" variant="outline" className="max-md:h-11" onClick={props.onClose}>{t("add_cancel")}</Button>
+        <Button type="submit" className="max-md:h-11" disabled={product === null || add.isPending || settings.data === undefined || !dateResult.ok}>{t("add_submit")}</Button>
+      </DialogFooter>
     </form>
   );
 }

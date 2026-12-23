@@ -1,87 +1,208 @@
 "use client";
-// The details of one food: how much there is and each of its packages (frozen or not) with its marks, what its date means
-// and how far away it is, and its actions (open, freeze or thaw, used up, binned). Shown in a panel beside the list on a wide
-// screen and in a modal on a small one; this is the content of both.
+// What a chosen row holds (D13). A category lists its products, worst first; a product lists its packages with their sealed,
+// opened and frozen marks, what each date means and how far away it is, and the actions. Shown in a panel beside the list on a
+// wide screen and in a sheet over it on a small one; this is the content of both.
 import { useQuery } from "@tanstack/react-query";
-import type { PackageId } from "@gramstock/shared/ids";
-import { Badge } from "@gramstock/ui/components/badge";
+import { Check, ChevronLeft, ChevronRight, PackageOpen, Snowflake, Sun, Trash2, X } from "lucide-react";
+import type { ReactNode } from "react";
+import type { FoodId, PackageId } from "@gramstock/shared/ids";
 import { Button } from "@gramstock/ui/components/button";
 import { useStockApi } from "./api.tsx";
-import { formatAmount } from "./format.ts";
+import { formatAmount, formatDay, formatRelative } from "./format.ts";
 import type { Locale, StockMessages } from "./messages.ts";
-import { dateText, statusText, TEXT_TONE, type Actions, type DateType } from "./stock-display.ts";
-import { daysBetween, sum, type PackageRow, type Product, type Status } from "./stock-model.ts";
+import { productMeta, productName } from "./product-name.ts";
+import { amountText, BADGE, statusCountText, statusText, TINT, type Actions, type DateType } from "./stock-display.ts";
+import { daysBetween, factsOf, worstFirst, type Item, type PackageRow, type Row, type Status } from "./stock-model.ts";
 
 export interface DetailsProps {
   readonly t: StockMessages;
   readonly locale: Locale;
   readonly today: string | null;
-  readonly foodId: PackageRow["product_id"];
-  readonly product: Product;
-  /** Every package of the food, frozen or not, in the order deductions draw from them. */
-  readonly packages: readonly PackageRow[];
   readonly statuses: ReadonlyMap<PackageId, Status | null>;
+  readonly categoryNames: ReadonlyMap<FoodId, string>;
   readonly actions: Actions;
+  /** One row per product is showing, so names stand without size and brand, which have a line of their own. */
+  readonly byProduct: boolean;
+  /** What is shown: a category's row, or one product (reached from the list or from a category). */
+  readonly category: Row | null;
+  readonly product: Item | null;
+  readonly onChooseProduct: (id: FoodId) => void;
+  readonly onBack: () => void;
+  /** What the last action did, or the reason it was refused. */
+  readonly done: string | null;
+  readonly error: ReactNode;
 }
 
-export function FoodDetails(props: DetailsProps) {
-  const { t, locale, product, packages } = props;
-  const api = useStockApi();
-  // What the date means is looked up for the food being shown, not for every food in the list.
-  const shelfLife = useQuery(api.stock.effectiveShelfLife.queryOptions({ input: { food_id: props.foodId } }));
-  const type = shelfLife.data?.date_type;
-  const dateType: DateType = type !== undefined && "value" in type ? type.value : null;
-  const counted = packages.filter((pack) => pack.remaining > 0);
-  const opened = counted.filter((pack) => pack.opened_at !== null).length;
+/** The name of what is showing, for the panel's or the sheet's heading. */
+export function detailsTitle(props: DetailsProps): string {
+  const { product, category, t, locale } = props;
+  if (product !== null) {
+    return props.byProduct ? product.product.name : productName(product.product, locale);
+  }
+  if (category === null) {
+    return "";
+  }
+  return category.partial ? t("partial_category", { name: category.name }) : category.name;
+}
+
+/** "2.25 L in 3 packages", after the size and brand where the title leaves them out. */
+export function detailsSummary(props: DetailsProps): string {
+  const { product, category, t, locale } = props;
+  const facts = product !== null ? factsOf([product], props.statuses) : category?.facts;
+  if (facts === undefined) {
+    return "";
+  }
+  const stock = facts.counted === 0 ? t("package_probably_empty") : t("details_summary", { amount: amountText(t, facts, locale), count: facts.counted });
+  return [product !== null && props.byProduct ? productMeta(product.product, locale) : "", stock].filter((part) => part !== "").join(" · ");
+}
+
+/** The heading with its way back and, in the panel, the close button (a sheet brings its own). */
+export function DetailsHeader(props: DetailsProps & { title: ReactNode; description: ReactNode; onClose: (() => void) | null }) {
+  const { category, product, t } = props;
   return (
-    <div className="flex flex-col gap-3">
-      <a href={`/foods/${props.foodId}`} className="text-sm underline">{t("edit_food_link")}</a>
-      <p className="text-sm text-muted-foreground">
-        {counted.length === 0
-          ? t("package_probably_empty")
-          : t("details_summary", { amount: formatAmount(sum(counted.map((pack) => pack.remaining)), product.measure, locale), count: counted.length })}
-        {opened > 0 ? <span className="ms-2">{t("opened_count", { count: opened })}</span> : null}
-      </p>
-      <ul className="divide-y rounded-md border">
-        {packages.map((pack) => (
-          <li key={pack.id}>
-            <PackageLine {...props} pack={pack} dateType={dateType} />
-          </li>
-        ))}
-      </ul>
+    <div className="flex items-start gap-2 p-4">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        {product !== null && category !== null ? (
+          <Button type="button" variant="ghost" size="sm" className="-ms-2 text-muted-foreground max-md:h-11" onClick={props.onBack}>
+            <ChevronLeft className="rtl:-scale-x-100" aria-hidden="true" />
+            <bdi>{category.partial ? t("partial_category", { name: category.name }) : category.name}</bdi>
+          </Button>
+        ) : null}
+        {props.title}
+        {props.description}
+      </div>
+      {props.onClose === null ? null : (
+        <Button type="button" variant="ghost" size="icon" className="-mt-1 -me-1" aria-label={t("details_close")} onClick={props.onClose}>
+          <X aria-hidden="true" />
+        </Button>
+      )}
     </div>
   );
 }
 
-function PackageLine(props: DetailsProps & { pack: PackageRow; dateType: DateType }) {
-  const { pack, product, t, locale, actions } = props;
-  const { measure, name } = product;
-  const status = props.statuses.get(pack.id) ?? null;
-  const amount = pack.remaining === pack.size ? formatAmount(pack.size, measure, locale) : t("package_remaining", { remaining: formatAmount(pack.remaining, measure, locale), size: formatAmount(pack.size, measure, locale) });
-  const relative = props.today !== null && pack.date !== null ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(daysBetween(props.today, pack.date), "day") : null;
+export function DetailsBody(props: DetailsProps) {
+  const { t, category, product } = props;
+  const food = product?.id ?? category?.categoryId ?? null;
   return (
-    <div className="flex flex-col gap-2 p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium tabular-nums">{amount}</span>
-        <Badge variant="secondary">{pack.opened_at === null ? t("package_sealed") : t("package_opened")}</Badge>
-        {pack.frozen ? <Badge variant="secondary">{t("package_frozen")}</Badge> : null}
-        {pack.remaining === 0 ? <Badge variant="outline">{t("package_probably_empty")}</Badge> : null}
-        {status === null ? null : <Badge variant={status === "expired" ? "destructive" : "outline"} className={status === "expired" ? "" : TEXT_TONE[status]}>{statusText(t, status)}</Badge>}
+    <>
+      {props.done === null ? null : (
+        <p role="status" className="mx-4 mb-3 flex items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-sm">
+          <Check className="size-4 shrink-0" aria-hidden="true" />
+          {props.done}
+        </p>
+      )}
+      {props.error === null ? null : <div className="mx-4 mb-3">{props.error}</div>}
+      {product !== null ? <Packages {...props} item={product} /> : category === null ? null : <Products {...props} row={category} />}
+      {food === null ? null : (
+        <div className="mt-auto border-t p-4">
+          <Button asChild variant="ghost" className="w-full max-md:h-11">
+            <a href={`/foods/${food}`}>
+              {product === null ? t("open_category") : t("open_food")}
+              <ChevronRight className="rtl:-scale-x-100" aria-hidden="true" />
+            </a>
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Products(props: DetailsProps & { row: Row }) {
+  const { t, locale, row } = props;
+  const rows: Row[] = row.items.map((item) => ({ key: item.id, categoryId: null, name: item.product.name, items: [item], facts: factsOf([item], props.statuses), partial: false }));
+  return (
+    <ul className="mx-4 mb-4 overflow-clip rounded-lg border">
+      {worstFirst(rows).map((entry) => {
+        const item = entry.items[0];
+        if (item === undefined) {
+          return null;
+        }
+        const { facts } = entry;
+        const name = props.byProduct ? item.product.name : productName(item.product, locale);
+        const others = item.categories.filter((id) => id !== row.categoryId).map((id) => props.categoryNames.get(id) ?? "");
+        const when = facts.nextDate !== null && props.today !== null ? formatRelative(daysBetween(props.today, facts.nextDate), locale) : facts.nextDate === null && facts.counted > 0 ? t("never_expires") : "";
+        const status = statusCountText(t, facts);
+        return (
+          <li key={item.id} className="border-b last:border-b-0">
+            <button type="button" className={`flex w-full items-center gap-2 px-3 py-2 text-start outline-none focus-visible:underline max-md:min-h-14 ${facts.status === null ? "hover:bg-muted/50" : TINT[facts.status]}`} onClick={() => { props.onChooseProduct(item.id); }}>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="font-medium break-words" dir="auto">{name}</span>
+                  <span className="shrink-0 tabular-nums">{amountText(t, facts, locale)}</span>
+                </span>
+                <span className="flex min-h-5 items-center justify-between gap-3 text-muted-foreground">
+                  <span className="truncate">{[...others, when].filter((part) => part !== "").join(" · ")}</span>
+                  {facts.status === null ? null : <StatusBadge status={facts.status}>{status}</StatusBadge>}
+                </span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function StatusBadge(props: { status: Status; children: ReactNode }) {
+  return <span className={`inline-flex h-5 w-fit shrink-0 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap ${BADGE[props.status]}`}>{props.children}</span>;
+}
+
+function Packages(props: DetailsProps & { item: Item }) {
+  const api = useStockApi();
+  // What the date means is looked up for the product being shown, not for every food in the list.
+  const shelfLife = useQuery(api.stock.effectiveShelfLife.queryOptions({ input: { food_id: props.item.id } }));
+  const type = shelfLife.data?.date_type;
+  const dateType: DateType = type !== undefined && "value" in type ? type.value : null;
+  return (
+    <ul className="flex flex-col gap-3 px-4 pb-4">
+      {props.item.packages.map((pack) => (
+        <PackageCard key={pack.id} {...props} pack={pack} dateType={dateType} />
+      ))}
+    </ul>
+  );
+}
+
+function PackageCard(props: DetailsProps & { item: Item; pack: PackageRow; dateType: DateType }) {
+  const { pack, item, t, locale, actions, today } = props;
+  const { measure, name } = item.product;
+  const status = pack.remaining > 0 ? (props.statuses.get(pack.id) ?? null) : null;
+  const amount =
+    pack.remaining === 0
+      ? t("package_probably_empty")
+      : pack.remaining === pack.size
+        ? formatAmount(pack.size, measure, locale)
+        : t("package_remaining", { remaining: formatAmount(pack.remaining, measure, locale), size: formatAmount(pack.size, measure, locale) });
+  const title = [pack.opened_at === null ? t("package_sealed") : t("package_opened"), pack.frozen ? t("package_frozen") : null, amount].filter((part) => part !== null).join(" · ");
+  let date: string = t("never_expires");
+  if (pack.date !== null) {
+    const day = formatDay(pack.date, today, locale);
+    const meaning = props.dateType === "best_before" ? t("date_best_before", { date: day }) : props.dateType === "use_by" ? t("date_use_by", { date: day }) : t("date_unknown_type", { date: day });
+    date = today === null ? meaning : `${meaning} · ${formatRelative(daysBetween(today, pack.date), locale)}`;
+  }
+  const action = (label: string, spoken: string, icon: ReactNode, run: (id: PackageId) => void) => (
+    <Button type="button" size="sm" variant="outline" className="flex-1 px-1.5 max-md:h-11 max-md:basis-[45%] max-md:text-sm" disabled={actions.busy} aria-label={spoken} onClick={() => { run(pack.id); }}>
+      {icon}
+      {label}
+    </Button>
+  );
+  return (
+    <li className="flex flex-col gap-3 rounded-lg border p-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <p className="font-medium tabular-nums">{title}</p>
+          <p className="text-muted-foreground">{date}</p>
+        </div>
+        {status === null ? null : <StatusBadge status={status}>{statusText(t, status)}</StatusBadge>}
       </div>
-      <p className="text-sm text-muted-foreground">
-        {dateText(t, pack.date, props.dateType, locale)}
-        {relative === null ? null : <span className="ms-2">{relative}</span>}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {pack.opened_at === null ? <Button type="button" size="sm" variant="outline" className="h-9" disabled={actions.busy} aria-label={t("action_label_open", { name })} onClick={() => { actions.open(pack.id); }}>{t("action_open")}</Button> : null}
-        {pack.frozen ? (
-          <Button type="button" size="sm" variant="outline" className="h-9" disabled={actions.busy} aria-label={t("action_label_thaw", { name })} onClick={() => { actions.thaw(pack.id); }}>{t("action_thaw")}</Button>
-        ) : (
-          <Button type="button" size="sm" variant="outline" className="h-9" disabled={actions.busy} aria-label={t("action_label_freeze", { name })} onClick={() => { actions.freeze(pack.id); }}>{t("action_freeze")}</Button>
-        )}
-        <Button type="button" size="sm" variant="outline" className="h-9" disabled={actions.busy} aria-label={t("action_label_used_up", { name })} onClick={() => { actions.usedUp(pack.id); }}>{t("action_used_up")}</Button>
-        <Button type="button" size="sm" variant="ghost" className="h-9" disabled={actions.busy} aria-label={t("action_label_binned", { name })} onClick={() => { actions.binned(pack.id); }}>{t("action_binned")}</Button>
+      <div className="flex gap-1.5 max-md:flex-wrap">
+        {pack.opened_at === null ? action(t("action_open"), t("action_label_open", { name }), <PackageOpen aria-hidden="true" />, actions.open) : null}
+        {pack.frozen
+          ? action(t("action_thaw"), t("action_label_thaw", { name }), <Sun aria-hidden="true" />, actions.thaw)
+          : action(t("action_freeze"), t("action_label_freeze", { name }), <Snowflake aria-hidden="true" />, actions.freeze)}
+        {action(t("action_used_up"), t("action_label_used_up", { name }), <Check aria-hidden="true" />, actions.usedUp)}
+        {action(t("action_binned"), t("action_label_binned", { name }), <Trash2 aria-hidden="true" />, actions.binned)}
       </div>
-    </div>
+    </li>
   );
 }

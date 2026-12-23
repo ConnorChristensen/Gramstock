@@ -1,6 +1,6 @@
 // Live updates (J8) with two people on two phones: each is a browser context of its own, so they share nothing but the host.
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { catalogMessages, dateIn, seedPackage, seedProduct, stockMessages, uniqueName } from "./support.ts";
+import { catalogMessages, dateIn, seedPackage, seedProduct, stockMessages, uniqueName, rowDetails } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
@@ -27,7 +27,7 @@ test("a package opened on one phone shows on the other within seconds, without r
   const openDetails = async (screen: Page) => {
     await screen.goto("/stock");
     await screen.getByRole("searchbox", { name: t("search_label") }).fill(name);
-    await screen.getByRole("button", { name: t("row_details", { name }) }).click();
+    await screen.getByRole("button", { name: rowDetails(t, name) }).click();
     await expect(screen.getByRole("button", { name: t("action_label_open", { name }) })).toHaveCount(2);
   };
   await openDetails(page);
@@ -92,7 +92,7 @@ test("a screen says it is not live while the stream is cut, and catches up when 
 
   // Back on the stream, a change made elsewhere shows by itself.
   await page.getByRole("searchbox", { name: t("search_label") }).fill(name);
-  await expect(page.getByRole("button", { name: t("row_details", { name }) })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: rowDetails(t, name) })).toHaveCount(0);
   await seedPackage(food, dateIn(10));
-  await expect(page.getByRole("button", { name: t("row_details", { name }) })).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("button", { name: rowDetails(t, name) })).toBeVisible({ timeout: 8000 });
 });
