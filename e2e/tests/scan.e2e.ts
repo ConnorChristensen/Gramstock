@@ -141,6 +141,37 @@ test("an unknown barcode can be given to a product that already exists, which th
   await expect(page.getByLabel(new RegExp(`^${t("add_date_label")}`))).toBeVisible();
 });
 
+test("what was scanned in shows on another screen by itself, and can be undone (D16)", async ({ page, context, locale }) => {
+  const t = stockMessages(languageOf(locale));
+  const name = uniqueName("Beans");
+  const code = uniqueBarcode();
+  const unknown = uniqueBarcode();
+  await seedBarcode(await seedProduct(name), code);
+
+  await page.goto("/scan");
+  await page.getByRole("link", { name: t("scan_recent") }).click();
+  await expect(page.getByRole("heading", { name: t("recent_title") })).toBeVisible();
+
+  const phone = await context.newPage();
+  await phone.goto("/scan");
+  await phone.getByLabel(t("scan_typed_label")).fill(code);
+  await phone.getByRole("button", { name: t("scan_typed_submit") }).click();
+  await phone.getByLabel(new RegExp(`^${t("add_date_label")}`)).fill("010133");
+  await phone.getByRole("button", { name: t("scan_entry_add"), exact: true }).click();
+  await phone.getByLabel(t("scan_typed_label")).fill(unknown);
+  await phone.getByRole("button", { name: t("scan_typed_submit") }).click();
+
+  const line = page.getByRole("listitem").filter({ hasText: name });
+  await expect(line).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: unknown })).toContainText(t("recent_not_in_stock"));
+
+  await line.getByRole("button", { name: t("recent_undo") }).click();
+  await expect(line).toHaveCount(0);
+  await page.goto("/stock");
+  await page.getByRole("searchbox", { name: t("search_label") }).fill(name);
+  await expect(page.getByRole("button", { name: rowDetails(t, name) })).toHaveCount(0);
+});
+
 test("the barcode reader's .wasm file is served by the app itself", async ({ request }) => {
   const response = await request.get("/zxing-wasm/reader.wasm");
   expect(response.status()).toBe(200);

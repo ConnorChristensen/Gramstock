@@ -4,11 +4,12 @@
 // and one tap on Add puts the package in and the camera reads the next. **Scan out** takes out the package deductions would draw
 // from next (optionally as binned). **Open** opens a sealed package. An unknown barcode can be given to a product the household has,
 // or opens the food form with it filled in (D3). A typed barcode does the same as a scanned one, which is also the way in when the camera can't be used (J9).
+// An unknown barcode scanned in is noted, so the last hour's list (`recent-view.tsx`, D16) shows it on every device.
 // Every action sends IDs the screen chose (ERD rule 6.8), kept for as long as the entry is open.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BarcodeMatchWire } from "@gramstock/catalog-contract/wire";
-import { MovementId, newId, PackageId } from "@gramstock/shared/ids";
+import { MovementId, newId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
@@ -93,6 +94,7 @@ export function ScanView(props: ScanViewProps) {
   const scanIn = useMutation(api.stock.scanIn.mutationOptions());
   const scanOut = useMutation(api.stock.scanOut.mutationOptions());
   const openPackage = useMutation(api.stock.openPackage.mutationOptions());
+  const { mutateAsync: recordUnknown } = useMutation(api.stock.recordUnknownScan.mutationOptions());
 
   const say = useCallback((tone: LogLine["tone"], text: string, unknown: Unknown | null = null) => {
     lineKey.current += 1;
@@ -114,6 +116,9 @@ export function ScanView(props: ScanViewProps) {
         beep();
         if (match === null) {
           say("problem", t("scan_unknown", { barcode: code }), { barcode: code, mode });
+          if (mode === "in") {
+            await recordUnknown({ id: newId(UnknownScanId), barcode: code });
+          }
           return;
         }
         if (match.product.kind !== "product") {
@@ -145,7 +150,7 @@ export function ScanView(props: ScanViewProps) {
         handling.current = false;
       }
     },
-    [api, binned, locale, mode, openPackage, queryClient, refresh, say, scanOut, t],
+    [api, binned, locale, mode, openPackage, queryClient, recordUnknown, refresh, say, scanOut, t],
   );
 
   const { initialBarcode } = props;
@@ -184,7 +189,12 @@ export function ScanView(props: ScanViewProps) {
 
   return (
     <section className="mx-auto flex w-full max-w-xl flex-col gap-4 p-2 sm:p-4">
-      <h1 className="text-xl font-semibold">{t("scan_title")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">{t("scan_title")}</h1>
+        <Button asChild variant="outline" className="h-11">
+          <a href="/scan/recent">{t("scan_recent")}</a>
+        </Button>
+      </div>
       <div role="group" aria-label={t("scan_mode_label")} className="flex gap-2">
         {MODES.map((choice) => (
           <Button key={choice} type="button" className="h-11 flex-1" variant={mode === choice ? "default" : "outline"} aria-pressed={mode === choice} onClick={() => { chooseMode(choice); }}>

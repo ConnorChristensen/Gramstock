@@ -51,6 +51,8 @@ function fakeHost(options: { refuseScanIn?: string } = {}) {
           return Promise.resolve([{ kind: "product", food: { id: MILK, name: "Test Milk", measure: "ml" }, product: { brand: "Testco", package_size: 1000, loose: false } }]);
         case "setBarcode":
           return Promise.resolve({ barcode: UNKNOWN, product_id: MILK, packages_per_scan: 1 });
+        case "recordUnknownScan":
+          return Promise.resolve(null);
         case "householdSettings":
           return Promise.resolve({ caution: "typical", reminder_time: null, printed_date_order: "dmy", updated_at: null });
         case "findByBarcode": {
