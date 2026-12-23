@@ -82,6 +82,11 @@ Each person's totals say what they rest on: plates eyeballed vs weighed, recipes
 
 Adding a template (E12) to a meal fills each part with its allowed foods that are **in the house on that day**, soonest date first, after the meals planned before it have used their share (F9); a food that will be used up or past its date by then says so. A part that isn't optional and has nothing in the house takes a food that isn't, which goes on the shopping list (G2); a recipe whose ingredient is missing puts that ingredient there. Any food can be **swapped**, for everyone or for one person's bowl only, or left out of an optional part; "Undo all swaps" goes back to the filled-in bowl. Each person's grams start from the template's and are adjusted to their targets (F3); members without nutrition get the template's grams. The meal becomes **its own recipe for that meal**, so later changes to the template don't touch it, and it is cooked like any planned recipe (F8).
 
+### F15. Log a meal for today
+**M** · For: [Organiser], [Member], [Nutrition tracker]
+
+**Log a meal** on Home adds a meal to today's plan: late planning, whether the day is being set at its start or something was eaten that wasn't planned. It is planned like any meal: a meal slot, a recipe, leftovers (F5) or a template (F14), and who eats, with portions as in F3. **Logging takes its grams out of stock** at once; a food that isn't in the house is taken from nothing and doesn't go on the shopping list. Once logged it is part of the plan, so it counts in each person's totals (F6) and becomes history with the rest of the day (F10).
+
 ### F12. Copy a week, reuse favourites
 **L** (re-check before building) · For: [Organiser]
 
@@ -94,6 +99,7 @@ Trends over weeks from the plan history (e.g. average protein vs target, weeks m
 
 ## Open questions
 1. **Can a planned entry be moved** to another day or meal slot, or is it removed and added again? No requirement says.
+2. **When does a logged meal (F15) leave stock?** The log design takes its grams out at once, which suits a meal already eaten; a day planned at its start would rather deduct when each meal is marked cooked (F8).
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

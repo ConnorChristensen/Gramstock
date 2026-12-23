@@ -17,4 +17,4 @@ Part of the [personas](../README.md). Builds on: [Member](../generic/member.md),
 
 ## What they'd never use
 - Setting up the household, shelf lives or keep-stocked rules: that's Alex's job.
-- A food diary for unplanned snacks; it's out of scope, and Sam accepts that snacks aren't counted.
+- A separate food diary: an unplanned snack is logged into today's plan (F15).

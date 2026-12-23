@@ -155,11 +155,11 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 - **Affects:** all docs.
 
 ## By 2026-12-19: The plan is the record
-- **Decision:** what was planned, with each person's portions, is the nutrition history. No separate food diary; unplanned eating is out of scope for now.
-- **Alternative:** a diary of what was actually eaten.
-- **Why:** one record instead of two, and no daily logging chore.
-- **Given up:** snacks and meals outside the plan aren't counted.
-- **Affects:** F10, section 7.
+- **Decision:** what was planned, with each person's portions, is the nutrition history. No separate food diary: a meal that wasn't planned is logged into today's plan as late planning (F15), so it is counted like any planned meal. Logging as late planning was decided by the user.
+- **Alternative:** a diary of what was actually eaten, beside the plan; or leaving unplanned eating uncounted.
+- **Why:** one record instead of two, and no daily logging chore for meals that were planned. Logging a meal is the same act as planning one, done on the day, whether to set the day at its start or to add a snack that happened.
+- **Given up:** eating that nobody logs isn't counted. A logged meal has the plan's shape (a slot, a dish, who eats), so a quick "a handful of nuts" is still a meal in a slot.
+- **Affects:** F10, F15, section 7.
 
 ## By 2026-12-19: AI only suggests
 - **Decision:** AI helpers are optional, off by default, and never change stock, plans or recipes without the user confirming. Every feature works without AI.

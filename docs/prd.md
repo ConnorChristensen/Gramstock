@@ -96,7 +96,7 @@ Alex and Sam are the [named personas](personas/README.md#named-personas) of the 
 10. **In the shop:** both phones show the same list; tick entries off; at home "put away checked entries" adds the packages to stock with default dates.
 
 ## 7. Out of scope (for now)
-- Recording unplanned eating (snacks or meals that weren't in the plan).
+- A food diary kept apart from the plan: a meal that wasn't planned is logged into today's plan instead (F15).
 - Web recipe import (later: E9).
 - USB/Bluetooth barcode scanners and kiosk mode: the phone camera is the only scanner at launch.
 - Storage locations beyond frozen / not frozen (no pantry, fridge or spice-drawer places, no moving packages on opening).

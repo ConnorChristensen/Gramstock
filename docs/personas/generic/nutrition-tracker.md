@@ -13,7 +13,7 @@ Part of the [personas](../README.md).
 - **Accuracy at the level they choose.** Some weigh their plate and make every recipe ingredient a specific product, to get one exact value; others eyeball portions and accept a range. The app supports both and nags neither ([E1b](../../features/e-recipes-and-nutrition/prd.md), journey 6a).
 
 ## What they don't need
-- To log snacks or meals outside the plan: unplanned eating is out of scope ([PRD section 7](../../prd.md#7-out-of-scope-for-now)).
+- A food diary beside the plan: a snack or meal that wasn't planned is logged into today's plan ([F15](../../features/f-week-planner/prd.md)).
 - A diet chosen for them. The built-in WHO guideline fills only the limits the data can check; kcal and macro targets are their own ([I2](../../features/i-targets-and-guidelines/prd.md)).
 
 ## Appears in
