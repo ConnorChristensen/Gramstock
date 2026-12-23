@@ -2,8 +2,8 @@
 // The scan screen (D1, D2, D5, D8, D9): the camera, and what a scan does in the mode chosen. **Scan in** (unpacking mode) stays on
 // the camera: a known barcode opens a small entry for the printed date (and the amount, for a loose product) under the picture,
 // and one tap on Add puts the package in and the camera reads the next. **Scan out** takes out the package deductions would draw
-// from next (optionally as binned). **Open** opens a sealed package. An unknown barcode links to the food form with the barcode
-// filled in. A typed barcode does the same as a scanned one, which is also the way in when the camera can't be used (J9).
+// from next (optionally as binned). **Open** opens a sealed package. An unknown barcode can be given to a product the household has,
+// or opens the food form with it filled in (D3). A typed barcode does the same as a scanned one, which is also the way in when the camera can't be used (J9).
 // Every action sends IDs the screen chose (ERD rule 6.8), kept for as long as the entry is open.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -12,6 +12,7 @@ import { MovementId, newId, PackageId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
+import { AddBarcodeDialog } from "./add-barcode.tsx";
 import { useStockApi } from "./api.tsx";
 import { parseAmount, parseDateText } from "./add-form.ts";
 import { BarcodeCamera } from "./barcode-camera.tsx";
@@ -30,8 +31,8 @@ interface LogLine {
   readonly key: number;
   readonly tone: "done" | "problem";
   readonly text: string;
-  /** For an unknown barcode: where to add it as a food. */
-  readonly href: string | null;
+  /** For an unknown barcode: what to add, and the mode it was scanned in. */
+  readonly unknown: string | null;
 }
 
 /** A known barcode waiting for its date (and amount): the package IDs are chosen once, so Add pressed twice adds once. */
@@ -76,6 +77,7 @@ export function ScanView(props: ScanViewProps) {
   const [log, setLog] = useState<readonly LogLine[]>([]);
   const [typed, setTyped] = useState("");
   const [typedInvalid, setTypedInvalid] = useState(false);
+  const [adding, setAdding] = useState<string | null>(null);
   const lineKey = useRef(0);
   const last = useRef<LastScan | null>(null);
   // A code that arrives while another is being handled is dropped: one product at a time.
@@ -85,9 +87,9 @@ export function ScanView(props: ScanViewProps) {
   const scanOut = useMutation(api.stock.scanOut.mutationOptions());
   const openPackage = useMutation(api.stock.openPackage.mutationOptions());
 
-  const say = useCallback((tone: LogLine["tone"], text: string, href: string | null = null) => {
+  const say = useCallback((tone: LogLine["tone"], text: string, unknown: string | null = null) => {
     lineKey.current += 1;
-    const line: LogLine = { key: lineKey.current, tone, text, href };
+    const line: LogLine = { key: lineKey.current, tone, text, unknown };
     setLog((lines) => [line, ...lines].slice(0, LOG_LINES));
   }, []);
   const refresh = useCallback(async () => {
@@ -104,7 +106,7 @@ export function ScanView(props: ScanViewProps) {
         const match = await queryClient.query(api.catalog.findByBarcode.queryOptions({ input: { barcode: code }, staleTime: 0 }));
         beep();
         if (match === null) {
-          say("problem", t("scan_unknown", { barcode: code }), `/foods/new?barcode=${encodeURIComponent(code)}`);
+          say("problem", t("scan_unknown", { barcode: code }), code);
           return;
         }
         if (match.product.kind !== "product") {
@@ -178,7 +180,7 @@ export function ScanView(props: ScanViewProps) {
           {t("scan_binned")}
         </label>
       ) : null}
-      <BarcodeCamera t={t} wasmUrl={wasmUrl} paused={entry !== null} onCode={onCameraCode} />
+      <BarcodeCamera t={t} wasmUrl={wasmUrl} paused={entry !== null || adding !== null} onCode={onCameraCode} />
       {entry === null ? null : (
         <EntryForm
           key={entry.ids[0]}
@@ -224,12 +226,27 @@ export function ScanView(props: ScanViewProps) {
             {log.map((line) => (
               <li key={line.key} className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm ${line.tone === "problem" ? "text-destructive" : ""}`}>
                 <span>{line.text}</span>
-                {line.href === null ? null : <a href={line.href} className="underline">{t("scan_unknown_add")}</a>}
+                {line.unknown === null ? null : (
+                  <Button type="button" variant="outline" className="h-11 text-foreground" aria-haspopup="dialog" onClick={() => { setAdding(line.unknown); }}>
+                    {t("scan_unknown_add")}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
         )}
       </div>
+      {adding === null ? null : (
+        <AddBarcodeDialog
+          t={t}
+          locale={locale}
+          barcode={adding}
+          createHref={`/foods/new?barcode=${encodeURIComponent(adding)}`}
+          // The same code held up again is now a new scan.
+          onAttached={() => { last.current = null; }}
+          onClose={() => { setAdding(null); }}
+        />
+      )}
     </section>
   );
 }

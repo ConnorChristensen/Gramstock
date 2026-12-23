@@ -47,6 +47,10 @@ function fakeHost(options: { refuseScanIn?: string } = {}) {
       const name = path.join(".");
       calls.push({ path: name, input });
       switch (name) {
+        case "listFoods":
+          return Promise.resolve([{ kind: "product", food: { id: MILK, name: "Test Milk", measure: "ml" }, product: { brand: "Testco", package_size: 1000, loose: false } }]);
+        case "setBarcode":
+          return Promise.resolve({ barcode: UNKNOWN, product_id: MILK, packages_per_scan: 1 });
         case "householdSettings":
           return Promise.resolve({ caution: "typical", reminder_time: null, printed_date_order: "dmy", updated_at: null });
         case "findByBarcode": {
@@ -154,12 +158,45 @@ test("a refusal keeps the entry open, so the date can be typed and Add pressed a
   expect(screen.getByLabelText(/^Date on the package/)).toBeTruthy();
 });
 
-test("an unknown barcode links to the food form with the barcode filled in", async () => {
+const UNKNOWN = "4999999999999";
+
+async function openPanel() {
+  await typeBarcode(UNKNOWN);
+  expect(await screen.findByText(`Unknown barcode ${UNKNOWN}.`)).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Add it as a food" }));
+}
+
+test("an unknown barcode can be given to a product the household has, found by name or brand", async () => {
+  const { api, calls } = fakeHost();
+  show(api);
+  await openPanel();
+  const attach = screen.getByRole("button", { name: "Add barcode to this product" });
+  expect(attach).toHaveProperty("disabled", true);
+  // Opening the panel does not open the list.
+  expect(screen.queryByRole("listbox")).toBeNull();
+
+  await userEvent.type(screen.getByRole("combobox", { name: "Product" }), "testco");
+  expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Test Milk - 1 L - (Testco)"]);
+  await userEvent.keyboard("{Enter}");
+  expect(screen.queryByRole("listbox")).toBeNull();
+  await userEvent.click(attach);
+  expect(await screen.findByText("Barcode added to Test Milk - 1 L - (Testco). Scan it again to add a package to stock.")).toBeTruthy();
+  expect(inputOf(calls, "setBarcode")).toEqual({ barcode: UNKNOWN, product_id: MILK, packages_per_scan: 1 });
+  await userEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("the product list says when nothing matches, and Escape closes the list before the panel", async () => {
   const { api } = fakeHost();
   show(api);
-  await typeBarcode("4999999999999");
-  expect(await screen.findByText("Unknown barcode 4999999999999.")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Add it as a food" }).getAttribute("href")).toBe("/foods/new?barcode=4999999999999");
+  await openPanel();
+  await userEvent.type(screen.getByRole("combobox", { name: "Product" }), "zzz");
+  expect(await screen.findByText("No product matches. Create it below.")).toBeTruthy();
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("a barcode with a space in it is refused before anything is sent", async () => {

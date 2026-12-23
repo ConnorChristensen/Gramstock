@@ -75,7 +75,8 @@ test("an unknown barcode leads to the food form with the barcode already in it",
   await page.goto("/scan");
   await page.getByLabel(t("scan_typed_label")).fill(code);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
-  await page.getByRole("link", { name: t("scan_unknown_add") }).click();
+  await page.getByRole("button", { name: t("scan_unknown_add") }).click();
+  await page.getByRole("link", { name: t("barcode_create") }).click();
   await expect(page).toHaveURL(new RegExp(`/foods/new\\?barcode=${code}`));
   await expect(page.getByLabel(c("barcode_label", { number: 1 }), { exact: true })).toHaveValue(code);
 });
@@ -89,14 +90,14 @@ test("an unknown barcode that Open Food Facts knows opens the food form filled i
   await page.goto("/scan");
   await page.getByLabel(t("scan_typed_label")).fill(code);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
-  await page.getByRole("link", { name: t("scan_unknown_add") }).click();
+  await page.getByRole("button", { name: t("scan_unknown_add") }).click();
+  await page.getByRole("link", { name: t("barcode_create") }).click();
   await expect(page.getByText(c("lookup_found"))).toBeVisible();
   await expect(page.getByLabel(new RegExp(`^${c("name_label")}`))).toHaveValue("Test Cola");
   await expect(page.getByLabel(new RegExp(`^${c("brand_label")}`))).toHaveValue("Testco");
   await expect(page.getByLabel(c("barcode_label", { number: 1 }), { exact: true })).toHaveValue(code);
 
-  // Confirmed, with a name of its own (tests share one database, and the filled-in name is the same in every run); the barcode now
-  // belongs to the food, so the next scan of it is known and asks for a date.
+  // Confirmed, with a name of its own (tests share one database, and the filled-in name is the same in every run).
   // Random all through, so the check for look-alike names (B15) doesn't take it for the same food saved by another project's run.
   const name = Math.random().toString(36).slice(2, 12);
   await page.getByLabel(new RegExp(`^${c("name_label")}`)).fill(name);
@@ -115,9 +116,30 @@ test("an unknown barcode that Open Food Facts doesn't know opens an empty form a
   await page.goto("/scan");
   await page.getByLabel(t("scan_typed_label")).fill(code);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
-  await page.getByRole("link", { name: t("scan_unknown_add") }).click();
+  await page.getByRole("button", { name: t("scan_unknown_add") }).click();
+  await page.getByRole("link", { name: t("barcode_create") }).click();
   await expect(page.getByText(c("lookup_not_found"))).toBeVisible();
   await expect(page.getByLabel(c("barcode_label", { number: 1 }), { exact: true })).toHaveValue(code);
+});
+
+test("an unknown barcode can be given to a product that already exists, which the next scan then adds (D3)", async ({ page, locale }) => {
+  const t = stockMessages(languageOf(locale));
+  const name = uniqueName("Oats");
+  const code = uniqueBarcode();
+  await seedProduct(name, "g");
+
+  await page.goto("/scan");
+  await page.getByLabel(t("scan_typed_label")).fill(code);
+  await page.getByRole("button", { name: t("scan_typed_submit") }).click();
+  await page.getByRole("button", { name: t("scan_unknown_add") }).click();
+  await page.getByRole("combobox", { name: t("add_product_label") }).fill(name);
+  await page.getByRole("option", { name: new RegExp(name) }).click();
+  await page.getByRole("button", { name: t("barcode_attach") }).click();
+  await page.getByRole("button", { name: t("barcode_done") }).click();
+
+  await page.getByLabel(t("scan_typed_label")).fill(code);
+  await page.getByRole("button", { name: t("scan_typed_submit") }).click();
+  await expect(page.getByLabel(new RegExp(`^${t("add_date_label")}`))).toBeVisible();
 });
 
 test("the barcode reader's .wasm file is served by the app itself", async ({ request }) => {
