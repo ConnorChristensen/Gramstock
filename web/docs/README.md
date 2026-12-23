@@ -13,7 +13,7 @@ The product owner draws the screens in Claude Design (decided by the user, [deci
 
 | Folder | What it shows |
 |---|---|
-| [Desktop](design/Desktop/) | The main layout at 1280 px: Home, Stock (by category, top categories, all products, one product, adding a package), Scan and the kitchen screen, Recipe (nutrition on and off), Cook mode, the week planner (nutrition on and off, one person, adding an entry), the shopping list |
+| [Desktop](design/Desktop/) | The main layout at 1280 px: Home, Stock (by category, top categories, all products, one product, adding a package), Scan, adding an unknown barcode and the kitchen screen, Recipe (nutrition on and off), Cook mode, the week planner (nutrition on and off, one person, adding an entry), the shopping list |
 | [Phone](design/Phone/) | The same jobs at 360 px: Home, the More sheet, Stock and its details as a modal, Scan (and the camera failing), Recipe and its editor, Cook mode, Plan a day at a time, Shopping in a shop |
 | [Recipes, foods and lists](design/Recipes,%20foods%20and%20lists/) | Recipes, the recipe editor with an error and a stale form, the cook confirmation, the food list, the food form (a product from an unknown barcode, a category with the picker open), delete, putting shopping away |
 | [Template recipes](design/Template%20recipes/) | The template editor, adding a template to the plan, logging a meal from a template, each on desktop and phone |
