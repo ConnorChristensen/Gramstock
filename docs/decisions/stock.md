@@ -4,11 +4,25 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-24: A wrong scan-in can be undone from the last hour's list
+- **Decision:** each package in the "scanned in, last hour" view (D16) has Undo. It takes the package out of stock as never added, neither used up nor binned, and is refused once the package has been opened, frozen, drawn from or removed. The scan log on the scan screen has no Undo yet. Decided by the user.
+- **Alternatives:** leave Undo out until it is decided for every list; undo as a normal "used up" removal.
+- **Why:** decided by the user; the design shows it. Counting a wrong scan as used up would put a whole package into the drift report (D15) and the waste overview as if it had been eaten.
+- **Given up:** a package opened or frozen by mistake after the scan can't be taken back, only scanned out.
+- **Affects:** D16, D9, D15; [D's ERD](../features/d-stock/erd.md).
+
+## 2026-12-24: An unknown barcode leaves the last hour's list once a product has it
+- **Decision:** an unknown barcode in the D16 view is shown until a product has the barcode, attached or newly saved, on any device. A barcode scanned twice shows once. Decided by the user (the first part).
+- **Alternatives:** keep the line until a package of that product is scanned in; keep it for the whole hour without its button.
+- **Why:** decided by the user. The line is there to get the barcode into the food list; once it is, nothing is left to do on it.
+- **Given up:** a barcode attached without scanning the package in again leaves no reminder that the package isn't in stock.
+- **Affects:** D16, D3.
+
 ## 2026-12-23: An unknown barcode is attached or created from a panel on the scan screen, and a new product returns there
 - **Decision:** "Add it as a food" on an unknown scan opens a panel over the scan screen: find a product by name or brand and add the barcode to it, or create a new product ([design](<../../web/docs/design/Desktop/Scan, add an unknown barcode.png>)). An attached barcode adds one package per scan; a multipack's count is set on the food form (B3). Saving a new product from a barcode that was being scanned in goes back to the scan screen with its entry open; from scan out or open, the form stays. Decided by the user.
 - **Alternatives:** for attaching, a "Already have this food?" box on the new-product form; after saving, staying on the form.
 - **Why:** attaching is one short choice, so it shouldn't need the whole food form, a lookup at Open Food Facts or leaving the scan screen. After saving, the package is still in the person's hand and its date is the next thing to type (D2).
-- **Given up:** the list of what was scanned so far is lost when the food form is opened and saved (D16 will keep it); a multipack attached here needs a second step for its count.
+- **Given up:** the list of what was scanned so far is lost when the food form is opened and saved (the last hour's view, D16, keeps what was scanned in); a multipack attached here needs a second step for its count.
 - **Affects:** D3, D2, B3; `modules/stock/ui`.
 
 ## 2026-12-23: Category suggestions for a scanned product wait

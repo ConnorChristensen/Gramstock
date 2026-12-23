@@ -42,8 +42,8 @@ erDiagram
 | date_origin | enum(default, printed) | C6: printed = typed from the package |
 | added_via | enum(scan, manual, shopping, cook) | |
 | cook_id | ref → recipes.cook, null | set for leftovers (D12) |
-| removed_at | timestamp, null | scanned or tapped out (D8) |
-| removed_as | enum(used_up, binned), null | D9 |
+| removed_at | timestamp, null | scanned or tapped out (D8), or taken back (D16) |
+| removed_as | enum(used_up, binned), null | D9; null for a package taken back (D16), which was never used |
 
 Opening, freezing and thawing set `date` from the shelf-life defaults (D5, D6); a package with no date keeps none. If a food's date type later changes to or from `none`, existing packages keep what they have, and dated packages of a food now `none` are listed so the household can clear them. Opening takes the earlier of the current date and today + opened shelf life.
 
@@ -52,7 +52,7 @@ Opening, freezing and thawing set `date` from the shelf-life defaults (D5, D6); 
 |---|---|---|
 | id | id | |
 | package_id | id → stock_package | |
-| kind | enum(add, deduct, open, freeze, thaw, set_date, remove, undo) | `undo` reverses one earlier movement of an undone cook |
+| kind | enum(add, deduct, open, freeze, thaw, set_date, remove, undo) | `undo` reverses one earlier movement: a deduction of an undone cook, or the `add` of a package taken back (D16) |
 | reverses_id | id → stock_movement, null | for `undo`: the movement it reverses |
 | amount | decimal, null | for `deduct`: amount taken; for `remove`: amount still on the package when removed (the drift corrected, D15) |
 | cook_id | ref → recipes.cook, null | deductions from cooking |
@@ -72,13 +72,15 @@ D11: a deduction needed more than was in stock.
 | resolved_at | timestamp, null | cleared when the food is scanned in or the user dismisses it; while unresolved the food shows "check stock" |
 
 ### stock_unknown_scan
-D16: an unknown barcode scanned in, so every device can show it among the last hour's scans. Packages scanned in are read from `stock_movement` (`add`).
+D16: an unknown barcode scanned in, so every device can show it among the last hour's scans. Packages scanned in are read from `stock_movement` (`add`). A row whose barcode a product has by now is not shown.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
 | barcode | text | |
 | person_id | ref → identity.person, null | who scanned it |
 | occurred_at | timestamp | rows older than an hour are no longer shown and may be deleted |
+
+**Undoing an add** (D16) marks the package removed with no `removed_as` and writes an `undo` movement reversing its `add`. It is refused once the package has any other movement, so nothing done to it since is lost.
 
 Keep-stocked rules (B9) are in [B](../b-foods/erd.md); shelf-life settings in [C](../c-expiry-defaults/erd.md).
 

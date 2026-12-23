@@ -9,6 +9,7 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 | `/today` | Home: today's meals, portions, what needs attention (H) | planner | No | [Home](<design/Desktop/Home.png>) |
 | `/stock` | Stock view, with Add package | stock | Yes | [Stock](<design/Desktop/Stock, by smallest category (default).png>) |
 | `/scan` | Scan in, scan out, open | stock | Yes | [Scan](<design/Desktop/Scan.png>), [unknown barcode](<design/Desktop/Scan, add an unknown barcode.png>) |
+| `/scan/recent` | Scanned in, last hour (D16), reached from Scan and back | stock | Yes | [Kitchen screen](<design/Desktop/Scanned in, last hour (kitchen screen).png>) |
 | `/foods` | The food list | catalog | Yes | [Foods list](<design/Recipes, foods and lists/Foods list.png>) |
 | `/foods/new`, `/foods/<id>` | The food form; `?barcode=` fills the first barcode | catalog | Yes | [Food form](<design/Recipes, foods and lists/Food form, product from an unknown barcode.png>) |
 | `/recipes`, `/recipes/<id>`, `/recipes/new` | Recipe list, view, editor | recipes | No | [Recipes](<design/Recipes, foods and lists/Recipes.png>) |
