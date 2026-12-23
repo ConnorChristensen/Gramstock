@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { isRightToLeft } from "@gramstock/shared/pseudo-locale";
 import "./globals.css";
 import { requestLocale } from "../locale.ts";
-import { Nav } from "./nav.tsx";
+import { BottomBar, NotLive, SideBar } from "./nav.tsx";
 import { Providers } from "./providers.tsx";
 
 export default async function Layout(props: { children: ReactNode }) {
@@ -11,8 +11,14 @@ export default async function Layout(props: { children: ReactNode }) {
     <html lang={locale} dir={isRightToLeft(locale) ? "rtl" : "ltr"}>
       <body>
         <Providers>
-          <Nav locale={locale} />
-          {props.children}
+          <div className="flex min-h-dvh">
+            <SideBar locale={locale} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <NotLive locale={locale} />
+              <div className="flex-1">{props.children}</div>
+              <BottomBar locale={locale} />
+            </div>
+          </div>
         </Providers>
       </body>
     </html>

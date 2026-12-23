@@ -34,6 +34,8 @@ Rejected: a hamburger menu for everything (hides the daily jobs behind a tap); a
 - **No links in a screen's header that the bar already gives** ([principle 1](principles.md#1-one-place-for-each-job)): no "Back to stock", no Settings link on the stock view. A screen reached from another (a food's form from its stock details) may offer one link back to where the person came from.
 - **A floating button for the screen's main action** where the screen has one: Save on a form, Add on a list. It sits at the bottom end, above the phone's bottom bar.
 
+## Before the other modules and sign-in are built
+The side bar shows the app's name without the household's name and has no signed-in person at its foot, since neither exists until identity is built. With only the pantry's four screens, the phone's bar shows all four (Scan, Stock, Foods, Settings) and needs no More sheet. **Proposed:** the five places above arrive with Home, Plan and Shopping.
+
 ## Gaps between the designs and the code
-- The built shell has one bar at the top with Stock, Scan, Foods and Settings; the side bar and the bottom bar are not built.
-- The stock view's header repeats the Settings link and has a "New food" link; the food form has "Back to stock" in its header and after saving (principle 1).
+- The food form still has "Back to stock" in its header and after saving (principle 1).

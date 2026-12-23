@@ -116,7 +116,7 @@ export default {
   error_no_package_to_remove: "There is no package of that product to take out.",
   error_shelf_life_changed_since_read: "The shelf-life settings changed since you opened them.",
   error_settings_changed_since_read: "The settings changed since you opened them.",
-  not_live: "Not live: changes made elsewhere will show when the connection is back.",
+  not_live: "Not live. Changes made on other devices won’t show until the connection is back.",
   settings_changed_since_opened: "The settings changed since you opened them. Reload to see the new ones before you change anything.",
   reload: "Reload",
   scan_title: "Scan",
