@@ -2,7 +2,7 @@
 // A package is added sealed, with its full size as the remaining amount; a loose product has no size, so
 // the caller says how much. The date is the one typed from the package (C6), else the default for the
 // package's state worked out from the product's shelf-life settings (C2), else the add is refused with
-// `date_required`: until the reference table exists (milestone 7) a product with no setting needs a typed
+// `date_required`: until the reference table exists a product with no setting needs a typed
 // date (decisions/stock.md). A product with no date type at all is refused first (`date_type_required`),
 // so every package knows what its date means. A product whose date type is "doesn't expire" has no date (C1).
 import type { FoodView } from "@gramstock/catalog-contract/inputs";

@@ -33,4 +33,4 @@ cd web && node node_modules/next/dist/bin/next build && node node_modules/next/d
 Open `http://localhost:3001/stock`. The web app finds the host through `GRAMSTOCK_BACKEND_URL` (default `http://127.0.0.1:3000`). The dev scripts take that address and both ports from [`.env.schema`](../.env.schema) ([how to change them](../README.md#running-in-development-mode)); `next build` and `next start` don't read it. Next.js runs on Node.js; the host runs on Bun.
 
 ## Language
-Until sign-in exists (milestone 8) the web app does not know the person's language, so it follows the browser's `Accept-Language` header, and `GRAMSTOCK_WEB_LOCALE` (`en`, `nl`, or the pseudo-locales `en-XA` and `en-XB`) overrides it. Only languages with messages are offered; anything else is English.
+Until sign-in exists the web app does not know the person's language, so it follows the browser's `Accept-Language` header, and `GRAMSTOCK_WEB_LOCALE` (`en`, `nl`, or the pseudo-locales `en-XA` and `en-XB`) overrides it. Only languages with messages are offered; anything else is English.

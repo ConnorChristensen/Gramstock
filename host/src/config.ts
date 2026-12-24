@@ -12,7 +12,7 @@ function machineTimeZone(): string {
 
 const Settings = z.object({
   /**
-   * Until sign-in exists (milestone 8) every request is made by one fixed person, so
+   * Until sign-in exists every request is made by one fixed person, so
    * nobody is kept out. The host starts only when this is "1", to make that a choice, never an accident.
    */
   GRAMSTOCK_DEV_MODE: z.literal("1", "dev_mode_required"),
