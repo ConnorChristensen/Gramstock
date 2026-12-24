@@ -110,7 +110,7 @@ A food can be **deleted** from its own screen, after one confirmation that says 
 ### B19. How products are shown
 **M** · For: [Organiser], [Member]
 
-A product's name says what it is, without its brand or amount ("Dark chocolate 70%"); the brand and package size are its own fields (B3). **Each person chooses how products are shown to them**, everywhere in the app, as a pattern: `{name}`, `{amount}` (the package size) and `{brand}` are filled in for each product, and anything else shows as typed. The default is `{name} - {amount} - ({brand})`, shown as "Dark chocolate 70% - 100 g - (Cacao Lane)". A pattern without `{name}` is refused, so that products can be told apart. Categories are always shown by their name.
+A product's name says what it is, without its brand or amount ("Dark chocolate 70%"); the brand and package size are its own fields (B3). **Each person chooses how products are shown to them**, everywhere in the app, as a pattern: `{name}`, `{amount}` (the package size) and `{brand}` are filled in for each product, and anything else shows as typed. The default is `{name} - {amount} - ({brand})`, shown as "Dark chocolate 70% - 100 g - (Cacao Lane)". A pattern without `{name}` is refused, so that products can be told apart. **What a product lacks is left out** with the brackets around it and the dash or other text before it (after it, when it would have come first), so a loose product with no brand or package size shows as "Bananas" ([decision](../../decisions/foods.md#2026-12-24-a-product-name-pattern-leaves-out-what-a-product-lacks)). Where a screen shows size and brand in places of their own (the stock view's row per product, D13), the name stands alone there. Categories are always shown by their name.
 
 ### B12. Merge foods
 **L** (re-check before building) · For: [Organiser]
@@ -121,9 +121,6 @@ Merge two foods that turn out to be the same.
 **L** (re-check before building) · For: [Organiser]
 
 Contribute a missing product back to Open Food Facts.
-
-## Open questions
-1. **How does a name pattern (B19) show a product with no brand or no package size,** such as a loose product: are the missing part and the text around it left out ("Bananas"), or shown empty?
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

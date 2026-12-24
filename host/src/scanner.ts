@@ -42,22 +42,23 @@ export function createScanner(deps: { readonly catalog: CatalogModule; readonly 
       return { kind: "not_a_product" };
     }
     const { id: product_id, name, measure } = match.product.food;
+    const product = { name, measure, brand: match.product.product.brand, size: match.product.product.package_size };
     if (mode === "in") {
       const ids = Array.from({ length: match.barcode.packages_per_scan }, () => newId(PackageId));
       household.waiting.push({ id: newId(MovementId), barcode, ids });
-      return { kind: "waiting", name };
+      return { kind: "waiting", product };
     }
     if (mode === "open") {
       const target = packageToOpen(await stock.listPackages(context, { product_id }));
       if (target === null) {
-        return { kind: "nothing_to_open", name };
+        return { kind: "nothing_to_open", product };
       }
       await stock.openPackage(context, { movement_id: newId(MovementId), package_id: target.id });
-      return { kind: "opened", name };
+      return { kind: "opened", product };
     }
     const binned = mode === "bin";
     const removed = await stock.scanOut(context, { movement_id: newId(MovementId), product_id, removed_as: binned ? "binned" : "used_up" });
-    return { kind: "taken_out", name, remaining: removed.remaining, measure, binned };
+    return { kind: "taken_out", product, remaining: removed.remaining, binned };
   }
 
   return {

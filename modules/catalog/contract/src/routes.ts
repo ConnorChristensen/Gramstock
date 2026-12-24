@@ -22,14 +22,16 @@ import {
   FoodIdInput,
   GetFoodsInput,
   MembershipInput,
+  PersonSettingsView,
   SetBarcodeInput,
   UpdateFoodInput,
+  UpdatePersonSettingsInput,
 } from "./inputs.ts";
 import { BarcodeRecord, InheritanceChoiceRecord, MembershipRecord } from "./records.ts";
 import { AncestorWire, BarcodeMatchWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.4.0";
+export const CATALOG_CONTRACT_VERSION = "0.5.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -54,6 +56,7 @@ export function refusalNameOf(error: CatalogError): keyof typeof catalogRefusals
     case "barcode_taken":
     case "changed_since_read":
     case "food_archived":
+    case "settings_changed_since_read":
       return "CONFLICT";
     case "not_a_category":
     case "not_a_product":
@@ -145,6 +148,12 @@ export const catalogContract = {
     .route({ method: "GET", path: "/foods/{id}/inheritance", tags, summary: "The picks made for a food, by setting." })
     .input(FoodIdInput)
     .output(z.array(InheritanceChoiceRecord)),
+
+  personSettings: procedure.route({ method: "GET", path: "/settings", tags, summary: "The asking person's own settings (B19)." }).output(PersonSettingsView),
+  updatePersonSettings: procedure
+    .route({ method: "PUT", path: "/settings", tags, summary: "Change them, checked with expected_updated_at. Repeat-safe." })
+    .input(UpdatePersonSettingsInput)
+    .output(PersonSettingsView),
 
   listEvents: procedure
     .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })

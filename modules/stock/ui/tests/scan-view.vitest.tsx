@@ -44,7 +44,7 @@ function match(code: string) {
   const id = loose ? RICE : MILK;
   return {
     barcode: { barcode: code, product_id: id, packages_per_scan: code === PACK_CODE ? 3 : 1 },
-    product: { kind: "product", food: { id, name: loose ? "Test Rice" : "Test Milk 1 L", measure: loose ? "g" : "ml" }, product: { package_size: loose ? null : 1000, loose } },
+    product: { kind: "product", food: { id, name: loose ? "Test Rice" : "Test Milk 1 L", measure: loose ? "g" : "ml" }, product: { brand: null, package_size: loose ? null : 1000, loose } },
   };
 }
 
@@ -273,7 +273,7 @@ test("bin takes out the next package as thrown away", async () => {
   show(api);
   await userEvent.click(screen.getByRole("button", { name: "Bin" }));
   await typeBarcode(MILK_CODE);
-  expect(await screen.findByText("Binned a package of Test Milk 1 L, with 300 mL left in it.")).toBeTruthy();
+  expect(await screen.findByText("Binned a package of Test Milk 1 L - 1 L, with 300 mL left in it.")).toBeTruthy();
   const sent = inputOf(calls, "scanOut");
   expect(sent["product_id"]).toBe(MILK);
   expect(sent["removed_as"]).toBe("binned");
@@ -284,7 +284,7 @@ test("open opens the first sealed package, not the one already open", async () =
   show(api);
   await userEvent.click(screen.getByRole("button", { name: "Open" }));
   await typeBarcode(MILK_CODE);
-  expect(await screen.findByText("Opened a package of Test Milk 1 L.")).toBeTruthy();
+  expect(await screen.findByText("Opened a package of Test Milk 1 L - 1 L.")).toBeTruthy();
   expect(inputOf(calls, "openPackage")["package_id"]).toBe(SEALED);
 });
 
@@ -318,11 +318,11 @@ test("a scan-in from a phone asks for its date here and adds it with the host's 
 });
 
 test("shows what phone scans did after it opened, and follows a mode chosen elsewhere", async () => {
-  const before = { id: "r1", barcode: PACK_CODE, mode: "open" as const, outcome: { kind: "opened" as const, name: "Old scan" } };
+  const before = { id: "r1", barcode: PACK_CODE, mode: "open" as const, outcome: { kind: "opened" as const, product: { name: "Old scan", measure: "ml" as const, brand: null, size: null } } };
   const { api, elsewhere } = fakeHost({ phone: { results: [before] } });
   show(api);
   await screen.findByRole("button", { name: "Purchase", pressed: true });
-  elsewhere((state) => ({ ...state, mode: "bin", results: [before, { id: "r2", barcode: MILK_CODE, mode: "bin", outcome: { kind: "taken_out", name: "Test Milk", remaining: 300, measure: "ml", binned: true } }] }));
+  elsewhere((state) => ({ ...state, mode: "bin", results: [before, { id: "r2", barcode: MILK_CODE, mode: "bin", outcome: { kind: "taken_out", product: { name: "Test Milk", measure: "ml", brand: null, size: null }, remaining: 300, binned: true } }] }));
   expect(await screen.findByText(`Phone scan ${MILK_CODE}: Binned a package of Test Milk, with 300 mL left in it.`, undefined, { timeout: 3000 })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Bin", pressed: true })).toBeTruthy();
   expect(screen.queryByText(/Old scan/)).toBeNull();
@@ -363,7 +363,7 @@ test("a scan-in from a phone adds no line to the screen's own log", async () => 
   const { api, elsewhere } = fakeHost();
   show(api);
   await screen.findByText("Nothing has been scanned in during the last hour.");
-  elsewhere((state) => ({ ...state, results: [{ id: "r1", barcode: MILK_CODE, mode: "in", outcome: { kind: "waiting", name: "Test Milk" } }], waiting: [{ id: "w1", barcode: MILK_CODE, ids: PHONE_IDS }] }));
+  elsewhere((state) => ({ ...state, results: [{ id: "r1", barcode: MILK_CODE, mode: "in", outcome: { kind: "waiting", product: { name: "Test Milk", measure: "ml", brand: null, size: null } } }], waiting: [{ id: "w1", barcode: MILK_CODE, ids: PHONE_IDS }] }));
   expect(await screen.findByLabelText(/^Date on the package/, undefined, { timeout: 3000 })).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "Other scans" })).toBeNull();
 });

@@ -7,6 +7,7 @@ import type {
   FoodRecord,
   InheritanceChoiceRecord,
   MembershipRecord,
+  PersonSettingsRecord,
   ProductRecord,
   SettingKey,
 } from "@gramstock/catalog-contract/records";
@@ -23,11 +24,12 @@ interface Tables {
   memberships: Map<string, MembershipRecord>;
   barcodes: Map<string, BarcodeRecord>;
   choices: Map<string, InheritanceChoiceRecord>;
+  personSettings: Map<string, PersonSettingsRecord>;
   events: Map<string, EventRecord>;
 }
 
 function emptyTables(): Tables {
-  return { foods: new Map(), products: new Map(), memberships: new Map(), barcodes: new Map(), choices: new Map(), events: new Map() };
+  return { foods: new Map(), products: new Map(), memberships: new Map(), barcodes: new Map(), choices: new Map(), personSettings: new Map(), events: new Map() };
 }
 
 function copyTable<Row extends object>(table: Map<string, Row>): Map<string, Row> {
@@ -50,6 +52,7 @@ function copyTables(tables: Tables): Tables {
     memberships: copyTable(tables.memberships),
     barcodes: copyTable(tables.barcodes),
     choices: copyTable(tables.choices),
+    personSettings: copyTable(tables.personSettings),
     events: copyEvents(tables.events),
   };
 }
@@ -151,6 +154,12 @@ function transactionOver(tables: Tables): CatalogTransaction {
       return Promise.resolve();
     },
     deleteInheritanceChoice: (foodId, key) => Promise.resolve(tables.choices.delete(choiceKey(foodId, key))),
+
+    getPersonSettings: (personId) => Promise.resolve(copyOrNull(tables.personSettings.get(personId))),
+    putPersonSettings: (row) => {
+      tables.personSettings.set(row.person_id, { ...row });
+      return Promise.resolve();
+    },
 
     insertEvent: (row) =>
       done(() => {

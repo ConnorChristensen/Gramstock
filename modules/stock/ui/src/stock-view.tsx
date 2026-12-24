@@ -17,7 +17,7 @@ import { AddPackagesDialog } from "./add-packages.tsx";
 import { useStockApi } from "./api.tsx";
 import { errorMessage } from "./errors.ts";
 import { stockMessages, type Locale, type StockMessages } from "./messages.ts";
-import { productName } from "./product-name.ts";
+import { useProductName } from "./product-name.ts";
 import { buildItems, buildRows, passes, sortRows, topLevel, type Filter, type Product, type Row, type Sort, type SortBy, type Status, type Tree } from "./stock-model.ts";
 import { DetailsBody, DetailsHeader, detailsSummary, detailsTitle, type DetailsProps } from "./stock-details.tsx";
 import { DOT, type Actions } from "./stock-display.ts";
@@ -86,6 +86,8 @@ export function StockView(props: { locale: Locale }) {
     return { names, parents };
   }, [allFoods.data, memberships.data]);
 
+  const nameOf = useProductName(locale);
+
   const statuses = useMemo(() => {
     const map = new Map<PackageId, Status | null>();
     for (const item of expiry.data?.items ?? []) {
@@ -100,7 +102,7 @@ export function StockView(props: { locale: Locale }) {
   const byProduct = level === 0;
   const { rows, countedTwice } = useMemo(() => buildRows(items, level, tree, statuses), [items, level, tree, statuses]);
   // Rows are sorted and searched by the name they show.
-  const named = useMemo(() => rows.map((row) => (row.categoryId === null && !byProduct ? { ...row, name: productNameOf(row, locale) } : row)), [rows, byProduct, locale]);
+  const named = useMemo(() => rows.map((row) => (row.categoryId === null && !byProduct ? { ...row, name: productNameOf(row, nameOf) } : row)), [rows, byProduct, nameOf]);
 
   const refresh = async () => {
     setActionError(null);
@@ -180,6 +182,7 @@ export function StockView(props: { locale: Locale }) {
     categoryNames: tree.names,
     actions,
     byProduct,
+    nameOf,
     category,
     product,
     onChooseProduct: (id) => { select({ category: selection?.category ?? null, product: id }); },
@@ -313,9 +316,9 @@ function focusItself(event: Event) {
 }
 
 /** A product's row among categories stands for something you buy, so it is named with its size and brand. */
-function productNameOf(row: Row, locale: Locale): string {
+function productNameOf(row: Row, nameOf: (product: Product) => string): string {
   const product = row.items[0]?.product;
-  return product === undefined ? row.name : productName(product, locale);
+  return product === undefined ? row.name : nameOf(product);
 }
 
 interface ToolbarProps {

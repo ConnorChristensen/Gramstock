@@ -193,4 +193,8 @@ export default {
   add_date_label_use_by: "Use by date, as printed",
   add_date_reads: "Reads as {date}.",
   add_freezer: "This goes straight into the freezer",
+  settings_tab_household: "Household",
+  settings_tab_personal: "Personal",
+  settings_household_intro: "These count for everyone. Only an organiser can change them.",
+  settings_personal_intro: "Your own choices. Everyone sets these for themselves.",
 } as const;

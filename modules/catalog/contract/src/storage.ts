@@ -7,13 +7,14 @@
 // `StorageNotFound`; rows returned are copies, so changing one changes nothing stored.
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { EventId, FoodId } from "@gramstock/shared/ids";
+import type { EventId, FoodId, PersonId } from "@gramstock/shared/ids";
 import type {
   Barcode,
   BarcodeRecord,
   FoodRecord,
   InheritanceChoiceRecord,
   MembershipRecord,
+  PersonSettingsRecord,
   ProductRecord,
   SettingKey,
 } from "./records.ts";
@@ -73,6 +74,10 @@ export interface CatalogTransaction {
   putInheritanceChoice(row: InheritanceChoiceRecord): Promise<void>;
   /** Removes the choice; false if there was none. */
   deleteInheritanceChoice(foodId: FoodId, key: SettingKey): Promise<boolean>;
+
+  getPersonSettings(personId: PersonId): Promise<PersonSettingsRecord | null>;
+  /** Inserts or replaces the person's settings. */
+  putPersonSettings(row: PersonSettingsRecord): Promise<void>;
 
   /** Saves an event with the change that caused it (ERD section 12). */
   insertEvent(row: EventRecord): Promise<void>;

@@ -8,7 +8,7 @@ import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId } from "@gramstock/shared/ids";
+import { FoodId, PersonId } from "@gramstock/shared/ids";
 import { normalizeText } from "@gramstock/shared/text";
 
 /** B1: a product is a specific thing you buy; a category collects products and other categories. */
@@ -105,3 +105,18 @@ export const InheritanceChoiceRecord = z.object({
   updated_at: Timestamp,
 });
 export type InheritanceChoiceRecord = z.infer<typeof InheritanceChoiceRecord>;
+
+/** B19: how a person wants products shown. It must hold `{name}`, so that products can be told apart. */
+export const ProductNameFormat = z
+  .string()
+  .transform((text) => normalizeText(text).trim())
+  .pipe(z.string().max(200).refine((text) => text.includes("{name}"), "name_placeholder_missing"));
+
+/** catalog_person_settings: what one person chose for the catalog. */
+export const PersonSettingsRecord = z.object({
+  person_id: PersonId,
+  product_name_format: ProductNameFormat,
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type PersonSettingsRecord = z.infer<typeof PersonSettingsRecord>;

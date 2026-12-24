@@ -112,7 +112,7 @@ Where a food's data was pre-filled from, so it can be refreshed or contributed b
 | Field | Type | Notes |
 |---|---|---|
 | person_id | ref → identity.person | primary key |
-| product_name_format | text | B19; must contain `{name}`; default `{name} - {amount} - ({brand})` |
+| product_name_format | text | B19; must contain `{name}`, at most 200 characters; default `{name} - {amount} - ({brand})`. A person who never changed it has no row |
 
 ### catalog_inheritance_choice
 The household's pick when two categories at the same distance disagree on a setting (B6).

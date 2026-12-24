@@ -16,14 +16,16 @@ import {
   MembershipInput,
   SetBarcodeInput,
   UpdateFoodInput,
+  UpdatePersonSettingsInput,
 } from "@gramstock/catalog-contract/inputs";
-import type { FoodView } from "@gramstock/catalog-contract/inputs";
+import type { FoodView, PersonSettingsView } from "@gramstock/catalog-contract/inputs";
 import type { Catalog } from "@gramstock/catalog-contract/api";
 import type {
   BarcodeRecord,
   FoodRecord,
   InheritanceChoiceRecord,
   MembershipRecord,
+  PersonSettingsRecord,
   ProductRecord,
 } from "@gramstock/catalog-contract/records";
 import type { CatalogStorage, CatalogTransaction } from "@gramstock/catalog-contract/storage";
@@ -35,6 +37,7 @@ import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates"
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
 import type { FoodId } from "@gramstock/shared/ids";
+import { DEFAULT_PRODUCT_NAME_FORMAT } from "@gramstock/shared/product-name";
 import { duplicateKey } from "./duplicates.ts";
 import { eventOf, publish } from "./events.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
@@ -48,6 +51,11 @@ export interface CatalogOptions {
 
 function systemNow(): Timestamp {
   return timestampFromMillis(Date.now());
+}
+
+/** B19: a person who never changed their settings has the default pattern. */
+function settingsView(row: PersonSettingsRecord | null): PersonSettingsView {
+  return { product_name_format: row?.product_name_format ?? DEFAULT_PRODUCT_NAME_FORMAT, updated_at: row?.updated_at ?? null };
 }
 
 /** A package size as an amount of the food's measure; nothing, zero or more than 3 decimals is refused. */
@@ -530,6 +538,36 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       return storage.transaction(async (tx) => {
         await requireFood(tx, id);
         return (await tx.listInheritanceChoices(id)).sort((a, b) => (a.setting_key < b.setting_key ? -1 : 1));
+      });
+    },
+
+    async personSettings(context) {
+      requirePermission(context, "catalog:read");
+      return storage.transaction(async (tx) => settingsView(await tx.getPersonSettings(context.person)));
+    },
+
+    async updatePersonSettings(context, raw) {
+      requirePermission(context, "catalog:write");
+      const input = parseInput(UpdatePersonSettingsInput, raw);
+      return storage.transaction(async (tx) => {
+        const existing = await tx.getPersonSettings(context.person);
+        // The same settings again (a retry of an edit that went through) change nothing and need no version.
+        if (existing?.product_name_format === input.product_name_format) {
+          return settingsView(existing);
+        }
+        if ((existing?.updated_at ?? null) !== input.expected_updated_at) {
+          fail({ code: "settings_changed_since_read", current_updated_at: existing?.updated_at ?? null });
+        }
+        const stamp = now();
+        const row: PersonSettingsRecord = {
+          person_id: context.person,
+          product_name_format: input.product_name_format,
+          created_at: existing?.created_at ?? stamp,
+          updated_at: existing === null ? stamp : nextVersion(stamp, existing.updated_at),
+        };
+        await tx.putPersonSettings(row);
+        await publish(tx, stamp, { type: "catalog.settings.changed", subject: "settings", data: {} });
+        return settingsView(row);
       });
     },
 

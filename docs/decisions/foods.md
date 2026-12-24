@@ -4,6 +4,15 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-24: A product name pattern leaves out what a product lacks
+- **Decision:** in a name pattern (B19), a placeholder the product has no value for disappears with the brackets or quotes around it and the text that separates it from the part before (after, when it would have come first). Text at the very start and end of the pattern stays. With the default pattern a loose product shows as its name alone. Decided by the user.
+- **Alternatives:** empty the value only and keep everything typed; a syntax for marking optional parts, such as square brackets.
+- **Why:** loose products have no brand or size, and "Bananas -  - ()" reads as a fault. The default pattern works without the person writing anything about missing parts.
+- **Given up:** a word typed between two parts ("{amount} of {name}") counts as a separator, so it goes with the missing part.
+- **Affects:** B19, `shared/src/product-name.ts`.
+
+---
+
 ## 2026-12-23: A saved change to a food is confirmed in the Save button
 - **Decision:** saving a change to a food keeps its form open, and the Save button shows a tick and "Saved", animated in, for two seconds (no animation where the device asks for reduced motion). Screen readers hear which food was saved. A new food still leads to a confirmation that offers to add another. Decided by the user.
 - **Alternatives:** a confirmation page that offers to keep editing.

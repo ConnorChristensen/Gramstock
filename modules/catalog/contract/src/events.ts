@@ -17,6 +17,8 @@ export const CatalogEvent = z.discriminatedUnion("type", [
   eventSchema("catalog", "catalog.membership.changed", FoodId, z.object({ member_id: FoodId })),
   /** The subject is the product; its barcode was added, removed or its packages per scan changed (B3). */
   eventSchema("catalog", "catalog.barcode.changed", FoodId, z.object({ barcode: Barcode })),
+  /** A person changed their catalog settings (B19). The subject is always `settings`. */
+  eventSchema("catalog", "catalog.settings.changed", z.literal("settings"), z.object({})),
   /** The subject is the food; the household's pick for `setting_key` was made or cleared (B6). */
   eventSchema("catalog", "catalog.inheritance.changed", FoodId, z.object({ setting_key: SettingKey })),
 ]);

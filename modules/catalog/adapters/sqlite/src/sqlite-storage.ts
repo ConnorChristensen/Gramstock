@@ -14,6 +14,7 @@ import {
   FoodRecord,
   InheritanceChoiceRecord,
   MembershipRecord,
+  PersonSettingsRecord,
   ProductRecord,
 } from "@gramstock/catalog-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/catalog-contract/storage";
@@ -21,7 +22,7 @@ import type { CatalogStorage, CatalogTransaction } from "@gramstock/catalog-cont
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { catalogBarcode, catalogEvent, catalogFood, catalogInheritanceChoice, catalogMembership, catalogProduct } from "./schema.ts";
+import { catalogBarcode, catalogEvent, catalogFood, catalogInheritanceChoice, catalogMembership, catalogPersonSettings, catalogProduct } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -220,6 +221,19 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
             .returning({ id: catalogInheritanceChoice.food_id })
             .all().length > 0,
       ),
+
+    getPersonSettings: (personId) =>
+      run(() => {
+        const row = db.select().from(catalogPersonSettings).where(eq(catalogPersonSettings.person_id, personId)).get();
+        return row === undefined ? null : PersonSettingsRecord.parse(row);
+      }),
+    putPersonSettings: (row) =>
+      run(() => {
+        db.insert(catalogPersonSettings)
+          .values(row)
+          .onConflictDoUpdate({ target: catalogPersonSettings.person_id, set: { product_name_format: row.product_name_format, created_at: row.created_at, updated_at: row.updated_at } })
+          .run();
+      }),
 
     insertEvent: (row) =>
       run(() => {

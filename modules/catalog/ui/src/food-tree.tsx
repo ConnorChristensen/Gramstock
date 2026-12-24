@@ -31,6 +31,7 @@ import {
   type Link,
 } from "./food-graph.ts";
 import type { CatalogMessages } from "./messages.ts";
+import { useFoodName } from "./product-name.ts";
 
 /** The most foods offered at once in a card's picker: past it, the person types more. */
 const MOST_LISTED = 6;
@@ -40,6 +41,7 @@ const GAP = "h-8";
 
 export interface TreeProps {
   readonly t: CatalogMessages;
+  readonly locale: string;
   readonly graph: Graph;
   readonly update: (change: (graph: Graph) => Graph) => void;
   /** The form of the food itself, shown as the middle card. */
@@ -273,6 +275,7 @@ function cardError(t: CatalogMessages, code: FormErrorCode): string {
 function SlotCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
   const { t, node } = props;
   const parent = node.side === "parent";
+  const nameOf = useFoodName(props.locale);
   const [text, setText] = useState("");
   const wanted = foldText(cleanText(text));
   const onScreen = new Set(props.graph.nodes.map((other) => other.key));
@@ -311,7 +314,7 @@ function SlotCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
           {matches.slice(0, MOST_LISTED).map((view) => (
             <li key={view.food.id}>
               <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-start hover:bg-muted" onClick={() => { props.update((current) => chooseExisting(current, node.key, view)); }}>
-                <span>{view.food.name}</span>
+                <span>{nameOf(view)}</span>
                 {parent ? null : <span className="text-sm text-muted-foreground">{t(view.kind === "product" ? "kind_product" : "kind_category")}</span>}
               </button>
             </li>

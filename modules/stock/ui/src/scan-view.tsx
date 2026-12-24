@@ -27,6 +27,8 @@ import { errorMessage, refusalMessage } from "./errors.ts";
 import { Field, type Status } from "./field.tsx";
 import { formatAmount, formatDate } from "./format.ts";
 import { stockMessages, type Locale } from "./messages.ts";
+import { useProductName } from "./product-name.ts";
+import type { Product } from "./stock-model.ts";
 import { RecentScanList } from "./recent-scan-list.tsx";
 import { ModeButtons, useScanner } from "./scan-mode.tsx";
 import { isNewScan, packageToOpen, readTypedBarcode, type LastScan } from "./scan-model.ts";
@@ -97,6 +99,7 @@ export function ScanView(props: ScanViewProps) {
   const [adding, setAdding] = useState<Unknown | null>(null);
   const lineKey = useRef(0);
   const last = useRef<LastScan | null>(null);
+  const nameOf = useProductName(locale);
   // A code that arrives while another is being handled is dropped: one product at a time.
   const handling = useRef(false);
 
@@ -135,7 +138,8 @@ export function ScanView(props: ScanViewProps) {
         if (match.product.kind !== "product") {
           return;
         }
-        const name = match.product.food.name;
+        const { brand, package_size: size } = match.product.product;
+        const name = nameOf({ name: match.product.food.name, measure: match.product.food.measure, brand, size });
         const measure = match.product.food.measure;
         if (mode === "in") {
           const count = match.barcode.packages_per_scan;
@@ -162,7 +166,7 @@ export function ScanView(props: ScanViewProps) {
         handling.current = false;
       }
     },
-    [api, locale, mode, openPackage, queryClient, recordUnknown, refresh, say, scanOut, t],
+    [api, locale, mode, nameOf, openPackage, queryClient, recordUnknown, refresh, say, scanOut, t],
   );
 
   // The oldest scan-in from a phone that still needs its date; an entry opened here goes first.
@@ -185,13 +189,13 @@ export function ScanView(props: ScanViewProps) {
     for (const result of results) {
       if (!seen.has(result.id)) {
         beep();
-        const line = phoneLine(t, locale, result);
+        const line = phoneLine(t, locale, nameOf, result);
         if (line !== null) {
           say(line.tone, t("scan_phone", { barcode: result.barcode, text: line.text }), result.outcome.kind === "unknown" ? { barcode: result.barcode, mode: result.mode } : null);
         }
       }
     }
-  }, [results, locale, say, t]);
+  }, [results, locale, nameOf, say, t]);
 
   const { initialBarcode } = props;
   const opened = useRef(false);
@@ -336,18 +340,18 @@ export function ScanView(props: ScanViewProps) {
 }
 
 /** What the host did with a scan from a phone, as a line of the log; null for a scan-in, which the screen shows otherwise. */
-function phoneLine(t: ReturnType<typeof stockMessages>, locale: Locale, result: ScanResult): { tone: LogLine["tone"]; text: string } | null {
+function phoneLine(t: ReturnType<typeof stockMessages>, locale: Locale, nameOf: (product: Product) => string, result: ScanResult): { tone: LogLine["tone"]; text: string } | null {
   const { outcome, barcode } = result;
   switch (outcome.kind) {
     case "waiting":
       // Its date is asked for on the screen.
       return null;
     case "taken_out":
-      return { tone: "done", text: t(outcome.binned ? "scan_binned_out" : "scan_taken_out", { name: outcome.name, amount: formatAmount(outcome.remaining, outcome.measure, locale) }) };
+      return { tone: "done", text: t(outcome.binned ? "scan_binned_out" : "scan_taken_out", { name: nameOf(outcome.product), amount: formatAmount(outcome.remaining, outcome.product.measure, locale) }) };
     case "opened":
-      return { tone: "done", text: t("scan_opened", { name: outcome.name }) };
+      return { tone: "done", text: t("scan_opened", { name: nameOf(outcome.product) }) };
     case "nothing_to_open":
-      return { tone: "problem", text: t("scan_nothing_to_open", { name: outcome.name }) };
+      return { tone: "problem", text: t("scan_nothing_to_open", { name: nameOf(outcome.product) }) };
     case "unknown":
       return result.mode === "in" ? null : { tone: "problem", text: t("scan_unknown", { barcode }) };
     case "not_a_product":
@@ -377,6 +381,7 @@ interface EntryProps {
 function EntryForm(props: EntryProps) {
   const { t, locale, order, entry } = props;
   const product = entry.match.product;
+  const nameOf = useProductName(locale);
   const [date, setDate] = useState("");
   const [amount, setAmount] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -418,7 +423,7 @@ function EntryForm(props: EntryProps) {
         void send();
       }}
     >
-      <p className="font-medium">{product.food.name}</p>
+      <p className="font-medium">{nameOf({ name: product.food.name, measure: product.food.measure, brand: product.product.brand, size: product.product.package_size })}</p>
       {entry.ids.length > 1 ? <p className="text-sm text-muted-foreground">{t("scan_entry_packages", { count: entry.ids.length })}</p> : null}
       {failure === null ? null : (
         <Alert variant="destructive">

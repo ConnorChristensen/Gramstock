@@ -56,6 +56,8 @@ export function errorMessage(t: CatalogMessages, error: unknown): string {
       return t("error_not_a_product");
     case "membership_loop":
       return t("error_membership_loop");
+    case "settings_changed_since_read":
+      return t("error_settings_changed_since_read");
     case "loose_product_has_no_brand":
       return t("error_loose_product_has_no_brand");
     case "barcode_taken":

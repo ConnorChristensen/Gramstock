@@ -21,11 +21,14 @@ export const PhoneScan = z.object({ content: ScannedBarcode });
 export const WaitingScan = z.object({ id: z.string(), barcode: ScannedBarcode, ids: z.array(PackageId) });
 export type WaitingScan = z.infer<typeof WaitingScan>;
 
+/** The product a phone scan acted on, with what a screen needs to name it as its reader chose (B19). */
+const ScannedProduct = z.object({ name: z.string(), measure: z.enum(["g", "ml"]), brand: z.string().nullable(), size: z.number().nullable() });
+
 export const ScanOutcome = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("waiting"), name: z.string() }),
-  z.object({ kind: z.literal("taken_out"), name: z.string(), remaining: z.number(), measure: z.enum(["g", "ml"]), binned: z.boolean() }),
-  z.object({ kind: z.literal("opened"), name: z.string() }),
-  z.object({ kind: z.literal("nothing_to_open"), name: z.string() }),
+  z.object({ kind: z.literal("waiting"), product: ScannedProduct }),
+  z.object({ kind: z.literal("taken_out"), product: ScannedProduct, remaining: z.number(), binned: z.boolean() }),
+  z.object({ kind: z.literal("opened"), product: ScannedProduct }),
+  z.object({ kind: z.literal("nothing_to_open"), product: ScannedProduct }),
   z.object({ kind: z.literal("unknown") }),
   z.object({ kind: z.literal("not_a_product") }),
   /** A module refused: `error` is its code and typed parameters. */

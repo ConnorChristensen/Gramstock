@@ -17,7 +17,7 @@ const DAIRY = "01900000-0000-7000-8000-000000000010";
 const MILK = "01900000-0000-7000-8000-000000000011";
 const SALT = "01900000-0000-7000-8000-000000000012";
 
-const view = (id: string, name: string, kind: "product" | "category") => ({ kind, food: { id, name, measure: "g" }, ...(kind === "product" ? { product: {} } : {}) });
+const view = (id: string, name: string, kind: "product" | "category") => ({ kind, food: { id, name, measure: "g" }, ...(kind === "product" ? { product: { brand: null, package_size: null } } : {}) });
 
 function show(locale: Locale, top: unknown[]) {
   const link: ClientLink<ClientContext> = {

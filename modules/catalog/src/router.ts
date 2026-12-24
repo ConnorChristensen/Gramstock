@@ -88,6 +88,9 @@ export function createCatalogRouter(catalog: Catalog) {
     }),
     inheritanceChoices: os.inheritanceChoices.handler(({ input, context }) => catalog.inheritanceChoices(context.request, input)),
 
+    personSettings: os.personSettings.handler(({ context }) => catalog.personSettings(context.request)),
+    updatePersonSettings: os.updatePersonSettings.handler(({ input, context }) => catalog.updatePersonSettings(context.request, input)),
+
     listEvents: os.listEvents.handler(({ input, context }) => catalog.listEvents(context.request, input)),
   });
 }

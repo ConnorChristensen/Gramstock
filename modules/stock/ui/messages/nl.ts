@@ -193,4 +193,8 @@ export default {
   add_date_label_use_by: "Uiterste datum (TGT), zoals gedrukt",
   add_date_reads: "Gelezen als {date}.",
   add_freezer: "Dit gaat direct de vriezer in",
+  settings_tab_household: "Huishouden",
+  settings_tab_personal: "Persoonlijk",
+  settings_household_intro: "Deze gelden voor iedereen. Alleen een organisator kan ze wijzigen.",
+  settings_personal_intro: "Je eigen keuzes. Iedereen stelt deze voor zichzelf in.",
 } as const;

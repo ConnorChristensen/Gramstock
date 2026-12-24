@@ -14,7 +14,7 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 | `/recipes`, `/recipes/<id>`, `/recipes/new` | Recipe list, view, editor | recipes | No | [Recipes](<design/Recipes, foods and lists/Recipes.png>) |
 | `/plan` | The week planner | planner | No | [Week planner](<design/Desktop/Week planner (nutrition on).png>) |
 | `/shopping` | The shopping list | shopping | No | [Shopping list](<design/Desktop/Shopping list, filling from the plan.png>) |
-| `/settings` | Household and personal settings | each module adds its section | Date order only | [Settings](<design/Setup and settings/Settings.png>) |
+| `/settings` | Household and personal settings | each module adds its section | Household: date order only. Personal: product names only | [Settings](<design/Setup and settings/Settings.png>) |
 | `/setup`, `/sign-in`, `/welcome` | Certificate setup, sign-in, first run | host, identity | No | [Setup and settings](<design/Setup and settings/>) |
 
 A screen whose module isn't installed is not in the navigation and its address is not found. A pantry install (catalog + stock) shows Scan, Stock, Foods and Settings ([design](<design/States, RTL and dark/Stock, pantry-only install.png>)).

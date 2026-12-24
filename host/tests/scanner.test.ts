@@ -42,7 +42,7 @@ async function setup() {
 
 test("a scan-in waits for its date until a screen dismisses it, and adds nothing by itself", async () => {
   const { scan, state, send, live } = await setup();
-  expect((await scan()).outcome).toEqual({ kind: "waiting", name: "Test Milk 1 L" });
+  expect((await scan()).outcome).toMatchObject({ kind: "waiting", product: { name: "Test Milk 1 L" } });
   const [waiting] = (await state()).waiting;
   expect(waiting?.ids).toHaveLength(1);
   expect(await live()).toHaveLength(0);

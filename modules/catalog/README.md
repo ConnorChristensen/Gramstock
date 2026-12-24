@@ -8,18 +8,19 @@ The food list ([B](../../docs/features/b-foods/prd.md)): products and categories
 | `src/` | `@gramstock/catalog`: the rules, `createCatalog({ storage })` |
 | `adapters/memory/` | `@gramstock/catalog-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/catalog-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
-| `ui/` | `@gramstock/catalog-ui`: the food form (see its [README](ui/README.md)) |
+| `ui/` | `@gramstock/catalog-ui`: the food form, the food tree and the product names setting (see its [README](ui/README.md)) |
 | `tests/` | the module's tests |
 
 ## What it does so far
-Requirements B1, B2, B3, B6, B10, B15 (exact part) and B16, and the version check and archiving of ERD rules 6.3 and 6.12. Every operation takes the request context.
+Requirements B1, B2, B3, B6, B10, B15 (exact part), B16 and B19, and the version check and archiving of ERD rules 6.3 and 6.12. Every operation takes the request context.
 
 - **Foods:** `createFood` makes a product or category, with its parents and any categories made in place, in one transaction. `updateFood` edits with `expected_updated_at`. `archiveFood` never deletes.
 - **Tree:** `addMembership` refuses loops of any length; `ancestors` returns every category above a food with its distance (the input of the inheritance rule in `shared/`); `descendants` returns every food inside a category, each once (stock's category totals); `parents` and `browse` list the tree; `getFoods` reads many foods by ID in one call (archived ones too; an unknown ID is left out); `listFoods` lists every food that is not archived, by name, for a food picker; `listMemberships` returns every edge between those foods, so a screen can group hundreds of foods by category with one call (D13).
 - **Barcodes:** unique, several per product, `packages_per_scan` of at least 1.
 - **Duplicates:** `findDuplicates` returns foods with the same words as a name, ignoring case, accents, punctuation and word order. The UI calls it before creating; `createFood` never refuses for a duplicate.
 - **Picks:** `chooseInheritance` records which category wins a setting for a food when categories at the same distance disagree.
-- **Events:** every change saves an event in its transaction (`catalog.food.created`, `food.changed`, `food.archived`, `membership.changed`, `barcode.changed`, `inheritance.changed`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.11).
+- **Person settings:** `personSettings` and `updatePersonSettings` keep how the asking person wants products shown (B19), checked with `expected_updated_at`.
+- **Events:** every change saves an event in its transaction (`catalog.food.created`, `food.changed`, `food.archived`, `membership.changed`, `barcode.changed`, `inheritance.changed`, `settings.changed`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.11).
 - **HTTP:** `createCatalogRouter(catalog)` (`src/router.ts`) implements the contract's routes (`contract/src/routes.ts`, generated `contract/openapi.json`). The host mounts it at `/catalog`.
 
 ## Not built yet

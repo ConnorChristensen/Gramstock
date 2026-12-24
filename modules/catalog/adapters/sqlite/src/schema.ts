@@ -83,6 +83,17 @@ export const catalogInheritanceChoice = sqliteTable(
   ],
 );
 
+export const catalogPersonSettings = sqliteTable(
+  "catalog_person_settings",
+  {
+    person_id: text("person_id").notNull(),
+    product_name_format: text("product_name_format").notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.person_id] })],
+);
+
 /** The module's events (ERD section 12): saved in the transaction of the change, kept 30 days. */
 export const catalogEvent = sqliteTable(
   "catalog_event",

@@ -101,7 +101,7 @@ test("search finds a row by its name, or a product's name or brand in it, ignori
 });
 
 test("B19: a product is named with its size and brand, leaving out what it lacks", () => {
-  expect<string | undefined>([dark, milkBar, bread].map((id) => products.get(id)).map((product) => (product === undefined ? "" : productName(product, "en"))).join("|")).toBe(
+  expect<string | undefined>([dark, milkBar, bread].map((id) => products.get(id)).map((product) => (product === undefined ? "" : productName("{name} - {amount} - ({brand})", product, "en"))).join("|")).toBe(
     "Test Dark - 100 g - (Test Brand)|Test Crème bar - 200 g|Test Bread",
   );
 });

@@ -40,6 +40,7 @@ import { RequiredMark } from "./required-mark.tsx";
 import { changedSinceOpened, newProgress, saveFood, type Original } from "./food-save.ts";
 import type { BarcodeLookup } from "@gramstock/shared/barcode-lookup";
 import { catalogMessages, type CatalogMessages, type Locale } from "./messages.ts";
+import { useFoodName } from "./product-name.ts";
 
 const PAGE = "mx-auto flex w-full max-w-xl flex-col gap-5 p-2 sm:p-4";
 /** The form's page is wider than one card, so cards side by side in the tree have room. */
@@ -283,6 +284,7 @@ function mainNodeOf(original: Original | null, id: FoodId): GraphNode {
 
 function FoodFormBody(props: BodyProps) {
   const { t, locale } = props;
+  const nameOf = useFoodName(locale);
   // The food as it was when the form opened: its versions are what saving checks against (ERD rule 6.12), so a later read (a live
   // update, J8) must not replace it. `props.original` is the latest read, only compared to this.
   const [original] = useState(props.original);
@@ -365,7 +367,7 @@ function FoodFormBody(props: BodyProps) {
       }
     },
     onSuccess: async () => {
-      setDeleted(original?.view.food.name ?? "");
+      setDeleted(original === null ? "" : nameOf(original.view));
       await queryClient.invalidateQueries();
     },
     onError: (error) => {
@@ -486,7 +488,7 @@ function FoodFormBody(props: BodyProps) {
               <ul className="flex flex-col gap-1">
                 {matches.map((match) => (
                   <li key={match.food.id}>
-                    <a href={`/foods/${match.food.id}`} className="underline" aria-label={t("duplicates_open", { name: match.food.name })}>{match.food.name}</a>
+                    <a href={`/foods/${match.food.id}`} className="underline" aria-label={t("duplicates_open", { name: nameOf(match) })}>{nameOf(match)}</a>
                   </li>
                 ))}
               </ul>
@@ -627,15 +629,15 @@ function FoodFormBody(props: BodyProps) {
       </div>
       <p className="text-sm text-muted-foreground">{t("required_note")}</p>
       {alerts}
-      <FoodTree t={t} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={submitted ? graphErrors : {}} />
+      <FoodTree t={t} locale={locale} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={submitted ? graphErrors : {}} />
       {editing ? (
         confirmingDelete ? (
           <div role="alertdialog" aria-labelledby="delete-title" className="flex flex-col gap-2 rounded-md border border-destructive p-3">
-            <p id="delete-title" className="font-medium">{t("delete_confirm_title", { name: original.view.food.name })}</p>
+            <p id="delete-title" className="font-medium">{t("delete_confirm_title", { name: nameOf(original.view) })}</p>
             <p className="text-sm text-muted-foreground">{t("delete_confirm_body")}</p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="destructive" className="h-11 px-4" disabled={remove.isPending} onClick={() => { remove.mutate(); }}>
-                {remove.isPending ? t("deleting") : t("delete_confirm", { name: original.view.food.name })}
+                {remove.isPending ? t("deleting") : t("delete_confirm", { name: nameOf(original.view) })}
               </Button>
               <Button type="button" variant="outline" className="h-11 px-4" disabled={remove.isPending} onClick={() => { setConfirmingDelete(false); }}>{t("delete_cancel")}</Button>
             </div>

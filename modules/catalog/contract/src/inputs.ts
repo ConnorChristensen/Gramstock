@@ -9,6 +9,7 @@ import { FoodId } from "@gramstock/shared/ids";
 import {
   Barcode,
   BarcodeRecord,
+  ProductNameFormat,
   FoodName,
   FoodRecord,
   PackagesPerScan,
@@ -109,3 +110,14 @@ export type FoodView = z.infer<typeof FoodView>;
 /** A barcode lookup: the barcode row and the product it belongs to. */
 export const BarcodeMatch = z.object({ barcode: BarcodeRecord, product: FoodView });
 export type BarcodeMatch = z.infer<typeof BarcodeMatch>;
+
+/** B19: the asking person's catalog settings. Someone who never changed them has `updated_at` null and the defaults. */
+export const PersonSettingsView = z.object({ product_name_format: ProductNameFormat, updated_at: Timestamp.nullable() });
+export type PersonSettingsView = z.infer<typeof PersonSettingsView>;
+
+export const UpdatePersonSettingsInput = z.object({
+  /** The `updated_at` the caller read, or null if the person had no settings yet. */
+  expected_updated_at: Timestamp.nullable(),
+  product_name_format: ProductNameFormat,
+});
+export type UpdatePersonSettingsInput = z.input<typeof UpdatePersonSettingsInput>;

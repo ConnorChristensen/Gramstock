@@ -10,9 +10,9 @@ import { Button } from "@gramstock/ui/components/button";
 import { useStockApi } from "./api.tsx";
 import { formatAmount, formatDay, formatRelative } from "./format.ts";
 import type { Locale, StockMessages } from "./messages.ts";
-import { productMeta, productName } from "./product-name.ts";
+import { productMeta } from "./product-name.ts";
 import { amountText, BADGE, statusCountText, statusText, TINT, type Actions, type DateType } from "./stock-display.ts";
-import { daysBetween, factsOf, worstFirst, type Item, type PackageRow, type Row, type Status } from "./stock-model.ts";
+import { daysBetween, factsOf, worstFirst, type Item, type PackageRow, type Row, type Status, type Product } from "./stock-model.ts";
 
 export interface DetailsProps {
   readonly t: StockMessages;
@@ -23,6 +23,8 @@ export interface DetailsProps {
   readonly actions: Actions;
   /** One row per product is showing, so names stand without size and brand, which have a line of their own. */
   readonly byProduct: boolean;
+  /** A product as the person chose to see it (B19). */
+  readonly nameOf: (product: Product) => string;
   /** What is shown: a category's row, or one product (reached from the list or from a category). */
   readonly category: Row | null;
   readonly product: Item | null;
@@ -35,9 +37,9 @@ export interface DetailsProps {
 
 /** The name of what is showing, for the panel's or the sheet's heading. */
 export function detailsTitle(props: DetailsProps): string {
-  const { product, category, t, locale } = props;
+  const { product, category, t } = props;
   if (product !== null) {
-    return props.byProduct ? product.product.name : productName(product.product, locale);
+    return props.byProduct ? product.product.name : props.nameOf(product.product);
   }
   if (category === null) {
     return "";
@@ -118,7 +120,7 @@ function Products(props: DetailsProps & { row: Row }) {
           return null;
         }
         const { facts } = entry;
-        const name = props.byProduct ? item.product.name : productName(item.product, locale);
+        const name = props.byProduct ? item.product.name : props.nameOf(item.product);
         const others = item.categories.filter((id) => id !== row.categoryId).map((id) => props.categoryNames.get(id) ?? "");
         const when = facts.nextDate !== null && props.today !== null ? formatRelative(daysBetween(props.today, facts.nextDate), locale) : facts.nextDate === null && facts.counted > 0 ? t("never_expires") : "";
         const status = statusCountText(t, facts);

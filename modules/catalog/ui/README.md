@@ -8,6 +8,8 @@ The food form ([B17](../../../docs/features/b-foods/prd.md)): one screen that cr
 | `src/food-from-barcode.tsx` | **A new food from an unknown barcode (D3):** asks the function it is given (`find`, the web app's call to the host's `/lookup/barcode`) what a source knows, then opens the form with the answer. The form always opens, whatever the answer: a slow or missing source never stops the household adding the food by hand. Once the product is saved with that barcode it calls `onBarcodeSaved` if given, which the web app uses to go back to the scan screen |
 | `src/food-browser.tsx` | **Browsing the food list (B10):** a tree from the top level, categories opening to their members on demand, each food naming its categories and linking to its form |
 | `src/food-tree.tsx` | **The family tree (B2, B10, B16):** the food's card in the middle with the categories above it and the foods inside it as more cards, joined by lines. A plus on top of a card adds a category above it, a plus under a category adds a food inside it; each new card starts empty and takes an existing food or the name of a new one, with one line on what a category does. A product's plus underneath is greyed out and says why |
+| `src/product-names-settings.tsx` | **The "Product names" card (B19)** of the personal settings, with an example of the pattern as typed. The web app puts it on the settings page |
+| `src/product-name.ts` | A food named as the person chose: a product by their pattern, a category by its name (B19) |
 | `src/required-mark.tsx` | The * on a required box; a box with no star is optional, and nothing says "optional" |
 | `src/food-graph.ts` | The tree's state as pure functions: cards, lines, the lines read from the server, and what a save has to write |
 | `src/food-form-model.ts` | What is typed, read into values, as pure functions with a code for each failure |
@@ -15,7 +17,7 @@ The food form ([B17](../../../docs/features/b-foods/prd.md)): one screen that cr
 | `src/errors.ts` | A refusal's code as a message. An exhaustive `switch` over the catalog's codes |
 | `src/api.tsx` | The provider and hook that carry the API utilities; `stock` is null when stock is not installed |
 | `src/messages.ts`, `messages/` | The messages (English and Dutch), typed down to their parameters |
-| `tests/` | `food-form-model.test.ts` and `messages.test.ts` run with `bun test`; `food-form.vitest.tsx` runs with Vitest (`bun run test:web`) against an in-memory stand-in for the APIs |
+| `tests/` | `food-form-model.test.ts` and `messages.test.ts` run with `bun test`; `*.vitest.tsx` run with Vitest (`bun run test:web`) against an in-memory stand-in for the APIs |
 
 How it behaves, and why:
 - **One screen, nothing only after saving.** Rarely needed boxes (shelf life in days, "never kept in stock") are folded in `<details>`, not moved to another step. The date meaning stays visible because a product can't take a package until it has one ([decision](../../../docs/decisions/stock.md)).

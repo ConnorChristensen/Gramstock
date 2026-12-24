@@ -36,7 +36,7 @@ interface Pack {
 }
 
 /** An in-memory stand-in for the host: the calls the view makes, and the changes its buttons ask for. */
-function fakeHost(packs: Pack[], options: { grouped?: boolean; refuse?: string; statuses?: Record<string, string>; order?: "dmy" | "mdy" } = {}) {
+function fakeHost(packs: Pack[], options: { grouped?: boolean; refuse?: string; statuses?: Record<string, string>; order?: "dmy" | "mdy"; names?: string } = {}) {
   const settings: { caution: string; reminder_time: null; printed_date_order: "dmy" | "mdy"; updated_at: string | null } = { caution: "typical", reminder_time: null, printed_date_order: options.order ?? "dmy", updated_at: null };
   const calls: { path: string; input: unknown }[] = [];
   const link: ClientLink<ClientContext> = {
@@ -60,6 +60,8 @@ function fakeHost(packs: Pack[], options: { grouped?: boolean; refuse?: string; 
             ids.map((id) => ({ kind: "product", food: { id, name: id === MILK ? "Test Milk" : "Test Rice", measure: id === MILK ? "ml" : "g" }, product: { brand: id === MILK ? "Test Dairyco" : null, package_size: id === MILK ? 1000 : 500, loose: false } })),
           );
         }
+        case "personSettings":
+          return Promise.resolve({ product_name_format: options.names ?? "{name} - {amount} - ({brand})", updated_at: null });
         case "householdSettings":
           return Promise.resolve({ ...settings });
         case "updateHouseholdSettings": {
@@ -319,7 +321,7 @@ test("D1: adding a package by hand sends its ID and the typed date read for the 
   await userEvent.type(await screen.findByRole("textbox", { name: /Best before date, as printed/ }), "150327");
   expect(screen.getByText("Reads as Monday, March 15, 2027.")).toBeTruthy();
   await userEvent.click(submit());
-  expect(await screen.findByText("1 package of Test Milk added.")).toBeTruthy();
+  expect(await screen.findByText("1 package of Test Milk - 1 L - (Test Dairyco) added.")).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
   const sent = calls.find((call) => call.path === "addPackages")?.input;
   // The freezer box was left alone, so the product's own default stands.
@@ -336,7 +338,7 @@ test("D1: a package can go straight into the freezer, which changes whether a da
   await userEvent.click(screen.getByRole("checkbox", { name: "This goes straight into the freezer" }));
   expect(box.getAttribute("aria-required")).toBe("false");
   await userEvent.click(submit());
-  await screen.findByText("1 package of Test Milk added.");
+  await screen.findByText("1 package of Test Milk - 1 L - (Test Dairyco) added.");
   expect(calls.find((call) => call.path === "addPackages")?.input).toMatchObject({ frozen: true, date: null });
 });
 
@@ -418,6 +420,32 @@ test("C6: with the household set to month-day-year the format, the example and t
   await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Pak toevoegen" }));
   await screen.findByText(/toegevoegd/);
   expect(calls.find((call) => call.path === "addPackages")?.input).toMatchObject({ date: "2027-03-15" });
+});
+
+test("B19: a product is named with the pattern the person chose", async () => {
+  const { api } = fakeHost(packs(), { names: "{brand} {name}, {amount}" });
+  show(api, "en");
+  await userEvent.click(await screen.findByRole("button", { name: "Add package" }));
+  expect(await screen.findByRole("button", { name: "Test Dairyco Test Milk, 1 L" })).toBeTruthy();
+});
+
+const PERSONAL = "Test personal card";
+
+test("the settings page keeps another module's personal cards under Personal", async () => {
+  const { api } = fakeHost(packs());
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <StockApiProvider api={api}>
+        <SettingsView locale="en" personal={<p>{PERSONAL}</p>} />
+      </StockApiProvider>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole("radio", { name: /Day, month, year/ })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "Household" }).getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByText(PERSONAL).closest("[hidden]")).not.toBeNull();
+  await userEvent.click(screen.getByRole("tab", { name: "Personal" }));
+  expect(screen.getByText(PERSONAL).closest("[hidden]")).toBeNull();
+  expect(screen.queryByRole("radio", { name: /Day, month, year/ })).toBeNull();
 });
 
 test("C6: the settings page shows the household's date order and saves the other one", async () => {

@@ -60,7 +60,7 @@ function fakeHost(options: Options = {}) {
             milk,
           ]);
         case "findDuplicates":
-          return Promise.resolve((options.duplicates ?? []).map((duplicate) => ({ kind: "product", food: { id: MILK, name: duplicate, measure: "ml" }, product: {} })));
+          return Promise.resolve((options.duplicates ?? []).map((duplicate) => ({ kind: "product", food: { id: MILK, name: duplicate, measure: "ml" }, product: { brand: null, package_size: null } })));
         case "createFood":
           return Promise.resolve({ kind: body["kind"], food: { id: body["id"], name: body["name"], measure: body["measure"], updated_at: VERSION }, product: {} });
         case "getFood":
@@ -93,7 +93,7 @@ function fakeHost(options: Options = {}) {
     milk.food.name = "Test Milk 1 L Organic";
     milk.food.updated_at = "2026-12-21T10:00:00.000Z";
   };
-  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "getFoodShelfLife", "available"].includes(path)) };
+  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "getFoodShelfLife", "available"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string) {
@@ -348,12 +348,12 @@ test("deleting a food asks once, then archives it and says what happened (B18)",
   show(api, "en", MILK);
   await user.click(await screen.findByRole("button", { name: "Delete food" }));
   expect(names()).toEqual([]);
-  expect(screen.getByText("Delete Test Milk 1 L?")).toBeTruthy();
+  expect(screen.getByText("Delete Test Milk 1 L - 1 L - (Test Dairy Co)?")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Keep it" }));
-  expect(screen.queryByText("Delete Test Milk 1 L?")).toBeNull();
+  expect(screen.queryByText("Delete Test Milk 1 L - 1 L - (Test Dairy Co)?")).toBeNull();
   await user.click(screen.getByRole("button", { name: "Delete food" }));
-  await user.click(screen.getByRole("button", { name: "Yes, delete Test Milk 1 L" }));
-  expect(await screen.findByText("Test Milk 1 L was deleted.")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Yes, delete Test Milk 1 L - 1 L - (Test Dairy Co)" }));
+  expect(await screen.findByText("Test Milk 1 L - 1 L - (Test Dairy Co) was deleted.")).toBeTruthy();
   expect(names()).toEqual(["archiveFood"]);
   expect(calls.find((call) => call.path === "archiveFood")?.input).toEqual({ id: MILK });
 });

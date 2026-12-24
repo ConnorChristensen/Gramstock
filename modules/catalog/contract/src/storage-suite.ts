@@ -5,13 +5,14 @@
 import { gram } from "@gramstock/shared/amounts/gram";
 import { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { EventId, FoodId, newId } from "@gramstock/shared/ids";
-import { Barcode, FoodName, PackagesPerScan, ProductBrand, SettingKey } from "./records.ts";
+import { EventId, FoodId, newId, PersonId } from "@gramstock/shared/ids";
+import { Barcode, FoodName, PackagesPerScan, ProductBrand, ProductNameFormat, SettingKey } from "./records.ts";
 import type {
   BarcodeRecord,
   FoodRecord,
   InheritanceChoiceRecord,
   MembershipRecord,
+  PersonSettingsRecord,
   ProductRecord,
 } from "./records.ts";
 import { StorageConflict, StorageNotFound } from "./storage.ts";
@@ -252,6 +253,18 @@ export function storageTests(create: () => CatalogStorage): StorageTest[] {
     expectData(listed.map((row) => row.setting_key).sort(), ["catalog.density", "stock.shelf_life"], "choices of the food");
     check(await storage.transaction((tx) => tx.deleteInheritanceChoice(penne.id, second.setting_key)), "delete of an existing choice");
     check(!(await storage.transaction((tx) => tx.deleteInheritanceChoice(penne.id, second.setting_key))), "delete of a missing choice");
+  });
+
+  add("a person's settings are inserted, replaced and kept apart", async (storage) => {
+    const person = newId(PersonId);
+    const row: PersonSettingsRecord = { person_id: person, product_name_format: ProductNameFormat.parse("{name}"), created_at: T1, updated_at: T1 };
+    const replaced: PersonSettingsRecord = { ...row, product_name_format: ProductNameFormat.parse("{brand} {name}"), updated_at: T2 };
+    expectData(await storage.transaction((tx) => tx.getPersonSettings(person)), null, "before");
+    await storage.transaction((tx) => tx.putPersonSettings(row));
+    expectData(await storage.transaction((tx) => tx.getPersonSettings(person)), row, "inserted");
+    await storage.transaction((tx) => tx.putPersonSettings(replaced));
+    expectData(await storage.transaction((tx) => tx.getPersonSettings(person)), replaced, "replaced");
+    expectData(await storage.transaction((tx) => tx.getPersonSettings(newId(PersonId))), null, "someone else");
   });
 
   add("a transaction that throws keeps nothing it wrote", async (storage) => {

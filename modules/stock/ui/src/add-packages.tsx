@@ -18,7 +18,7 @@ import { errorMessage } from "./errors.ts";
 import { Field, type Status } from "./field.tsx";
 import { formatFullDate } from "./format.ts";
 import type { Locale, StockMessages } from "./messages.ts";
-import { productName } from "./product-name.ts";
+import { useProductName } from "./product-name.ts";
 import type { Product } from "./stock-model.ts";
 
 /** The most products listed at once: past it, the person narrows the search. */
@@ -61,6 +61,7 @@ function ProductBox(props: AddPackagesProps & { product: Choice | null; onChoose
   const { t, locale } = props;
   const api = useStockApi();
   const id = useId();
+  const nameOf = useProductName(locale);
   const [search, setSearch] = useState("");
   const foods = useQuery(api.catalog.listFoods.queryOptions());
   const products = useMemo(() => {
@@ -88,7 +89,7 @@ function ProductBox(props: AddPackagesProps & { product: Choice | null; onChoose
           className="ps-8 max-md:h-11"
           autoFocus={props.product === null}
           aria-required="true"
-          value={props.product === null ? search : productName(props.product, locale)}
+          value={props.product === null ? search : nameOf(props.product)}
           onChange={(event) => {
             setSearch(event.target.value);
             props.onChoose(null);
@@ -109,7 +110,7 @@ function ProductBox(props: AddPackagesProps & { product: Choice | null; onChoose
             {matches.slice(0, MOST_LISTED).map((product) => (
               <li key={product.id}>
                 <button type="button" className="flex min-h-11 w-full items-center px-3 py-2 text-start hover:bg-muted" onClick={() => { props.onChoose(product); }}>
-                  {productName(product, locale)}
+                  {nameOf(product)}
                 </button>
               </li>
             ))}
@@ -130,6 +131,7 @@ function PackageForm(props: AddPackagesProps & { product: Choice | null; onChoos
   const order = settings.data?.printed_date_order ?? "dmy";
   // What the date means, whether one has to be typed, and where the product is usually kept.
   const shelfLife = useQuery({ ...api.stock.effectiveShelfLife.queryOptions({ input: { food_id: product?.id ?? NO_FOOD } }), enabled: product !== null });
+  const nameOf = useProductName(locale);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
   const [askedFrozen, setAskedFrozen] = useState<boolean | null>(null);
@@ -140,7 +142,7 @@ function PackageForm(props: AddPackagesProps & { product: Choice | null; onChoos
   const add = useMutation(
     api.stock.addPackages.mutationOptions({
       onSuccess: async (added) => {
-        await props.onAdded(product?.name ?? "", added.length);
+        await props.onAdded(product === null ? "" : nameOf(product), added.length);
       },
       onError: (error) => {
         setFailure(errorMessage(t, error));

@@ -9,7 +9,8 @@
     "./food-form": "./src/food-form.tsx",
     "./food-from-barcode": "./src/food-from-barcode.tsx",
     "./food-browser": "./src/food-browser.tsx",
-    "./messages": "./src/messages.ts"
+    "./messages": "./src/messages.ts",
+    "./product-names-settings": "./src/product-names-settings.tsx"
   },
   "dependencies": {
     "@gramstock/catalog-contract": "workspace:*",

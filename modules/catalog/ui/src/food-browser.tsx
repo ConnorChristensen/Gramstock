@@ -12,6 +12,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@gramstock/ui/
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useCatalogApi } from "./api.tsx";
 import { catalogMessages, type CatalogMessages, type Locale } from "./messages.ts";
+import { useFoodName } from "./product-name.ts";
 
 const PAGE = "mx-auto flex w-full max-w-3xl flex-col gap-4 p-2 sm:p-4";
 
@@ -23,13 +24,13 @@ export function FoodBrowser(props: { locale: Locale }) {
         <h1 className="text-xl font-semibold">{t("browse_title")}</h1>
         <a href="/foods/new" className="text-sm underline">{t("browse_new")}</a>
       </div>
-      <Level t={t} categoryId={null} depth={0} path={[]} />
+      <Level t={t} locale={props.locale} categoryId={null} depth={0} path={[]} />
     </section>
   );
 }
 
 /** The foods directly inside one category, or at the top level. `path` is the categories above, so a loop in bad data cannot open forever. */
-function Level(props: { t: CatalogMessages; categoryId: FoodId | null; depth: number; path: readonly FoodId[] }) {
+function Level(props: { t: CatalogMessages; locale: Locale; categoryId: FoodId | null; depth: number; path: readonly FoodId[] }) {
   const { t, categoryId } = props;
   const api = useCatalogApi();
   const members = useQuery(api.catalog.browse.queryOptions({ input: { category_id: categoryId } }));
@@ -66,39 +67,40 @@ function Level(props: { t: CatalogMessages; categoryId: FoodId | null; depth: nu
   return (
     <ul className={props.depth === 0 ? "divide-y rounded-lg border" : "ms-4 border-s ps-2"}>
       {members.data.map((food) => (
-        <Node key={food.food.id} t={t} food={food} depth={props.depth} path={[...props.path, ...(categoryId === null ? [] : [categoryId])]} />
+        <Node key={food.food.id} t={t} locale={props.locale} food={food} depth={props.depth} path={[...props.path, ...(categoryId === null ? [] : [categoryId])]} />
       ))}
     </ul>
   );
 }
 
-function Node(props: { t: CatalogMessages; food: FoodViewWire; depth: number; path: readonly FoodId[] }) {
+function Node(props: { t: CatalogMessages; locale: Locale; food: FoodViewWire; depth: number; path: readonly FoodId[] }) {
   const { t, food } = props;
   const api = useCatalogApi();
   const [open, setOpen] = useState(false);
   const isCategory = food.kind === "category";
   const parents = useQuery(api.catalog.parents.queryOptions({ input: { id: food.food.id } }));
+  const label = useFoodName(props.locale)(food);
   const inLoop = props.path.includes(food.food.id);
   const names = (parents.data ?? []).map((parent) => parent.food.name);
   return (
     <li>
       <div className="flex items-center gap-1 px-2 py-1">
         {isCategory && !inLoop ? (
-          <Button type="button" variant="ghost" size="icon" aria-expanded={open} aria-label={t(open ? "browse_collapse" : "browse_expand", { name: food.food.name })} onClick={() => { setOpen(!open); }}>
+          <Button type="button" variant="ghost" size="icon" aria-expanded={open} aria-label={t(open ? "browse_collapse" : "browse_expand", { name: label })} onClick={() => { setOpen(!open); }}>
             <ChevronRight className={`size-4 transition-transform rtl:-scale-x-100 ${open ? "rotate-90 rtl:-rotate-90" : ""}`} aria-hidden="true" />
           </Button>
         ) : (
           <span className="inline-block size-9" aria-hidden="true" />
         )}
         <a href={`/foods/${food.food.id}`} className="min-w-0 flex-1 py-1">
-          <span className="block truncate font-medium">{food.food.name}</span>
+          <span className="block truncate font-medium">{label}</span>
           <span className="block truncate text-xs text-muted-foreground">
             {t(isCategory ? "browse_kind_category" : "browse_kind_product")}
             {names.length === 0 ? "" : ` · ${t("browse_in_categories", { names: names.join(", ") })}`}
           </span>
         </a>
       </div>
-      {isCategory && open && !inLoop ? <Level t={t} categoryId={food.food.id} depth={props.depth + 1} path={props.path} /> : null}
+      {isCategory && open && !inLoop ? <Level t={t} locale={props.locale} categoryId={food.food.id} depth={props.depth + 1} path={props.path} /> : null}
     </li>
   );
 }

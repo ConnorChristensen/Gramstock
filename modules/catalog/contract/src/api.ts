@@ -18,8 +18,10 @@ import type {
   FoodView,
   GetFoodsInput,
   MembershipInput,
+  PersonSettingsView,
   SetBarcodeInput,
   UpdateFoodInput,
+  UpdatePersonSettingsInput,
 } from "./inputs.ts";
 import type { BarcodeRecord, InheritanceChoiceRecord, MembershipRecord } from "./records.ts";
 
@@ -67,6 +69,11 @@ export interface Catalog {
   clearInheritance(context: RequestContext, input: ClearInheritanceInput): Promise<void>;
   /** The picks made for a food, by setting. */
   inheritanceChoices(context: RequestContext, input: FoodIdInput): Promise<InheritanceChoiceRecord[]>;
+
+  /** B19: the asking person's own settings. */
+  personSettings(context: RequestContext): Promise<PersonSettingsView>;
+  /** Changes them, checked with `expected_updated_at`. Repeating it changes nothing. */
+  updatePersonSettings(context: RequestContext, input: UpdatePersonSettingsInput): Promise<PersonSettingsView>;
 
   /** ERD section 12: the events after `after`, oldest first. */
   listEvents(context: RequestContext, input: ListEventsInput): Promise<CatalogEvent[]>;

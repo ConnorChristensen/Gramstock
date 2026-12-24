@@ -12,7 +12,7 @@ import { useStockApi } from "./api.tsx";
 import { errorMessage } from "./errors.ts";
 import { formatDate } from "./format.ts";
 import type { Locale, StockMessages } from "./messages.ts";
-import { productName } from "./product-name.ts";
+import { useProductName } from "./product-name.ts";
 
 /** How often the ages are brought up to date. */
 const REFRESH_MILLISECONDS = 30_000;
@@ -43,11 +43,12 @@ export function RecentScanList(props: { readonly t: StockMessages; readonly loca
   const items = recent.data?.items ?? [];
   const productIds = [...new Set(items.flatMap((item) => (item.kind === "package" ? [item.package.product_id] : [])))].sort();
   const foods = useQuery(api.catalog.getFoods.queryOptions({ input: { ids: productIds }, enabled: productIds.length > 0, placeholderData: (before) => before }));
+  const nameOf = useProductName(locale);
   const names = new Map<FoodId, string>();
   for (const view of foods.data ?? []) {
     if (view.kind === "product") {
       const { name, measure } = view.food;
-      names.set(view.food.id, productName({ name, measure, brand: view.product.brand, size: view.product.package_size }, locale));
+      names.set(view.food.id, nameOf({ name, measure, brand: view.product.brand, size: view.product.package_size }));
     }
   }
   // One movement ID per package, so pressing Undo again after a lost answer is the same action (ERD rule 6.8).

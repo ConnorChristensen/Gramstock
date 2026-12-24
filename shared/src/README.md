@@ -6,4 +6,6 @@ The code of `@gramstock/shared`. There is no `index.ts`: import from the file th
 
 `printed-date.ts` reads a date typed from a package in the household's date order, day-month-year or month-day-year (C6).
 
+`product-name.ts` fills in a person's product name pattern (B19), and `format-amount.ts` writes an amount in the reader's locale.
+
 `pseudo-locale.ts` makes the two test languages the screens run in end to end, from the English messages: `en-XA` (accented, 40 % longer) and `en-XB` (forced right to left), and says which locales are written right to left (ERD section 13, rule 8).

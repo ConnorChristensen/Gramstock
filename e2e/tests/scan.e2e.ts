@@ -1,5 +1,6 @@
 // The scan screen (D1, D2, D5, D8, D9, J9): the camera can't run in these tests, so a typed barcode takes the path a scanned one does, and
 // the screen is expected to say why the camera is off. The reader's .wasm file is checked to come from the app itself.
+import { formatAmount } from "@gramstock/shared/format-amount";
 import { expect, test } from "@playwright/test";
 import { catalogMessages, dateIn, seedBarcode, seedPackage, seedProduct, stockMessages, uniqueBarcode, uniqueName, rowDetails } from "./support.ts";
 
@@ -65,7 +66,8 @@ test("opens a package and scans one out as binned by barcode", async ({ page, lo
   await page.getByRole("button", { name: t("scan_mode_open") }).click();
   await page.getByLabel(t("scan_typed_label")).fill(code);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
-  await expect(page.getByText(t("scan_opened", { name }))).toBeVisible();
+  // The default pattern shows the package size after the name (B19).
+  await expect(page.getByText(t("scan_opened", { name: `${name} - ${formatAmount(1000, "ml", languageOf(locale))}` }))).toBeVisible();
 
   await page.getByRole("button", { name: t("scan_mode_bin") }).click();
   await page.getByLabel(t("scan_typed_label")).fill(code);

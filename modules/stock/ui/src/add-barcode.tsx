@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@gramstoc
 import { Input } from "@gramstock/ui/components/input";
 import { useStockApi } from "./api.tsx";
 import type { Locale, StockMessages } from "./messages.ts";
-import { productName } from "./product-name.ts";
+import { useProductName } from "./product-name.ts";
 
 interface Choice {
   readonly id: FoodId;
@@ -47,17 +47,18 @@ export function AddBarcodeDialog(props: AddBarcodeProps) {
   const id = useId();
   const listId = `${id}-list`;
   const foods = useQuery(api.catalog.listFoods.queryOptions());
+  const nameOf = useProductName(locale);
   const products = useMemo(() => {
     const list: Choice[] = [];
     for (const view of foods.data ?? []) {
       if (view.kind === "product") {
         const { name, measure } = view.food;
         const { brand, package_size: size } = view.product;
-        list.push({ id: view.food.id, name, label: productName({ name, measure, brand, size }, locale), search: foldText(`${name} ${brand ?? ""}`) });
+        list.push({ id: view.food.id, name, label: nameOf({ name, measure, brand, size }), search: foldText(`${name} ${brand ?? ""}`) });
       }
     }
     return list.sort((a, b) => a.label.localeCompare(b.label, locale));
-  }, [foods.data, locale]);
+  }, [foods.data, locale, nameOf]);
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState<Choice | null>(null);
   const [open, setOpen] = useState(false);
