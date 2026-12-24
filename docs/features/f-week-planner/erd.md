@@ -53,7 +53,8 @@ F1: configurable meal slots.
 | kind | enum(cook, from_batch, food) | |
 | batch_dish_id | id → planner_dish, null | `kind = from_batch`: the dish of an earlier `cook` entry (F5) |
 | food_id | ref → catalog.food, null | `kind = food`: a product, category or recipe output in stock |
-| done_at | timestamp, null | `from_batch` and `food` entries marked eaten; `food` entries deduct from stock then |
+| done_at | timestamp, null | `from_batch` and `food` entries marked eaten, which takes their grams from stock |
+| eaten_id | ref → stock's cook id, null | set with `done_at`: what stock took the grams under, and puts them back under on undo (F8a). New each time, so eating again after an undo takes again |
 
 A `cook` entry has dishes; a `from_batch` entry has `batch_dish_id` and a `food` entry `food_id`. Entries are deleted when removed: only an uncooked entry from today on can be, and nothing outside the planner points at one.
 

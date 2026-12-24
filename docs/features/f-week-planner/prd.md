@@ -30,7 +30,7 @@ The batch to cook for a meal = the sum of its portions, plus any extra planned t
 ### F5. Planned from leftovers
 **M** · For: [Organiser]
 
-A later meal can be **planned from leftovers** of an earlier batch ("Tuesday lunch: chili, from Monday's batch") without cooking again. Each batch offered shows the grams of it still free: its extra, less what other meals already eat from it. A meal that others are eaten from can't be removed until they are.
+A later meal can be **planned from leftovers** of an earlier batch ("Tuesday lunch: chili, from Monday's batch") without cooking again. Each batch offered shows the grams of it still free: its extra, less what other meals already eat from it; once cooked, what was made less what was eaten then and what other meals take from it. A meal that others are eaten from can't be removed until they are.
 
 ### F6. Totals against targets
 **M** · For: [Nutrition tracker]
@@ -50,7 +50,7 @@ Guideline flags per person, from the built-in guideline (I2) (salt, saturated an
 ### F8. Mark an entry cooked
 **M** · For: [Organiser], [Member]
 
-Confirm the ingredient deductions (adjustable, e.g. "used 100 g of eggs, not 150 g"), which are taken from stock (D7). Packages past their date are taken only if the person said yes before cooking (D7a). Optional ingredients are deducted too, and one that isn't in stock is no shortfall (D11). The batch weight is the recipe's finished weight scaled to what was cooked: it is filled in and can be changed, and nobody has to weigh ([decision](../../decisions/recipes.md#2026-12-24-what-the-cook-confirmation-asks-before-the-planner-exists)). The meal's portions are served from it; **the remainder goes into stock as leftovers** (D12). For a single product or category entry, cooked just deducts it, asking first if it relies on a package past its date (D7a).
+Confirm the ingredient deductions (adjustable, e.g. "used 100 g of eggs, not 150 g"), which are taken from stock (D7). Packages past their date are taken only if the person said yes before cooking (D7a). Optional ingredients are deducted too, and one that isn't in stock is no shortfall (D11). The batch weight is the recipe's finished weight scaled to what was cooked: it is filled in and can be changed, and nobody has to weigh ([decision](../../decisions/recipes.md#2026-12-24-what-the-cook-confirmation-asks-before-the-planner-exists)). The meal's portions are served from it; **the remainder goes into stock as leftovers** (D12). A planned meal's confirmation asks **who ate**: grams for each person, filled in from the plan, which become the meal's portions; an empty box means they didn't eat. A meal of a later day can be cooked too, and stays on its day. A meal of leftovers or of a single food is marked **eaten** instead, which just takes its grams from stock, asking first if that relies on a package past its date (D7a). What stock doesn't have is a shortfall (D11). Leftovers can be marked eaten only once their batch is cooked.
 
 ### F8a. Undo cooked
 **M** · For: [Organiser], [Member]

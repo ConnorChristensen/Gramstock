@@ -354,17 +354,19 @@ The choices rest on a few facts: the load is tiny (a household makes a few hundr
 Removing a member takes effect within 5 minutes, when their last token expires.
 
 ### Workflows: repeat-safe steps, retried forward
-Six actions span several modules: **cooking** (F8), **undoing a cook** (F8a), **putting shopping away** (G5), **changing a food's measure** (B14), **purging a household**, and the **day-end snapshot** (F10). They can't be one database transaction, because each module has its own storage.
+Eight actions span several modules: **cooking** (F8), **undoing a cook** (F8a), **eating** a meal of leftovers or a food, **undoing that**, **putting shopping away** (G5), **changing a food's measure** (B14), **purging a household**, and the **day-end snapshot** (F10). They can't be one database transaction, because each module has its own storage.
 1. **The ID comes first.** The workflow's subject ID (the cook, the household, …) is created before any step runs, and every step carries it, so repeating a step does nothing (rule 6.8).
 2. **A saved record** (`host_workflow_run`, see [J](features/j-onboarding-and-hosting/erd.md)) notes which steps are done. On failure, and on every host start, unfinished runs are retried **forward** until every step is done.
-3. **No automatic undo steps.** None of them can fail for a business reason once it has written something: a measure change makes all its checks before its first write, a cook starts with the one step that can refuse (its deductions, when a package changed since they were confirmed), and the rest only add or delete. Failures are only technical (a crash, a restart), so retrying forward is always right.
+3. **No automatic undo steps.** None of them can fail for a business reason once it has written something: a measure change makes all its checks before its first write, a cook checks the recipe and the planned meal first and then starts with the one step that can still refuse (its deductions, when a package changed since they were confirmed), and the rest only add or delete. Failures are only technical (a crash, a restart), so retrying forward is always right.
 4. **The day-end snapshot** has no scheduler service: the host checks each household's time zone, and snapshots are keyed by date, so a run missed while the server was off simply runs at the next start.
 5. **All workflow code lives in one place in the host.** There is no workflow interface yet; one will be designed when someone wants to plug in an engine such as Temporal, so it's shaped by a real need rather than a guess.
 
 | Workflow | Steps (each repeat-safe) |
 |---|---|
-| Cook | recipes checks that the whole cook can be done (else refuses) → stock applies deductions and shortfalls (else refuses, and nothing is written) → recipes records the cook → stock adds leftovers → planner marks the entry cooked |
-| Undo cook | stock checks undo is allowed (else refuses with the reason) → stock reverses deductions and removes leftovers → planner returns the entry to planned → recipes marks the cook undone |
+| Cook | recipes checks that the whole cook can be done, and planner that the meal it names can be marked (else refuses) → stock applies deductions and shortfalls (else refuses, and nothing is written) → recipes records the cook → stock adds leftovers → planner marks the meal cooked, with who ate |
+| Undo cook | stock checks undo is allowed (else refuses with the reason) → stock reverses deductions and removes leftovers → planner returns the meal to planned → recipes marks the cook undone |
+| Eat | planner checks the meal can be marked eaten and says what of which food → stock plans the draw (else refuses a package past its date that wasn't agreed to) → stock applies it (else refuses, and nothing is written) → planner marks the meal eaten |
+| Undo eating | stock checks undo is allowed (else refuses) → stock reverses the deductions → planner returns the meal to planned |
 | Put shopping away | for each checked entry: stock adds the package → shopping marks it put away |
 | Change measure | every installed module reports whether it refers to the food (any reference refuses, with the list) → nutrition converts the food's values with its density (none: refuse) → catalog changes `measure` |
 | Day-end snapshot | for each household whose day has ended: planner sends the day's entries → nutrition stores snapshots → nutrition deletes cook values no longer needed (E) |

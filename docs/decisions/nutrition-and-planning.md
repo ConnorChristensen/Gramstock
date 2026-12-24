@@ -4,6 +4,20 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-24: The cook confirmation of a planned meal asks who ate
+- **Decision:** cooking a planned meal shows a box of grams for each person in the household, filled in from the plan; an empty box means they didn't eat. Saving makes these the meal's portions, and their sum is what was eaten: the rest of what was made is leftovers. A meal of a later day can be cooked too, and stays on its day. Decided by the user.
+- **Alternatives:** the one "Eaten now" amount used without a plan; cooking only today's and past meals.
+- **Why:** the plan is the record of who ate what, and food is often cooked ahead.
+- **Given up:** cooked ahead, the meal's own portions count as eaten when saved, so they aren't in stock until the day they are eaten.
+- **Affects:** F2, F8; the cook confirmation.
+
+## 2026-12-24: Leftovers are eaten only once their batch is cooked
+- **Decision:** a meal of leftovers can't be marked eaten until its batch is cooked. Once it is, the grams still free are what was made, less what was eaten then and what other meals take from it; before, they are the planned extra. Decided by the user.
+- **Alternatives:** eating leftovers of an uncooked batch, taken from whatever stock has of the dish.
+- **Why:** there is nothing to eat before it is cooked, and after it the real weight is known.
+- **Given up:** someone who forgot to mark the batch has to do that first.
+- **Affects:** F5, F8.
+
 ## 2026-12-24: Leftovers come out of the extra first
 - **Decision:** a meal eaten from a batch takes from what is made beyond the cook's own portions; the batch grows only for what the leftovers need beyond that. Decided by the user.
 - **Alternatives:** every planned leftover makes the batch bigger, on top of the extra.
