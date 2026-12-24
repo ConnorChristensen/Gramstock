@@ -19,6 +19,7 @@
       "dependencies": {
         "@gramstock/catalog-contract": "workspace:*",
         "@gramstock/identity-contract": "workspace:*",
+        "@gramstock/planner-contract": "workspace:*",
         "@gramstock/recipes-contract": "workspace:*",
         "@gramstock/shared": "workspace:*",
         "@gramstock/stock-contract": "workspace:*",
@@ -226,6 +227,57 @@
       },
       "peerDependencies": {
         "react": "19.3.1",
+      },
+    },
+    "modules/planner": {
+      "name": "@gramstock/planner",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/identity-contract": "workspace:*",
+        "@gramstock/planner-contract": "workspace:*",
+        "@gramstock/recipes-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@orpc/server": "1.17.4",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@gramstock/planner-memory": "workspace:*",
+        "@gramstock/planner-sqlite": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+      },
+    },
+    "modules/planner/adapters/memory": {
+      "name": "@gramstock/planner-memory",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/planner-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+      },
+    },
+    "modules/planner/adapters/sqlite": {
+      "name": "@gramstock/planner-sqlite",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/planner-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "drizzle-kit": "1.0.0-rc.6",
+      },
+    },
+    "modules/planner/contract": {
+      "name": "@gramstock/planner-contract",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/identity-contract": "workspace:*",
+        "@gramstock/recipes-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@orpc/contract": "1.17.4",
+        "zod": "4.6.7",
       },
     },
     "modules/recipes": {
@@ -570,6 +622,14 @@
     "@gramstock/identity-ui": ["@gramstock/identity-ui@workspace:modules/identity/ui"],
 
     "@gramstock/open-food-facts": ["@gramstock/open-food-facts@workspace:sources/open-food-facts"],
+
+    "@gramstock/planner": ["@gramstock/planner@workspace:modules/planner"],
+
+    "@gramstock/planner-contract": ["@gramstock/planner-contract@workspace:modules/planner/contract"],
+
+    "@gramstock/planner-memory": ["@gramstock/planner-memory@workspace:modules/planner/adapters/memory"],
+
+    "@gramstock/planner-sqlite": ["@gramstock/planner-sqlite@workspace:modules/planner/adapters/sqlite"],
 
     "@gramstock/recipes": ["@gramstock/recipes@workspace:modules/recipes"],
 

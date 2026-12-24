@@ -1,0 +1,167 @@
+// The inputs of the planner operations and what they answer with. IDs are the caller's, so that sending a request
+// again is the same request. Amounts in an input are plain numbers in g or ml; the module checks them.
+import { z } from "zod";
+import { Measure } from "@gramstock/shared/amounts/shared";
+import { Grams } from "@gramstock/shared/amounts/gram";
+import { Millilitres } from "@gramstock/shared/amounts/millilitre";
+import { LocalDate, Timestamp } from "@gramstock/shared/dates";
+import { FoodId, MealSlotId, PersonId, PlanDishId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
+import { Locale } from "@gramstock/shared/request-context";
+import { PortionRecord, SlotName, SlotRecord, WeekDay } from "./records.ts";
+
+/** The most slots a household can have at once. */
+export const MAX_SLOTS = 12;
+
+/** A5-style whole save: the slots there should be, in order. One left out is removed. */
+export const UpdateSlotsInput = z.object({
+  slots: z
+    .array(z.object({ id: MealSlotId, name: SlotName }))
+    .min(1)
+    .max(MAX_SLOTS)
+    .refine((slots) => new Set(slots.map((slot) => slot.id)).size === slots.length, "duplicate_ids"),
+  /** The `updated_at` of the slots as read. */
+  expected_updated_at: Timestamp,
+});
+export type UpdateSlotsInput = z.input<typeof UpdateSlotsInput>;
+
+export const UpdateSettingsInput = z.object({ week_start: WeekDay, expected_updated_at: Timestamp });
+export type UpdateSettingsInput = z.input<typeof UpdateSettingsInput>;
+
+export const SetUsualPortionInput = z.object({
+  person_id: PersonId,
+  /** Grams above 0, or null for none. */
+  grams: z.number().nullable(),
+  /** The `updated_at` of the portion as read; null if it was never set. */
+  expected_updated_at: Timestamp.nullable(),
+});
+export type SetUsualPortionInput = z.input<typeof SetUsualPortionInput>;
+
+export const GetWeekInput = z.object({
+  /** A day of the week wanted; null for the household's today. */
+  date: LocalDate.nullable().default(null),
+});
+export type GetWeekInput = z.input<typeof GetWeekInput>;
+
+export const PortionInput = z.object({
+  person_id: PersonId,
+  /** Above 0, in grams, or in ml for a liquid food. */
+  grams: z.number(),
+  origin: z.enum(["manual", "default"]),
+});
+export type PortionInput = z.input<typeof PortionInput>;
+
+/** F2: at least one person, each once. */
+const portions = z
+  .array(PortionInput)
+  .min(1)
+  .max(100)
+  .refine((rows) => new Set(rows.map((row) => row.person_id)).size === rows.length, "duplicate_ids");
+
+export const AddEntryInput = z.object({
+  id: PlanEntryId,
+  date: LocalDate,
+  slot_id: MealSlotId,
+  what: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("cook"), recipe_id: RecipeId, extra_g: z.number().default(0) }),
+    z.object({ kind: z.literal("from_batch"), batch_dish_id: PlanDishId }),
+    z.object({ kind: z.literal("food"), food_id: FoodId }),
+  ]),
+  portions,
+});
+export type AddEntryInput = z.input<typeof AddEntryInput>;
+
+/** Who eats and how much. What the meal is doesn't change: it is removed and added again. */
+export const UpdateEntryInput = z.object({
+  id: PlanEntryId,
+  portions,
+  /** Only for a `cook` entry. */
+  extra_g: z.number().default(0),
+  expected_updated_at: Timestamp,
+});
+export type UpdateEntryInput = z.input<typeof UpdateEntryInput>;
+
+export const EntryIdInput = z.object({ id: PlanEntryId });
+export type EntryIdInput = z.input<typeof EntryIdInput>;
+
+/** F5: the batches a meal on this date and slot can eat from. */
+export const ListBatchesInput = z.object({ date: LocalDate, slot_id: MealSlotId });
+export type ListBatchesInput = z.input<typeof ListBatchesInput>;
+
+const amount = z.union([Grams, Millilitres]);
+
+/** The household's slots and the version they are saved against. */
+export const SlotsView = z.object({ slots: z.array(SlotRecord), updated_at: Timestamp });
+export type SlotsView = z.infer<typeof SlotsView>;
+
+export const SettingsView = z.object({ week_start: WeekDay, updated_at: Timestamp });
+export type SettingsView = z.infer<typeof SettingsView>;
+
+/** A person's usual portion; `updated_at` null if never set. */
+export const UsualPortion = z.object({ person_id: PersonId, grams: Grams.nullable(), updated_at: Timestamp.nullable() });
+export type UsualPortion = z.infer<typeof UsualPortion>;
+
+/** What a meal is called: a recipe's name, or a food's with what a product's name is formatted from. */
+export const MealLabel = z.object({
+  name: z.string(),
+  brand: z.string().nullable(),
+  /** A product's package size, in its measure. */
+  package_size: amount.nullable(),
+  measure: Measure,
+  /** The recipe or food has been deleted since. */
+  deleted: z.boolean(),
+});
+export type MealLabel = z.infer<typeof MealLabel>;
+
+export const MissingFood = z.object({ food_id: FoodId, name: z.string() });
+export type MissingFood = z.infer<typeof MissingFood>;
+
+export const Meal = z.object({
+  id: PlanEntryId,
+  date: LocalDate,
+  slot_id: MealSlotId,
+  position: z.int(),
+  kind: z.enum(["cook", "from_batch", "food"]),
+  label: MealLabel,
+  /** `cook`: its recipe. `from_batch`: the batch's. Null for a food. */
+  recipe_id: RecipeId.nullable(),
+  /** `cook`: its dish. `from_batch`: the dish it is eaten from. */
+  dish_id: PlanDishId.nullable(),
+  /** `from_batch`: the day the batch is cooked. */
+  batch_date: LocalDate.nullable(),
+  food_id: FoodId.nullable(),
+  /** `cook`: what is made beyond the portions. */
+  extra_g: Grams.nullable(),
+  /** `cook`, F4: the portions, those of later meals eaten from it, and the extra. */
+  batch_g: Grams.nullable(),
+  /** Whether it was marked cooked or eaten. */
+  done: z.boolean(),
+  portions: z.array(PortionRecord.pick({ person_id: true, grams: true, origin: true })),
+  /** F9: what stock can't cover; none if it can. Null when it isn't checked (past, done, eaten from a batch, no stock module). */
+  missing: z.array(MissingFood).nullable(),
+  updated_at: Timestamp,
+});
+export type Meal = z.infer<typeof Meal>;
+
+export const WeekView = z.object({
+  start: LocalDate,
+  end: LocalDate,
+  today: LocalDate,
+  /** The rows: the household's slots, and removed ones that still have a meal this week. */
+  slots: z.array(SlotRecord),
+  /** By date, slot and position. */
+  meals: z.array(Meal),
+});
+export type WeekView = z.infer<typeof WeekView>;
+
+/** F5: a planned batch to eat from. */
+export const BatchOption = z.object({ dish_id: PlanDishId, date: LocalDate, slot_id: MealSlotId, recipe_id: RecipeId, label: MealLabel });
+export type BatchOption = z.infer<typeof BatchOption>;
+
+/** What the household's plan starts with. Only the host gives it, at a start. */
+export const SetUpInput = z.object({
+  /** The household's language, which the default slots are named in (L8). */
+  locale: Locale,
+  /** The household's country, which decides the usual first day of the week (L4). */
+  country: z.string().regex(/^[A-Z]{2}$/u),
+});
+export type SetUpInput = z.input<typeof SetUpInput>;

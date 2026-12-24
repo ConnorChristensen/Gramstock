@@ -38,6 +38,15 @@ export type RecipeIngredientId = z.infer<typeof RecipeIngredientId>;
 export const CookId = z.uuidv7().brand<"CookId">();
 export type CookId = z.infer<typeof CookId>;
 
+export const MealSlotId = z.uuidv7().brand<"MealSlotId">();
+export type MealSlotId = z.infer<typeof MealSlotId>;
+
+export const PlanEntryId = z.uuidv7().brand<"PlanEntryId">();
+export type PlanEntryId = z.infer<typeof PlanEntryId>;
+
+export const PlanDishId = z.uuidv7().brand<"PlanDishId">();
+export type PlanDishId = z.infer<typeof PlanDishId>;
+
 export const ShortfallId = z.uuidv7().brand<"ShortfallId">();
 export type ShortfallId = z.infer<typeof ShortfallId>;
 

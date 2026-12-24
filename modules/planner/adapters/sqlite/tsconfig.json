@@ -1,0 +1,8 @@
+// Compiler settings for the planner SQLite adapter: no Bun or Node types, so the adapter also runs on
+// Node.js with another Drizzle SQLite driver (it receives its database from the host).
+
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": { "types": [] },
+  "include": ["src"]
+}

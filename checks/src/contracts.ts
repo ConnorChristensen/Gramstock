@@ -13,6 +13,10 @@ import { IdentityError } from "@gramstock/identity-contract/errors";
 import { IdentityEvent } from "@gramstock/identity-contract/events";
 import { HouseholdRecord, PersonRecord } from "@gramstock/identity-contract/records";
 import { IDENTITY_CONTRACT_VERSION, identityContract } from "@gramstock/identity-contract/routes";
+import { PlannerError } from "@gramstock/planner-contract/errors";
+import { PlannerEvent } from "@gramstock/planner-contract/events";
+import { PLANNER_CONTRACT_VERSION, plannerContract } from "@gramstock/planner-contract/routes";
+import { WeekViewWire } from "@gramstock/planner-contract/wire";
 import { RecipesError } from "@gramstock/recipes-contract/errors";
 import { RecipesEvent } from "@gramstock/recipes-contract/events";
 import { RECIPES_CONTRACT_VERSION, recipesContract } from "@gramstock/recipes-contract/routes";
@@ -73,6 +77,14 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
       RecipeView: { schema: RecipeViewWire, strategy: "output" },
     },
   });
+  const planner = await generator.generate(plannerContract, {
+    info: { title: "Gramstock planner", version: PLANNER_CONTRACT_VERSION },
+    servers: [{ url: "/planner" }],
+    commonSchemas: {
+      PlannerError: { schema: PlannerError, strategy: "output" },
+      Week: { schema: WeekViewWire, strategy: "output" },
+    },
+  });
   return [
     { path: "modules/identity/contract/openapi.json", content: json(identity) },
     { path: "modules/identity/contract/events.schema.json", content: json(z.toJSONSchema(IdentityEvent, { io: "output" })) },
@@ -82,6 +94,8 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
     { path: "modules/stock/contract/events.schema.json", content: json(z.toJSONSchema(StockEvent, { io: "output" })) },
     { path: "modules/recipes/contract/openapi.json", content: json(recipes) },
     { path: "modules/recipes/contract/events.schema.json", content: json(z.toJSONSchema(RecipesEvent, { io: "output" })) },
+    { path: "modules/planner/contract/openapi.json", content: json(planner) },
+    { path: "modules/planner/contract/events.schema.json", content: json(z.toJSONSchema(PlannerEvent, { io: "output" })) },
   ];
 }
 

@@ -1,0 +1,46 @@
+// The planner's refusals as codes with typed parameters (ERD section 13, rule 1): a Zod discriminated union, so a
+// UI `switch` that misses a new code fails to compile. No English sentences cross the contract.
+import { z } from "zod";
+import { Timestamp } from "@gramstock/shared/dates";
+import { FoodId, MealSlotId, PersonId, PlanDishId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
+import { Permission } from "@gramstock/shared/request-context";
+
+export const PlannerError = z.discriminatedUnion("code", [
+  /** The caller's context lacks the permission. */
+  z.object({ code: z.literal("permission_denied"), permission: Permission }),
+  /** Only an organiser (the `owner` role) may change the planner's settings. */
+  z.object({ code: z.literal("owner_only") }),
+  /** An input failed its schema or a rule about one field: `field` is its path. */
+  z.object({ code: z.literal("invalid_input"), field: z.string(), reason: z.string() }),
+  /** The planner hasn't been set up. */
+  z.object({ code: z.literal("not_set_up") }),
+  z.object({ code: z.literal("slot_not_found"), slot_id: MealSlotId }),
+  z.object({ code: z.literal("entry_not_found"), entry_id: PlanEntryId }),
+  z.object({ code: z.literal("person_not_found"), person_id: PersonId }),
+  z.object({ code: z.literal("recipe_not_found"), recipe_id: RecipeId }),
+  z.object({ code: z.literal("food_not_found"), food_id: FoodId }),
+  z.object({ code: z.literal("batch_not_found"), dish_id: PlanDishId }),
+  /** F5: leftovers are eaten after the batch is cooked, not before or in the same slot of the same day. */
+  z.object({ code: z.literal("batch_not_earlier"), dish_id: PlanDishId }),
+  /** Other meals are eaten from this one's batch: they are removed first. */
+  z.object({ code: z.literal("batch_in_use"), entry_ids: z.array(PlanEntryId) }),
+  /** The meal was cooked or eaten: it is undone first. */
+  z.object({ code: z.literal("entry_done"), entry_id: PlanEntryId }),
+  /** F10: a past day isn't planned or changed; correcting one comes later (F10a). */
+  z.object({ code: z.literal("day_past") }),
+  /** The ID already belongs to another meal (a repeat of the same request is fine). */
+  z.object({ code: z.literal("id_in_use"), id: PlanEntryId }),
+  /** Rule 6.12: what is being saved changed after the caller read it. */
+  z.object({ code: z.literal("changed_since_read"), current_updated_at: Timestamp.nullable() }),
+]);
+export type PlannerError = z.infer<typeof PlannerError>;
+
+/** What the planner module throws: one `PlannerError`. */
+export class PlannerFailure extends Error {
+  readonly error: PlannerError;
+  constructor(error: PlannerError) {
+    super(error.code);
+    this.name = "PlannerFailure";
+    this.error = error;
+  }
+}

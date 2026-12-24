@@ -1,0 +1,18 @@
+{
+  "name": "@gramstock/planner-contract",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@gramstock/catalog-contract": "workspace:*",
+    "@gramstock/identity-contract": "workspace:*",
+    "@gramstock/recipes-contract": "workspace:*",
+    "@gramstock/shared": "workspace:*",
+    "@orpc/contract": "1.17.4",
+    "zod": "4.6.7"
+  }
+}
