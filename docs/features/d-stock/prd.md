@@ -60,7 +60,7 @@ A package whose estimate reaches 0 stays listed as **"probably empty"** until it
 ### D11. Shortfalls
 **M** · For: [Organiser]
 
-When a deduction needs more than the stock has, the shortfall is recorded (not negative stock) and the food is flagged "check stock".
+When a deduction needs more than the stock has, the shortfall is recorded (not negative stock) and the food is flagged "check stock": a message on Today (H2) says which recipe, cooked on which date, tried to take more than there was. Being short is shown before cooking too, on the recipe (E8).
 
 ### D12. Cooked dishes in stock
 **M** · For: [Organiser], [Member], [Nutrition tracker]

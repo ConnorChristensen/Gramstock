@@ -4,6 +4,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-24: A shortfall is a message on Today, naming the recipe and date
+- **Decision:** the warning comes before cooking, where the recipe shows what there isn't enough of (E8). If a cook still asks for more than the records hold, the recipe and date are kept, and Today shows them as a message once it is built. The stock view shows nothing. Decided by the user.
+- **Alternatives:** a "Check stock" filter in the stock view; flagged foods as rows in it, with a badge; a box above its list.
+- **Why:** a food that ran out may have no row in a list of what is in stock, and the warning that matters is the one before cooking. Today already gathers what needs attention (H2).
+- **Given up:** nothing shows a shortfall until Today is built.
+- **Affects:** D11, H2; [D's ERD](../features/d-stock/erd.md). The shortfall holds the food, amount, date and cook, so the message is written from those and no sentence is stored.
+
 ## 2026-12-24: Cooking opens a sealed package it takes part of
 - **Decision:** when a cook takes some of a sealed package and leaves some, the package is opened, and its date changes as for any opening (D5). Undoing the cook seals it again with its old date. Decided by the user.
 - **Alternatives:** lower the amount and leave the package sealed until someone opens it.

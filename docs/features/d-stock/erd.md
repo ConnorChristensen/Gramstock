@@ -115,5 +115,5 @@ A cook can be undone **only while none of the packages it drew from has been rem
 ## Open questions
 1. **Built but not confirmed by the product owner:**
    - Adding any package of a food resolves its shortfalls, however little, also a cook's leftovers of a dish that was short.
-   - A shortfall can't be dismissed yet, and no screen shows "check stock": there is no design.
+   - A shortfall can't be dismissed yet. Today, which will show them, has no design for the message.
    - After an undo, a package stays open while another cook drew from it, and keeps a date that freezing or thawing set.

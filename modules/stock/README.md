@@ -29,7 +29,7 @@ Failures throw `StockFailure`, whose `error` is a code with typed parameters (`c
 
 ## Not built yet
 - The shelf-life reference table, matching and caution (C3, C4's effect, C7, C8's FoodKeeper origin): until then a product with no setting for a package's state needs a typed date ([decision](../../docs/decisions/stock.md)). The settings table has no `reference_id`, `origin` or `confirmed` yet.
-- "Check stock" on a screen (D11) and dismissing a shortfall. Nothing on a screen cooks yet, so only the API lowers a package's remaining amount.
+- The "check stock" message (D11, on Today) and dismissing a shortfall. Nothing on a screen cooks yet, so only the API lowers a package's remaining amount.
 - Keep-stocked rules (B9, `below_minimum`), the daily reminder, the history and drift report (D15), and listing dated packages of a food that now never expires.
 
 ## Using it
