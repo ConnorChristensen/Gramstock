@@ -19,7 +19,7 @@ const STAMP = Timestamp.parse("2026-01-01T10:00:00.000Z");
 
 test("a product without its food is refused by the database, and the refusal changes nothing", async () => {
   const storage = createSqliteStorage(newSqliteDatabase());
-  const orphan = { food_id: newId(FoodId), brand: null, package_size: null, loose: false, prepared: false, created_at: STAMP, updated_at: STAMP };
+  const orphan = { food_id: newId(FoodId), brand: null, package_size: null, loose: false, prepared: false, listed: true, created_at: STAMP, updated_at: STAMP };
   await expect(storage.transaction((tx) => tx.insertProduct(orphan))).rejects.toThrow();
   // The failed transaction was rolled back, so the next one starts clean.
   const food = { id: orphan.food_id, kind: "product" as const, name: FoodName.parse("Test Rice"), measure: "g" as const, archived_at: null, created_at: STAMP, updated_at: STAMP };

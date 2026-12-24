@@ -32,7 +32,7 @@ import { BarcodeRecord, InheritanceChoiceRecord, MembershipRecord } from "./reco
 import { AncestorWire, BarcodeMatchWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.6.0";
+export const CATALOG_CONTRACT_VERSION = "0.7.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {

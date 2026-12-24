@@ -178,6 +178,17 @@ export interface CatalogModule extends Catalog {
   pruneEvents(): Promise<number>;
 }
 
+/** The foods of the food list: not archived, and not the dish of one planned meal (F14). */
+async function listedFoods(tx: CatalogTransaction): Promise<FoodRecord[]> {
+  const foods: FoodRecord[] = [];
+  for (const food of await tx.listFoods()) {
+    if (food.archived_at === null && (await tx.getProduct(food.id))?.listed !== false) {
+      foods.push(food);
+    }
+  }
+  return foods;
+}
+
 export function createCatalog(options: CatalogOptions): CatalogModule {
   const { storage } = options;
   const now = options.now ?? systemNow;
@@ -204,7 +215,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         };
         const wantedProduct: ProductRecord | null =
           input.kind === "product"
-            ? { food_id: input.id, brand: input.brand, package_size: size, loose: input.loose, prepared: false, created_at: stamp, updated_at: stamp }
+            ? { food_id: input.id, brand: input.brand, package_size: size, loose: input.loose, prepared: false, listed: true, created_at: stamp, updated_at: stamp }
             : null;
 
         const existing = await tx.getFood(input.id);
@@ -312,7 +323,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         if (existing === null) {
           const stamp = now();
           await tx.insertFood({ id: input.id, kind: "product", name: input.name, measure: "g", archived_at: null, created_at: stamp, updated_at: stamp });
-          await tx.insertProduct({ food_id: input.id, brand: null, package_size: null, loose: true, prepared: true, created_at: stamp, updated_at: stamp });
+          await tx.insertProduct({ food_id: input.id, brand: null, package_size: null, loose: true, prepared: true, listed: input.listed, created_at: stamp, updated_at: stamp });
           await publish(tx, stamp, { type: "catalog.food.created", subject: input.id, data: {} });
           return viewOf(tx, await requireFood(tx, input.id));
         }
@@ -367,7 +378,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
 
     async listFoods(context) {
       requirePermission(context, "catalog:read");
-      return storage.transaction(async (tx) => viewsOf(tx, (await tx.listFoods()).filter((food) => food.archived_at === null)));
+      return storage.transaction(async (tx) => viewsOf(tx, await listedFoods(tx)));
     },
 
     async listMemberships(context) {
@@ -453,10 +464,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
           }
         } else {
           // The top level: foods with no category that is still active, so an archived category never hides what was in it.
-          for (const food of await tx.listFoods()) {
-            if (food.archived_at !== null) {
-              continue;
-            }
+          for (const food of await listedFoods(tx)) {
             let inActiveCategory = false;
             for (const edge of await tx.listParents(food.id)) {
               if ((await requireFood(tx, edge.category_id)).archived_at === null) {
@@ -542,7 +550,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       const input = parseInput(FindDuplicatesInput, raw);
       const key = duplicateKey(input.name);
       return storage.transaction(async (tx) => {
-        const matches = (await tx.listFoods()).filter((food) => food.archived_at === null && duplicateKey(food.name) === key);
+        const matches = (await listedFoods(tx)).filter((food) => duplicateKey(food.name) === key);
         return viewsOf(tx, matches);
       });
     },

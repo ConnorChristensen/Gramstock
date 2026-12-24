@@ -74,6 +74,8 @@ export const ProductRecord = z.object({
   loose: z.boolean(),
   /** The finished output of a recipe (E1): the recipes module made it, and only it renames or archives it. */
   prepared: z.boolean(),
+  /** False for the dish of one planned meal (F14): the food list, the pickers and the duplicate check leave it out. */
+  listed: z.boolean(),
   created_at: Timestamp,
   updated_at: Timestamp,
 });

@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.7.0: a product says whether it is `listed`. `saveDish` can make the dish of one planned meal unlisted, which `listFoods`, `browse` and `findDuplicates` leave out (B15, F14). A new column, with a migration.
 - UI: the food form can be shown in another screen's panel (`embedded`).
 - UI: a card on the food form can be changed to another food without renaming either (B2, B16). A save now takes lines out before it adds them.
 - UI: a line taken off a card and put back on the food form is no longer removed on save.

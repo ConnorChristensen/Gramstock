@@ -62,6 +62,7 @@ export class FakeCatalog implements CatalogForStock {
       package_size: size,
       loose: spec.loose ?? false,
       prepared: false,
+      listed: true,
       created_at: STAMP,
       updated_at: STAMP,
     });

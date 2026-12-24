@@ -43,7 +43,7 @@ export interface Catalog {
   getFood(context: RequestContext, input: FoodIdInput): Promise<FoodView>;
   /** The foods with these IDs, archived ones too, in the order asked. An ID that is no food of the household is left out. */
   getFoods(context: RequestContext, input: GetFoodsInput): Promise<FoodView[]>;
-  /** B10, D1: every food that is not archived, products and categories, by name: what a screen searches when someone picks a food. */
+  /** B10, D1: every food that is not archived, products and categories, by name: what a screen searches when someone picks a food. The dish of one planned meal is left out (F14); `getFoods` still reads it. */
   listFoods(context: RequestContext): Promise<FoodView[]>;
 
   /** B2: puts a member inside a category. Refused if it would make a loop. Repeating it changes nothing. */

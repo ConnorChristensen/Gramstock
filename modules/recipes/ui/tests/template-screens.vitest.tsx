@@ -36,7 +36,7 @@ function product(id: string, name: string, options: { measure?: "g" | "ml"; dish
   return {
     kind: "product",
     food: { id, name, measure: options.measure ?? "g", archived_at: options.archived === true ? VERSION : null, ...made },
-    product: { food_id: id, brand: null, package_size: null, loose: true, prepared: options.dish === true, ...made },
+    product: { food_id: id, brand: null, package_size: null, loose: true, prepared: options.dish === true, listed: true, ...made },
   };
 }
 const FOODS = [

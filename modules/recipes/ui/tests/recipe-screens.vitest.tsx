@@ -45,7 +45,7 @@ function food(id: string, name: string, options: { dish?: boolean; archived?: bo
   return {
     kind: "product",
     food: { id, name, measure: "g", archived_at: options.archived === true ? VERSION : null, created_at: VERSION, updated_at: VERSION },
-    product: { food_id: id, brand: null, package_size: null, loose: true, prepared: options.dish === true, created_at: VERSION, updated_at: VERSION },
+    product: { food_id: id, brand: null, package_size: null, loose: true, prepared: options.dish === true, listed: true, created_at: VERSION, updated_at: VERSION },
   };
 }
 const FOODS = [food(ONIONS, "Test Onions"), food(BEANS, "Test Beans"), food(SAUCE_DISH, "Test Sauce", { dish: true }), food(CHILI_DISH, "Test Chili", { dish: true }), food(GONE, "Test Gone", { archived: true })];

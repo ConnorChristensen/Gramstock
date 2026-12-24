@@ -46,7 +46,7 @@ function bodyOf(input: unknown): Record<string, unknown> {
 function fakeHost(options: Options = {}) {
   const calls: Call[] = [];
   let refused = false;
-  const milk = { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml", archived_at: null, created_at: VERSION, updated_at: VERSION }, product: { food_id: MILK, brand: "Test Dairy Co", package_size: 1000, loose: false, prepared: options.dish === true, created_at: VERSION, updated_at: VERSION } };
+  const milk = { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml", archived_at: null, created_at: VERSION, updated_at: VERSION }, product: { food_id: MILK, brand: "Test Dairy Co", package_size: 1000, loose: false, prepared: options.dish === true, listed: true, created_at: VERSION, updated_at: VERSION } };
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
       const name = path.join(".");

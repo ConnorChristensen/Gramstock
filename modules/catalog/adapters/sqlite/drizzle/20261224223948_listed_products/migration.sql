@@ -1,0 +1,1 @@
+ALTER TABLE `catalog_product` ADD `listed` integer DEFAULT true NOT NULL;

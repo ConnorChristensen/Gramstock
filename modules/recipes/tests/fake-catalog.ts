@@ -16,13 +16,13 @@ export class FakeCatalog implements CatalogForRecipes {
   /** How often a dish was made or renamed, to see that a refused save touched nothing. */
   saved = 0;
 
-  private put(id: FoodId, kind: "product" | "category", name: string, measure: Measure, prepared = false): FoodId {
+  private put(id: FoodId, kind: "product" | "category", name: string, measure: Measure, prepared = false, listed = true): FoodId {
     const food = FoodRecord.parse({ id, kind, name, measure, archived_at: null, created_at: STAMP, updated_at: STAMP });
     this.foods.set(
       id,
       kind === "category"
         ? { kind, food }
-        : { kind, food, product: ProductRecord.parse({ food_id: id, brand: null, package_size: null, loose: true, prepared, created_at: STAMP, updated_at: STAMP }) },
+        : { kind, food, product: ProductRecord.parse({ food_id: id, brand: null, package_size: null, loose: true, prepared, listed, created_at: STAMP, updated_at: STAMP }) },
     );
     return id;
   }
@@ -89,7 +89,7 @@ export class FakeCatalog implements CatalogForRecipes {
       throw new CatalogFailure({ code: "food_archived", food_id: id });
     }
     this.saved += 1;
-    this.put(id, "product", input.name, "g", true);
+    this.put(id, "product", input.name, "g", true, existing?.kind === "product" ? existing.product.listed : (input.listed ?? true));
     return this.require(id);
   });
 

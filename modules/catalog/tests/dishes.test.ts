@@ -73,3 +73,19 @@ test("an archived dish stays archived: it cannot be saved again, and archiving i
   expect(await published(fixture, archive)).toEqual([]);
   expect(await refusal(() => fixture.catalog.saveDish(fixture.home, { id, name: "Test Chili" }))).toEqual({ code: "food_archived", food_id: id });
 });
+
+test("F14: the dish of one planned meal is left out of the food list, the browser and the duplicate check, and read by its ID", async () => {
+  const fixture = newFixture();
+  const listed = await makeDish(fixture, "Test Bowl");
+  const id = newId(FoodId);
+  await fixture.catalog.saveDish(fixture.home, { id, name: "Test Bowl", listed: false });
+  const idsOf = (views: readonly { food: { id: FoodId } }[]) => views.map((view) => view.food.id);
+  expect(idsOf(await fixture.catalog.listFoods(fixture.home))).toEqual([listed]);
+  expect(idsOf(await fixture.catalog.findDuplicates(fixture.home, { name: "Test Bowl" }))).toEqual([listed]);
+  expect(JSON.stringify(await fixture.catalog.browse(fixture.home, { category_id: null }))).not.toContain(id);
+  expect(await fixture.catalog.getFoods(fixture.home, { ids: [id] })).toMatchObject([{ product: { prepared: true, listed: false } }]);
+
+  // Saving it again, as a repeated request does, doesn't list it.
+  await fixture.catalog.saveDish(fixture.home, { id, name: "Test Bowl 2" });
+  expect(await fixture.catalog.getFood(fixture.home, { id })).toMatchObject({ product: { listed: false } });
+});

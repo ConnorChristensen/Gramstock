@@ -67,7 +67,7 @@ export class World {
       Promise.resolve(
         input.ids.flatMap((id) => {
           const food = this.foods.get(FoodId.parse(id));
-          return food === undefined ? [] : [{ kind: "product" as const, food, product: ProductRecord.parse({ food_id: food.id, brand: null, package_size: null, loose: false, prepared: false, created_at: STAMP, updated_at: STAMP }) }];
+          return food === undefined ? [] : [{ kind: "product" as const, food, product: ProductRecord.parse({ food_id: food.id, brand: null, package_size: null, loose: false, prepared: false, listed: true, created_at: STAMP, updated_at: STAMP }) }];
         }),
       ),
   };

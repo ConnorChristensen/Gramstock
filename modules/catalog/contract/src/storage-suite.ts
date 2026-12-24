@@ -77,6 +77,7 @@ function productOf(row: FoodRecord): ProductRecord {
     package_size: gram.of(500),
     loose: false,
     prepared: false,
+    listed: true,
     created_at: T1,
     updated_at: T1,
   };
@@ -162,7 +163,7 @@ export function storageTests(create: () => CatalogStorage): StorageTest[] {
       await tx.insertProduct(extra);
     });
     expectData(await storage.transaction((tx) => tx.getProduct(row.id)), extra, "getProduct");
-    const changed = { ...extra, brand: null, prepared: true, updated_at: T2 };
+    const changed = { ...extra, brand: null, prepared: true, listed: false, updated_at: T2 };
     await storage.transaction((tx) => tx.updateProduct(changed));
     expectData(await storage.transaction((tx) => tx.getProduct(row.id)), changed, "after update");
     await expectThrows(() => storage.transaction((tx) => tx.insertProduct(extra)), StorageConflict, "second insert");
