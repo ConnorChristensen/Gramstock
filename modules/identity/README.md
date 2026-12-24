@@ -19,3 +19,6 @@ The household and its people ([A](../../docs/features/a-accounts-and-households/
 - **Refused:** an empty or too long name, a name a current person has (capitals ignored), an unknown time zone, removing yourself or the last organiser, changing a removed person, and an edit of something changed since it was read.
 - **Colours:** a new person gets the first of the six that the fewest current people have.
 - **Events:** `identity.household.created` and `.changed`, `identity.person.created`, `.changed` and `.archived`, kept 30 days.
+
+## Not built yet
+Sign-in, invitations, passwords and first run (A1, A2, J1): there are no users, so `identity_person.user_id` is always empty. Also each person's language (L2), private targets (A8), and changing the household's language and country.

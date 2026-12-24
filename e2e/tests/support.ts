@@ -5,6 +5,7 @@ import { createORPCClient } from "@orpc/client";
 import { OpenAPILink } from "@orpc/openapi-client/fetch";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { catalogMessages } from "@gramstock/catalog-ui/messages";
+import { identityMessages } from "@gramstock/identity-ui/messages";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { recipesMessages } from "@gramstock/recipes-ui/messages";
 import { FoodId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
@@ -17,7 +18,7 @@ const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new O
 
 const recipes: ContractRouterClient<typeof recipesContract> = createORPCClient(new OpenAPILink(recipesContract, { url: `${HOST_URL}/recipes` }));
 
-export { catalogMessages, recipesMessages, stockMessages };
+export { catalogMessages, identityMessages, recipesMessages, stockMessages };
 
 /** A name no other test uses, so a test finds its own food in a list that every test adds to. */
 export function uniqueName(what: string): string {
