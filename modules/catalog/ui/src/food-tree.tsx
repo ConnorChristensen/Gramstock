@@ -64,8 +64,9 @@ export interface TreeProps {
 export function FoodTree(props: TreeProps) {
   const { graph, t } = props;
   const main = props.mainName.trim() === "" ? t("unnamed_food") : props.mainName.trim();
+  // The middle card is sized by the room the tree has (`@container`), not the window: the form may be in a panel.
   return (
-    <div className="overflow-x-auto">
+    <div className="@container overflow-x-auto">
       <div className="mx-auto flex w-max min-w-full flex-col items-center py-2">
         <Above {...props} of={graph.main} seen={[graph.main]} />
         <CardFrame
@@ -140,7 +141,7 @@ function Bar(props: { index: number; count: number; edge: "top-0" | "bottom-0" }
 /** `flush` is the edge a joining line ends on: it has no margin, so the line touches the card. */
 function CardFrame(props: { wide?: boolean; flush?: "top" | "bottom"; top?: ReactNode; bottom?: ReactNode; children: ReactNode }) {
   return (
-    <div className={`relative ${props.flush === "top" ? "mb-4" : props.flush === "bottom" ? "mt-4" : "my-4"} rounded-xl border bg-card p-4 text-card-foreground shadow-sm ${props.wide === true ? "w-[min(36rem,calc(100vw-2rem))]" : "w-72"}`}>
+    <div className={`relative ${props.flush === "top" ? "mb-4" : props.flush === "bottom" ? "mt-4" : "my-4"} rounded-xl border bg-card p-4 text-card-foreground shadow-sm ${props.wide === true ? "w-[min(36rem,100cqw)]" : "w-72"}`}>
       {props.top === undefined ? null : <div className="absolute start-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2">{props.top}</div>}
       {props.children}
       {props.bottom === undefined ? null : <div className="absolute start-1/2 bottom-0 z-10 -translate-x-1/2 translate-y-1/2 rtl:translate-x-1/2">{props.bottom}</div>}
