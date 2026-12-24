@@ -8,7 +8,7 @@ The week plan ([F](../../docs/features/f-week-planner/prd.md)).
 | `contract/` | `@gramstock/planner-contract`: records, views, refusal codes, events, HTTP routes, ports to other modules, the storage port and its test suite |
 | `adapters/memory/` | `@gramstock/planner-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/planner-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
-| `ui/` | `@gramstock/planner-ui`: the plan, its panels, "Add to plan", the slot and week start settings and the usual portion box, in English and Dutch |
+| `ui/` | `@gramstock/planner-ui`: the plan, its panels (cooking, eating and undoing a meal in them), "Add to plan", the slot and week start settings and the usual portion box, in English and Dutch |
 | `tests/` | the module's tests |
 
 ## What it does so far
@@ -22,4 +22,4 @@ The week plan ([F](../../docs/features/f-week-planner/prd.md)).
 - **Without recipes** only foods can be planned, and nothing is checked against stock.
 
 ## Not built yet
-The screens for cooking, eating and undoing (F8, F8a), correcting past days (F10a), logging a meal (F15), templates (F14), copying weeks and trends (F12, F13), and everything that needs nutrition (F3's automatic portions, F6, F7, F11).
+Correcting past days (F10a), logging a meal (F15), templates (F14), copying weeks and trends (F12, F13), and everything that needs nutrition (F3's automatic portions, F6, F7, F11).

@@ -153,7 +153,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 ## 2026-12-24: What the first recipes build leaves out
 - **Decision:** the first build of recipes leaves out parts that lean on something not built yet. All stay requirements. Decided by the user:
   - **Nutrition** (E1a, E4, E6): no nutrient values on any recipe screen.
-  - **"Who ate":** the cook confirmation has one **Eaten now** amount for the whole household instead of a list of people. Made minus eaten becomes leftovers (D12). The list comes with sign-in and the planner.
+  - **"Who ate":** the cook confirmation has one **Eaten now** amount for the whole household instead of a list of people. Made minus eaten becomes leftovers (D12). The list comes with sign-in and the planner; [a planned meal has it](nutrition-and-planning.md), and cooking from a recipe's page keeps the one amount.
   - **Templates** (E12): with the planner, the only thing that uses them.
   - **Named portions** (B7): an ingredient is typed in g, ml, tsp or tbsp (narrowed by [the food's own unit](#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)).
   - **"To taste" ingredients** (E1c), and **tags, times and images** (E1). Ingredient notes and optional ingredients are in.
