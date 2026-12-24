@@ -3,15 +3,14 @@
 // saved whole under one version; categories typed for the first time are made just before it (B16). Steps and ingredients are
 // moved with buttons, and on a wide screen by dragging their handles too.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ChevronLeft, CircleAlert, GripVertical, Plus, RefreshCw, X } from "lucide-react";
-import { useId, useMemo, useState, type DragEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, GripVertical, Plus, X } from "lucide-react";
+import { useId, useMemo, useState, type DragEvent } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { FoodId as FoodIdSchema, newId, RecipeId, type FoodId, type RecipeIngredientId, type RecipeStepId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
-import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import {
   addLine,
@@ -40,15 +39,12 @@ import {
   type ProblemCode,
   type Step,
 } from "./editor-model.ts";
+import { BackLink, BOX, DeleteControl, EditorSkeleton, FieldError, IconButton, Notice, PAGE, ProblemList, Required, SaveBar, StaleNotice, useOpenedWith } from "./editor-parts.tsx";
 import { errorMessage, recipesErrorOf, type Names } from "./errors.ts";
 import { useFoodName } from "./foods.ts";
 import { unitSymbol } from "./format.ts";
 import { FoodPicker, type FoodChoice } from "./food-picker.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
-
-const PAGE = "mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:p-6";
-const ICON = "size-11 shrink-0 md:size-8";
-const BOX = "rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm";
 
 export interface RecipeEditorProps {
   readonly locale: Locale;
@@ -70,28 +66,11 @@ export function RecipeEditor(props: RecipeEditorProps) {
   return id.success ? <Loader key={generation} {...props} t={t} id={id.data} onReload={reload} /> : <Notice t={t} text={t("recipe_missing")} />;
 }
 
-function Notice(props: { t: RecipesMessages; text: string; retry?: () => void }) {
-  return (
-    <section className={PAGE}>
-      <Alert>
-        <AlertDescription>{props.text}</AlertDescription>
-      </Alert>
-      {props.retry === undefined ? null : <Button type="button" variant="outline" className="h-11 w-fit px-4" onClick={props.retry}>{props.t("retry")}</Button>}
-      <a href="/recipes" className="w-fit py-1 text-sm underline">{props.t("title")}</a>
-    </section>
-  );
-}
-
 function Loader(props: RecipeEditorProps & { t: RecipesMessages; id: RecipeId; onReload: () => void }) {
   const { t } = props;
   const api = useRecipesApi();
   const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: { id: props.id } }));
-  // The editor copies what was read when it opens, so it must not open with a cached answer that is being read again. Once open,
-  // a later read must not take it away: the first settled read is kept as the original.
-  const [original, setOriginal] = useState<RecipeViewWire | null>(null);
-  if (original === null && recipe.data !== undefined && !recipe.isFetching) {
-    setOriginal(recipe.data);
-  }
+  const original = useOpenedWith<RecipeViewWire>(recipe.data, recipe.isFetching);
   if (original === null) {
     if (recipe.isError && recipe.data === undefined) {
       return recipesErrorOf(recipe.error)?.code === "recipe_not_found" ? (
@@ -100,13 +79,7 @@ function Loader(props: RecipeEditorProps & { t: RecipesMessages; id: RecipeId; o
         <Notice t={t} text={t("recipe_failed")} retry={() => { void recipe.refetch(); }} />
       );
     }
-    return (
-      <section className={PAGE} role="status">
-        <span className="sr-only">{t("loading")}</span>
-        <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-64 w-full" />
-      </section>
-    );
+    return <EditorSkeleton t={t} />;
   }
   if (original.recipe.archived_at !== null) {
     return <Notice t={t} text={t("recipe_deleted")} />;
@@ -278,34 +251,12 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
     >
       <section className={`${PAGE} flex-1`}>
         <div className="flex flex-col gap-1">
-          <a href={back} className="inline-flex min-h-8 w-fit items-center gap-1 text-sm text-muted-foreground">
-            <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-            {original === null ? t("title") : original.recipe.name}
-          </a>
+          <BackLink href={back}>{original === null ? t("title") : original.recipe.name}</BackLink>
           <h1 className="text-2xl font-semibold break-words">{original === null ? t("title_new") : t("title_edit", { name: original.recipe.name })}</h1>
           <p className="text-sm text-muted-foreground">{t("required_note")}</p>
         </div>
-        {stale ? (
-          <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
-            <RefreshCw className="size-4 shrink-0 self-start" aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{t("changed_title")}</p>
-              <p className="text-muted-foreground">{t("changed_body")}</p>
-            </div>
-            <Button type="button" variant="outline" className="h-11 px-4 md:h-9" onClick={props.onReload}>{t("reload")}</Button>
-          </div>
-        ) : null}
-        {shown.length === 0 ? null : (
-          <div role="alert" className="flex gap-3 rounded-lg border border-destructive p-3 text-sm text-destructive">
-            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="font-medium">{t("problems_title", { count: shown.length })}</p>
-              <ul>
-                {shown.map((problem, index) => <li key={index} className="break-words">{problemText(problem)}</li>)}
-              </ul>
-            </div>
-          </div>
-        )}
+        {stale ? <StaleNotice t={t} onReload={props.onReload} /> : null}
+        <ProblemList t={t} problems={shown.map(problemText)} />
         {failureText === null ? null : (
           <Alert variant="destructive">
             <AlertDescription>
@@ -357,45 +308,25 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
           </div>
         </div>
 
-        {original === null ? null : confirmingDelete ? (
-          <div role="alertdialog" aria-labelledby={`${id}-delete`} className="flex flex-col gap-2 rounded-md border border-destructive p-3">
-            <p id={`${id}-delete`} className="font-medium">{t("delete_title", { name: original.recipe.name })}</p>
-            <p className="text-sm text-muted-foreground">{t("delete_body")}</p>
-            {usedBy.length === 0 ? null : <p className="text-sm font-medium">{t("delete_used_by", { count: usedBy.length, names: new Intl.ListFormat(locale).format(usedBy) })}</p>}
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="destructive" className="h-11 px-4" disabled={remove.isPending || recipes.data === undefined} onClick={() => { remove.mutate(); }}>
-                {remove.isPending ? t("deleting") : t("delete_confirm", { name: original.recipe.name })}
-              </Button>
-              <Button type="button" variant="outline" className="h-11 px-4" disabled={remove.isPending} onClick={() => { setConfirmingDelete(false); }}>{t("delete_keep")}</Button>
-            </div>
-          </div>
-        ) : (
-          <div>
-            <Button type="button" variant="outline" className="h-11 px-4 text-destructive" onClick={() => { setConfirmingDelete(true); }}>{t("delete_recipe")}</Button>
-          </div>
+        {original === null ? null : (
+          <DeleteControl
+            t={t}
+            label={t("delete_recipe")}
+            name={original.recipe.name}
+            body={t("delete_body")}
+            warning={usedBy.length === 0 ? undefined : t("delete_used_by", { count: usedBy.length, names: new Intl.ListFormat(locale).format(usedBy) })}
+            asking={confirmingDelete}
+            onAsk={setConfirmingDelete}
+            deleting={remove.isPending}
+            disabled={recipes.data === undefined}
+            onDelete={() => { remove.mutate(); }}
+          />
         )}
       </section>
 
-      {/* Above the phone's navigation bar, which is 3.5rem high and also stays at the bottom. */}
-      <div className="sticky bottom-14 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background px-4 py-3 md:bottom-0 md:px-6">
-        <p role="status" className="me-auto text-sm text-muted-foreground">{shown.length === 0 ? "" : t("problems_bar", { count: shown.length })}</p>
-        <Button asChild variant="outline" className="h-11 px-4">
-          <a href={back}>{t("cancel")}</a>
-        </Button>
-        <Button type="submit" className="h-11 px-5" disabled={shown.length > 0 || save.isPending || save.isSuccess}>
-          {save.isPending ? t("saving") : t("save")}
-        </Button>
-      </div>
+      <SaveBar t={t} back={back} problems={shown.length} saving={save.isPending} saved={save.isSuccess} />
     </form>
   );
-}
-
-function Required() {
-  return <span aria-hidden="true" className="text-destructive">{" *"}</span>;
-}
-
-function FieldError(props: { text: string }) {
-  return <span className="text-sm text-destructive first-letter:uppercase">{props.text}</span>;
 }
 
 /** A problem in words, without saying where it is. */
@@ -471,14 +402,6 @@ function dropZone(dragged: Dragged | null, kind: Dragged["kind"], drop: (item: D
       }
     },
   };
-}
-
-function IconButton(props: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <Button type="button" variant="ghost" size="icon" className={ICON} aria-label={props.label} disabled={props.disabled === true} onClick={props.onClick}>
-      {props.children}
-    </Button>
-  );
 }
 
 function StepCard(props: Shared & { step: Step; index: number; added: RecipeIngredientId | null; onAdd: (id: RecipeIngredientId | null) => void }) {
