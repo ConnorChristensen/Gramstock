@@ -75,7 +75,7 @@ A food or recipe a part may use.
 | Field | Type | Notes |
 |---|---|---|
 | part_id | id → recipes_template_part | |
-| food_id | ref → catalog.food | a product, or a recipe's output product (E5); primary key with `part_id` |
+| food_id | ref → catalog.food | a product, a category, or a recipe's output product (E5); primary key with `part_id` |
 | grams_each | int, null | overrides the part's grams for this food |
 
 ### recipes_ingredient
