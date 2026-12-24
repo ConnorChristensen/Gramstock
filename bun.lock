@@ -18,6 +18,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/identity-contract": "workspace:*",
         "@gramstock/recipes-contract": "workspace:*",
         "@gramstock/shared": "workspace:*",
         "@gramstock/stock-contract": "workspace:*",
@@ -148,6 +149,15 @@
       },
       "peerDependencies": {
         "react": "19.3.1",
+      },
+    },
+    "modules/identity/contract": {
+      "name": "@gramstock/identity-contract",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/shared": "workspace:*",
+        "@orpc/contract": "1.17.4",
+        "zod": "4.6.7",
       },
     },
     "modules/recipes": {
@@ -477,6 +487,8 @@
     "@gramstock/e2e": ["@gramstock/e2e@workspace:e2e"],
 
     "@gramstock/host": ["@gramstock/host@workspace:host"],
+
+    "@gramstock/identity-contract": ["@gramstock/identity-contract@workspace:modules/identity/contract"],
 
     "@gramstock/open-food-facts": ["@gramstock/open-food-facts@workspace:sources/open-food-facts"],
 

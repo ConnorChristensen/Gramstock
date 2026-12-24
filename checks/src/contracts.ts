@@ -9,6 +9,10 @@ import { CatalogError } from "@gramstock/catalog-contract/errors";
 import { CatalogEvent } from "@gramstock/catalog-contract/events";
 import { CATALOG_CONTRACT_VERSION, catalogContract } from "@gramstock/catalog-contract/routes";
 import { BarcodeMatchWire, FoodViewWire } from "@gramstock/catalog-contract/wire";
+import { IdentityError } from "@gramstock/identity-contract/errors";
+import { IdentityEvent } from "@gramstock/identity-contract/events";
+import { HouseholdRecord, PersonRecord } from "@gramstock/identity-contract/records";
+import { IDENTITY_CONTRACT_VERSION, identityContract } from "@gramstock/identity-contract/routes";
 import { RecipesError } from "@gramstock/recipes-contract/errors";
 import { RecipesEvent } from "@gramstock/recipes-contract/events";
 import { RECIPES_CONTRACT_VERSION, recipesContract } from "@gramstock/recipes-contract/routes";
@@ -32,6 +36,15 @@ function json(value: unknown): string {
 
 export async function generateContractFiles(): Promise<GeneratedFile[]> {
   // Schemas used again and again are written once, under components, and referred to.
+  const identity = await generator.generate(identityContract, {
+    info: { title: "Gramstock identity", version: IDENTITY_CONTRACT_VERSION },
+    servers: [{ url: "/identity" }],
+    commonSchemas: {
+      IdentityError: { schema: IdentityError, strategy: "output" },
+      Household: { schema: HouseholdRecord, strategy: "output" },
+      Person: { schema: PersonRecord, strategy: "output" },
+    },
+  });
   const catalog = await generator.generate(catalogContract, {
     info: { title: "Gramstock catalog", version: CATALOG_CONTRACT_VERSION },
     servers: [{ url: "/catalog" }],
@@ -61,6 +74,8 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
     },
   });
   return [
+    { path: "modules/identity/contract/openapi.json", content: json(identity) },
+    { path: "modules/identity/contract/events.schema.json", content: json(z.toJSONSchema(IdentityEvent, { io: "output" })) },
     { path: "modules/catalog/contract/openapi.json", content: json(catalog) },
     { path: "modules/catalog/contract/events.schema.json", content: json(z.toJSONSchema(CatalogEvent, { io: "output" })) },
     { path: "modules/stock/contract/openapi.json", content: json(stock) },
