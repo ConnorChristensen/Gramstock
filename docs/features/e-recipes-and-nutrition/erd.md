@@ -179,6 +179,8 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
    - A recipe that uses one in a loop, without being in it, names the loop too and can't be scaled.
    - A deleted recipe is in no loop.
 4. **Built in the screens but not confirmed by the product owner:**
+   - Ingredients open their food's panel on the recipe's page only, not in the editor.
+   - Closing the food's panel, or choosing another ingredient, drops changes not yet saved without asking, as leaving the food form does.
    - The editor says what is wrong only once Save has been pressed, except a deleted food, which it names at once.
    - A scaled amount is shown in whole grams or millilitres from 10, and with one decimal below.
    - A recipe's page says under a food that it is optional, or deleted.

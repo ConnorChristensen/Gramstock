@@ -173,3 +173,32 @@ test("says what can be cooked from stock, on the list and on the recipe", async 
   await expect(page.getByText(t("none_in_stock")).filter({ visible: true })).toBeVisible();
   await fits(page);
 });
+
+test("opens an ingredient's food in a panel and saves a change there, keeping the recipe", async ({ page, locale, isMobile }) => {
+  const language = languageOf(locale);
+  const t = recipesMessages(language);
+  const c = catalogMessages(language);
+  const food = uniqueName("Barley");
+  const recipe = await seedRecipe(uniqueName("Porridge"), await seedProduct(food, "g"));
+
+  await page.goto(`/recipes/${recipe}`);
+  await page.getByRole("textbox", { name: t("make_label") }).fill("800");
+  await page.getByRole("table").getByRole("button", { name: new RegExp(food) }).click();
+  // Beside the recipe on a wide screen, over it on a phone.
+  const panel = page.getByRole(isMobile ? "dialog" : "complementary", { name: new RegExp(food) });
+  const name = panel.getByRole("textbox", { name: c("name_label") }).first();
+  await expect(name).toHaveValue(food);
+  await fits(page);
+  // The form's card takes the panel's width: nothing in it is cut off at the side.
+  expect(await name.evaluate((box) => box.getBoundingClientRect().right <= document.documentElement.clientWidth && box.getBoundingClientRect().left >= 0)).toBe(true);
+  await name.fill(`${food} pearled`);
+  await panel.getByRole("button", { name: c("save_edit") }).click();
+  await expect(panel).toHaveAccessibleName(new RegExp(`${food} pearled`));
+  await expect(name).toHaveValue(`${food} pearled`);
+
+  await panel.getByRole("button", { name: t("food_close") }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("table").getByRole("button", { name: new RegExp(`${food} pearled`) })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: t("make_label") })).toHaveValue("800");
+  await expect(page).toHaveURL(new RegExp(`/recipes/${recipe}$`, "u"));
+});

@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { RecipesApiProvider, type RecipesApi } from "../src/api.tsx";
@@ -15,7 +15,13 @@ import { RecipeEditor } from "../src/recipe-editor.tsx";
 import { RecipeList } from "../src/recipe-list.tsx";
 import { RecipePage } from "../src/recipe-page.tsx";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+/** Stands in for the food form a shell shows in the panel. */
+const foodPanel = (id: string) => <p>{`Food ${id}`}</p>;
 
 const uuid = (number: number) => `01900000-0000-7000-8000-${String(number).padStart(12, "0")}`;
 const ONIONS = uuid(1);
@@ -157,7 +163,7 @@ test("without stock there is no stock column or filter", async () => {
 });
 
 test("E8: the page says what there is of each ingredient and what is missing to make the rest of a dish", async () => {
-  show(fakeHost({ stock: true }).api, <RecipePage locale="en" recipeId={CHILI} />);
+  show(fakeHost({ stock: true }).api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
   expect(await screen.findByText("2 foods are missing or short.")).toBeTruthy();
   expect(screen.getByRole("columnheader", { name: "In stock" })).toBeTruthy();
   expect(screen.getAllByText("have 150 g of 200 g")).toHaveLength(2); // the column, and under the amount for a phone
@@ -165,9 +171,41 @@ test("E8: the page says what there is of each ingredient and what is missing to 
   expect(await screen.findAllByText("to make the rest, missing: Test Beans")).toHaveLength(2);
 });
 
+/** Whether the screen has room for a panel beside the recipe. */
+function screenIs(wide: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: wide, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+}
+
+test("E1: on a wide screen choosing an ingredient opens its food beside the recipe, and closing returns to the name", async () => {
+  screenIs(true);
+  const user = userEvent.setup();
+  show(fakeHost().api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
+  const step = await screen.findByRole("list", { name: "Ingredients of step 2" });
+  const name = within(step).getByRole("button", { name: "Test Sauce" });
+  await user.click(name);
+  const panel = screen.getByRole("complementary", { name: "Test Sauce" });
+  expect(within(panel).getByText(`Food ${SAUCE_DISH}`)).toBeTruthy();
+  await user.click(within(screen.getByRole("table")).getByRole("button", { name: "Test Onions" }));
+  expect(within(screen.getByRole("complementary", { name: "Test Onions" })).getByText(`Food ${ONIONS}`)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Close the food" }));
+  expect(screen.queryByRole("complementary")).toBeNull();
+  expect(document.activeElement?.textContent).toBe("Test Onions");
+});
+
+test("E1: on a small screen the food opens over the recipe", async () => {
+  screenIs(false);
+  const user = userEvent.setup();
+  show(fakeHost().api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
+  await user.click(within(await screen.findByRole("table")).getByRole("button", { name: "Test Onions" }));
+  const sheet = screen.getByRole("dialog", { name: "Test Onions" });
+  expect(within(sheet).getByText(`Food ${ONIONS}`)).toBeTruthy();
+  await user.click(within(sheet).getByRole("button", { name: "Close the food" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 test("the page lists the ingredients in step order and scales every amount", async () => {
   const user = userEvent.setup();
-  show(fakeHost().api, <RecipePage locale="en" recipeId={CHILI} />);
+  show(fakeHost().api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
   expect(await screen.findByText("Finished weight 500 g, estimated.")).toBeTruthy();
   const rows = () => screen.getAllByRole("row").slice(1).map((row) => row.textContent);
   expect(rows()).toEqual(["Test Onions200 g", "Test Saucefrom the recipe Test Sauce300 g"]);

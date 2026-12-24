@@ -52,7 +52,7 @@ A refusal from the server arrives as a code; each module's `errors.ts` turns it 
 Ask only before something the person can't easily take back, and say in one sentence what stays ("Packages still on the shelf, past days and cooks that used it stay as they are."). The confirm button names the action and the thing ("Yes, delete Test Milk 1 L"); the other says what not confirming does ("Keep it"). Frequent actions that can be corrected (scan out, open, tick off) are not confirmed. Browser dialogs (`alert`, `confirm`) are never used.
 
 ## Details beside or over the list
-**Built, not reviewed** (stock view).
+**Built, not reviewed** (stock view, and a recipe's ingredients, which open the food form).
 
 A panel at the end edge on wide screens (1024 px and up), with the list staying where it was; a modal on a phone, with a close button labelled by the screen. The same component for stock details, a recipe's quick view and a shopping entry.
 

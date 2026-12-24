@@ -1,16 +1,18 @@
 "use client";
 // One recipe to read and scale (E1, E7): its ingredients in step order, the steps beside them, each with its own.
-// With stock, each ingredient says what there is of it (E8).
+// With stock, each ingredient says what there is of it (E8). Choosing an ingredient opens its food beside the recipe (E1).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, CircleAlert, Pencil, RotateCcw } from "lucide-react";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { Check, ChevronLeft, CircleAlert, Pencil, RotateCcw, X } from "lucide-react";
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { IngredientWire, LineStockWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { RecipeId, type FoodId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
+import { Dialog, DialogContent, DialogTitle } from "@gramstock/ui/components/dialog";
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
+import { useMediaQuery } from "@gramstock/ui/hooks/use-media-query";
 import { useRecipesApi } from "./api.tsx";
 import { recipesErrorOf } from "./errors.ts";
 import { isDish, useFoodName } from "./foods.ts";
@@ -20,11 +22,16 @@ import { recipesMessages, type Locale, type RecipesMessages } from "./messages.t
 
 const PAGE = "mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6";
 const CARD = "rounded-xl border";
+/** From this width a food opens beside the recipe; below it, over it. */
+const WIDE = "(min-width: 1024px)";
 
-export function RecipePage(props: { locale: Locale; recipeId: string }) {
+/** A food's own screen, to show in the panel. The shell provides it, since this module can't import the catalog's screens. */
+type FoodPanel = (foodId: FoodId) => ReactNode;
+
+export function RecipePage(props: { locale: Locale; recipeId: string; food: FoodPanel }) {
   const t = useMemo(() => recipesMessages(props.locale), [props.locale]);
   const id = RecipeId.safeParse(props.recipeId);
-  return id.success ? <Loader t={t} locale={props.locale} id={id.data} /> : <Failed t={t} message={t("recipe_missing")} />;
+  return id.success ? <Loader t={t} locale={props.locale} id={id.data} food={props.food} /> : <Failed t={t} message={t("recipe_missing")} />;
 }
 
 function Failed(props: { t: RecipesMessages; message: string; retry?: () => void }) {
@@ -48,7 +55,7 @@ function BackToList(props: { t: RecipesMessages }) {
   );
 }
 
-function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId }) {
+function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId; food: FoodPanel }) {
   const { t } = props;
   const api = useRecipesApi();
   const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: { id: props.id } }));
@@ -84,7 +91,7 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId }) {
       </section>
     );
   }
-  return <Recipe t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} />;
+  return <Recipe t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} food={props.food} />;
 }
 
 /** A line with its food's name and its amount as shown. */
@@ -95,11 +102,23 @@ interface Shown {
   readonly amount: string;
 }
 
-function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWire; foods: readonly FoodViewWire[] }) {
+function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWire; foods: readonly FoodViewWire[]; food: FoodPanel }) {
   const { t, locale, view } = props;
   const api = useRecipesApi();
   const nameOf = useFoodName(locale);
   const boxId = useId();
+  const wide = useMediaQuery(WIDE);
+  const [chosen, setChosen] = useState<FoodId | null>(null);
+  // What opened the panel, so that closing it beside the recipe puts the focus back there (the modal does so itself).
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const choose = (id: FoodId, button: HTMLButtonElement) => {
+    opener.current = button;
+    setChosen(id);
+  };
+  const close = () => {
+    setChosen(null);
+    opener.current?.focus();
+  };
   const finished = view.finished.weight_g;
   // Null until something is typed: the box then shows the recipe's own weight, and the amounts are exactly the recipe's.
   const [typed, setTyped] = useState<string | null>(null);
@@ -145,7 +164,11 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   });
   const failure = bad ? t("make_error") : target !== null && scaled.isError ? t(recipesErrorOf(scaled.error)?.code === "invalid_amount" ? "make_too_large" : "make_failed") : null;
 
-  return (
+  const chosenView = chosen === null ? undefined : foods.get(chosen);
+  // An edit can take the chosen ingredient out of the recipe; its panel stays open, still under its name.
+  const chosenName = chosenView === undefined ? "" : nameOf(chosenView);
+
+  const page = (
     <section className={PAGE}>
       <BackToList t={t} />
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -168,7 +191,9 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
           <AlertDescription>{t("loop_alert", { chain: loopChain(view.loop, recipeName) })}</AlertDescription>
         </Alert>
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      {/* Two columns by the room the recipe has, not the window's width: the food's panel takes some of it. */}
+      <div className="@container">
+      <div className="grid items-start gap-4 @min-[44rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className={CARD}>
           <div className="flex flex-col gap-3 p-4 pb-3">
             {scalable ? (
@@ -221,9 +246,9 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
                     <InStock t={t} locale={locale} line={found} optional={line.row.optional} measure={measure} nameOf={missingName} />
                   );
                   return (
-                    <tr key={line.row.id}>
+                    <tr key={line.row.id} className={line.row.food_id === chosen ? "bg-muted" : undefined}>
                       <td className="border-b px-4 py-2.5">
-                        <span className="block font-medium break-words">{line.name}</span>
+                        <FoodName line={line} chosen={chosen} onChoose={choose} className="flex font-medium" />
                         {[...notes(t, line), ...(found?.status === "stocked" && found.frozen > 0 ? [t("in_freezer", { amount: amountText(found.frozen, measure, locale) })] : [])].map((note) => (
                           <span key={note} className="block text-muted-foreground break-words">{note}</span>
                         ))}
@@ -263,7 +288,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
                         {own.map((line) => (
                           <li key={line.row.id} className="flex gap-3">
                             <span className="w-20 shrink-0 text-end font-semibold">{line.amount}</span>
-                            <span className="min-w-0 break-words">{line.name}</span>
+                            <FoodName line={line} chosen={chosen} onChoose={choose} className="min-w-0" />
                           </li>
                         ))}
                       </ul>
@@ -276,7 +301,58 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
           </ol>
         </div>
       </div>
+      </div>
     </section>
+  );
+
+  // One tree with the panel open or not, so the recipe (and what is typed in "Make about") stays as it is.
+  return (
+    <div className="flex flex-1 items-start">
+      <div className="min-w-0 flex-1">{page}</div>
+      {wide && chosen !== null ? (
+        <aside className="sticky top-0 flex h-dvh w-[25rem] shrink-0 flex-col overflow-y-auto border-s bg-background text-sm" aria-label={chosenName}>
+          <div className="flex items-start justify-between gap-2 border-b p-4">
+            <h2 className="text-base font-medium break-words"><bdi>{chosenName}</bdi></h2>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("food_close")} onClick={close}>
+              <X aria-hidden="true" />
+            </Button>
+          </div>
+          {/* A form of its own for each food: what was typed for one never shows under another's name. */}
+          <div key={chosen}>{props.food(chosen)}</div>
+        </aside>
+      ) : null}
+      {!wide && chosen !== null ? (
+        <Dialog open onOpenChange={(isOpen) => { if (!isOpen) { setChosen(null); } }}>
+          {/* Focus goes to the sheet itself, so opening it doesn't bring up a phone's keyboard. */}
+          <DialogContent aria-describedby={undefined} onOpenAutoFocus={focusItself} closeLabel={t("food_close")} className="top-0 start-auto end-0 flex h-dvh max-w-full translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none p-0 sm:max-w-full md:max-w-[25rem] rtl:translate-x-0">
+            <DialogTitle className="border-b p-4 pe-12 break-words"><bdi>{chosenName}</bdi></DialogTitle>
+            <div key={chosen}>{props.food(chosen)}</div>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}
+
+function focusItself(event: Event) {
+  event.preventDefault();
+  if (event.target instanceof HTMLElement) {
+    event.target.focus();
+  }
+}
+
+/** An ingredient's food, which opens it (E1). Underlined only lightly, so a list of them still reads as a list. */
+function FoodName(props: { line: Shown; chosen: FoodId | null; onChoose: (id: FoodId, button: HTMLButtonElement) => void; className: string }) {
+  const { line } = props;
+  return (
+    <button
+      type="button"
+      aria-expanded={line.row.food_id === props.chosen}
+      className={`${props.className} items-center text-start break-words underline decoration-muted-foreground/50 underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11`}
+      onClick={(event) => { props.onChoose(line.row.food_id, event.currentTarget); }}
+    >
+      {line.name}
+    </button>
   );
 }
 

@@ -5,7 +5,7 @@ The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page and the 
 | File | What it holds |
 |---|---|
 | `src/recipe-list.tsx` | Every recipe with its finished weight, searched by recipe or ingredient; with stock, what each is missing and a "Cookable now" filter |
-| `src/recipe-page.tsx` | Ingredients in step order, the steps beside them, and "Make about" (E7), which asks the module to scale; with stock, what there is of each ingredient (E8) |
+| `src/recipe-page.tsx` | Ingredients in step order, the steps beside them, and "Make about" (E7), which asks the module to scale; with stock, what there is of each ingredient (E8); an ingredient opens its food beside the recipe (E1), showing what the shell's `food` prop gives for it |
 | `src/recipe-editor.tsx` | The editor: saved whole, with a category made in place just before (B16), moving by buttons and by dragging, delete |
 | `src/editor-model.ts` | What is typed and what can be done to it, as pure functions |
 | `src/food-picker.tsx` | The box that chooses an ingredient's food |

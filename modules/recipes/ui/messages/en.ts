@@ -137,6 +137,7 @@ export default {
   refused_amount: "An amount is too large to save.",
   refused_input: "Something in the request was not valid ({field}).",
   refused_other: "Something went wrong. Try again.",
+  food_close: "Close the food",
   delete_recipe: "Delete recipe",
   delete_title: "Delete {name}?",
   delete_body: "It leaves the recipe list and its dish leaves the food list. Packages still on the shelf, past days and cooks that used it stay as they are.",

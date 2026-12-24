@@ -137,6 +137,7 @@ export default {
   refused_amount: "Een hoeveelheid is te groot om op te slaan.",
   refused_input: "Iets in het verzoek was niet geldig ({field}).",
   refused_other: "Er ging iets mis. Probeer het opnieuw.",
+  food_close: "Voedsel sluiten",
   delete_recipe: "Recept verwijderen",
   delete_title: "{name} verwijderen?",
   delete_body: "Het verdwijnt uit de receptenlijst en het gerecht uit de voedingsmiddelenlijst. Verpakkingen op de plank, eerdere dagen en bereidingen blijven zoals ze zijn.",

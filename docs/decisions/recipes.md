@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: An ingredient opens its food's form beside the recipe
+- **Decision:** on a recipe's page, choosing an ingredient shows the food form of its product or category in a side panel (a modal on a phone), where it is changed and saved without leaving the recipe. Decided by the user.
+- **Alternatives:** its stock details, as on the stock view; a short read-only summary with a link to the form.
+- **Why:** the food can be put right (its size, categories, shelf lives) at the moment it is noticed, and there is one form to learn. The recipe stays as it was, "Make about" included.
+- **Given up:** what is on the shelf isn't listed in the panel, only the recipe's In stock column says it. The form is tall and built for a page, so it scrolls in the panel.
+- **Affects:** B17, E1.
+
 ## 2026-12-24: A food that is never stocked reads "not stocked"
 - **Decision:** on a recipe's page, the In stock cell of a food marked never kept in stock (B9a) reads "not stocked", with a tick. Decided by the user.
 - **Alternatives:** "always there"; an empty cell.

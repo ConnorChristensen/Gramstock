@@ -12,6 +12,8 @@ The [organiser] enters and cooks recipes. Finished weights, ranges and per-nutri
 
 A recipe has a name, steps, an image, time and tags (meal slot, main/side). **No servings field**. **Each step holds the ingredients that go in at that moment**, in order, and a step may have none ("simmer for 40 minutes"); the recipe also lists all its ingredients together, in step order. An ingredient is **any food from the food list, at any level** (a specific product, or a category like "Chocolate"), **or another recipe**, with an amount in g/ml, in spoons (B7a) or as a named portion (B7).
 
+On a recipe's page, choosing an ingredient opens its product or category without leaving the recipe: **the food's own form** ([B17](../b-foods/prd.md)), where it can be changed and saved, beside the recipe on a wide screen and over it on a phone ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-opens-its-foods-form-beside-the-recipe)).
+
 ### E1a. Generic ingredients
 **M** · For: [Organiser], [Nutrition tracker]
 
