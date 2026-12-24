@@ -4,6 +4,25 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: What a recipe needs to be saved, and deleting one in use
+- **Decision:** decided by the user:
+  - Every step needs text, even one that holds ingredients.
+  - A recipe may have no ingredients. It then has no finished weight, and can't be scaled, until it is weighed.
+  - A recipe with a deleted food as an ingredient can't be saved until that ingredient is replaced. The editor shows the error on its line.
+  - A recipe that others use can be deleted; the one confirmation names the recipes that use it.
+  - Limits: 4,000 characters of step text, 200 of an ingredient's note, 200 steps, 500 ingredients.
+- **Alternatives:** accept a step with only ingredients; require an ingredient; let a line keep its deleted food with a warning; refuse to delete a recipe in use, or delete it without naming the others.
+- **Why:** a step says what to do, also in cook mode. A half-written recipe can be saved and finished later. A deleted food is an error to fix, not to hide ("strict, and loud about errors"). Naming the recipes affected lets a person delete knowingly without editing the others first.
+- **Given up:** a quick recipe needs words in each step. Fixing a typo can first require replacing a deleted ingredient, and deleting a recipe can leave others in that state.
+- **Affects:** E1, E3, E5, E7.
+
+## 2026-12-24: "No cooking" is a tick under the finished weight
+- **Decision:** the recipe editor has a "No cooking" tick under Finished weight, which disables the weight box. Such a recipe's weight, the sum of its ingredients, isn't marked "estimated". Decided by the user.
+- **Alternatives:** leave the control out of the first editor; wait for a design; mark the weight "estimated" as for any unweighed recipe.
+- **Why:** the tick decides whether the weight box applies, so it sits with it. With nothing to weigh, an "estimated" mark could never be removed.
+- **Given up:** one more control that no design shows; a later design may move it.
+- **Affects:** E2, E3.
+
 ## 2026-12-24: An ingredient is typed in its food's own unit for now
 - **Decision:** the first recipe editor offers one unit per ingredient: g for a food measured in grams, ml for one measured in millilitres. Teaspoons, tablespoons, and ml of a food in grams (or the reverse) come later. Decided by the user. Narrows the "Named portions" point of [the entry below](#2026-12-24-what-the-first-recipes-build-leaves-out), which still had spoons.
 - **Alternatives:** offer g, ml, tsp and tbsp for every food, as the editor's design does, and store the amount and unit as typed; keep only spoons as typed, so "200 ml" of a food in grams comes back as "200 g".
