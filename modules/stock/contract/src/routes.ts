@@ -16,7 +16,9 @@ import { StockError as StockErrorSchema } from "./errors.ts";
 import { StockEvent } from "./events.ts";
 import {
   AddPackagesInput,
+  ApplyDeductionsInput,
   AvailableManyInput,
+  CookInput,
   ExpiryListInput,
   FoodIdInput,
   HouseholdSettingsView,
@@ -24,6 +26,7 @@ import {
   ListPackagesInput,
   PackageActionInput,
   PackageIdInput,
+  PlanDeductionsInput,
   RecordUnknownScanInput,
   RemovePackageInput,
   ScanInInput,
@@ -35,10 +38,10 @@ import {
   UpdateHouseholdSettingsInput,
 } from "./inputs.ts";
 import { FoodShelfLifeRecord } from "./records.ts";
-import { AvailableWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire } from "./wire.ts";
+import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.5.0";
+export const STOCK_CONTRACT_VERSION = "0.6.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -73,6 +76,10 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
     case "food_has_packages":
     case "shelf_life_changed_since_read":
     case "settings_changed_since_read":
+    case "package_changed_since_read":
+    case "cook_applied_differently":
+    case "cook_package_removed":
+    case "cook_leftovers_touched":
       return "CONFLICT";
     case "not_a_product":
     case "food_not_stocked":
@@ -84,6 +91,7 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
     case "package_size_unknown":
     case "package_count_mismatch":
     case "no_package_to_remove":
+    case "deduction_exceeds_package":
       return "REFUSED";
   }
 }
@@ -189,6 +197,22 @@ export const stockContract = {
     .route({ method: "GET", path: "/expiring", tags, summary: "What is overdue, expired or about to be, with the household's today (C1, D14)." })
     .input(ExpiryListInput)
     .output(ExpiryListWire),
+
+  planDeductions: procedure
+    .route({ method: "POST", path: "/deductions/plan", tags, summary: "A dry run of a cook's deductions, in draw order, with shortfalls (F8, D7). A read, sent as POST because the list can be long." })
+    .input(PlanDeductionsInput)
+    .output(DeductionPlanWire),
+  applyDeductions: procedure
+    .route({ method: "POST", path: "/cooks/{cook_id}/deductions", tags, summary: "Take the amounts from the packages and record shortfalls (F8, D7, D11). Once per cook_id." })
+    .input(ApplyDeductionsInput)
+    .output(z.array(PackageWire)),
+  undoCook: procedure
+    .route({ method: "POST", path: "/cooks/{cook_id}/undo", tags, summary: "Put back what a cook took and remove its leftovers, or refuse with the reason (F8a). Repeat-safe." })
+    .input(CookInput)
+    .output(Done),
+  listShortfalls: procedure
+    .route({ method: "GET", path: "/shortfalls", tags, summary: "The unresolved shortfalls (D11)." })
+    .output(z.array(ShortfallWire)),
 
   listEvents: procedure
     .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })

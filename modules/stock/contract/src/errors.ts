@@ -2,7 +2,7 @@
 // a UI `switch` that misses a new code fails to compile. No English sentences cross the contract.
 import { z } from "zod";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
 import { Permission } from "@gramstock/shared/request-context";
 
 /** Why an amount was refused; the same codes as `AmountErrorCode` in shared/. */
@@ -61,6 +61,16 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("package_count_mismatch"), expected: z.int(), given: z.int() }),
   /** D8: the product has no package to scan out. */
   z.object({ code: z.literal("no_package_to_remove"), product_id: FoodId }),
+  /** Rule 6.12: a package changed after the deductions were planned, so they are planned again. */
+  z.object({ code: z.literal("package_changed_since_read"), package_id: PackageId, current_updated_at: Timestamp }),
+  /** D11: a cook can't take more than a package holds. */
+  z.object({ code: z.literal("deduction_exceeds_package"), package_id: PackageId }),
+  /** This cook's deductions were already applied, and they were not these. */
+  z.object({ code: z.literal("cook_applied_differently"), cook_id: CookId }),
+  /** F8a: a package the cook drew from has been removed, so the cook can't be undone. */
+  z.object({ code: z.literal("cook_package_removed"), package_id: PackageId, product_id: FoodId }),
+  /** F8a: the leftovers were drawn from, opened, frozen, thawed or removed, so the cook can't be undone. */
+  z.object({ code: z.literal("cook_leftovers_touched"), package_id: PackageId, product_id: FoodId }),
   /** Rule 6.12: the shelf-life settings changed after the caller read them; `current_updated_at` is null if they were removed. */
   z.object({ code: z.literal("shelf_life_changed_since_read"), food_id: FoodId, current_updated_at: Timestamp.nullable() }),
   /** Rule 6.12: the household's stock settings changed after the caller read them; null if there were none. */

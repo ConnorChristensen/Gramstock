@@ -5,12 +5,13 @@
 import { gram } from "@gramstock/shared/amounts/gram";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { EventId, FoodId, MovementId, newId, PackageId, PersonId, UnknownScanId } from "@gramstock/shared/ids";
+import { CookId, EventId, FoodId, MovementId, newId, PackageId, PersonId, ShortfallId, UnknownScanId } from "@gramstock/shared/ids";
 import type {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  ShortfallRecord,
   UnknownScanRecord,
   UntrackedFoodRecord,
 } from "./records.ts";
@@ -70,6 +71,7 @@ function packageOf(product: FoodId = newId(FoodId), removed = false, id: Package
     date: LocalDate.parse("2026-03-01"),
     date_origin: "printed",
     added_via: "manual",
+    cook_id: null,
     removed_at: removed ? T2 : null,
     removed_as: removed ? "used_up" : null,
     created_at: T1,
@@ -88,9 +90,11 @@ function movementOf(packageId: PackageId): MovementRecord {
     kind: "add",
     reverses_id: null,
     amount: gram.of(500),
+    cook_id: null,
     person_id: newId(PersonId),
     occurred_at: T1,
     previous_date: null,
+    previous_date_origin: null,
     created_at: T1,
     updated_at: T1,
   };
@@ -350,6 +354,44 @@ export function storageTests(create: () => StockStorage): StorageTest[] {
     expectData(await storage.transaction((tx) => tx.listUnknownScansSince(T2)), [late], "the later one");
     await storage.transaction((tx) => tx.deleteUnknownScansBefore(T2));
     expectData(await storage.transaction((tx) => tx.listUnknownScansSince(T1)), [late], "after deleting");
+  });
+
+  add("a cook's leftovers and movements are listed by its ID", async (storage) => {
+    const cook = newId(CookId);
+    const leftovers: PackageRecord = { ...packageOf(), added_via: "cook", cook_id: cook };
+    const other = packageOf();
+    const drawn: MovementRecord = { ...movementOf(other.id), kind: "open", cook_id: cook, previous_date: LocalDate.parse("2026-03-01"), previous_date_origin: "printed" };
+    await storage.transaction(async (tx) => {
+      await tx.insertPackage(leftovers);
+      await tx.insertPackage(other);
+      await tx.insertMovement(drawn);
+      await tx.insertMovement(movementOf(other.id));
+    });
+    expectData(await storage.transaction((tx) => tx.listCookPackages(cook)), [leftovers], "the cook's packages");
+    expectData(await storage.transaction((tx) => tx.listCookMovements(cook)), [drawn], "the cook's movements");
+    expectData(await storage.transaction((tx) => tx.listCookMovements(newId(CookId))), [], "another cook's movements");
+  });
+
+  add("shortfalls are listed by cook, food and whether they are resolved", async (storage) => {
+    const cook = newId(CookId);
+    const shortfall = (cookId: CookId | null): ShortfallRecord => ({ id: newId(ShortfallId), food_id: newId(FoodId), amount: gram.of(20), cook_id: cookId, occurred_at: T1, resolved_at: null, created_at: T1, updated_at: T1 });
+    const first = shortfall(cook);
+    const second = shortfall(null);
+    await storage.transaction(async (tx) => {
+      await tx.insertShortfall(first);
+      await tx.insertShortfall(second);
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.insertShortfall(first)), StorageConflict, "second insert");
+    const list = (cookId: CookId | null, foodIds: FoodId[] | null, unresolvedOnly: boolean) => storage.transaction((tx) => tx.listShortfalls({ cookId, foodIds, unresolvedOnly }));
+    expectData(await list(null, null, true), [first, second], "all unresolved");
+    expectData(await list(cook, null, true), [first], "of the cook");
+    expectData(await list(null, [second.food_id], true), [second], "of a food");
+    expectData(await list(null, [], true), [], "of no foods");
+    const resolved = { ...first, resolved_at: T2, updated_at: T2 };
+    await storage.transaction((tx) => tx.updateShortfall(resolved));
+    expectData(await list(null, null, true), [second], "unresolved after resolving one");
+    expectData(await list(cook, null, false), [resolved], "resolved ones too");
+    await expectThrows(() => storage.transaction((tx) => tx.updateShortfall(shortfall(cook))), StorageNotFound, "update of a missing shortfall");
   });
 
   return tests;

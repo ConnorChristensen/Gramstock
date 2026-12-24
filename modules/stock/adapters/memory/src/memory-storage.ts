@@ -6,6 +6,7 @@ import type {
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  ShortfallRecord,
   UnknownScanRecord,
   UntrackedFoodRecord,
 } from "@gramstock/stock-contract/records";
@@ -20,6 +21,7 @@ interface Tables {
   packages: Map<string, PackageRecord>;
   movements: Map<string, MovementRecord>;
   unknownScans: Map<string, UnknownScanRecord>;
+  shortfalls: Map<string, ShortfallRecord>;
   shelfLives: Map<string, FoodShelfLifeRecord>;
   /** The one row of the instance's household, if it was ever saved. */
   settings: HouseholdSettingsRecord | null;
@@ -28,7 +30,7 @@ interface Tables {
 }
 
 function emptyTables(): Tables {
-  return { packages: new Map(), movements: new Map(), unknownScans: new Map(), shelfLives: new Map(), settings: null, untracked: new Map(), events: new Map() };
+  return { packages: new Map(), movements: new Map(), unknownScans: new Map(), shortfalls: new Map(), shelfLives: new Map(), settings: null, untracked: new Map(), events: new Map() };
 }
 
 function copyTable<Row extends object>(table: Map<string, Row>): Map<string, Row> {
@@ -45,6 +47,7 @@ function copyTables(tables: Tables): Tables {
     packages: copyTable(tables.packages),
     movements: copyTable(tables.movements),
     unknownScans: copyTable(tables.unknownScans),
+    shortfalls: copyTable(tables.shortfalls),
     shelfLives: copyTable(tables.shelfLives),
     settings: tables.settings === null ? null : { ...tables.settings },
     untracked: copyTable(tables.untracked),
@@ -99,6 +102,13 @@ function transactionOver(tables: Tables): StockTransaction {
           .sort(byId)
           .map((row) => ({ ...row })),
       ),
+    listCookPackages: (cookId) =>
+      Promise.resolve(
+        Array.from(tables.packages.values())
+          .filter((row) => row.cook_id === cookId)
+          .sort(byId)
+          .map((row) => ({ ...row })),
+      ),
     insertPackage: (row) =>
       done(() => {
         insertNew(tables.packages, "stock_package", packageKey(row.id), row);
@@ -119,6 +129,35 @@ function transactionOver(tables: Tables): StockTransaction {
     insertMovement: (row) =>
       done(() => {
         insertNew(tables.movements, "stock_movement", movementKey(row.id), row);
+      }),
+
+    listCookMovements: (cookId) =>
+      Promise.resolve(
+        Array.from(tables.movements.values())
+          .filter((row) => row.cook_id === cookId)
+          .sort(byId)
+          .map((row) => ({ ...row })),
+      ),
+
+    listShortfalls: (query) =>
+      Promise.resolve(
+        Array.from(tables.shortfalls.values())
+          .filter(
+            (row) =>
+              (query.cookId === null || row.cook_id === query.cookId) &&
+              (query.foodIds === null || query.foodIds.includes(row.food_id)) &&
+              (!query.unresolvedOnly || row.resolved_at === null),
+          )
+          .sort(byId)
+          .map((row) => ({ ...row })),
+      ),
+    insertShortfall: (row) =>
+      done(() => {
+        insertNew(tables.shortfalls, "stock_shortfall", row.id, row);
+      }),
+    updateShortfall: (row) =>
+      done(() => {
+        replaceExisting(tables.shortfalls, "stock_shortfall", row.id, row);
       }),
 
     listAddsSince: (since) =>

@@ -35,7 +35,7 @@ interface DatePlan {
 }
 
 /** The package's date after the change: today + the new state's shelf life, or as it is when there is none or no date. */
-function planDate(kind: StateChange, row: PackageRecord, settings: ResolvedShelfLife, today: LocalDate): DatePlan {
+export function planDate(kind: StateChange, row: PackageRecord, settings: ResolvedShelfLife, today: LocalDate): DatePlan {
   const kept: DatePlan = { date: row.date, origin: row.date_origin };
   if (row.date === null) {
     return kept;
@@ -101,7 +101,7 @@ export function stateOperations({ storage, catalog, now }: StateDeps): StateOper
         updated_at: nextVersion(stamp, row.updated_at),
       };
       await tx.updatePackage(changed);
-      await tx.insertMovement(movementOf(context, stamp, { id: input.movement_id, package_id: row.id, kind, previous_date: row.date }));
+      await tx.insertMovement(movementOf(context, stamp, { id: input.movement_id, package_id: row.id, kind, previous_date: row.date, previous_date_origin: row.date_origin }));
       await publish(tx, stamp, { type: "stock.package.changed", subject: row.id, data: { product_id: row.product_id } });
       return changed;
     });

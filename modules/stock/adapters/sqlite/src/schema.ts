@@ -21,12 +21,13 @@ export const stockPackage = sqliteTable(
     date: text("date"),
     date_origin: text("date_origin", { enum: ["default", "printed"] }).notNull(),
     added_via: text("added_via", { enum: ["scan", "manual", "shopping", "cook"] }).notNull(),
+    cook_id: text("cook_id"),
     removed_at: text("removed_at"),
     removed_as: text("removed_as", { enum: ["used_up", "binned"] }),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.id] }), index("stock_package_by_product").on(table.product_id)],
+  (table) => [primaryKey({ columns: [table.id] }), index("stock_package_by_product").on(table.product_id), index("stock_package_by_cook").on(table.cook_id)],
 );
 
 export const stockMovement = sqliteTable(
@@ -37,9 +38,11 @@ export const stockMovement = sqliteTable(
     kind: text("kind", { enum: ["add", "deduct", "open", "freeze", "thaw", "set_date", "remove", "undo"] }).notNull(),
     reverses_id: text("reverses_id"),
     amount: integer("amount", { mode: "number" }),
+    cook_id: text("cook_id"),
     person_id: text("person_id"),
     occurred_at: text("occurred_at").notNull(),
     previous_date: text("previous_date"),
+    previous_date_origin: text("previous_date_origin", { enum: ["default", "printed"] }),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
@@ -49,7 +52,24 @@ export const stockMovement = sqliteTable(
     foreignKey({ columns: [table.reverses_id], foreignColumns: [table.id] }),
     index("stock_movement_by_package").on(table.package_id),
     index("stock_movement_by_time").on(table.occurred_at),
+    index("stock_movement_by_cook").on(table.cook_id),
   ],
+);
+
+/** D11: what cooking needed and stock didn't have. */
+export const stockShortfall = sqliteTable(
+  "stock_shortfall",
+  {
+    id: text("id").notNull(),
+    food_id: text("food_id").notNull(),
+    amount: integer("amount", { mode: "number" }).notNull(),
+    cook_id: text("cook_id"),
+    occurred_at: text("occurred_at").notNull(),
+    resolved_at: text("resolved_at"),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.id] }), index("stock_shortfall_by_food").on(table.food_id), index("stock_shortfall_by_cook").on(table.cook_id)],
 );
 
 /** D16: unknown barcodes scanned in, kept for an hour. */

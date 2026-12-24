@@ -8,8 +8,11 @@ import type { RequestContext } from "@gramstock/shared/request-context";
 import type { StockEvent } from "./events.ts";
 import type {
   AddPackagesInput,
+  ApplyDeductionsInput,
   AvailableManyInput,
   AvailableView,
+  CookInput,
+  DeductionPlan,
   ExpiryList,
   ExpiryListInput,
   FoodIdInput,
@@ -18,6 +21,7 @@ import type {
   ListPackagesInput,
   PackageActionInput,
   PackageIdInput,
+  PlanDeductionsInput,
   RecentScans,
   RecordUnknownScanInput,
   RemovePackageInput,
@@ -29,7 +33,7 @@ import type {
   UndoAddInput,
   UpdateHouseholdSettingsInput,
 } from "./inputs.ts";
-import type { FoodShelfLifeRecord, MovementRecord, PackageRecord } from "./records.ts";
+import type { FoodShelfLifeRecord, MovementRecord, PackageRecord, ShortfallRecord } from "./records.ts";
 
 export interface Stock {
   /** C2, C5: sets a food's shelf-life settings as a whole. Refused with `shelf_life_changed_since_read` if they changed after `expected_updated_at`. Repeating it changes nothing. */
@@ -86,6 +90,15 @@ export interface Stock {
   inStockProducts(context: RequestContext, input: InStockProductsInput): Promise<FoodId[]>;
   /** C1, D14: what is overdue, expired or about to be, with the household's today. */
   expiryList(context: RequestContext, input: ExpiryListInput): Promise<ExpiryList>;
+
+  /** F8, D7: a dry run of a cook's deductions: what would be taken from which package, and what is short. */
+  planDeductions(context: RequestContext, input: PlanDeductionsInput): Promise<DeductionPlan>;
+  /** F8, D7, D11: takes the amounts, opening sealed packages left with some in, and records shortfalls. Once per `cook_id`: the same again changes nothing. */
+  applyDeductions(context: RequestContext, input: ApplyDeductionsInput): Promise<PackageRecord[]>;
+  /** F8a: puts back what the cook took and removes its leftovers, or refuses with the reason. Repeating it changes nothing. */
+  undoCook(context: RequestContext, input: CookInput): Promise<void>;
+  /** D11: the unresolved shortfalls: the foods to check. */
+  listShortfalls(context: RequestContext): Promise<ShortfallRecord[]>;
 
   /** ERD section 12: the events after `after`, oldest first. */
   listEvents(context: RequestContext, input: ListEventsInput): Promise<StockEvent[]>;

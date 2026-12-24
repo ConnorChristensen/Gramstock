@@ -5,7 +5,7 @@
 // a date typed from a package is read by `parsePrintedDate` in shared/ before it gets here (C6).
 import { z } from "zod";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { DateOrder } from "@gramstock/shared/printed-date";
 import {
@@ -109,15 +109,19 @@ const PackageIds = z
  * amount. A **loose** product has no package size: `amount` (g or ml) is required and becomes the size.
  * `date` is the date printed on the package (C6); without it the default for the package's state is used.
  * `frozen` says whether they go straight into the freezer (D1); null takes the product's default (B6).
+ * A cook's leftovers (D12) are added with `added_via` "cook" and its `cook_id`.
  */
-export const AddPackagesInput = z.object({
-  ids: PackageIds,
-  product_id: FoodId,
-  amount: z.number().nullable().default(null),
-  date: LocalDate.nullable().default(null),
-  frozen: z.boolean().nullable().default(null),
-  added_via: z.enum(["manual", "shopping"]).default("manual"),
-});
+export const AddPackagesInput = z
+  .object({
+    ids: PackageIds,
+    product_id: FoodId,
+    amount: z.number().nullable().default(null),
+    date: LocalDate.nullable().default(null),
+    frozen: z.boolean().nullable().default(null),
+    added_via: z.enum(["manual", "shopping", "cook"]).default("manual"),
+    cook_id: CookId.nullable().default(null),
+  })
+  .refine((input) => (input.added_via === "cook") === (input.cook_id !== null), { path: ["cook_id"], error: "cook_id_and_added_via_differ" });
 export type AddPackagesInput = z.input<typeof AddPackagesInput>;
 
 /** D1, B3: scans a barcode in. `ids` has one ID per package the barcode adds (its `packages_per_scan`). */
@@ -250,3 +254,55 @@ export type ExpiryListInput = z.input<typeof ExpiryListInput>;
 /** D14: live, non-empty packages whose date has passed or comes within `within_days`, oldest date first. Packages with no date never appear. */
 export const ExpiryList = z.object({ today: LocalDate, items: z.array(ExpiryItem) });
 export type ExpiryList = z.infer<typeof ExpiryList>;
+
+/** The most foods one cook deducts, and the most packages: a recipe has at most 500 ingredients. */
+const MAX_DEDUCTIONS = 2_000;
+
+/** F8: what a batch needs. A food named twice is added up. */
+export const PlanDeductionsInput = z.object({ lines: z.array(z.object({ food_id: FoodId, amount: z.number() })).max(MAX_DEDUCTIONS) });
+export type PlanDeductionsInput = z.input<typeof PlanDeductionsInput>;
+
+/** What would be taken for one food. */
+export const PlannedFood = z.discriminatedUnion("status", [
+  /** B9a: never deducted. */
+  NotStockedView,
+  z.object({
+    status: z.literal("stocked"),
+    food_id: FoodId,
+    /** The unit of the amounts: the food's own measure. */
+    measure: Measure,
+    needed: PackageAmount,
+    /** D11: how much of `needed` stock doesn't cover; 0 if it covers all. */
+    short: PackageAmount,
+    /** As in `available`: products of the other measure, which nothing is taken from. */
+    left_out: StockedView.shape.left_out,
+    /** The packages to take from, in draw order (D7), each as it is now. */
+    deductions: z.array(z.object({ package: PackageRecord, amount: PackageAmount })),
+  }),
+]);
+export type PlannedFood = z.infer<typeof PlannedFood>;
+
+/** A dry run of a cook's deductions, one entry per food in the order first asked for. */
+export const DeductionPlan = z.object({ foods: z.array(PlannedFood) });
+export type DeductionPlan = z.infer<typeof DeductionPlan>;
+
+/**
+ * F8: takes the amounts as the person left them, one entry per package; an amount of 0 takes nothing.
+ * `expected_updated_at` is the package's in the plan. `shortfalls` are the plan's foods that stock didn't cover.
+ */
+export const ApplyDeductionsInput = z.object({
+  cook_id: CookId,
+  deductions: z
+    .array(z.object({ package_id: PackageId, amount: z.number(), expected_updated_at: Timestamp }))
+    .max(MAX_DEDUCTIONS)
+    .refine((rows) => new Set(rows.map((row) => row.package_id)).size === rows.length, "duplicate_ids"),
+  shortfalls: z
+    .array(z.object({ food_id: FoodId, amount: z.number() }))
+    .max(MAX_DEDUCTIONS)
+    .refine((rows) => new Set(rows.map((row) => row.food_id)).size === rows.length, "duplicate_ids")
+    .default([]),
+});
+export type ApplyDeductionsInput = z.input<typeof ApplyDeductionsInput>;
+
+export const CookInput = z.object({ cook_id: CookId });
+export type CookInput = z.input<typeof CookInput>;

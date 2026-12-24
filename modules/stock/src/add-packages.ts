@@ -9,17 +9,19 @@ import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import { AddPackagesInput, ScanInInput, SetNotStockedInput } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
-import type { AddedVia, DateOrigin, MovementRecord, PackageAmount, PackageRecord } from "@gramstock/stock-contract/records";
+import type { AddedVia, DateOrigin, PackageAmount, PackageRecord } from "@gramstock/stock-contract/records";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
 import { addDays } from "@gramstock/shared/dates";
 import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { MovementId, newId } from "@gramstock/shared/ids";
-import type { FoodId, PackageId } from "@gramstock/shared/ids";
+import type { CookId, FoodId, PackageId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { amountIn } from "./amounts.ts";
 import { publish } from "./events.ts";
 import { activeProductOf, foodOf, treeOf, viaCatalog } from "./catalog-access.ts";
+import { movementOf } from "./movements.ts";
 import { resolveShelfLife, valueOf } from "./shelf-life.ts";
+import { resolveShortfalls } from "./shortfalls.ts";
 import { fail, parseInput, requirePermission, todayFor } from "./support.ts";
 
 export interface AddDeps {
@@ -45,10 +47,10 @@ function sizeFor(view: ProductView, amount: number | null): PackageAmount {
 }
 
 /** True if the package that exists is what this request would have made, so repeating the request changes nothing. */
-function isSameAdd(existing: PackageRecord, wanted: { product: FoodId; size: PackageAmount; date: LocalDate | null; frozen: boolean | null; via: AddedVia }): boolean {
+function isSameAdd(existing: PackageRecord, wanted: { product: FoodId; size: PackageAmount; date: LocalDate | null; frozen: boolean | null; via: AddedVia; cook: CookId | null }): boolean {
   const dateMatches = wanted.date === null ? existing.date_origin === "default" : existing.date === wanted.date && existing.date_origin === "printed";
   const frozenMatches = wanted.frozen === null || existing.frozen === wanted.frozen;
-  return existing.product_id === wanted.product && existing.size === wanted.size && existing.added_via === wanted.via && dateMatches && frozenMatches;
+  return existing.product_id === wanted.product && existing.size === wanted.size && existing.added_via === wanted.via && existing.cook_id === wanted.cook && dateMatches && frozenMatches;
 }
 
 export function addOperations({ storage, catalog, now }: AddDeps): AddOperations {
@@ -61,6 +63,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
     typedDate: LocalDate | null,
     askedFrozen: boolean | null,
     via: AddedVia,
+    cook: CookId | null = null,
   ): Promise<PackageRecord[]> {
     const productId = view.food.id;
     const size = sizeFor(view, amount);
@@ -71,7 +74,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
       for (const id of ids) {
         const row = await tx.getPackage(id);
         if (row !== null) {
-          if (!isSameAdd(row, { product: productId, size, date: typedDate, frozen: askedFrozen, via })) {
+          if (!isSameAdd(row, { product: productId, size, date: typedDate, frozen: askedFrozen, via, cook })) {
             fail({ code: "package_id_in_use", package_id: id });
           }
           existing.set(id, row);
@@ -126,28 +129,20 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
           date,
           date_origin: origin,
           added_via: via,
+          cook_id: cook,
           removed_at: null,
           removed_as: null,
           created_at: stamp,
           updated_at: stamp,
         };
         await tx.insertPackage(row);
-        const movement: MovementRecord = {
-          id: newId(MovementId),
-          package_id: id,
-          kind: "add",
-          reverses_id: null,
-          amount: size,
-          person_id: context.person,
-          occurred_at: stamp,
-          previous_date: null,
-          created_at: stamp,
-          updated_at: stamp,
-        };
-        await tx.insertMovement(movement);
+        await tx.insertMovement(movementOf(context, stamp, { id: newId(MovementId), package_id: id, kind: "add", amount: size, cook_id: cook }));
         await publish(tx, stamp, { type: "stock.package.changed", subject: id, data: { product_id: productId } });
         made.set(id, row);
       }
+      // D11: the food has been scanned in, so there is nothing left to check, nor for a category holding it.
+      await resolveShortfalls(tx, stamp, { cookId: null, foodIds: [productId, ...tree.ancestors.map((ancestor) => ancestor.category)], unresolvedOnly: true });
+
       // Packages that were there already come back as they are, the new ones as made, in the order asked for.
       return ids.flatMap((id) => existing.get(id) ?? made.get(id) ?? []);
     });
@@ -158,7 +153,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
       requirePermission(context, "stock:write");
       const input = parseInput(AddPackagesInput, raw);
       const view = await activeProductOf(catalog, context, input.product_id);
-      return addTo(context, view, input.ids, input.amount, input.date, input.frozen, input.added_via);
+      return addTo(context, view, input.ids, input.amount, input.date, input.frozen, input.added_via, input.cook_id);
     },
 
     async scanIn(context, raw) {

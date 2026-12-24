@@ -7,6 +7,9 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Every change is a movement.** Adding, deducting, opening, freezing, thawing and removing a package each write a `stock_movement`. Movements give the history and drift report (D15) and let a cook's deductions be listed and undone. A package's current fields are the latest state; movements are the log.
 - **"Probably empty" is derived:** a package with `remaining = 0` and no `removed_at` (D10). Not stored.
 - **Stock knows nothing about nutrition or recipes.** A cook's deductions and leftovers refer to `recipes.cook` by ID only. Leftovers are a package of the recipe's output product (a catalog product with `prepared = true`), so they behave like any other package.
+- **A cook is known only by its ID.** Its deductions, openings and leftovers carry it, and nothing else records that stock applied it: a cook is applied once because its movements and shortfalls are there, and asking again with other amounts is refused.
+- **Deducting** (D7) draws in the order below, over every product of a category, never from a probably-empty package, and nothing for a food never stocked. A package counts once however many of the cook's foods could use it: stock shares them out with the rule "cookable now" uses ([E](../e-recipes-and-nutrition/erd.md#computed-by-recipes-with-stock-no-tables)), so a batch called cookable is never short. A sealed package left with some in it is opened (D5); one emptied stays sealed.
+- **The dry run is what gets applied.** Applying takes the amounts per package as the person left them, with each package's `updated_at` from the dry run. It is refused whole if a package changed or was removed since, or holds less than asked, and the screen plans again. Shortfalls are the dry run's: changing what is taken doesn't change them.
 - **Draw order** (D7, D8, D10) is a rule, not data: a probably-empty package first, then opened ones, then the soonest date, frozen last; no date after a date, and the oldest package settles a tie. A scan-out removes the first package in this order; deductions use it too. For a category, the same order across every package of every product inside it. The reasoning is in [decisions/stock.md](../../decisions/stock.md).
 - **Actions are repeat-safe through the movement ID.** Open, freeze, thaw, tap out and scan out carry a movement ID the caller chose; the same action with the same ID again changes nothing, and the ID used for anything else is refused. Adding packages is repeat-safe through the package IDs.
 - **A package's date never carries its type.** Whether a passed date means overdue or expired is read from the product's date type when listed (D14), so changing a food's date type changes how its packages are listed. The expiry list leaves out packages with no date, packages that are probably empty, and foods that don't expire.
@@ -40,7 +43,7 @@ erDiagram
 | thawed_at | timestamp, null | |
 | date | date, null | the best-before or use-by date; which one comes from the product's date type (C1). Null exactly when the date type is `none`; any other null is refused |
 | date_origin | enum(default, printed) | C6: printed = typed from the package |
-| added_via | enum(scan, manual, shopping, cook) | |
+| added_via | enum(scan, manual, shopping, cook) | `cook` exactly when `cook_id` is set |
 | cook_id | ref → recipes.cook, null | set for leftovers (D12) |
 | removed_at | timestamp, null | scanned or tapped out (D8), or taken back (D16) |
 | removed_as | enum(used_up, binned), null | D9; null for a package taken back (D16), which was never used |
@@ -55,10 +58,11 @@ Opening, freezing and thawing set `date` from the shelf-life defaults (D5, D6); 
 | kind | enum(add, deduct, open, freeze, thaw, set_date, remove, undo) | `undo` reverses one earlier movement: a deduction of an undone cook, or the `add` of a package taken back (D16) |
 | reverses_id | id → stock_movement, null | for `undo`: the movement it reverses |
 | amount | decimal, null | for `deduct`: amount taken; for `remove`: amount still on the package when removed (the drift corrected, D15) |
-| cook_id | ref → recipes.cook, null | deductions from cooking |
+| cook_id | ref → recipes.cook, null | the cook that deducted, opened or added, or that undid it |
 | person_id | ref → identity.person, null | who did it |
 | occurred_at | timestamp | |
 | previous_date | date, null | for `set_date`, `open`, `freeze`, `thaw`; supports C9 |
+| previous_date_origin | enum(default, printed), null | with `previous_date`, so undoing a cook's opening restores both |
 
 ### stock_shortfall
 D11: a deduction needed more than was in stock.
@@ -69,7 +73,7 @@ D11: a deduction needed more than was in stock.
 | amount | decimal | how much was missing |
 | cook_id | ref → recipes.cook, null | |
 | occurred_at | timestamp | |
-| resolved_at | timestamp, null | cleared when the food is scanned in or the user dismisses it; while unresolved the food shows "check stock" |
+| resolved_at | timestamp, null | set when packages of the food, or of a product inside the category, are added, when the cook is undone, or when the user dismisses it (not built); while unresolved the food shows "check stock" |
 
 ### stock_unknown_scan
 D16: an unknown barcode scanned in, so every device can show it among the last hour's scans. Packages scanned in are read from `stock_movement` (`add`). A row whose barcode a product has by now is not shown.
@@ -90,19 +94,26 @@ Keep-stocked rules (B9) are in [B](../b-foods/erd.md); shelf-life settings in [C
 | `in_stock_products(household, among)` | nutrition | products with a live, non-empty package (B5, F3) |
 | `available(household, food) → amount, packages` or `not_stocked` | recipes, planner, shopping | category = all products inside it, each counted once; `not_stocked` (B9a) means always available, never deducted or bought. Also returns the probably-empty count (D10), the products left out of a category total because they are measured the other way and have no density (B ERD), and what each product holds of the amount, frozen apart |
 | `available_many(household, foods)` | recipes | `available` for several foods, read at one moment, so a recipe list is one call (E8) |
-| `plan_deductions(household, [(food, amount)]) → proposed deductions, shortfalls` | recipes | a dry run for the cook confirm step (F8) |
-| `apply_deductions(household, cook_id, [deduction])` | recipes | writes movements and shortfalls; repeat-safe: a second call with the same `cook_id` changes nothing |
+| `plan_deductions(household, [(food, amount)]) → per food: packages and amounts, shortfall` | recipes | a dry run for the cook confirm step (F8); a food named twice is added up |
+| `apply_deductions(household, cook_id, [(package, amount, updated_at)], [(food, short)])` | recipes | writes movements and shortfalls, all or nothing; a second call with the same `cook_id` changes nothing |
 | `undo_cook(household, cook_id)` | recipes | see below; refuses with a reason if undo isn't allowed |
-| `add_package(…)` | recipes (leftovers), shopping (put away, G5) | |
+| `add_package(…)` | recipes (leftovers, with the `cook_id`), shopping (put away, G5) | |
+| `shortfalls(household)` | the stock view (D11) | the unresolved ones |
 | `below_minimum(household)` | shopping | keep-stocked foods under their rule (G3) |
 
 
 ## Undoing a cook (F8a)
-A cook can be undone **only while none of the packages it drew from has been removed and its leftovers package is untouched** (nothing deducted from it, not opened, frozen or removed). Otherwise undo is refused with the reason ("can't undo: Milk 1 L has been scanned out").
-- Each of the cook's deductions gets an `undo` movement that puts the amount back on its package; a package the cook opened (D7) is sealed again, with the date it had; its shortfalls are marked resolved; the leftovers package is removed. Nothing is deleted, so the history shows the cook and its undo.
+A cook can be undone **only while none of the packages it drew from has been removed and its leftovers package is untouched** (nothing deducted from it, not opened, frozen, thawed or removed; a later cook's deduction that has been undone doesn't count). Otherwise undo is refused with the reason ("can't undo: Milk 1 L has been scanned out").
+- Each of the cook's deductions gets an `undo` movement that puts the amount back on its package; a package the cook opened (D7) is sealed again, with the date it had. While another cook's deduction stands on it, it stays open until that one is undone too; a date set by freezing or thawing since stays. Its shortfalls are marked resolved, and the leftovers package is removed, neither used up nor binned. Nothing is deleted, so the history shows the cook and its undo.
 - It runs as the host's **undo-cook workflow**: repeat-safe, keyed by the cook's ID.
 - Undo depends on the packages still being there, not on how long events are kept: events only say *that* something changed (section 12 of the overview), while `stock_movement` is the permanent record of *what* changed.
 
 ## Events
-- `stock.package.changed` (added, emptied, removed): nutrition drops cached ranges when a product enters or leaves stock.
-- `stock.shortfall.recorded`
+- `stock.package.changed` (added, opened, frozen, drawn from, removed): nutrition drops cached ranges when a product enters or leaves stock.
+- `stock.shortfall.recorded`, `stock.shortfall.resolved` (the subject is the food)
+
+## Open questions
+1. **Built but not confirmed by the product owner:**
+   - Adding any package of a food resolves its shortfalls, however little, also a cook's leftovers of a dish that was short.
+   - A shortfall can't be dismissed yet, and no screen shows "check stock": there is no design.
+   - After an undo, a package stays open while another cook drew from it, and keeps a date that freezing or thawing set.

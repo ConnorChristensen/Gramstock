@@ -5,10 +5,10 @@
 // become numbers.
 import { z } from "zod";
 import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
-import { ExpiryItem, ExpiryList, NotStockedView, RecentScan, RecentScans, StockedView } from "./inputs.ts";
-import type { AvailableView as Available, ExpiryList as Expiry, RecentScans as Recent } from "./inputs.ts";
-import { MovementRecord, PackageRecord } from "./records.ts";
-import type { MovementRecord as Movement, PackageRecord as Package } from "./records.ts";
+import { DeductionPlan, ExpiryItem, ExpiryList, NotStockedView, PlannedFood, RecentScan, RecentScans, StockedView } from "./inputs.ts";
+import type { AvailableView as Available, DeductionPlan as Plan, ExpiryList as Expiry, RecentScans as Recent } from "./inputs.ts";
+import { MovementRecord, PackageRecord, ShortfallRecord } from "./records.ts";
+import type { MovementRecord as Movement, PackageRecord as Package, ShortfallRecord as Shortfall } from "./records.ts";
 
 export const PackageWire = PackageRecord.extend({ size: WireAmount, remaining: WireAmount });
 export type PackageWire = z.infer<typeof PackageWire>;
@@ -29,6 +29,17 @@ export const RecentScanWire = z.discriminatedUnion("kind", [RecentPackage.extend
 export type RecentScanWire = z.infer<typeof RecentScanWire>;
 export const RecentScansWire = RecentScans.extend({ items: z.array(RecentScanWire) });
 export type RecentScansWire = z.infer<typeof RecentScansWire>;
+
+export const ShortfallWire = ShortfallRecord.extend({ amount: WireAmount });
+export type ShortfallWire = z.infer<typeof ShortfallWire>;
+
+const [PlannedNotStocked, PlannedStocked] = PlannedFood.options;
+const PlannedFoodWire = z.discriminatedUnion("status", [
+  PlannedNotStocked,
+  PlannedStocked.extend({ needed: WireAmount, short: WireAmount, deductions: z.array(z.object({ package: PackageWire, amount: WireAmount })) }),
+]);
+export const DeductionPlanWire = DeductionPlan.extend({ foods: z.array(PlannedFoodWire) });
+export type DeductionPlanWire = z.infer<typeof DeductionPlanWire>;
 
 export function packageToWire(row: Package): PackageWire {
   return { ...row, size: toNumber(row.size), remaining: toNumber(row.remaining) };
@@ -52,4 +63,23 @@ export function expiryListToWire(list: Expiry): ExpiryListWire {
 
 export function recentScansToWire(recent: Recent): RecentScansWire {
   return { ...recent, items: recent.items.map((item) => (item.kind === "package" ? { ...item, package: packageToWire(item.package) } : item)) };
+}
+
+export function shortfallToWire(row: Shortfall): ShortfallWire {
+  return { ...row, amount: toNumber(row.amount) };
+}
+
+export function deductionPlanToWire(plan: Plan): DeductionPlanWire {
+  return {
+    foods: plan.foods.map((food) =>
+      food.status === "not_stocked"
+        ? food
+        : {
+            ...food,
+            needed: toNumber(food.needed),
+            short: toNumber(food.short),
+            deductions: food.deductions.map((entry) => ({ package: packageToWire(entry.package), amount: toNumber(entry.amount) })),
+          },
+    ),
+  };
 }

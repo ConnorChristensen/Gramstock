@@ -26,7 +26,7 @@ export interface AvailabilityDeps {
 export type AvailabilityOperations = Pick<Stock, "available" | "availableMany" | "inStockProducts">;
 
 /** A food asked about, and the products whose packages are its stock: itself, or every product inside it. */
-interface Asked {
+export interface Asked {
   readonly id: FoodId;
   readonly measure: Measure;
   readonly products: readonly { readonly id: FoodId; readonly measure: Measure }[];
@@ -70,23 +70,29 @@ function viewOf(food: Asked, rows: readonly PackageRecord[]): AvailableView {
   };
 }
 
+/** The foods of these IDs, each once, with the products whose packages are their stock. */
+export async function askedOf(catalog: CatalogForStock, context: RequestContext, ids: readonly FoodId[]): Promise<Asked[]> {
+  const unique = [...new Set(ids)];
+  const found = unique.length === 0 ? [] : await viaCatalog(() => catalog.getFoods(context, { ids: unique }));
+  const foods = new Map(found.map((view) => [view.food.id, view]));
+  const asked: Asked[] = [];
+  for (const id of unique) {
+    const view = foods.get(id) ?? fail({ code: "food_not_found", food_id: id });
+    const products =
+      view.kind === "product"
+        ? [{ id, measure: view.food.measure }]
+        : (await viaCatalog(() => catalog.descendants(context, { id })))
+            .filter((inside) => inside.kind === "product")
+            .map((inside) => ({ id: inside.food.id, measure: inside.food.measure }));
+    asked.push({ id, measure: view.food.measure, products });
+  }
+  return asked;
+}
+
 export function availabilityOperations({ storage, catalog }: AvailabilityDeps): AvailabilityOperations {
   /** The stock of these foods, all read in one transaction, so they describe the same moment. */
   async function viewsOf(context: RequestContext, ids: readonly FoodId[]): Promise<AvailableView[]> {
-    const unique = [...new Set(ids)];
-    const found = unique.length === 0 ? [] : await viaCatalog(() => catalog.getFoods(context, { ids: unique }));
-    const foods = new Map(found.map((view) => [view.food.id, view]));
-    const asked: Asked[] = [];
-    for (const id of unique) {
-      const view = foods.get(id) ?? fail({ code: "food_not_found", food_id: id });
-      const products =
-        view.kind === "product"
-          ? [{ id, measure: view.food.measure }]
-          : (await viaCatalog(() => catalog.descendants(context, { id })))
-              .filter((inside) => inside.kind === "product")
-              .map((inside) => ({ id: inside.food.id, measure: inside.food.measure }));
-      asked.push({ id, measure: view.food.measure, products });
-    }
+    const asked = await askedOf(catalog, context, ids);
     return storage.transaction(async (tx) => {
       const rows = await tx.listPackages({ productIds: [...new Set(asked.flatMap((food) => food.products.map((product) => product.id)))], liveOnly: true });
       const views: AvailableView[] = [];

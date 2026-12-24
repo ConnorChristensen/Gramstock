@@ -1,13 +1,12 @@
 // Stock's tables as Zod schemas (docs/features/c-expiry-defaults/erd.md and d-stock/erd.md): what a
 // storage adapter keeps and what the module reads back. Fields are snake_case as in the ERD.
-// Only the fields of the first slice exist so far: no shelf-life reference table (so no `reference_id`,
-// `origin` or `confirmed` on the household's settings), and no cook links (`cook_id`) or shortfalls,
-// which arrive with recipes. Every row has created_at / updated_at (ERD rule 6.4).
+// Only what is built exists: no shelf-life reference table yet (so no `reference_id`, `origin` or `confirmed`
+// on the household's settings). Every row has created_at / updated_at (ERD rule 6.4).
 import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { FoodId, MovementId, PackageId, PersonId, UnknownScanId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MovementId, PackageId, PersonId, ShortfallId, UnknownScanId } from "@gramstock/shared/ids";
 import { DateOrder } from "@gramstock/shared/printed-date";
 
 /** An amount of a package, in thousandths of the product's measure: grams for a food in g, millilitres for one in ml. */
@@ -32,7 +31,7 @@ export type AddedVia = z.infer<typeof AddedVia>;
 export const RemovedAs = z.enum(["used_up", "binned"]);
 export type RemovedAs = z.infer<typeof RemovedAs>;
 
-/** What a movement records. `deduct` and `undo` belong to cooking and are not written yet. */
+/** What a movement records. `deduct` is cooking's; `undo` reverses one earlier movement. `set_date` is not written yet. */
 export const MovementKind = z.enum(["add", "deduct", "open", "freeze", "thaw", "set_date", "remove", "undo"]);
 export type MovementKind = z.infer<typeof MovementKind>;
 
@@ -68,6 +67,8 @@ export const PackageRecord = z.object({
   date: LocalDate.nullable(),
   date_origin: DateOrigin,
   added_via: AddedVia,
+  /** The cook these leftovers are from (D12); null for any other package. */
+  cook_id: CookId.nullable(),
   /** Set when scanned or tapped out (D8). */
   removed_at: Timestamp.nullable(),
   removed_as: RemovedAs.nullable(),
@@ -85,14 +86,34 @@ export const MovementRecord = z.object({
   reverses_id: MovementId.nullable(),
   /** `add`: the size; `deduct`: the amount taken; `remove`: the amount still on the package, which is the drift this scan-out corrected. */
   amount: PackageAmount.nullable(),
+  /** The cook that made this movement, or that undid it. */
+  cook_id: CookId.nullable(),
   person_id: PersonId.nullable(),
   occurred_at: Timestamp,
   /** For `open`, `freeze`, `thaw` and `set_date`: the package's date before the change. */
   previous_date: LocalDate.nullable(),
+  /** With `previous_date`: where that date came from, so that undoing a cook's opening restores it. Null on older movements. */
+  previous_date_origin: DateOrigin.nullable(),
   created_at: Timestamp,
   updated_at: Timestamp,
 });
 export type MovementRecord = z.infer<typeof MovementRecord>;
+
+/** stock_shortfall (D11): a deduction needed more than was in stock. While unresolved, the food shows "check stock". */
+export const ShortfallRecord = z.object({
+  id: ShortfallId,
+  /** The product or category asked for. */
+  food_id: FoodId,
+  /** How much was missing, in the food's measure. */
+  amount: PackageAmount,
+  cook_id: CookId.nullable(),
+  occurred_at: Timestamp,
+  /** Set when the food is scanned in, or the cook is undone. */
+  resolved_at: Timestamp.nullable(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type ShortfallRecord = z.infer<typeof ShortfallRecord>;
 
 /** stock_unknown_scan (D16): an unknown barcode scanned in, kept so every device can show it among the last hour's scans. */
 export const UnknownScanRecord = z.object({

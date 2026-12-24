@@ -5,8 +5,8 @@ import { expect, test } from "bun:test";
 import { createRouterClient, ORPCError } from "@orpc/server";
 import { StockError } from "@gramstock/stock-contract/errors";
 import { refusalNameOf, stockRefusals } from "@gramstock/stock-contract/routes";
-import { AvailableWire, ExpiryListWire, MovementWire, PackageWire } from "@gramstock/stock-contract/wire";
-import { FoodId, MovementId, newId, PackageId } from "@gramstock/shared/ids";
+import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, ShortfallWire } from "@gramstock/stock-contract/wire";
+import { CookId, FoodId, MovementId, newId, PackageId } from "@gramstock/shared/ids";
 import { createStockRouter, refuseInvalidInput } from "../src/router.ts";
 import { day, makeProduct, newFixture } from "./support.ts";
 import type { Fixture } from "./support.ts";
@@ -154,4 +154,33 @@ test("events are served through the API", async () => {
   await client.addPackages({ ids: [newId(PackageId)], product_id: rice, date: day("2026-09-01") });
   const types = (await client.listEvents({})).map((event) => event.type);
   expect(types).toEqual(["stock.shelf_life.changed", "stock.package.changed"]);
+});
+
+test("cooking through the API: plan, apply, undo, amounts as plain numbers (F8, F8a)", async () => {
+  const fixture = newFixture();
+  const client = clientFor(fixture);
+  const rice = await makeProduct(fixture, "Test Rice", { size: 500 });
+  const id = newId(PackageId);
+  await client.addPackages({ ids: [id], product_id: rice, date: day("2026-09-01") });
+
+  const plan = await client.planDeductions({ lines: [{ food_id: rice, amount: 600.5 }] });
+  expect(DeductionPlanWire.parse(plan)).toEqual(plan);
+  const [food] = plan.foods;
+  if (food?.status !== "stocked") {
+    throw new Error("expected a stocked food");
+  }
+  expect([food.needed, food.short, food.deductions[0]?.amount]).toEqual([600.5, 100.5, 500]);
+
+  const cook = newId(CookId);
+  const deductions = food.deductions.map((entry) => ({ package_id: entry.package.id, amount: entry.amount, expected_updated_at: entry.package.updated_at }));
+  const [drawn] = await client.applyDeductions({ cook_id: cook, deductions, shortfalls: [{ food_id: rice, amount: food.short }] });
+  expect(drawn?.remaining).toBe(0);
+  expect((await client.listShortfalls()).map((row) => ShortfallWire.parse(row).amount)).toEqual([100.5]);
+
+  await client.undoCook({ cook_id: cook });
+  expect((await client.listPackages({}))[0]?.remaining).toBe(500);
+
+  await client.applyDeductions({ cook_id: newId(CookId), deductions: [], shortfalls: [] });
+  const stale = await refused(() => client.applyDeductions({ cook_id: newId(CookId), deductions }));
+  expect([stale.status, stale.error.code]).toEqual([409, "package_changed_since_read"]);
 });

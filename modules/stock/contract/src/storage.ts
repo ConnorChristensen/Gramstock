@@ -8,17 +8,18 @@
 // is creation order for UUIDv7.
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { EventId, FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
+import type { CookId, EventId, FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
 import type {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  ShortfallRecord,
   UnknownScanRecord,
   UntrackedFoodRecord,
 } from "./records.ts";
 
-/** An insert would duplicate a key (a package ID, a movement ID, a not-stocked food). */
+/** An insert would duplicate a key (a package ID, a movement ID, a not-stocked food…). */
 export class StorageConflict extends Error {
   readonly table: string;
   constructor(table: string) {
@@ -46,10 +47,19 @@ export interface PackageQuery {
   readonly liveOnly: boolean;
 }
 
+/** Which shortfalls to list: only those of one cook or of these foods, or all for null. */
+export interface ShortfallQuery {
+  readonly cookId: CookId | null;
+  readonly foodIds: readonly FoodId[] | null;
+  readonly unresolvedOnly: boolean;
+}
+
 /** The operations inside one transaction. */
 export interface StockTransaction {
   getPackage(id: PackageId): Promise<PackageRecord | null>;
   listPackages(query: PackageQuery): Promise<PackageRecord[]>;
+  /** The leftovers of a cook, removed ones too. */
+  listCookPackages(cookId: CookId): Promise<PackageRecord[]>;
   insertPackage(row: PackageRecord): Promise<void>;
   updatePackage(row: PackageRecord): Promise<void>;
 
@@ -57,6 +67,12 @@ export interface StockTransaction {
   /** A package's movements, oldest first. */
   listMovements(packageId: PackageId): Promise<MovementRecord[]>;
   insertMovement(row: MovementRecord): Promise<void>;
+  /** The movements of a cook, oldest first. */
+  listCookMovements(cookId: CookId): Promise<MovementRecord[]>;
+
+  listShortfalls(query: ShortfallQuery): Promise<ShortfallRecord[]>;
+  insertShortfall(row: ShortfallRecord): Promise<void>;
+  updateShortfall(row: ShortfallRecord): Promise<void>;
   /** The `add` movements that happened at `since` or later. */
   listAddsSince(since: Timestamp): Promise<MovementRecord[]>;
 

@@ -6,8 +6,12 @@ import { eventSchema } from "@gramstock/shared/events";
 import { FoodId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
 
 export const StockEvent = z.discriminatedUnion("type", [
-  /** A package was added, opened, frozen, thawed, or taken out (D1, D5, D6, D8). `product_id` tells which food's totals changed. */
+  /** A package was added, opened, frozen, thawed, drawn from, or taken out (D1, D5, D6, D7, D8). `product_id` tells which food's totals changed. */
   eventSchema("stock", "stock.package.changed", PackageId, z.object({ product_id: FoodId })),
+  /** A food was short when cooking (D11). The subject is the food. */
+  eventSchema("stock", "stock.shortfall.recorded", FoodId, z.object({})),
+  /** A food's shortfall was resolved: it was scanned in, or the cook was undone. */
+  eventSchema("stock", "stock.shortfall.resolved", FoodId, z.object({})),
   /** An unknown barcode was scanned in (D16). */
   eventSchema("stock", "stock.unknown_scan.recorded", UnknownScanId, z.object({})),
   /** A food's shelf-life settings were set or cleared (C2). */

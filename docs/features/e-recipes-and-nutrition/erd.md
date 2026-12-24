@@ -169,10 +169,15 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
 - **Cookable now / missing 1 / missing 2** (E8), for one batch:
   - The required amounts are added up per food over every line and level. Optional ingredients and foods never stocked (B9a) are left out.
   - A dish comes from its own stock first. What is short is made from its recipe's ingredients, scaled, level by level. A dish whose recipe is deleted or has no ingredients can't be made, so it is missing itself.
-  - **One package is never counted twice.** A product and a category holding it draw on the same packages, so the foods are matched to products: exact products first, then categories, moving an earlier food to another of its products where that helps a later one. Matching them one after another without moving would call some cookable batches short.
+  - **One package is never counted twice.** A product and a category holding it draw on the same packages, so the foods are matched to products: exact products first, then categories, moving an earlier food to another of its products where that helps a later one. Matching them one after another without moving would call some cookable batches short. Stock's deductions use the same rule (`shareOut` in `shared/`), over packages.
   - One read of stock (`available_many`) serves a whole recipe list.
 
 ## Open questions
+**For cooking, to settle before it is built:**
+- **A package that changes while a cook is saved.** Stock refuses the whole deduction, but a workflow step may not refuse once the cook is recorded ([section 12](../../erd.md#12-running-across-processes-events-request-context-workflows)). Proposed: stock deducts first, and the cook is recorded only once that succeeds.
+- **Optional ingredients.** Are they deducted by default, and does a missing one record a shortfall? "Cookable now" ignores them.
+
+**Others:**
 1. **How an amount is stored as it was typed,** once units other than the food's own are offered ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)). `spoon` and `portion_count` can't hold "200 ml" of a food in grams; `entered_unit` and `entered_amount` would.
 2. **How a meal from a template stores one person's swaps** (F14): one recipe per different bowl, with each person's portion pointing at theirs, or one recipe with per-person ingredient rows. The planner's `planner_portion` assumes every eater eats the same dish.
 3. **Built but not confirmed by the product owner:**

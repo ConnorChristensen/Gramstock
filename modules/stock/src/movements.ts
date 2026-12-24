@@ -1,10 +1,10 @@
 // Movements (D ERD): the log every change to a package writes, and the repeat-safety they give. An action
 // on a package carries a movement ID chosen by the caller: sending the same action again finds that
 // movement and changes nothing, and the same ID used for anything else is refused (ERD rule 6.8).
-import type { MovementKind, MovementRecord, PackageAmount } from "@gramstock/stock-contract/records";
+import type { DateOrigin, MovementKind, MovementRecord, PackageAmount } from "@gramstock/stock-contract/records";
 import type { StockTransaction } from "@gramstock/stock-contract/storage";
 import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import type { MovementId, PackageId } from "@gramstock/shared/ids";
+import type { CookId, MovementId, PackageId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { fail } from "./support.ts";
 
@@ -18,17 +18,22 @@ export function movementOf(
     readonly kind: MovementKind;
     readonly amount?: PackageAmount | null;
     readonly previous_date?: LocalDate | null;
+    readonly previous_date_origin?: DateOrigin | null;
+    readonly cook_id?: CookId | null;
+    readonly reverses_id?: MovementId | null;
   },
 ): MovementRecord {
   return {
     id: movement.id,
     package_id: movement.package_id,
     kind: movement.kind,
-    reverses_id: null,
+    reverses_id: movement.reverses_id ?? null,
+    cook_id: movement.cook_id ?? null,
     amount: movement.amount ?? null,
     person_id: context.person,
     occurred_at: stamp,
     previous_date: movement.previous_date ?? null,
+    previous_date_origin: movement.previous_date_origin ?? null,
     created_at: stamp,
     updated_at: stamp,
   };

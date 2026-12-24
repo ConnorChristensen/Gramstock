@@ -113,8 +113,8 @@ export async function refusal(work: () => Promise<unknown>): Promise<StockError>
 }
 
 /**
- * Sets how much is left on a package, in g or ml. Deductions from cooking (D7) will do this; they are not
- * built yet, so a test that needs "700 ml used" sets the result directly.
+ * Sets how much is left on a package, in g or ml, for a test that needs "700 ml used" without being about
+ * cooking.
  */
 export async function setRemaining(fixture: Fixture, id: PackageId, amount: number): Promise<void> {
   await fixture.storage.transaction(async (tx) => {

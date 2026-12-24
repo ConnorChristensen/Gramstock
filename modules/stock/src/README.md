@@ -10,6 +10,8 @@ Stock's rules, one file per concern. `stock.ts` has `createStock`, which impleme
 | `change-state.ts` | opening, freezing and thawing |
 | `remove-packages.ts` | tapping out and scanning out |
 | `availability.ts` | totals and `in_stock_products` |
+| `cooking.ts` | a cook's dry run, deductions and undo |
+| `shortfalls.ts` | resolving shortfalls |
 | `expiry.ts` | the overdue, expired and expiring-soon list |
 | `read-packages.ts` | listing packages and movements |
 | `order.ts` | the order packages are drawn in, and what counts as stock |

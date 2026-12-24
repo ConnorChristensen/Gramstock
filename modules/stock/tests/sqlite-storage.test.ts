@@ -25,9 +25,11 @@ test("a movement of a package that doesn't exist is refused by the database, and
     kind: "add" as const,
     reverses_id: null,
     amount: gram.of(500),
+    cook_id: null,
     person_id: null,
     occurred_at: STAMP,
     previous_date: null,
+    previous_date_origin: null,
     created_at: STAMP,
     updated_at: STAMP,
   };

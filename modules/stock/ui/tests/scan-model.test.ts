@@ -31,6 +31,7 @@ function pack(id: string, patch: Record<string, unknown>): PackageWire {
     date: null,
     date_origin: "printed",
     added_via: "manual",
+    cook_id: null,
     removed_at: null,
     removed_as: null,
     created_at: "2026-12-01T00:00:00.000Z",

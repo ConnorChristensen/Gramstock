@@ -75,5 +75,15 @@ export function refusalMessage(t: StockMessages, refusal: StockError): string {
       return t("error_shelf_life_changed_since_read");
     case "settings_changed_since_read":
       return t("error_settings_changed_since_read");
+    case "package_changed_since_read":
+      return t("error_package_changed_since_read");
+    case "deduction_exceeds_package":
+      return t("error_deduction_exceeds_package");
+    case "cook_applied_differently":
+      return t("error_cook_applied_differently");
+    case "cook_package_removed":
+      return t("error_cook_package_removed");
+    case "cook_leftovers_touched":
+      return t("error_cook_leftovers_touched");
   }
 }

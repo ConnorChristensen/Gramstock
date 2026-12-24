@@ -78,7 +78,7 @@ export function removeOperations({ storage, catalog, now }: RemoveDeps): RemoveO
         const stamp = now();
         const removed: PackageRecord = { ...row, removed_at: stamp, removed_as: null, updated_at: nextVersion(stamp, row.updated_at) };
         await tx.updatePackage(removed);
-        await tx.insertMovement({ ...movementOf(context, stamp, { id: input.movement_id, package_id: row.id, kind: "undo" }), reverses_id: added.id });
+        await tx.insertMovement(movementOf(context, stamp, { id: input.movement_id, package_id: row.id, kind: "undo", reverses_id: added.id }));
         await publish(tx, stamp, { type: "stock.package.changed", subject: row.id, data: { product_id: row.product_id } });
         return removed;
       });

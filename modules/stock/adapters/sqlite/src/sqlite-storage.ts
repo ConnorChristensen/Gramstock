@@ -14,6 +14,7 @@ import {
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  ShortfallRecord,
   UnknownScanRecord,
   UntrackedFoodRecord,
 } from "@gramstock/stock-contract/records";
@@ -22,7 +23,7 @@ import type { StockStorage, StockTransaction } from "@gramstock/stock-contract/s
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { stockEvent, stockFoodShelfLife, stockHouseholdSettings, stockMovement, stockPackage, stockUnknownScan, stockUntrackedFood } from "./schema.ts";
+import { stockEvent, stockFoodShelfLife, stockHouseholdSettings, stockMovement, stockPackage, stockShortfall, stockUnknownScan, stockUntrackedFood } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -80,6 +81,16 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
           .all()
           .map((row) => PackageRecord.parse(row));
       }),
+    listCookPackages: (cookId) =>
+      run(() =>
+        db
+          .select()
+          .from(stockPackage)
+          .where(eq(stockPackage.cook_id, cookId))
+          .orderBy(asc(stockPackage.id))
+          .all()
+          .map((row) => PackageRecord.parse(row)),
+      ),
     insertPackage: (row) =>
       run(() => {
         const made = db.insert(stockPackage).values(row).onConflictDoNothing().returning({ id: stockPackage.id }).all();
@@ -116,6 +127,52 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         const made = db.insert(stockMovement).values(row).onConflictDoNothing().returning({ id: stockMovement.id }).all();
         if (made.length === 0) {
           throw new StorageConflict("stock_movement");
+        }
+      }),
+
+    listCookMovements: (cookId) =>
+      run(() =>
+        db
+          .select()
+          .from(stockMovement)
+          .where(eq(stockMovement.cook_id, cookId))
+          .orderBy(asc(stockMovement.id))
+          .all()
+          .map((row) => MovementRecord.parse(row)),
+      ),
+
+    listShortfalls: (query) =>
+      run(() => {
+        if (query.foodIds !== null && query.foodIds.length === 0) {
+          return [];
+        }
+        return db
+          .select()
+          .from(stockShortfall)
+          .where(
+            and(
+              query.cookId === null ? undefined : eq(stockShortfall.cook_id, query.cookId),
+              query.foodIds === null ? undefined : inArray(stockShortfall.food_id, [...query.foodIds]),
+              query.unresolvedOnly ? isNull(stockShortfall.resolved_at) : undefined,
+            ),
+          )
+          .orderBy(asc(stockShortfall.id))
+          .all()
+          .map((row) => ShortfallRecord.parse(row));
+      }),
+    insertShortfall: (row) =>
+      run(() => {
+        const made = db.insert(stockShortfall).values(row).onConflictDoNothing().returning({ id: stockShortfall.id }).all();
+        if (made.length === 0) {
+          throw new StorageConflict("stock_shortfall");
+        }
+      }),
+    updateShortfall: (row) =>
+      run(() => {
+        const { id, ...changes } = row;
+        const made = db.update(stockShortfall).set(changes).where(eq(stockShortfall.id, id)).returning({ id: stockShortfall.id }).all();
+        if (made.length === 0) {
+          throw new StorageNotFound("stock_shortfall");
         }
       }),
 

@@ -1,5 +1,5 @@
-// The order packages are drawn from (D7, D8, D10): the one rule that decides what a scan-out removes and,
-// later, what cooking deducts from. A package waiting for a scan-out ("probably empty", at 0) comes first,
+// The order packages are drawn from (D7, D8, D10): the one rule that decides what a scan-out removes and
+// what cooking deducts from. A package waiting for a scan-out ("probably empty", at 0) comes first,
 // then opened ones, then the soonest date, with frozen packages last of all. Packages with no date come
 // after dated ones, and the oldest package (the smaller ID) breaks any tie, so the order is always the same.
 // The first three steps follow the order Grocy takes stock in (opened first, then soonest date); frozen

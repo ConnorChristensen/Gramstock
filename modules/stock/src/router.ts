@@ -8,7 +8,7 @@ import type { Stock } from "@gramstock/stock-contract/api";
 import { StockFailure } from "@gramstock/stock-contract/errors";
 import type { StockError } from "@gramstock/stock-contract/errors";
 import { refusalNameOf, stockContract, stockRefusals } from "@gramstock/stock-contract/routes";
-import { availableToWire, expiryListToWire, movementToWire, packageToWire, recentScansToWire } from "@gramstock/stock-contract/wire";
+import { availableToWire, deductionPlanToWire, expiryListToWire, movementToWire, packageToWire, recentScansToWire, shortfallToWire } from "@gramstock/stock-contract/wire";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
 
@@ -91,6 +91,14 @@ export function createStockRouter(stock: Stock) {
     availableMany: os.availableMany.handler(async ({ input, context }) => (await stock.availableMany(context.request, input)).map(availableToWire)),
     inStockProducts: os.inStockProducts.handler(({ input, context }) => stock.inStockProducts(context.request, input)),
     expiryList: os.expiryList.handler(async ({ input, context }) => expiryListToWire(await stock.expiryList(context.request, input))),
+
+    planDeductions: os.planDeductions.handler(async ({ input, context }) => deductionPlanToWire(await stock.planDeductions(context.request, input))),
+    applyDeductions: os.applyDeductions.handler(async ({ input, context }) => (await stock.applyDeductions(context.request, input)).map(packageToWire)),
+    undoCook: os.undoCook.handler(async ({ input, context }) => {
+      await stock.undoCook(context.request, input);
+      return null;
+    }),
+    listShortfalls: os.listShortfalls.handler(async ({ context }) => (await stock.listShortfalls(context.request)).map(shortfallToWire)),
 
     listEvents: os.listEvents.handler(({ input, context }) => stock.listEvents(context.request, input)),
   });

@@ -12,23 +12,24 @@ Packages, dates and totals ([C](../../docs/features/c-expiry-defaults/prd.md), [
 | `tests/` | the module's tests |
 
 ## What it does so far
-Requirements C1, C2, C4, C5, C6 (the date typed from a package arrives as a date; reading the typed digits is `parsePrintedDate` in `shared/`), D1, D4, D5, D6, D8, D9, D10, D14 (the list, not the reminder), D16, B3 and B9a as they reach stock, and the version check and repeat-safety of ERD rules 6.8 and 6.12. Every operation takes the request context.
+Requirements C1, C2, C4, C5, C6 (the date typed from a package arrives as a date; reading the typed digits is `parsePrintedDate` in `shared/`), D1, D4, D5, D6, D7, D8, D9, D10, D11 (recorded, not yet shown), D12 (the package), D14 (the list, not the reminder), D16, F8a (stock's side), B3 and B9a as they reach stock, and the version check and repeat-safety of ERD rules 6.8 and 6.12. Every operation takes the request context.
 
 - **Shelf-life settings per food** (`setFoodShelfLife`, `effectiveShelfLife`): date type including "doesn't expire", sealed, opened, frozen and after-thawing days, "usually frozen". They flow down the food tree with the rule in `shared/` (B6), each setting on its own; a setting the categories disagree on has no value until the household picks. The household's caution and reminder time are kept (`householdSettings`) but have nothing to act on until the shelf-life table exists; its `printed_date_order` (`dmy` or `mdy`) is the order a screen reads a typed printed date in (C6).
 - **Adding** (`addPackages`, `scanIn`): sealed, full size as remaining, frozen if the food is usually frozen (`addPackages` can say otherwise with `frozen`). The food needs a date type first (`date_type_required`); the date is then the typed one, else today + the default for the state, else `date_required`. A loose product asks for the amount; a multipack barcode adds `packages_per_scan` packages, one caller-chosen ID each. Foods marked not stocked refuse (`setNotStocked`).
 - **Open, freeze, thaw** (`openPackage`, `freezePackage`, `thawPackage`) and **removing** (`scanOut`, `removePackage`, used up or binned). A scan-out takes the package deductions would draw from next: probably empty first, then opened, then the soonest date, frozen last (`src/order.ts`).
 - **The last hour's scans** (`recentScans`, D16): packages scanned in from any device and unknown barcodes noted with `recordUnknownScan`, newest first; a barcode leaves once a product has it. `undoAdd` takes back a package nothing else has happened to, as neither used up nor binned.
 - **Totals** (`available`, `availableMany` for several foods at once, `inStockProducts`): a product's or category's amount and package count, the products that make it up and how much of each is frozen, each product in a category counted once; probably-empty packages counted apart; products measured the other way left out and named.
+- **Cooking** (D7, D11, F8, F8a): `planDeductions` is a dry run: which packages give how much of each food, in draw order, and what is short. `applyDeductions` takes the amounts as the person left them under one `cook_id`, opens a sealed package left with some in it and records shortfalls (`listShortfalls`); it is refused whole if a package changed since the plan. `addPackages` with `added_via: "cook"` and the `cook_id` adds the leftovers. `undoCook` puts everything back, or refuses once a package drawn from is removed or the leftovers are touched. Calling either twice changes nothing.
 - **Expiry** (`expiryList`): overdue (best before passed), expired (use by passed), expiring soon, for the household's own day.
 - Every change writes a movement (`listMovements`). Actions carry a movement ID the caller chose: sending one twice changes nothing.
-- **Events:** every change saves an event in its transaction (`stock.package.changed`, `shelf_life.changed`, `not_stocked.changed`, `settings.changed`, `unknown_scan.recorded`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.11).
+- **Events:** every change saves an event in its transaction (`stock.package.changed`, `shortfall.recorded`, `shortfall.resolved`, `shelf_life.changed`, `not_stocked.changed`, `settings.changed`, `unknown_scan.recorded`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.11).
 - **HTTP:** `createStockRouter(stock)` (`src/router.ts`) implements the contract's routes (`contract/src/routes.ts`, generated `contract/openapi.json`). The host mounts it at `/stock`, on the real catalog.
 
 Failures throw `StockFailure`, whose `error` is a code with typed parameters (`contract/src/errors.ts`).
 
 ## Not built yet
 - The shelf-life reference table, matching and caution (C3, C4's effect, C7, C8's FoodKeeper origin): until then a product with no setting for a package's state needs a typed date ([decision](../../docs/decisions/stock.md)). The settings table has no `reference_id`, `origin` or `confirmed` yet.
-- Deductions, shortfalls, leftovers and undoing a cook (D7, D11, D12, F8a): they come with recipes. Until then nothing lowers a package's remaining amount, so tests set it directly.
+- "Check stock" on a screen (D11) and dismissing a shortfall. Nothing on a screen cooks yet, so only the API lowers a package's remaining amount.
 - Keep-stocked rules (B9, `below_minimum`), the daily reminder, the history and drift report (D15), and listing dated packages of a food that now never expires.
 
 ## Using it
