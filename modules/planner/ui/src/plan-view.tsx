@@ -21,13 +21,13 @@ import { plannerMessages, type Locale, type PlannerMessages } from "./messages.t
 
 const PAGE = "flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6";
 
-/** `recipe` is a recipe to plan, from "Add to plan" on its page. */
-export function PlanView(props: { locale: Locale; recipe?: string | undefined }) {
+/** `recipe` is a recipe to plan, from "Add to plan" on its page; `date` a day whose week to open on. */
+export function PlanView(props: { locale: Locale; recipe?: string | undefined; date?: string | undefined }) {
   const { locale } = props;
   const t = useMemo(() => plannerMessages(locale), [locale]);
   const api = usePlannerApi();
   // A day of the week shown; null for today's.
-  const [date, setDate] = useState<LocalDate | null>(null);
+  const [date, setDate] = useState<LocalDate | null>(() => LocalDate.safeParse(props.date).data ?? null);
   const week = useQuery({ ...api.planner.getWeek.queryOptions({ input: { date } }), placeholderData: keepPreviousData });
   if (week.data === undefined) {
     return (
@@ -49,7 +49,7 @@ export function PlanView(props: { locale: Locale; recipe?: string | undefined })
       </section>
     );
   }
-  return <Week t={t} locale={locale} week={week.data} show={setDate} recipe={RecipeId.safeParse(props.recipe).data ?? null} />;
+  return <Week t={t} locale={locale} week={week.data} show={setDate} wanted={LocalDate.safeParse(props.date).data ?? null} recipe={RecipeId.safeParse(props.recipe).data ?? null} />;
 }
 
 /** The address without what "Add to plan" put there, so that reloading does not open the panel again. */
@@ -59,13 +59,13 @@ function forgetRecipe(): void {
   }
 }
 
-function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; show: (date: LocalDate) => void; recipe: RecipeId | null }) {
+function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; wanted: LocalDate | null; show: (date: LocalDate) => void; recipe: RecipeId | null }) {
   const { t, locale, week } = props;
   const api = usePlannerApi();
   const people = useQuery(api.identity.listPeople.queryOptions({ input: {} })).data ?? [];
   const days = Array.from({ length: 7 }, (_, index) => addDays(week.start, index));
   // The day a phone shows: the one tapped, else today, else the week's first.
-  const [tapped, setTapped] = useState<LocalDate | null>(null);
+  const [tapped, setTapped] = useState<LocalDate | null>(props.wanted);
   const day = tapped !== null && days.includes(tapped) ? tapped : days.includes(week.today) ? week.today : week.start;
   const [adding, setAdding] = useState<Adding | null>(() => {
     const [first] = week.slots;

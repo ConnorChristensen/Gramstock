@@ -28,13 +28,15 @@ export interface CookModeProps {
   readonly recipeId: string;
   /** The finished weight being made, from "Make about"; null for the recipe's own. */
   readonly make: string | null;
+  /** What the confirmation's address carries besides `make`, such as the planned meal being cooked. */
+  readonly carry?: string;
 }
 
 export function CookMode(props: CookModeProps) {
   const t = useMemo(() => recipesMessages(props.locale), [props.locale]);
   const id = RecipeId.safeParse(props.recipeId);
   const make = props.make === null ? null : amountFromZero(props.make);
-  return id.success ? <Loader t={t} locale={props.locale} id={id.data} make={make === 0 ? null : make} /> : <Failed t={t} back="/recipes" message={t("recipe_missing")} />;
+  return id.success ? <Loader t={t} locale={props.locale} id={id.data} make={make === 0 ? null : make} carry={props.carry ?? ""} /> : <Failed t={t} back="/recipes" message={t("recipe_missing")} />;
 }
 
 function Failed(props: { t: RecipesMessages; back: string; message: string; retry?: () => void }) {
@@ -59,7 +61,7 @@ function Loading(props: { t: RecipesMessages }) {
   );
 }
 
-function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId; make: number | null }) {
+function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId; make: number | null; carry: string }) {
   const { t, id, make } = props;
   const api = useRecipesApi();
   const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: { id } }));
@@ -106,6 +108,7 @@ interface CookingProps {
   readonly locale: Locale;
   readonly id: RecipeId;
   readonly make: number | null;
+  readonly carry: string;
   readonly view: RecipeViewWire;
   readonly foods: readonly FoodViewWire[];
   readonly frozen: ReadonlyMap<string, number>;
@@ -127,6 +130,7 @@ interface Line {
 function Cooking(props: CookingProps) {
   const { t, locale, view, make } = props;
   const nameOf = useFoodName(locale);
+  const after = [make === null ? "" : `make=${String(make)}`, props.carry].filter((part) => part !== "").join("&");
   const [ticks, setTicks] = useState<Ticks>(() => readTicks(props.id, make));
   const change = (patch: Partial<Ticks>) => {
     setTicks((current) => {
@@ -245,7 +249,7 @@ function Cooking(props: CookingProps) {
       <div className="sticky bottom-14 z-10 flex flex-wrap items-center justify-between gap-3 border-t bg-background p-4 md:bottom-0 md:px-6">
         <p className="text-sm text-muted-foreground">{t("cooking_footer")}</p>
         <Button asChild className="ms-auto h-11 px-4">
-          <a href={`${back}/cooked${make === null ? "" : `?make=${String(make)}`}`}>
+          <a href={`${back}/cooked${after === "" ? "" : `?${after}`}`}>
             <CookingPot className="size-4" aria-hidden="true" />
             {t("cooked")}
           </a>

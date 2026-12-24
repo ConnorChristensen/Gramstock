@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: a planned meal offers Start cooking and Cooked, or Eaten, with the question about food past its date, and undo (F8, F8a, D7a).
 - Contract version 0.2.0: meals are marked cooked, with who ate, or eaten, and unmarked. Routes to plan, do and undo eating, which the host runs (`MealWorkflows`); `createPlannerRouter` takes them (F8, F8a).
 - A meal says which cook it is of (`cook_id`), and a cooked batch's grams still free are what was made less what is taken (F5).
 - Leftovers show how many grams of each batch are still free: its extra, less what other meals eat from it (`left_g` on a batch) (F5).

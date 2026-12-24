@@ -10,6 +10,7 @@
   "dependencies": {
     "@gramstock/catalog-contract": "workspace:*",
     "@gramstock/catalog-ui": "workspace:*",
+    "@gramstock/identity-contract": "workspace:*",
     "@gramstock/identity-ui": "workspace:*",
     "@gramstock/planner-contract": "workspace:*",
     "@gramstock/planner-ui": "workspace:*",

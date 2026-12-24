@@ -13,6 +13,7 @@ import { Failure } from "./card.tsx";
 import { errorMessage } from "./errors.ts";
 import { useNames } from "./food-name.ts";
 import { amountText, longDay, sum } from "./format.ts";
+import { MealActions } from "./meal-actions.tsx";
 import { MakeAbout, makeOf } from "./make-about.tsx";
 import type { PlannerMessages } from "./messages.ts";
 import { Panel } from "./panel.tsx";
@@ -71,6 +72,9 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
   // made grow shrinks again when they are removed.
   const untouched = make === null || (typedMake === null && own === sum(meal.portions.map((row) => row.grams)));
   const extraToSave = () => (untouched ? (meal.extra_g ?? 0) : (make.extra ?? 0));
+  // Cooking and eating act on the plan as saved.
+  const planned = new Map(meal.portions.map((row) => [row.person_id, row.grams]));
+  const unsaved = editable && (typedMake !== null || !("portions" in sent) || sent.portions.length !== planned.size || sent.portions.some((row) => planned.get(row.person_id) !== row.grams));
   const without = "without" in sent ? props.people.find((person) => person.id === sent.without) : undefined;
   const problem = !tried ? null : "nobody" in sent ? t("error_who") : without === undefined ? null : t("error_amount", { name: without.display_name });
 
@@ -142,6 +146,7 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
             </ul>
           </>
         )}
+        <MealActions t={t} locale={locale} meal={meal} close={props.close} unsaved={unsaved} />
         {problem === null ? null : <Failure>{problem}</Failure>}
         {failure === null ? null : <Failure>{failure}</Failure>}
         {editable ? (

@@ -11,6 +11,7 @@
     "./week-start-card": "./src/week-start-card.tsx",
     "./usual-portion": "./src/usual-portion.tsx",
     "./add-to-plan-link": "./src/add-to-plan-link.tsx",
+    "./meal-to-cook": "./src/meal-to-cook.tsx",
     "./messages": "./src/messages.ts"
   },
   "dependencies": {

@@ -64,6 +64,13 @@ function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string } =
           return Promise.resolve([]);
         case "listBatches":
           return Promise.resolve([{ dish_id: uuid(7), date: "2026-03-04", slot_id: DINNER, recipe_id: CHILI, label, left_g: 350 }]);
+        case "getFoods":
+          return Promise.resolve([{ kind: "product", food: { id: uuid(11), name: "Test Bar", measure: "g" }, product: { brand: null, package_size: null } }]);
+        case "planEat": {
+          // One package of the food is past its date, unless it is left out.
+          const left = JSON.stringify(input).includes(uuid(12)) && !JSON.stringify(input).includes('"without":[]');
+          return Promise.resolve({ packages: left ? [] : [{ package_id: uuid(12), product_id: uuid(11), amount: 30, past: "overdue", date: "2026-01-02" }] });
+        }
         case "personSettings":
           return Promise.resolve({ product_name_format: "{name}" });
         case "getSlots":
@@ -245,4 +252,24 @@ test("an organiser sets a usual portion; a member only reads it", async () => {
   cleanup();
   show(fakeHost({ as: SAM }).api, <UsualPortionField locale="en" personId={PersonId.parse(ALEX)} name="Test Alex" />);
   expect((await screen.findByRole<HTMLInputElement>("textbox", { name: "Usual portion of Test Alex" })).disabled).toBe(true);
+});
+
+test("eating a food past its date asks first, and eats it with the answer", async () => {
+  const user = userEvent.setup();
+  const bar = { ...meal("2026-03-04"), kind: "food", recipe_id: null, dish_id: null, food_id: uuid(11), label: { ...label, name: "Test Bar" }, extra_g: null, batch_g: null, later_g: null, cook_id: null, missing: null };
+  const { api, writes } = fakeHost({ meals: [bar] });
+  show(api, <PlanView locale="en" />);
+  await user.click(within(await cell("Wednesday 4", "Test Dinner")).getByRole("button", { name: /Test Bar/u }));
+  const panel = screen.getByRole("dialog");
+  const eaten = within(panel).getByRole("button", { name: "Eaten" });
+  await user.click(eaten);
+  await within(panel).findByText("Use food past its date?");
+  // Nothing is picked beforehand, and nothing is eaten without an answer.
+  await user.click(eaten);
+  expect(within(panel).getByRole("alert").textContent).toBe("Choose one.");
+  expect(writes).toEqual([]);
+  await user.click(within(panel).getByRole("radio", { name: "Use it" }));
+  await user.click(eaten);
+  await waitFor(() => { expect(writes).toHaveLength(1); });
+  expect(writes[0]).toMatchObject({ path: "eat", input: { id: MEAL, without: [], past_date_ok: [uuid(12)] } });
 });

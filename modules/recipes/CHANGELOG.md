@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: cooking a planned meal asks who ate, and returns to the plan; cook mode carries the meal to the confirmation (F8).
 - Contract version 0.6.0: a cook can name the planned meal it cooks and who ate (`meal`), with the refusal `meal_refused` (F8).
 - Screens: the recipe page takes another module's button, such as "Add to plan".
 - Contract version 0.5.0: `checkMeals` says which of a run of meals stock covers, each taking its share before the next (F9).

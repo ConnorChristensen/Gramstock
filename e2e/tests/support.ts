@@ -5,12 +5,14 @@ import { createORPCClient } from "@orpc/client";
 import { OpenAPILink } from "@orpc/openapi-client/fetch";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { catalogMessages } from "@gramstock/catalog-ui/messages";
+import { identityContract } from "@gramstock/identity-contract/routes";
 import { identityMessages } from "@gramstock/identity-ui/messages";
 import { plannerContract } from "@gramstock/planner-contract/routes";
 import { plannerMessages } from "@gramstock/planner-ui/messages";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { recipesMessages } from "@gramstock/recipes-ui/messages";
-import { FoodId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { LocalDate } from "@gramstock/shared/dates";
+import { FoodId, newId, PackageId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { stockMessages } from "@gramstock/stock-ui/messages";
 import { HOST_URL } from "../playwright.config.ts";
@@ -27,6 +29,28 @@ export { catalogMessages, identityMessages, plannerMessages, recipesMessages, st
 /** The household's today, as the plan has it. */
 export async function planToday(): Promise<string> {
   return (await planner.getWeek({})).today;
+}
+
+const identity: ContractRouterClient<typeof identityContract> = createORPCClient(new OpenAPILink(identityContract, { url: `${HOST_URL}/identity` }));
+
+/** A recipe at lunch today and its leftovers at dinner, both for the first person of the household, whose name it returns. */
+export async function planLeftoverMeals(recipe: RecipeId, grams: { now: number; later: number; extra: number }): Promise<string> {
+  const [first] = await identity.listPeople({});
+  const { slots } = await planner.getSlots();
+  const today = await planToday();
+  const [lunch, dinner] = [slots[1], slots[2]];
+  if (first === undefined || lunch === undefined || dinner === undefined) {
+    throw new Error("the household has a person and four meal slots");
+  }
+  const portion = (amount: number) => [{ person_id: first.id, grams: amount, origin: "manual" as const }];
+  const id = newId(PlanEntryId);
+  await planner.addEntry({ id, date: LocalDate.parse(today), slot_id: lunch.id, what: { kind: "cook", recipe_id: recipe, extra_g: grams.extra }, portions: portion(grams.now) });
+  const dish_id = (await planner.getWeek({})).meals.find((meal) => meal.id === id)?.dish_id;
+  if (dish_id === undefined || dish_id === null) {
+    throw new Error("the planned meal has a dish");
+  }
+  await planner.addEntry({ id: newId(PlanEntryId), date: LocalDate.parse(today), slot_id: dinner.id, what: { kind: "from_batch", batch_dish_id: dish_id }, portions: portion(grams.later) });
+  return first.display_name;
 }
 
 /** A name no other test uses, so a test finds its own food in a list that every test adds to. */

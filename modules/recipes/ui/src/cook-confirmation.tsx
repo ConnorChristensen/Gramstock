@@ -9,11 +9,13 @@ import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { CookRequest } from "@gramstock/recipes-contract/inputs";
 import type { CookPlanWire, PlannedPackageWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
-import { CookId, newId, PackageId, RecipeId, type FoodId } from "@gramstock/shared/ids";
+import { CookId, newId, PackageId, RecipeId, type FoodId, type PersonId, type PlanEntryId } from "@gramstock/shared/ids";
+import type { PersonColour } from "@gramstock/shared/person-colour";
 import { parsePrintedDate, PrintedDateError, type PrintedDateErrorCode } from "@gramstock/shared/printed-date";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
+import { PersonMark } from "@gramstock/ui/components/person-mark";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { afterwards, amountFromZero, defaultDate, difference, printedDateText, type Afterwards, type Leftovers } from "./cook-model.ts";
@@ -33,6 +35,16 @@ export interface CookConfirmationProps {
   readonly make: string | null;
   /** Called once the cook is saved. */
   readonly onSaved: (recipeId: RecipeId) => void;
+  /** The planned meal being cooked: it asks who ate in place of one "Eaten now" amount. */
+  readonly meal?: CookedMeal;
+}
+
+/** A planned meal as the shell hands it over: everyone in the household, with what each was planned to eat. */
+export interface CookedMeal {
+  readonly entry_id: PlanEntryId;
+  readonly eaters: readonly { readonly person_id: PersonId; readonly name: string; readonly colour: PersonColour; readonly grams: number | null }[];
+  /** Where leaving the screen goes. */
+  readonly back: string;
 }
 
 export function CookConfirmation(props: CookConfirmationProps) {
@@ -84,7 +96,7 @@ function Loader(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeI
     ]),
   ].sort();
   const foods = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids } }), enabled: ids.length > 0, placeholderData: keepPreviousData });
-  const back = `/recipes/${props.id}`;
+  const back = props.meal?.back ?? `/recipes/${props.id}`;
   // Only a read that never succeeded takes the screen away: what was typed stays while a refetch fails.
   const failed = [recipe, plan, foods].find((query) => query.isError && query.data === undefined);
   if (failed !== undefined) {
@@ -130,6 +142,8 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
   const [typedDate, setDate] = useState<string | null>(null);
   const [saveWeight, setSaveWeight] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  // What is typed in the "Who ate" boxes; a box not typed in shows what was planned.
+  const [ate, setAte] = useState<ReadonlyMap<PersonId, string>>(new Map());
   const [failure, setFailure] = useState<unknown>(null);
   // A request that may or may not have arrived: sent again as it was, unless something is changed first.
   const [unanswered, setUnanswered] = useState<CookRequest | null>(null);
@@ -180,7 +194,15 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
   const canSaveWeight = !view.recipe.no_cooking && (plan.finished.estimated || plan.finished.weight_g === null) && plan.target_g === plan.finished.weight_g;
 
   const leftovers: Leftovers | null = stock === null || stock.leftovers.not_stocked ? null : stock.leftovers;
-  const eatenValue = amountFromZero(eaten);
+  const meal = props.meal;
+  // An empty box, or a 0, is someone who didn't eat.
+  const eaters = (meal?.eaters ?? []).map((person) => {
+    const text = ate.get(person.person_id) ?? (person.grams === null ? "" : numberText(person.grams, locale));
+    return { person, text, grams: text.trim() === "" ? 0 : amountFromZero(text) };
+  });
+  // In thousandths, so that the sum is exact.
+  const sum = eaters.some((row) => row.grams === null) ? null : eaters.reduce((total, row) => total + Math.round((row.grams ?? 0) * 1000), 0) / 1000;
+  const eatenValue = meal === undefined ? amountFromZero(eaten) : sum;
   const left = leftovers !== null && madeOk && eatenValue !== null && eatenValue <= made ? difference(made, eatenValue) : null;
   const frozen = askedFrozen ?? leftovers?.usually_frozen ?? false;
   const worked = leftovers === null ? null : defaultDate(leftovers, frozen);
@@ -206,7 +228,9 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
   const keeps = left !== null && left > 0;
   const noDateType = keeps && leftovers?.date_type === null;
   const takesOk = rows.every((row) => row.take !== null);
-  const ready = madeOk && takesOk && (leftovers === null || (eatenValue !== null && eatenValue <= made)) && !noDateType && (!keeps || !dated || read.date !== null);
+  // Without a plan, what was eaten only matters for the leftovers.
+  const eatenOk = (meal === undefined && leftovers === null) || (eatenValue !== null && made !== null && eatenValue <= made);
+  const ready = madeOk && takesOk && eatenOk && !noDateType && (!keeps || !dated || read.date !== null);
 
   const send = () => {
     setSubmitted(true);
@@ -220,7 +244,8 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
         id: cookId,
         recipe_id: props.id,
         made_g: made,
-        eaten_g: leftovers === null ? 0 : (eatenValue ?? 0),
+        eaten_g: meal === undefined && leftovers === null ? 0 : (eatenValue ?? 0),
+        meal: meal === undefined ? null : { entry_id: meal.entry_id, eaten: eaters.flatMap((row) => (row.grams === null || row.grams === 0 ? [] : [{ person_id: row.person.person_id, grams: row.grams }])) },
         save_finished_weight: canSaveWeight && saveWeight,
         deductions: rows.flatMap(({ entry, take }) => (take === null || take === 0 ? [] : [{ package_id: entry.package.id, amount: take, expected_updated_at: entry.package.updated_at }])),
         past_date_ok: rows.flatMap(({ entry, take }) => (take !== null && take > 0 && props.gate.use.includes(entry.package.id) ? [entry.package.id] : [])),
@@ -235,6 +260,7 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
   const names = { recipe: () => view.recipe.name, food: foodName };
   const dish = view.recipe.name;
   const madeError = submitted && !madeOk ? t("cooked_made_error") : null;
+  const whoError = meal === undefined ? null : sum === null ? t("cooked_amount_error") : made !== null && made > 0 && sum > made ? t("refused_eaten") : null;
   const eatenError = eaten !== "" && eatenValue === null ? t("cooked_amount_error") : madeOk && eatenValue !== null && eatenValue > made ? t("refused_eaten") : submitted && eatenValue === null ? t("cooked_amount_error") : null;
 
   return (
@@ -247,7 +273,7 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
       }}
     >
       <section className={`${PAGE} flex-1`}>
-        <Back href={`/recipes/${props.id}`} onLeave={props.gate.forget}>{dish}</Back>
+        <Back href={meal?.back ?? `/recipes/${props.id}`} onLeave={props.gate.forget}>{meal === undefined ? dish : t("cooked_back_plan")}</Back>
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold break-words">{t("cooked_title", { name: dish })}</h1>
           <p className="text-sm text-muted-foreground">{t("cooked_required")}</p>
@@ -332,7 +358,23 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
                   </label>
                 ) : null}
               </div>
-              {leftovers === null ? null : (
+              {meal === undefined ? null : (
+                <fieldset className="flex flex-col gap-1.5 text-sm">
+                  <legend className="mb-1 font-medium">{t("cooked_who")}</legend>
+                  <p className="text-muted-foreground">{t("cooked_who_hint")}</p>
+                  <ul className="flex flex-col divide-y rounded-xl border">
+                    {eaters.map(({ person, text, grams }) => (
+                      <li key={person.person_id} className="flex items-center gap-3 px-3 py-2">
+                        <PersonMark name={person.name} colour={person.colour} className="size-7 text-xs" />
+                        <span className="min-w-0 flex-1 truncate font-medium"><bdi>{person.name}</bdi></span>
+                        <AmountBox label={t("cooked_who_label", { name: person.name })} unit="g" value={text} invalid={grams === null} onChange={(value) => { edited(); setAte((current) => new Map(current).set(person.person_id, value)); }} />
+                      </li>
+                    ))}
+                  </ul>
+                  {whoError === null ? null : <p role="alert" className="text-destructive">{whoError}</p>}
+                </fieldset>
+              )}
+              {meal !== undefined || leftovers === null ? null : (
                 <div className="flex flex-col gap-1.5 text-sm">
                   <label htmlFor={`${boxId}-eaten`} className="font-medium">{t("cooked_eaten_label")}<span aria-hidden="true">{" *"}</span></label>
                   <AmountBox id={`${boxId}-eaten`} unit="g" value={eaten} invalid={eatenError !== null} onChange={(value) => { edited(); setEaten(value); }} />
@@ -378,7 +420,7 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
         <p className="text-sm text-muted-foreground">{t(stock === null ? "cooked_footer_no_stock" : "cooked_footer")}</p>
         <div className="ms-auto flex gap-2">
           <Button asChild variant="outline" className="h-11 px-4">
-            <a href={`/recipes/${props.id}`} onClick={props.gate.forget}>{t("cancel")}</a>
+            <a href={meal?.back ?? `/recipes/${props.id}`} onClick={props.gate.forget}>{t("cancel")}</a>
           </Button>
           <Button type="submit" className="h-11 px-4" disabled={cook.isPending || cook.isSuccess}>
             <Check className="size-4" aria-hidden="true" />
