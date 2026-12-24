@@ -16,7 +16,8 @@ export type PackageWire = z.infer<typeof PackageWire>;
 export const MovementWire = MovementRecord.extend({ amount: WireAmount.nullable() });
 export type MovementWire = z.infer<typeof MovementWire>;
 
-export const AvailableWire = z.discriminatedUnion("status", [NotStockedView, StockedView.extend({ amount: WireAmount })]);
+const HoldingWire = StockedView.shape.holdings.element.extend({ amount: WireAmount, frozen: WireAmount });
+export const AvailableWire = z.discriminatedUnion("status", [NotStockedView, StockedView.extend({ amount: WireAmount, holdings: z.array(HoldingWire) })]);
 export type AvailableWire = z.infer<typeof AvailableWire>;
 
 export const ExpiryItemWire = ExpiryItem.extend({ package: PackageWire });
@@ -38,7 +39,11 @@ export function movementToWire(row: Movement): MovementWire {
 }
 
 export function availableToWire(view: Available): AvailableWire {
-  return view.status === "not_stocked" ? view : { ...view, amount: toNumber(view.amount) };
+  if (view.status === "not_stocked") {
+    return view;
+  }
+  const holdings = view.holdings.map((holding) => ({ ...holding, amount: toNumber(holding.amount), frozen: toNumber(holding.frozen) }));
+  return { ...view, amount: toNumber(view.amount), holdings };
 }
 
 export function expiryListToWire(list: Expiry): ExpiryListWire {

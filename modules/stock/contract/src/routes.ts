@@ -16,6 +16,7 @@ import { StockError as StockErrorSchema } from "./errors.ts";
 import { StockEvent } from "./events.ts";
 import {
   AddPackagesInput,
+  AvailableManyInput,
   ExpiryListInput,
   FoodIdInput,
   HouseholdSettingsView,
@@ -37,7 +38,7 @@ import { FoodShelfLifeRecord } from "./records.ts";
 import { AvailableWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.4.0";
+export const STOCK_CONTRACT_VERSION = "0.5.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -176,6 +177,10 @@ export const stockContract = {
     .route({ method: "GET", path: "/foods/{food_id}/available", tags, summary: "What a product or category has in stock, or not_stocked (D4, B9a)." })
     .input(FoodIdInput)
     .output(AvailableWire),
+  availableMany: procedure
+    .route({ method: "POST", path: "/availability", tags, summary: "The same for several foods at once, each once, in the order asked (D4, E8). A read, sent as POST because the list of IDs can be long." })
+    .input(AvailableManyInput)
+    .output(z.array(AvailableWire)),
   inStockProducts: procedure
     .route({ method: "POST", path: "/in-stock-products", tags, summary: "Which of the given products have a live, non-empty package. A read, sent as POST because the list of IDs can be long." })
     .input(InStockProductsInput)

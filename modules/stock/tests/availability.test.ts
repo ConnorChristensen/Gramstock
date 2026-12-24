@@ -2,8 +2,7 @@
 // every product inside it counted once, packages that don't count, mixed measures, and the PRD's own
 // examples (the two milks of D8, the chocolate of D4).
 import { expect, test } from "bun:test";
-import { MovementId, newId, PackageId } from "@gramstock/shared/ids";
-import type { FoodId } from "@gramstock/shared/ids";
+import { FoodId, MovementId, newId, PackageId } from "@gramstock/shared/ids";
 import { amountOf, day, makeCategory, makeProduct, newFixture, packagesOf, refusal, setRemaining } from "./support.ts";
 import type { Fixture } from "./support.ts";
 
@@ -136,6 +135,39 @@ test("B9a: a food that is not stocked is always available and has no total; stoc
   const drinks = makeCategory(fixture, "Test Drinks");
   await fixture.stock.setNotStocked(fixture.home, { food_id: drinks, not_stocked: true });
   expect(await fixture.stock.available(fixture.home, { food_id: drinks })).toEqual({ status: "not_stocked", food_id: drinks });
+});
+
+test("E8: holdings say which products an amount is made of, and how much of each is frozen", async () => {
+  const fixture = newFixture();
+  const beans = makeCategory(fixture, "Test Beans");
+  const kidney = await makeProduct(fixture, "Test Kidney 400 g", { size: 400, parents: [beans] });
+  const black = await makeProduct(fixture, "Test Black 400 g", { size: 400, parents: [beans] });
+  const none = await makeProduct(fixture, "Test None 400 g", { size: 400, parents: [beans] });
+  const frozen = await stocked(fixture, kidney);
+  await stocked(fixture, kidney);
+  await stocked(fixture, black);
+  await fixture.stock.freezePackage(fixture.home, { ...act(), package_id: frozen });
+
+  const [category, product, empty] = await fixture.stock.availableMany(fixture.home, { food_ids: [beans, kidney, none, beans] });
+  const held = (view: typeof category) => (view?.status === "stocked" ? view.holdings.map((holding): [string, number, number] => [holding.product_id, holding.amount, holding.frozen]) : null);
+  expect(held(category)).toEqual([
+    [kidney, 800_000, 400_000],
+    [black, 400_000, 0],
+  ]);
+  expect(held(product)).toEqual([[kidney, 800_000, 400_000]]);
+  expect(empty).toMatchObject({ status: "stocked", food_id: none, packages: 0, holdings: [] });
+});
+
+test("several foods at once: each once, in the order asked; an unknown one is refused", async () => {
+  const fixture = newFixture();
+  const rice = await makeProduct(fixture, "Test Rice");
+  const water = await makeProduct(fixture, "Test Water");
+  await fixture.stock.setNotStocked(fixture.home, { food_id: water, not_stocked: true });
+  const views = await fixture.stock.availableMany(fixture.home, { food_ids: [water, rice, water] });
+  expect(views.map((view) => [view.food_id, view.status])).toEqual([[water, "not_stocked"], [rice, "stocked"]]);
+  expect(await fixture.stock.availableMany(fixture.home, { food_ids: [] })).toEqual([]);
+  const unknown = newId(FoodId);
+  expect(await refusal(() => fixture.stock.availableMany(fixture.home, { food_ids: [rice, unknown] }))).toEqual({ code: "food_not_found", food_id: unknown });
 });
 
 test("in_stock_products: those with a live, non-empty package, once each, in the order asked", async () => {

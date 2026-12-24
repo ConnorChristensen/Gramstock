@@ -8,6 +8,7 @@ import type { RequestContext } from "@gramstock/shared/request-context";
 import type { StockEvent } from "./events.ts";
 import type {
   AddPackagesInput,
+  AvailableManyInput,
   AvailableView,
   ExpiryList,
   ExpiryListInput,
@@ -79,6 +80,8 @@ export interface Stock {
 
   /** D4, B9a: what a product or category has in stock, or `not_stocked`. Interface `available` of the D ERD. */
   available(context: RequestContext, input: FoodIdInput): Promise<AvailableView>;
+  /** `available` for several foods, read at one moment: each once, in the order asked. */
+  availableMany(context: RequestContext, input: AvailableManyInput): Promise<AvailableView[]>;
   /** Interface `in_stock_products` of the D ERD: those of `among` with a live, non-empty package. */
   inStockProducts(context: RequestContext, input: InStockProductsInput): Promise<FoodId[]>;
   /** C1, D14: what is overdue, expired or about to be, with the household's today. */

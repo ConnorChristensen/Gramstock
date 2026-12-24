@@ -122,6 +122,9 @@ export class FakeCatalog implements CatalogForStock {
 
   getFood: CatalogForStock["getFood"] = (context, input) => Promise.resolve(this.view(context, FoodId.parse(input.id)));
 
+  getFoods: CatalogForStock["getFoods"] = (context, input) =>
+    Promise.resolve(input.ids.map((id) => FoodId.parse(id)).filter((id) => this.foods.has(id)).map((id) => this.view(context, id)));
+
   findByBarcode: CatalogForStock["findByBarcode"] = (context, input) => {
     const barcode = this.barcodes.get(input.barcode);
     return Promise.resolve(barcode === undefined ? null : { barcode, product: this.view(context, barcode.product_id) });

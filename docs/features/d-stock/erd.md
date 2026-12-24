@@ -88,7 +88,8 @@ Keep-stocked rules (B9) are in [B](../b-foods/erd.md); shelf-life settings in [C
 | Call | Used by | Notes |
 |---|---|---|
 | `in_stock_products(household, among)` | nutrition | products with a live, non-empty package (B5, F3) |
-| `available(household, food) → amount, packages` or `not_stocked` | recipes, planner, shopping | category = all products inside it, each counted once; `not_stocked` (B9a) means always available, never deducted or bought. Also returns the probably-empty count (D10) and the products left out of a category total because they are measured the other way and have no density (B ERD) |
+| `available(household, food) → amount, packages` or `not_stocked` | recipes, planner, shopping | category = all products inside it, each counted once; `not_stocked` (B9a) means always available, never deducted or bought. Also returns the probably-empty count (D10), the products left out of a category total because they are measured the other way and have no density (B ERD), and what each product holds of the amount, frozen apart |
+| `available_many(household, foods)` | recipes | `available` for several foods, read at one moment, so a recipe list is one call (E8) |
 | `plan_deductions(household, [(food, amount)]) → proposed deductions, shortfalls` | recipes | a dry run for the cook confirm step (F8) |
 | `apply_deductions(household, cook_id, [deduction])` | recipes | writes movements and shortfalls; repeat-safe: a second call with the same `cook_id` changes nothing |
 | `undo_cook(household, cook_id)` | recipes | see below; refuses with a reason if undo isn't allowed |

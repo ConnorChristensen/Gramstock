@@ -3,4 +3,4 @@
 // it) and a test can wire a small fake. Stock never imports the catalog's code.
 import type { Catalog } from "@gramstock/catalog-contract/api";
 
-export type CatalogForStock = Pick<Catalog, "getFood" | "findByBarcode" | "ancestors" | "descendants" | "inheritanceChoices">;
+export type CatalogForStock = Pick<Catalog, "getFood" | "getFoods" | "findByBarcode" | "ancestors" | "descendants" | "inheritanceChoices">;

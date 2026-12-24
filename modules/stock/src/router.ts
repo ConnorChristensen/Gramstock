@@ -88,6 +88,7 @@ export function createStockRouter(stock: Stock) {
     listMovements: os.listMovements.handler(async ({ input, context }) => (await stock.listMovements(context.request, input)).map(movementToWire)),
 
     available: os.available.handler(async ({ input, context }) => availableToWire(await stock.available(context.request, input))),
+    availableMany: os.availableMany.handler(async ({ input, context }) => (await stock.availableMany(context.request, input)).map(availableToWire)),
     inStockProducts: os.inStockProducts.handler(({ input, context }) => stock.inStockProducts(context.request, input)),
     expiryList: os.expiryList.handler(async ({ input, context }) => expiryListToWire(await stock.expiryList(context.request, input))),
 

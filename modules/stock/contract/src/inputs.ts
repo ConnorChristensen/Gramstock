@@ -206,11 +206,21 @@ export const StockedView = z.object({
   probably_empty: z.int(),
   /** Products of the other measure inside a category, with stock, left out because no density is known (B ERD). */
   left_out: z.array(z.object({ product_id: FoodId, measure: Measure })),
+  /**
+   * What makes up `amount`, by product: a product's is itself, a category's are the products inside it, and
+   * one with nothing is left out. A caller asking for a product and a category holding it needs this to tell
+   * that they draw on the same packages (E8). `frozen` is the part in frozen packages.
+   */
+  holdings: z.array(z.object({ product_id: FoodId, amount: PackageAmount, frozen: PackageAmount })),
 });
 
 /** D4: a product's or category's stock, or "not stocked" (B9a). */
 export const AvailableView = z.discriminatedUnion("status", [NotStockedView, StockedView]);
 export type AvailableView = z.infer<typeof AvailableView>;
+
+/** Several foods at once. */
+export const AvailableManyInput = z.object({ food_ids: z.array(FoodId).max(10_000) });
+export type AvailableManyInput = z.input<typeof AvailableManyInput>;
 
 /** D14: how a package stands against its date. */
 export const ExpiryStatus = z.enum([

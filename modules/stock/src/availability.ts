@@ -4,73 +4,111 @@
 // totals are computed on read (ERD rule 6.9).
 // A product measured the other way from its category (ml in a category of g) can't be added without a
 // density, and an assumed one is never used for stock totals (B ERD): it is left out and named.
-import { FoodIdInput, InStockProductsInput } from "@gramstock/stock-contract/inputs";
+import { AvailableManyInput, FoodIdInput, InStockProductsInput } from "@gramstock/stock-contract/inputs";
 import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
+import type { PackageRecord } from "@gramstock/stock-contract/records";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { FoodId } from "@gramstock/shared/ids";
+import type { RequestContext } from "@gramstock/shared/request-context";
 import { sumIn } from "./amounts.ts";
-import { foodOf, viaCatalog } from "./catalog-access.ts";
+import { viaCatalog } from "./catalog-access.ts";
 import { isInStock, isProbablyEmpty } from "./order.ts";
-import { parseInput, requirePermission } from "./support.ts";
+import { fail, parseInput, requirePermission } from "./support.ts";
 
 export interface AvailabilityDeps {
   readonly storage: StockStorage;
   readonly catalog: CatalogForStock;
 }
 
-export type AvailabilityOperations = Pick<Stock, "available" | "inStockProducts">;
+export type AvailabilityOperations = Pick<Stock, "available" | "availableMany" | "inStockProducts">;
+
+/** A food asked about, and the products whose packages are its stock: itself, or every product inside it. */
+interface Asked {
+  readonly id: FoodId;
+  readonly measure: Measure;
+  readonly products: readonly { readonly id: FoodId; readonly measure: Measure }[];
+}
+
+/** One food's stock, from the live packages of the products asked about. */
+function viewOf(food: Asked, rows: readonly PackageRecord[]): AvailableView {
+  const measures = new Map(food.products.map((product) => [product.id, product.measure]));
+  const holdings = new Map<FoodId, { amount: number; frozen: number }>();
+  let thousandths = 0;
+  let packages = 0;
+  let probablyEmpty = 0;
+  const leftOut = new Map<FoodId, Measure>();
+  for (const row of rows) {
+    const measure = measures.get(row.product_id);
+    if (measure === undefined) {
+      continue;
+    }
+    if (measure !== food.measure) {
+      if (isInStock(row)) {
+        leftOut.set(row.product_id, measure);
+      }
+    } else if (isProbablyEmpty(row)) {
+      probablyEmpty += 1;
+    } else {
+      thousandths += row.remaining;
+      packages += 1;
+      const held = holdings.get(row.product_id) ?? { amount: 0, frozen: 0 };
+      holdings.set(row.product_id, { amount: held.amount + row.remaining, frozen: held.frozen + (row.frozen ? row.remaining : 0) });
+    }
+  }
+  return {
+    status: "stocked",
+    food_id: food.id,
+    measure: food.measure,
+    amount: sumIn(food.measure, thousandths),
+    packages,
+    probably_empty: probablyEmpty,
+    left_out: Array.from(leftOut, ([product_id, measure]) => ({ product_id, measure })),
+    holdings: Array.from(holdings, ([product_id, held]) => ({ product_id, amount: sumIn(food.measure, held.amount), frozen: sumIn(food.measure, held.frozen) })),
+  };
+}
 
 export function availabilityOperations({ storage, catalog }: AvailabilityDeps): AvailabilityOperations {
+  /** The stock of these foods, all read in one transaction, so they describe the same moment. */
+  async function viewsOf(context: RequestContext, ids: readonly FoodId[]): Promise<AvailableView[]> {
+    const unique = [...new Set(ids)];
+    const found = unique.length === 0 ? [] : await viaCatalog(() => catalog.getFoods(context, { ids: unique }));
+    const foods = new Map(found.map((view) => [view.food.id, view]));
+    const asked: Asked[] = [];
+    for (const id of unique) {
+      const view = foods.get(id) ?? fail({ code: "food_not_found", food_id: id });
+      const products =
+        view.kind === "product"
+          ? [{ id, measure: view.food.measure }]
+          : (await viaCatalog(() => catalog.descendants(context, { id })))
+              .filter((inside) => inside.kind === "product")
+              .map((inside) => ({ id: inside.food.id, measure: inside.food.measure }));
+      asked.push({ id, measure: view.food.measure, products });
+    }
+    return storage.transaction(async (tx) => {
+      const rows = await tx.listPackages({ productIds: [...new Set(asked.flatMap((food) => food.products.map((product) => product.id)))], liveOnly: true });
+      const views: AvailableView[] = [];
+      for (const food of asked) {
+        views.push((await tx.getUntrackedFood(food.id)) === null ? viewOf(food, rows) : { status: "not_stocked", food_id: food.id });
+      }
+      return views;
+    });
+  }
+
   return {
     async available(context, raw) {
       requirePermission(context, "stock:read");
       const input = parseInput(FoodIdInput, raw);
-      const view = await foodOf(catalog, context, input.food_id);
-      const measure = view.food.measure;
-      const products: { id: FoodId; measure: Measure }[] =
-        view.kind === "product"
-          ? [{ id: input.food_id, measure }]
-          : (await viaCatalog(() => catalog.descendants(context, { id: input.food_id })))
-              .filter((inside) => inside.kind === "product")
-              .map((inside) => ({ id: inside.food.id, measure: inside.food.measure }));
+      const [view] = await viewsOf(context, [input.food_id]);
+      return view ?? fail({ code: "food_not_found", food_id: input.food_id });
+    },
 
-      return storage.transaction(async (tx): Promise<AvailableView> => {
-        if ((await tx.getUntrackedFood(input.food_id)) !== null) {
-          return { status: "not_stocked", food_id: input.food_id };
-        }
-        const rows = await tx.listPackages({ productIds: products.map((product) => product.id), liveOnly: true });
-        const sameMeasure = new Set(products.filter((product) => product.measure === measure).map((product) => product.id));
-
-        let thousandths = 0;
-        let packages = 0;
-        let probablyEmpty = 0;
-        const leftOut = new Map<FoodId, Measure>();
-        for (const row of rows) {
-          if (!sameMeasure.has(row.product_id)) {
-            const other = products.find((product) => product.id === row.product_id);
-            if (other !== undefined && isInStock(row)) {
-              leftOut.set(other.id, other.measure);
-            }
-          } else if (isProbablyEmpty(row)) {
-            probablyEmpty += 1;
-          } else {
-            thousandths += row.remaining;
-            packages += 1;
-          }
-        }
-        return {
-          status: "stocked",
-          food_id: input.food_id,
-          measure,
-          amount: sumIn(measure, thousandths),
-          packages,
-          probably_empty: probablyEmpty,
-          left_out: Array.from(leftOut, ([product_id, otherMeasure]) => ({ product_id, measure: otherMeasure })),
-        };
-      });
+    async availableMany(context, raw) {
+      requirePermission(context, "stock:read");
+      const input = parseInput(AvailableManyInput, raw);
+      return viewsOf(context, input.food_ids);
     },
 
     async inStockProducts(context, raw) {
