@@ -7,18 +7,14 @@ The screens themselves live in the modules' `ui/` packages (ERD section 10, rule
 ## The designs
 The product owner draws the screens in Claude Design (decided by the user, [decision](../../docs/decisions/product.md#2026-12-23-screens-are-designed-in-claude-design-and-kept-as-pictures-in-webdocsdesign)). **Every design is settled:** build what it shows, and ask before going beyond it or changing it.
 
-- **[design/](design/)** holds a PNG of each design, committed, one folder per group. A file's name is the design's title.
+- **[design/](design/)** holds a PNG of each design, committed, in one folder for desktop designs and one for phone designs. A file's name is the design's title.
 - **The source** is the owner's Claude Design project "Gramstock" (artifact `84164a18-19cb-4842-a7c7-18c3f8eaa931`), which only the owner can open. Its `project/*.dc.html` files are the same designs as HTML; `project/canvas.json` gives each file's title, so `Main.dc.html` is "Stock, by smallest category (default)". An agent working for the owner may download them into `design/html/`, which git ignores: the text and the markup are quicker to read exactly than a picture. They are never committed; the PNGs are the record.
 - **Changing a design** is done by the owner in Claude Design, followed by a fresh PNG here. An agent proposes changes; it doesn't edit the designs unless asked.
 
 | Folder | What it shows |
 |---|---|
-| [Desktop](design/Desktop/) | The main layout at 1280 px: Home, Stock (by category, top categories, all products, one product, adding a package), Scan, adding an unknown barcode and the kitchen screen, Recipe (nutrition on and off), Cook mode, the week planner (nutrition on and off, one person, adding an entry), the shopping list |
-| [Phone](design/Phone/) | The same jobs at 360 px: Home, the More sheet, Stock and its details as a modal, Scan (and the camera failing), Recipe and its editor, Cook mode, Plan a day at a time, Shopping in a shop |
-| [Recipes, foods and lists](design/Recipes,%20foods%20and%20lists/) | Recipes, the recipe editor with an error and a stale form, the cook confirmation, the food list, the food form (a product from an unknown barcode, a category with the picker open), delete, putting shopping away |
-| [Template recipes](design/Template%20recipes/) | The template editor, adding a template to the plan, logging a meal from a template, each on desktop and phone |
-| [Setup and settings](design/Setup%20and%20settings/) | Certificate setup, first run, sign-in, joining by invitation, settings (household and personal) |
-| [States, RTL and dark](design/States,%20RTL%20and%20dark/) | Loading, empty, failed, not live, a pantry-only install, right to left and dark, shown on Stock and Home |
+| [Desktop](design/Desktop/) | The main layout at 1280 px: Home (also with nothing planned), Stock (by category, top categories, all products, one product, adding a package), Scan, adding an unknown barcode and the kitchen screen, Recipes, Recipe (nutrition on and off), its editor with an error and a stale form, Cook mode and the cook confirmation, the week planner (nutrition on and off, one person, adding an entry), the shopping list and putting shopping away, the food list and food form (a product from an unknown barcode, a category with the picker open), delete, certificate setup, first run, sign-in, joining by invitation and settings (household and personal). States on Stock: loading, empty, failed, not live, a pantry-only install, right to left and dark. Template recipes: the editor, adding a template to the plan and logging a meal from one |
+| [Phone](design/Phone/) | The same jobs at 360 px: Home, the More sheet, Stock and its details as a modal, Scan (and the camera failing), Recipe and its editor, Cook mode, Plan a day at a time, Shopping in a shop. Template recipes: the editor, adding a template to the plan and logging a meal from one |
 
 ### Reading a design
 - **The words are the wording.** Titles, hints, buttons and notices in a design are the English messages to use.

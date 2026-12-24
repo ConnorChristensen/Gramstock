@@ -9,15 +9,15 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 | `/today` | Home: today's meals, portions, what needs attention (H) | planner | No | [Home](<design/Desktop/Home.png>) |
 | `/stock` | Stock view, with Add package | stock | Yes | [Stock](<design/Desktop/Stock, by smallest category (default).png>) |
 | `/scan` | Scan in, scan out, open, bin; what was scanned in during the last hour (D16) | stock | Yes | [Scan](<design/Desktop/Scan.png>), [unknown barcode](<design/Desktop/Scan, add an unknown barcode.png>), [last hour's list](<design/Desktop/Scanned in, last hour (kitchen screen).png>) |
-| `/foods` | The food list | catalog | Yes | [Foods list](<design/Recipes, foods and lists/Foods list.png>) |
-| `/foods/new`, `/foods/<id>` | The food form; `?barcode=` fills the first barcode | catalog | Yes | [Food form](<design/Recipes, foods and lists/Food form, product from an unknown barcode.png>) |
-| `/recipes`, `/recipes/<id>`, `/recipes/new` | Recipe list, view, editor | recipes | No | [Recipes](<design/Recipes, foods and lists/Recipes.png>) |
+| `/foods` | The food list | catalog | Yes | [Foods list](<design/Desktop/Foods list.png>) |
+| `/foods/new`, `/foods/<id>` | The food form; `?barcode=` fills the first barcode | catalog | Yes | [Food form](<design/Desktop/Food form, product from an unknown barcode.png>) |
+| `/recipes`, `/recipes/<id>`, `/recipes/new` | Recipe list, view, editor | recipes | No | [Recipes](<design/Desktop/Recipes.png>) |
 | `/plan` | The week planner | planner | No | [Week planner](<design/Desktop/Week planner (nutrition on).png>) |
 | `/shopping` | The shopping list | shopping | No | [Shopping list](<design/Desktop/Shopping list, filling from the plan.png>) |
-| `/settings` | Household and personal settings | each module adds its section | Household: date order only. Personal: product names only | [Settings](<design/Setup and settings/Settings.png>) |
-| `/setup`, `/sign-in`, `/welcome` | Certificate setup, sign-in, first run | host, identity | No | [Setup and settings](<design/Setup and settings/>) |
+| `/settings` | Household and personal settings | each module adds its section | Household: date order only. Personal: product names only | [Settings](<design/Desktop/Settings.png>) |
+| `/setup`, `/sign-in`, `/welcome` | Certificate setup, sign-in, first run | host, identity | No | [Certificate setup](<design/Desktop/Certificate setup.png>), [sign-in](<design/Desktop/Sign in.png>), [first run](<design/Desktop/First run, 2 of 6.png>) |
 
-A screen whose module isn't installed is not in the navigation and its address is not found. A pantry install (catalog + stock) shows Scan, Stock, Foods and Settings ([design](<design/States, RTL and dark/Stock, pantry-only install.png>)).
+A screen whose module isn't installed is not in the navigation and its address is not found. A pantry install (catalog + stock) shows Scan, Stock, Foods and Settings ([design](<design/Desktop/Stock, pantry-only install.png>)).
 
 ## The navigation
 The designs show it; this section keeps the reasons.
