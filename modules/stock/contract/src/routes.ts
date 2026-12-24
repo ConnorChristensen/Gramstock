@@ -41,7 +41,7 @@ import { FoodShelfLifeRecord } from "./records.ts";
 import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.6.0";
+export const STOCK_CONTRACT_VERSION = "0.7.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -210,6 +210,10 @@ export const stockContract = {
     .route({ method: "POST", path: "/cooks/{cook_id}/undo", tags, summary: "Put back what a cook took and remove its leftovers, or refuse with the reason (F8a). Repeat-safe." })
     .input(CookInput)
     .output(Done),
+  checkUndoCook: procedure
+    .route({ method: "GET", path: "/cooks/{cook_id}/undo", tags, summary: "Why this cook can't be undone, or null if it can (F8a)." })
+    .input(CookInput)
+    .output(StockErrorSchema.nullable()),
   listShortfalls: procedure
     .route({ method: "GET", path: "/shortfalls", tags, summary: "The unresolved shortfalls (D11)." })
     .output(z.array(ShortfallWire)),

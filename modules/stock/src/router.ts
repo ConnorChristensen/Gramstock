@@ -98,6 +98,7 @@ export function createStockRouter(stock: Stock) {
       await stock.undoCook(context.request, input);
       return null;
     }),
+    checkUndoCook: os.checkUndoCook.handler(({ input, context }) => stock.checkUndoCook(context.request, input)),
     listShortfalls: os.listShortfalls.handler(async ({ context }) => (await stock.listShortfalls(context.request)).map(shortfallToWire)),
 
     listEvents: os.listEvents.handler(({ input, context }) => stock.listEvents(context.request, input)),

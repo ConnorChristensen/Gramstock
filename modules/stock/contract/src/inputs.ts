@@ -120,8 +120,11 @@ export const AddPackagesInput = z
     frozen: z.boolean().nullable().default(null),
     added_via: z.enum(["manual", "shopping", "cook"]).default("manual"),
     cook_id: CookId.nullable().default(null),
+    /** A cook's leftovers only (D12): `date` is the default shown when the cook was confirmed, not one typed, so it is kept as a default. */
+    date_is_default: z.boolean().default(false),
   })
-  .refine((input) => (input.added_via === "cook") === (input.cook_id !== null), { path: ["cook_id"], error: "cook_id_and_added_via_differ" });
+  .refine((input) => (input.added_via === "cook") === (input.cook_id !== null), { path: ["cook_id"], error: "cook_id_and_added_via_differ" })
+  .refine((input) => !input.date_is_default || (input.added_via === "cook" && input.date !== null), { path: ["date_is_default"], error: "only_for_a_cooks_date" });
 export type AddPackagesInput = z.input<typeof AddPackagesInput>;
 
 /** D1, B3: scans a barcode in. `ids` has one ID per package the barcode adds (its `packages_per_scan`). */
@@ -258,8 +261,11 @@ export type ExpiryList = z.infer<typeof ExpiryList>;
 /** The most foods one cook deducts, and the most packages: a recipe has at most 500 ingredients. */
 const MAX_DEDUCTIONS = 2_000;
 
-/** F8: what a batch needs. A food named twice is added up. */
-export const PlanDeductionsInput = z.object({ lines: z.array(z.object({ food_id: FoodId, amount: z.number() })).max(MAX_DEDUCTIONS) });
+/**
+ * F8: what a batch needs. A food named twice is added up. An `optional` line is shared out after every required
+ * one, and what stock can't cover of it is no shortfall (D11).
+ */
+export const PlanDeductionsInput = z.object({ lines: z.array(z.object({ food_id: FoodId, amount: z.number(), optional: z.boolean().default(false) })).max(MAX_DEDUCTIONS) });
 export type PlanDeductionsInput = z.input<typeof PlanDeductionsInput>;
 
 /** What would be taken for one food. */
@@ -272,7 +278,7 @@ export const PlannedFood = z.discriminatedUnion("status", [
     /** The unit of the amounts: the food's own measure. */
     measure: Measure,
     needed: PackageAmount,
-    /** D11: how much of `needed` stock doesn't cover; 0 if it covers all. */
+    /** D11: how much of the required part of `needed` stock doesn't cover; 0 if it covers it all. */
     short: PackageAmount,
     /** As in `available`: products of the other measure, which nothing is taken from. */
     left_out: StockedView.shape.left_out,

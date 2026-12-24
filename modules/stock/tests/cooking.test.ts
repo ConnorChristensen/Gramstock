@@ -365,3 +365,48 @@ test("F8a: a date set by freezing after the cook stays when the package is seale
 
   expect(await packageOf(fixture, id)).toMatchObject({ remaining: 200_000, opened_at: null, frozen: true, date: day("2026-04-30") });
 });
+
+test("optional lines are shared out after the required ones, and a missing one is no shortfall", async () => {
+  const fixture = newFixture();
+  const cheese = await makeProduct(fixture, "Test Cheese", { size: 300 });
+  const only = await add(fixture, cheese);
+
+  const planned = await plan(fixture, { food_id: cheese, amount: 100, optional: true }, { food_id: cheese, amount: 250 });
+  expect(taken(planned)).toEqual([{ food: cheese, from: [[only, 300]], short: 0 }]);
+
+  const short = await plan(fixture, { food_id: cheese, amount: 100, optional: true }, { food_id: cheese, amount: 350 });
+  expect(taken(short)).toEqual([{ food: cheese, from: [[only, 300]], short: 50 }]);
+
+  const absent = await makeProduct(fixture, "Test Parsley");
+  expect(taken(await plan(fixture, { food_id: absent, amount: 20, optional: true }))).toEqual([{ food: absent, from: [], short: 0 }]);
+});
+
+test("F8a: asking whether a cook can be undone writes nothing and gives the reason undo would", async () => {
+  const fixture = newFixture();
+  const rice = await makeProduct(fixture, "Test Rice", { size: 500 });
+  const only = await add(fixture, rice);
+  const input = asPlanned(await plan(fixture, { food_id: rice, amount: 100 }));
+  await fixture.stock.applyDeductions(fixture.home, input);
+  const before = await packages(fixture);
+
+  expect(await fixture.stock.checkUndoCook(fixture.home, { cook_id: input.cook_id })).toBeNull();
+  expect(await packages(fixture)).toEqual(before);
+
+  await fixture.stock.removePackage(fixture.home, { movement_id: newId(MovementId), package_id: only });
+  expect(await fixture.stock.checkUndoCook(fixture.home, { cook_id: input.cook_id })).toEqual({ code: "cook_package_removed", package_id: only, product_id: rice });
+});
+
+test("D12: leftovers keep the default date as a default, and adding them again after they were frozen changes nothing", async () => {
+  const fixture = newFixture();
+  const dish = await makeProduct(fixture, "Test Dish", { loose: true });
+  await setShelfLife(fixture, dish, { date_type: "best_before", frozen_days: 90 });
+  const id = newId(PackageId);
+  const input = { ids: [id], product_id: dish, amount: 750, date: day("2026-03-04"), added_via: "cook" as const, cook_id: newId(CookId), date_is_default: true };
+
+  const [added] = await fixture.stock.addPackages(fixture.home, input);
+  expect(added?.date_origin).toBe("default");
+  await fixture.stock.freezePackage(fixture.home, { movement_id: newId(MovementId), package_id: id });
+  const [again] = await fixture.stock.addPackages(fixture.home, input);
+  expect(again?.frozen).toBe(true);
+  expect(await packages(fixture)).toHaveLength(1);
+});

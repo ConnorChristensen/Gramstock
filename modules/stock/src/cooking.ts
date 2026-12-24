@@ -5,6 +5,8 @@
 // however many foods could use it, with the rule "cookable now" uses (`shareOut` in shared/).
 // A sealed package left with some in it is opened (D5). A cook is applied once; its movements and
 // shortfalls are what say so, so nothing else records it.
+import { StockFailure } from "@gramstock/stock-contract/errors";
+import type { StockError } from "@gramstock/stock-contract/errors";
 import { ApplyDeductionsInput, CookInput, PlanDeductionsInput } from "@gramstock/stock-contract/inputs";
 import type { PlannedFood } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
@@ -36,7 +38,7 @@ export interface CookingDeps {
   readonly now: () => Timestamp;
 }
 
-export type CookingOperations = Pick<Stock, "planDeductions" | "applyDeductions" | "undoCook" | "listShortfalls">;
+export type CookingOperations = Pick<Stock, "planDeductions" | "applyDeductions" | "undoCook" | "checkUndoCook" | "listShortfalls">;
 
 /** The movements that no `undo` has reversed, the undos themselves left out. */
 function standing(movements: readonly MovementRecord[]): MovementRecord[] {
@@ -69,6 +71,35 @@ function resealed(row: PackageRecord, opening: MovementRecord, history: readonly
   };
 }
 
+/**
+ * What undoing a cook would have to put back, or a refusal. Every reason to refuse is looked for here, before
+ * anything is written.
+ */
+async function undoable(tx: StockTransaction, cook: CookId) {
+  const movements = await tx.listCookMovements(cook);
+  const reversed = new Set(movements.map((movement) => movement.reverses_id));
+  const drawn = [...new Set(movements.filter((movement) => movement.kind === "deduct" && !reversed.has(movement.id)).map((movement) => movement.package_id))];
+  // Leftovers this cook's undo has already taken back are done with.
+  const takenBack = new Set(movements.filter((movement) => movement.kind === "undo").map((movement) => movement.package_id));
+  const leftovers = (await tx.listCookPackages(cook)).filter((row) => !(row.removed_at !== null && row.removed_as === null && takenBack.has(row.id)));
+
+  for (const id of drawn) {
+    const row = await packageOf(tx, id);
+    if (row.removed_at !== null) {
+      fail({ code: "cook_package_removed", package_id: id, product_id: row.product_id });
+    }
+  }
+  const adds: { row: PackageRecord; added: MovementRecord }[] = [];
+  for (const row of leftovers) {
+    const [added, ...since] = standing(await tx.listMovements(row.id));
+    if (row.removed_at !== null || added === undefined || since.length > 0) {
+      fail({ code: "cook_leftovers_touched", package_id: row.id, product_id: row.product_id });
+    }
+    adds.push({ row, added });
+  }
+  return { drawn, adds };
+}
+
 export function cookingOperations({ storage, catalog, now }: CookingDeps): CookingOperations {
   /** Takes back what `cookId` took from one package, and seals it again if no cook draws from it any more. */
   async function putBack(tx: StockTransaction, context: RequestContext, stamp: Timestamp, cookId: CookId, id: PackageId): Promise<void> {
@@ -97,9 +128,11 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
       requirePermission(context, "stock:read");
       const input = parseInput(PlanDeductionsInput, raw);
       const asked = await askedOf(catalog, context, input.lines.map((line) => line.food_id));
-      const needed = new Map<FoodId, number>();
+      const required = new Map<FoodId, number>();
+      const optional = new Map<FoodId, number>();
       for (const [index, line] of input.lines.entries()) {
         const { measure } = asked.find((food) => food.id === line.food_id) ?? fail({ code: "food_not_found", food_id: line.food_id });
+        const needed = line.optional ? optional : required;
         needed.set(line.food_id, (needed.get(line.food_id) ?? 0) + amountIn(measure, line.amount, `lines.${String(index)}.amount`));
       }
 
@@ -121,17 +154,30 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
           const usable = new Set(food.products.filter((product) => product.measure === food.measure).map((product) => product.id));
           const from = rows.filter((row) => usable.has(row.product_id));
           const products = new Set(from.map((row) => row.product_id));
-          return { key: food.id, wanted: needed.get(food.id) ?? 0, sources: from.map((row) => row.id), products: products.size, exact: [...products].every((id) => id === food.id) };
+          return { key: food.id, sources: from.map((row) => row.id), products: products.size, exact: [...products].every((id) => id === food.id) };
         });
-      const taken = shareOut(demands, new Map(rows.map((row) => [row.id, row.remaining])));
+      // Every required amount has its share before any optional one.
+      const holds = new Map<PackageId, number>(rows.map((row) => [row.id, row.remaining]));
+      const shared = [required, optional].map((needed) => {
+        const taken = shareOut(demands.map((demand) => ({ ...demand, wanted: needed.get(demand.key) ?? 0 })), holds);
+        for (const from of taken.values()) {
+          for (const [id, amount] of from) {
+            holds.set(id, (holds.get(id) ?? 0) - amount);
+          }
+        }
+        return taken;
+      });
       const byId = new Map(rows.map((row) => [row.id, row]));
 
       const foods = asked.map((food): PlannedFood => {
         if (untracked.has(food.id)) {
           return { status: "not_stocked", food_id: food.id };
         }
-        const deductions = Array.from(taken.get(food.id) ?? [], ([id, amount]) => ({ package: byId.get(id) ?? fail({ code: "package_not_found", package_id: id }), amount: sumIn(food.measure, amount) }));
-        const wanted = needed.get(food.id) ?? 0;
+        const sum = (id: PackageId) => shared.reduce((total, taken) => total + (taken.get(food.id)?.get(id) ?? 0), 0);
+        // In draw order, whichever part of the need took it.
+        const deductions = rows.filter((row) => sum(row.id) > 0).map((row) => ({ package: byId.get(row.id) ?? fail({ code: "package_not_found", package_id: row.id }), amount: sumIn(food.measure, sum(row.id)) }));
+        const wanted = (required.get(food.id) ?? 0) + (optional.get(food.id) ?? 0);
+        const covered = Array.from(shared[0]?.get(food.id)?.values() ?? []).reduce((total, amount) => total + amount, 0);
         const leftOut = new Map<FoodId, Measure>(
           food.products.filter((product) => product.measure !== food.measure && rows.some((row) => row.product_id === product.id)).map((product) => [product.id, product.measure]),
         );
@@ -140,7 +186,7 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
           food_id: food.id,
           measure: food.measure,
           needed: sumIn(food.measure, wanted),
-          short: sumIn(food.measure, wanted - deductions.reduce((sum, entry) => sum + entry.amount, 0)),
+          short: sumIn(food.measure, (required.get(food.id) ?? 0) - covered),
           left_out: Array.from(leftOut, ([product_id, measure]) => ({ product_id, measure })),
           deductions,
         };
@@ -239,28 +285,7 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
       const input = parseInput(CookInput, raw);
       const cook = input.cook_id;
       await storage.transaction(async (tx) => {
-        const movements = await tx.listCookMovements(cook);
-        const reversed = new Set(movements.map((movement) => movement.reverses_id));
-        const drawn = [...new Set(movements.filter((movement) => movement.kind === "deduct" && !reversed.has(movement.id)).map((movement) => movement.package_id))];
-        // Leftovers this cook's undo has already taken back are done with.
-        const takenBack = new Set(movements.filter((movement) => movement.kind === "undo").map((movement) => movement.package_id));
-        const leftovers = (await tx.listCookPackages(cook)).filter((row) => !(row.removed_at !== null && row.removed_as === null && takenBack.has(row.id)));
-
-        // Every reason to refuse is looked for before anything is written.
-        for (const id of drawn) {
-          const row = await packageOf(tx, id);
-          if (row.removed_at !== null) {
-            fail({ code: "cook_package_removed", package_id: id, product_id: row.product_id });
-          }
-        }
-        const adds: { row: PackageRecord; added: MovementRecord }[] = [];
-        for (const row of leftovers) {
-          const [added, ...since] = standing(await tx.listMovements(row.id));
-          if (row.removed_at !== null || added === undefined || since.length > 0) {
-            fail({ code: "cook_leftovers_touched", package_id: row.id, product_id: row.product_id });
-          }
-          adds.push({ row, added });
-        }
+        const { drawn, adds } = await undoable(tx, cook);
 
         const stamp = now();
         for (const id of drawn) {
@@ -272,6 +297,22 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
           await publish(tx, stamp, { type: "stock.package.changed", subject: row.id, data: { product_id: row.product_id } });
         }
         await resolveShortfalls(tx, stamp, { cookId: cook, foodIds: null, unresolvedOnly: true });
+      });
+    },
+
+    async checkUndoCook(context, raw) {
+      requirePermission(context, "stock:read");
+      const input = parseInput(CookInput, raw);
+      return storage.transaction(async (tx): Promise<StockError | null> => {
+        try {
+          await undoable(tx, input.cook_id);
+          return null;
+        } catch (error) {
+          if (error instanceof StockFailure) {
+            return error.error;
+          }
+          throw error;
+        }
       });
     },
 

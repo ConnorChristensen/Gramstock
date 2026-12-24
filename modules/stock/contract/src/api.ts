@@ -33,6 +33,7 @@ import type {
   UndoAddInput,
   UpdateHouseholdSettingsInput,
 } from "./inputs.ts";
+import type { StockError } from "./errors.ts";
 import type { FoodShelfLifeRecord, MovementRecord, PackageRecord, ShortfallRecord } from "./records.ts";
 
 export interface Stock {
@@ -97,6 +98,8 @@ export interface Stock {
   applyDeductions(context: RequestContext, input: ApplyDeductionsInput): Promise<PackageRecord[]>;
   /** F8a: puts back what the cook took and removes its leftovers, or refuses with the reason. Repeating it changes nothing. */
   undoCook(context: RequestContext, input: CookInput): Promise<void>;
+  /** F8a: why this cook can't be undone, or null if it can. Writes nothing. */
+  checkUndoCook(context: RequestContext, input: CookInput): Promise<StockError | null>;
   /** D11: the unresolved shortfalls: the foods to check. */
   listShortfalls(context: RequestContext): Promise<ShortfallRecord[]>;
 

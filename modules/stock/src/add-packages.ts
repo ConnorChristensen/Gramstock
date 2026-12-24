@@ -48,6 +48,10 @@ function sizeFor(view: ProductView, amount: number | null): PackageAmount {
 
 /** True if the package that exists is what this request would have made, so repeating the request changes nothing. */
 function isSameAdd(existing: PackageRecord, wanted: { product: FoodId; size: PackageAmount; date: LocalDate | null; frozen: boolean | null; via: AddedVia; cook: CookId | null }): boolean {
+  // A cook's leftovers are added by its workflow, which may repeat the step after they were opened or frozen.
+  if (wanted.cook !== null) {
+    return existing.product_id === wanted.product && existing.size === wanted.size && existing.cook_id === wanted.cook;
+  }
   const dateMatches = wanted.date === null ? existing.date_origin === "default" : existing.date === wanted.date && existing.date_origin === "printed";
   const frozenMatches = wanted.frozen === null || existing.frozen === wanted.frozen;
   return existing.product_id === wanted.product && existing.size === wanted.size && existing.added_via === wanted.via && existing.cook_id === wanted.cook && dateMatches && frozenMatches;
@@ -64,6 +68,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
     askedFrozen: boolean | null,
     via: AddedVia,
     cook: CookId | null = null,
+    defaultDate = false,
   ): Promise<PackageRecord[]> {
     const productId = view.food.id;
     const size = sizeFor(view, amount);
@@ -106,7 +111,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
         date = null;
       } else if (typedDate !== null) {
         date = typedDate;
-        origin = "printed";
+        origin = defaultDate ? "default" : "printed";
       } else {
         const days = valueOf(frozen ? settings.frozen_days : settings.sealed_days);
         if (days === null) {
@@ -153,7 +158,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
       requirePermission(context, "stock:write");
       const input = parseInput(AddPackagesInput, raw);
       const view = await activeProductOf(catalog, context, input.product_id);
-      return addTo(context, view, input.ids, input.amount, input.date, input.frozen, input.added_via, input.cook_id);
+      return addTo(context, view, input.ids, input.amount, input.date, input.frozen, input.added_via, input.cook_id, input.date_is_default);
     },
 
     async scanIn(context, raw) {
