@@ -2,15 +2,18 @@
 // Transactions run one at a time; one that throws changes nothing, since it works on a copy.
 import { StorageConflict, StorageNotFound } from "@gramstock/recipes-contract/storage";
 import type { RecipesStorage, RecipesTransaction } from "@gramstock/recipes-contract/storage";
-import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
+import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord, TemplateChoiceRecord, TemplatePartRecord, TemplateRecord } from "@gramstock/recipes-contract/records";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 
-/** Every table, a Map from the row's ID to the row. Rows are flat (an event's data aside), so `{ ...row }` copies one. */
+/** Every table, a Map from the row's ID (a choice's part and food) to the row. Rows are flat (an event's data aside), so `{ ...row }` copies one. */
 interface Tables {
   recipes: Map<string, RecipeRecord>;
   steps: Map<string, StepRecord>;
   ingredients: Map<string, IngredientRecord>;
+  templates: Map<string, TemplateRecord>;
+  templateParts: Map<string, TemplatePartRecord>;
+  templateChoices: Map<string, TemplateChoiceRecord>;
   cooks: Map<string, CookRecord>;
   events: Map<string, EventRecord>;
 }
@@ -41,6 +44,7 @@ function done(change: () => void): Promise<void> {
 function transactionOver(tables: Tables): RecipesTransaction {
   /** A dish belongs to one recipe. */
   const otherRecipeOf = (row: RecipeRecord): boolean => Array.from(tables.recipes.values()).some((other) => other.output_food_id === row.output_food_id && other.id !== row.id);
+  const isPartOf = (partId: string, templateId: string): boolean => tables.templateParts.get(partId)?.template_id === templateId;
   return {
     getRecipe: (id) => Promise.resolve(copyOrNull(tables.recipes.get(id))),
     getRecipeByOutput: (foodId) => Promise.resolve(copyOrNull(Array.from(tables.recipes.values()).find((row) => row.output_food_id === foodId))),
@@ -91,6 +95,54 @@ function transactionOver(tables: Tables): RecipesTransaction {
         }
       }),
 
+    getTemplate: (id) => Promise.resolve(copyOrNull(tables.templates.get(id))),
+    listTemplates: () => Promise.resolve(rowsOf(tables.templates)),
+    insertTemplate: (row) =>
+      done(() => {
+        if (tables.templates.has(row.id)) {
+          throw new StorageConflict("recipes_template");
+        }
+        tables.templates.set(row.id, { ...row });
+      }),
+    updateTemplate: (row) =>
+      done(() => {
+        if (!tables.templates.has(row.id)) {
+          throw new StorageNotFound("recipes_template");
+        }
+        tables.templates.set(row.id, { ...row });
+      }),
+    getTemplatePart: (id) => Promise.resolve(copyOrNull(tables.templateParts.get(id))),
+    listTemplateParts: (templateId) =>
+      Promise.resolve(rowsOf(tables.templateParts, (row) => templateId === null || row.template_id === templateId).sort((a, b) => a.position - b.position)),
+    listTemplateChoices: (templateId) => Promise.resolve(rowsOf(tables.templateChoices, (row) => templateId === null || isPartOf(row.part_id, templateId))),
+    replaceTemplateParts: (templateId, parts, choices) =>
+      done(() => {
+        // Choices first: which template one belongs to is read from its part.
+        for (const [key, row] of tables.templateChoices) {
+          if (isPartOf(row.part_id, templateId)) {
+            tables.templateChoices.delete(key);
+          }
+        }
+        for (const [key, row] of tables.templateParts) {
+          if (row.template_id === templateId) {
+            tables.templateParts.delete(key);
+          }
+        }
+        for (const row of parts) {
+          if (tables.templateParts.has(row.id)) {
+            throw new StorageConflict("recipes_template_part");
+          }
+          tables.templateParts.set(row.id, { ...row });
+        }
+        for (const row of choices) {
+          const key = `${row.part_id} ${row.food_id}`;
+          if (tables.templateChoices.has(key)) {
+            throw new StorageConflict("recipes_template_choice");
+          }
+          tables.templateChoices.set(key, { ...row });
+        }
+      }),
+
     getCook: (id) => Promise.resolve(copyOrNull(tables.cooks.get(id))),
     listCooks: (recipeId) => Promise.resolve(rowsOf(tables.cooks, (row) => recipeId === null || row.recipe_id === recipeId)),
     insertCook: (row) =>
@@ -138,7 +190,7 @@ function transactionOver(tables: Tables): RecipesTransaction {
 
 /** A new, empty in-memory storage. */
 export function createMemoryStorage(): RecipesStorage {
-  let tables: Tables = { recipes: new Map(), steps: new Map(), ingredients: new Map(), cooks: new Map(), events: new Map() };
+  let tables: Tables = { recipes: new Map(), steps: new Map(), ingredients: new Map(), templates: new Map(), templateParts: new Map(), templateChoices: new Map(), cooks: new Map(), events: new Map() };
   // Transactions queue up, so two calls never interleave their reads and writes.
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -149,6 +201,9 @@ export function createMemoryStorage(): RecipesStorage {
           recipes: copyTable(tables.recipes),
           steps: copyTable(tables.steps),
           ingredients: copyTable(tables.ingredients),
+          templates: copyTable(tables.templates),
+          templateParts: copyTable(tables.templateParts),
+          templateChoices: copyTable(tables.templateChoices),
           cooks: copyTable(tables.cooks),
           events: new Map(Array.from(tables.events, ([key, row]) => [key, copyEvent(row)])),
         };

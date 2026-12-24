@@ -5,8 +5,8 @@
 // throws `StorageConflict`; an `update` of a missing row throws `StorageNotFound`; rows returned are copies.
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { CookId, EventId, FoodId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
-import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "./records.ts";
+import type { CookId, EventId, FoodId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
+import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord, TemplateChoiceRecord, TemplatePartRecord, TemplateRecord } from "./records.ts";
 
 /** An insert would duplicate a key. */
 export class StorageConflict extends Error {
@@ -46,6 +46,19 @@ export interface RecipesTransaction {
   listAllIngredients(): Promise<IngredientRecord[]>;
   /** Replaces all of a recipe's steps and ingredients with these. */
   replaceContents(recipeId: RecipeId, steps: readonly StepRecord[], ingredients: readonly IngredientRecord[]): Promise<void>;
+
+  getTemplate(id: RecipeTemplateId): Promise<TemplateRecord | null>;
+  /** Every template, archived ones included, in no particular order. */
+  listTemplates(): Promise<TemplateRecord[]>;
+  insertTemplate(row: TemplateRecord): Promise<void>;
+  updateTemplate(row: TemplateRecord): Promise<void>;
+  getTemplatePart(id: RecipeTemplatePartId): Promise<TemplatePartRecord | null>;
+  /** The parts of one template, or of all for null, by position. */
+  listTemplateParts(templateId: RecipeTemplateId | null): Promise<TemplatePartRecord[]>;
+  /** The choices of one template's parts, or of all for null, in no particular order. */
+  listTemplateChoices(templateId: RecipeTemplateId | null): Promise<TemplateChoiceRecord[]>;
+  /** Replaces all of a template's parts and their choices with these. */
+  replaceTemplateParts(templateId: RecipeTemplateId, parts: readonly TemplatePartRecord[], choices: readonly TemplateChoiceRecord[]): Promise<void>;
 
   getCook(id: CookId): Promise<CookRecord | null>;
   /** Cooks, undone ones included, of one recipe or of all for null, in no particular order. */

@@ -1,13 +1,14 @@
 // The recipes tables as Zod schemas (docs/features/e-recipes-and-nutrition/erd.md): what a storage adapter keeps
 // and what the module reads back. Fields are snake_case as in the ERD, which is also how they travel as JSON.
-// Only what the first build needs: no description, images, times, tags, templates, containers, spoons, named
+// Only what the first build needs: no description, images, times, tags, containers, spoons, named
 // portions or "to taste" yet, and a cook has no plan entry. Every row has created_at / updated_at (ERD rule 6.4).
 import { z } from "zod";
 import { FoodName } from "@gramstock/catalog-contract/records";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
+import { MAX_AMOUNT } from "@gramstock/shared/amounts/shared";
 import { Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, PersonId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { CookId, FoodId, PersonId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { normalizeText } from "@gramstock/shared/text";
 
 /** A recipe's name is its dish's name in the food list, so it has a food name's limits. */
@@ -78,6 +79,72 @@ export const IngredientRecord = z.object({
   updated_at: Timestamp,
 });
 export type IngredientRecord = z.infer<typeof IngredientRecord>;
+
+/** A template's name (E12). It has no dish, but it is listed among the recipes, so it has their limits. */
+export const TemplateName = FoodName;
+export type TemplateName = FoodName;
+
+/** The name of a part of several foods, such as "Garnish". */
+export const TemplatePartName = typedText(100).brand<"TemplatePartName">();
+export type TemplatePartName = z.infer<typeof TemplatePartName>;
+
+/** How a part's foods are chosen: ticked from a category, one food, or several searched one by one. */
+export const TemplatePartKind = z.enum(["category", "one_food", "several_foods"]);
+export type TemplatePartKind = z.infer<typeof TemplatePartKind>;
+
+/**
+ * Where one person's portion of a food starts, in the unit of whichever food is picked: 30 is 30 g of one and
+ * 30 ml of another. So it is a plain whole number, not `Grams` or `Millilitres` in thousandths.
+ */
+export const AmountEach = z.int().min(1).max(MAX_AMOUNT).brand<"AmountEach">();
+export type AmountEach = z.infer<typeof AmountEach>;
+
+/** recipes_template */
+export const TemplateRecord = z.object({
+  id: RecipeTemplateId,
+  name: TemplateName,
+  /** Set when deleted (ERD rule 6.3): the template stays readable but leaves the list. */
+  archived_at: Timestamp.nullable(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type TemplateRecord = z.infer<typeof TemplateRecord>;
+
+/** recipes_template_part */
+export const TemplatePartRecord = z.object({
+  id: RecipeTemplatePartId,
+  template_id: RecipeTemplateId,
+  /** From 0, within the template. */
+  position: z.int().min(0),
+  kind: TemplatePartKind,
+  /** The category its foods are ticked from; set for `category` only. */
+  category_id: FoodId.nullable(),
+  /** Set for `several_foods` only: the others are called what their category or food is called now. */
+  name: TemplatePartName.nullable(),
+  /** How many of its choices go in one bowl; always 1 for `one_food`. */
+  pick_count: z.int().min(1),
+  /** Null for `several_foods`, whose choices each have their own. */
+  amount_each: AmountEach.nullable(),
+  /** Left out when none of its choices is in the house. */
+  optional: z.boolean(),
+  /** What to do with it. It becomes a step of the meal's recipe (F14), so it has a step's limit. */
+  instructions: StepText.nullable(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type TemplatePartRecord = z.infer<typeof TemplatePartRecord>;
+
+/** recipes_template_choice: a food a part may use, once per part. */
+export const TemplateChoiceRecord = z.object({
+  part_id: RecipeTemplatePartId,
+  /** A product, a category, or a recipe's dish (E5). */
+  food_id: FoodId,
+  /** Set for a choice of a `several_foods` part only. */
+  amount_each: AmountEach.nullable(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type TemplateChoiceRecord = z.infer<typeof TemplateChoiceRecord>;
 
 /** recipes_cook: a batch made. What it took from stock and its leftovers are stock's, marked with its ID. */
 export const CookRecord = z.object({

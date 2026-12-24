@@ -3,16 +3,17 @@
 // Transactions: `BEGIN` and `COMMIT` around the module's work, one at a time through the `Serializer`.
 // Every row read is parsed with the contract's schema, so what comes out of the database is checked like any
 // other input (ERD section 11).
-import { asc, eq, gt, lt, sql } from "drizzle-orm";
+import { asc, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
+import { CookRecord, IngredientRecord, RecipeRecord, StepRecord, TemplateChoiceRecord, TemplatePartRecord, TemplateRecord } from "@gramstock/recipes-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/recipes-contract/storage";
 import type { RecipesStorage, RecipesTransaction } from "@gramstock/recipes-contract/storage";
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
+import type { RecipeTemplateId } from "@gramstock/shared/ids";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { recipesCook, recipesEvent, recipesIngredient, recipesRecipe, recipesStep } from "./schema.ts";
+import { recipesCook, recipesEvent, recipesIngredient, recipesRecipe, recipesStep, recipesTemplate, recipesTemplateChoice, recipesTemplatePart } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -35,6 +36,8 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
     throw new Error("the recipes SQLite storage needs foreign keys switched on: run `PRAGMA foreign_keys = ON` when opening the database");
   }
   const serialize = options.serialize ?? createSerializer();
+
+  const partIdsOf = (templateId: RecipeTemplateId) => db.select({ id: recipesTemplatePart.id }).from(recipesTemplatePart).where(eq(recipesTemplatePart.template_id, templateId));
 
   const tx: RecipesTransaction = {
     getRecipe: (id) =>
@@ -104,6 +107,64 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         }
         for (const row of ingredients) {
           db.insert(recipesIngredient).values(row).run();
+        }
+      }),
+
+    getTemplate: (id) =>
+      run(() => {
+        const row = db.select().from(recipesTemplate).where(eq(recipesTemplate.id, id)).get();
+        return row === undefined ? null : TemplateRecord.parse(row);
+      }),
+    listTemplates: () => run(() => db.select().from(recipesTemplate).all().map((row) => TemplateRecord.parse(row))),
+    insertTemplate: (row) =>
+      run(() => {
+        const made = db.insert(recipesTemplate).values(row).onConflictDoNothing().returning({ id: recipesTemplate.id }).all();
+        if (made.length === 0) {
+          throw new StorageConflict("recipes_template");
+        }
+      }),
+    updateTemplate: (row) =>
+      run(() => {
+        const { id, ...changes } = row;
+        const made = db.update(recipesTemplate).set(changes).where(eq(recipesTemplate.id, id)).returning({ id: recipesTemplate.id }).all();
+        if (made.length === 0) {
+          throw new StorageNotFound("recipes_template");
+        }
+      }),
+    getTemplatePart: (id) =>
+      run(() => {
+        const row = db.select().from(recipesTemplatePart).where(eq(recipesTemplatePart.id, id)).get();
+        return row === undefined ? null : TemplatePartRecord.parse(row);
+      }),
+    listTemplateParts: (templateId) =>
+      run(() =>
+        db
+          .select()
+          .from(recipesTemplatePart)
+          .where(templateId === null ? undefined : eq(recipesTemplatePart.template_id, templateId))
+          .orderBy(asc(recipesTemplatePart.position))
+          .all()
+          .map((row) => TemplatePartRecord.parse(row)),
+      ),
+    listTemplateChoices: (templateId) =>
+      run(() =>
+        db
+          .select()
+          .from(recipesTemplateChoice)
+          .where(templateId === null ? undefined : inArray(recipesTemplateChoice.part_id, partIdsOf(templateId)))
+          .all()
+          .map((row) => TemplateChoiceRecord.parse(row)),
+      ),
+    replaceTemplateParts: (templateId, parts, choices) =>
+      run(() => {
+        // Choices first: they refer to the parts.
+        db.delete(recipesTemplateChoice).where(inArray(recipesTemplateChoice.part_id, partIdsOf(templateId))).run();
+        db.delete(recipesTemplatePart).where(eq(recipesTemplatePart.template_id, templateId)).run();
+        for (const row of parts) {
+          db.insert(recipesTemplatePart).values(row).run();
+        }
+        for (const row of choices) {
+          db.insert(recipesTemplateChoice).values(row).run();
         }
       }),
 

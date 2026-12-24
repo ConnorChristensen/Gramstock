@@ -1,7 +1,7 @@
 // The recipes tables for SQLite (docs/features/e-recipes-and-nutrition/erd.md), declared once with Drizzle: the
 // queries' types and the migrations (`drizzle/`, made by drizzle-kit from this file) both come from it. A row
 // that refers to another of this module is tied to it with a foreign key; across modules there are none (rule 6.2).
-// Amounts are whole thousandths in integers, timestamps are UTC text that sorts, booleans 0 and 1.
+// Amounts are whole thousandths in integers (a template's are whole g or ml), timestamps are UTC text that sorts, booleans 0 and 1.
 import { foreignKey, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const recipesRecipe = sqliteTable(
@@ -57,6 +57,53 @@ export const recipesIngredient = sqliteTable(
     foreignKey({ columns: [table.step_id], foreignColumns: [recipesStep.id] }),
     index("recipes_ingredient_by_recipe").on(table.recipe_id),
   ],
+);
+
+export const recipesTemplate = sqliteTable(
+  "recipes_template",
+  {
+    id: text("id").notNull(),
+    name: text("name").notNull(),
+    archived_at: text("archived_at"),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.id] })],
+);
+
+export const recipesTemplatePart = sqliteTable(
+  "recipes_template_part",
+  {
+    id: text("id").notNull(),
+    template_id: text("template_id").notNull(),
+    position: integer("position", { mode: "number" }).notNull(),
+    kind: text("kind").notNull(),
+    category_id: text("category_id"),
+    name: text("name"),
+    pick_count: integer("pick_count", { mode: "number" }).notNull(),
+    amount_each: integer("amount_each", { mode: "number" }),
+    optional: integer("optional", { mode: "boolean" }).notNull(),
+    instructions: text("instructions"),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.id] }),
+    foreignKey({ columns: [table.template_id], foreignColumns: [recipesTemplate.id] }),
+    index("recipes_template_part_by_template").on(table.template_id),
+  ],
+);
+
+export const recipesTemplateChoice = sqliteTable(
+  "recipes_template_choice",
+  {
+    part_id: text("part_id").notNull(),
+    food_id: text("food_id").notNull(),
+    amount_each: integer("amount_each", { mode: "number" }),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.part_id, table.food_id] }), foreignKey({ columns: [table.part_id], foreignColumns: [recipesTemplatePart.id] })],
 );
 
 export const recipesCook = sqliteTable(
