@@ -12,7 +12,7 @@ import type { RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { checkBatch } from "./cookable.ts";
 import type { Dish } from "./cookable.ts";
 
-/** A part that isn't optional. */
+/** A part and how much of what it asks for. */
 export interface PartToFill {
   readonly id: RecipeTemplatePartId;
   /** How many different choices it takes. */
@@ -33,13 +33,6 @@ interface Taken {
   readonly part: RecipeTemplatePartId;
   readonly choice: Choice;
   readonly leaves: ReadonlySet<FoodId>;
-}
-
-/** A part still to be filled, with only the choices that stock covers by themselves. */
-interface OpenPart {
-  readonly id: RecipeTemplatePartId;
-  readonly picks: number;
-  readonly choices: readonly Choice[];
 }
 
 /** The most sets of foods held against stock for one template. */
@@ -103,11 +96,18 @@ function sharedProduct(picks: readonly Taken[], stock: Stock): { product: FoodId
   return null;
 }
 
-/**
- * The parts that can't be filled, in the template's order: when parts compete, the later one falls short.
- * Null when that takes more than `tries` sets to work out.
- */
-export function unfilledParts(parts: readonly PartToFill[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock, tries: number = MAX_TRIES): RecipeTemplatePartId[] | null {
+/** The search shared by "cookable now" and filling a bowl: which choices to take so that stock covers them all. */
+export interface Search {
+  /**
+   * A choice for every place of these parts that stock covers at once, or null. Each part's choices are tried in
+   * the order given, the first part's best kept longest.
+   */
+  place(wanted: readonly PartToFill[]): ReadonlyMap<RecipeTemplatePartId, readonly Choice[]> | null;
+  /** Whether the tries ran out, so that a null may be wrong. */
+  spent(): boolean;
+}
+
+export function createSearch(dishes: ReadonlyMap<FoodId, Dish>, stock: Stock, tries: number = MAX_TRIES): Search {
   const budget = { left: tries, spent: false };
 
   /** Whether stock covers these picks at once, with no product serving two picks of the same part. */
@@ -132,28 +132,63 @@ export function unfilledParts(parts: readonly PartToFill[], dishes: ReadonlyMap<
     );
   };
 
-  const canFill = (wanted: readonly OpenPart[]): boolean => {
-    const place = (index: number, from: number, taken: number, picks: readonly Taken[]): boolean => {
-      const part = wanted[index];
-      if (part === undefined) {
-        return true;
+  const from = (wanted: readonly PartToFill[], index: number, start: number, taken: number, picks: readonly Taken[]): readonly Taken[] | null => {
+    const part = wanted[index];
+    if (part === undefined) {
+      return picks;
+    }
+    if (taken === part.picks) {
+      return from(wanted, index + 1, 0, 0, picks);
+    }
+    // Stop where too few choices would remain for the part.
+    for (const [offset, choice] of part.choices.slice(start, part.choices.length - (part.picks - taken) + 1).entries()) {
+      const next = [...picks, { part: part.id, choice, leaves: new Set<FoodId>() }];
+      const found = fits(next) ? from(wanted, index, start + offset + 1, taken + 1, next) : null;
+      if (found !== null) {
+        return found;
       }
-      if (taken === part.picks) {
-        return place(index + 1, 0, 0, picks);
-      }
-      // Stop where too few choices would remain for the part.
-      return part.choices.slice(from, part.choices.length - (part.picks - taken) + 1).some((choice, offset) => {
-        const next = [...picks, { part: part.id, choice, leaves: new Set<FoodId>() }];
-        return fits(next) && place(index, from + offset + 1, taken + 1, next);
-      });
-    };
-    return place(0, 0, 0, []);
+    }
+    return null;
   };
 
+  return {
+    place: (wanted) => {
+      const found = from(wanted, 0, 0, 0, []);
+      return found === null ? null : new Map(wanted.map((part) => [part.id, found.filter((pick) => pick.part === part.id).map((pick) => pick.choice)]));
+    },
+    spent: () => budget.spent,
+  };
+}
+
+/** Whether stock covers one choice with nothing else taken. */
+export function coversAlone(choice: Choice, part: RecipeTemplatePartId, dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): boolean {
+  return covers([{ part, choice, leaves: new Set() }], dishes, stock);
+}
+
+/** The parts that could draw on the same stock, directly or through others, together, each group in the order given. */
+export function groupsOf(parts: readonly PartToFill[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): PartToFill[][] {
+  const groups: { products: Set<FoodId>; parts: PartToFill[] }[] = [];
+  for (const part of parts) {
+    const products = new Set(part.choices.flatMap((choice) => [...reachOf(choice.food, dishes, stock)]));
+    const joined = groups.filter((group) => [...products].some((product) => group.products.has(product)));
+    const merged = { products: new Set([...products, ...joined.flatMap((group) => [...group.products])]), parts: [...joined.flatMap((group) => group.parts), part] };
+    groups.splice(0, groups.length, ...groups.filter((group) => !joined.includes(group)), merged);
+  }
+  const place = new Map(parts.map((part, index) => [part.id, index]));
+  return groups.map((group) => group.parts.toSorted((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0)));
+}
+
+/**
+ * The parts that can't be filled, in the template's order: when parts compete, the later one falls short.
+ * Null when that takes more than `tries` sets to work out.
+ */
+export function unfilledParts(parts: readonly PartToFill[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock, tries: number = MAX_TRIES): RecipeTemplatePartId[] | null {
+  const search = createSearch(dishes, stock, tries);
   const missing = new Set<RecipeTemplatePartId>();
-  let open: OpenPart[] = [];
+  /** The parts still to be filled, with only the choices that stock covers by themselves. */
+  let open: PartToFill[] = [];
   for (const { id, picks, choices } of parts) {
-    const alone = choices.filter((choice) => covers([{ part: id, choice, leaves: new Set() }], dishes, stock));
+    const alone = choices.filter((choice) => coversAlone(choice, id, dishes, stock));
     if (alone.length < picks) {
       missing.add(id);
     } else {
@@ -181,24 +216,15 @@ export function unfilledParts(parts: readonly PartToFill[], dishes: ReadonlyMap<
     changed = open.length < before;
   }
 
-  // The parts that could draw on the same stock, directly or through others, are filled together.
-  const groups: { products: Set<FoodId>; parts: OpenPart[] }[] = [];
-  for (const part of open) {
-    const products = new Set(part.choices.flatMap((choice) => [...reachable(choice)]));
-    const joined = groups.filter((group) => [...products].some((product) => group.products.has(product)));
-    const merged = { products: new Set([...products, ...joined.flatMap((group) => [...group.products])]), parts: [...joined.flatMap((group) => group.parts), part] };
-    groups.splice(0, groups.length, ...groups.filter((group) => !joined.includes(group)), merged);
-  }
-  const place = new Map(parts.map((part, index) => [part.id, index]));
-  for (const group of groups) {
-    const filled: OpenPart[] = [];
-    for (const part of group.parts.toSorted((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))) {
-      if (canFill([...filled, part])) {
-        filled.push(part);
-      } else {
+  for (const group of groupsOf(open, dishes, stock)) {
+    const filled: PartToFill[] = [];
+    for (const part of group) {
+      if (search.place([...filled, part]) === null) {
         missing.add(part.id);
+      } else {
+        filled.push(part);
       }
     }
   }
-  return budget.spent ? null : parts.filter((part) => missing.has(part.id)).map((part) => part.id);
+  return search.spent() ? null : parts.filter((part) => missing.has(part.id)).map((part) => part.id);
 }

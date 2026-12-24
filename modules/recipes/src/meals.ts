@@ -56,13 +56,22 @@ function take(wanted: ReadonlyMap<FoodId, number>, stock: Stock, left: Map<FoodI
 }
 
 export function checkInOrder(meals: readonly Meal[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): MealCheck[] {
+  return runMeals(meals, dishes, stock).checks;
+}
+
+/** F14: how much of each product these meals leave. */
+export function leftAfter(meals: readonly Meal[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): ReadonlyMap<FoodId, number> {
+  return runMeals(meals, dishes, stock).left;
+}
+
+function runMeals(meals: readonly Meal[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): { readonly checks: MealCheck[]; readonly left: ReadonlyMap<FoodId, number> } {
   const left = new Map<FoodId, number>();
   for (const view of stock.values()) {
     for (const holding of view.status === "stocked" ? view.holdings : []) {
       left.set(holding.product_id, holding.amount);
     }
   }
-  return meals.map((meal) => {
+  const checks = meals.map((meal): MealCheck => {
     if ("unknown" in meal) {
       return { id: meal.id, missing: null };
     }
@@ -76,4 +85,5 @@ export function checkInOrder(meals: readonly Meal[], dishes: ReadonlyMap<FoodId,
     take(new Map(Array.from(total, ([food, amounts]) => [food, amounts.required + amounts.optional - (made.get(food)?.required ?? 0) - (made.get(food)?.optional ?? 0)])), now, left);
     return { id: meal.id, missing };
   });
+  return { checks, left };
 }
