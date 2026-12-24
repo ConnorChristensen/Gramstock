@@ -4,6 +4,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-24: A scanner app can send scans, and the host acts on them in the mode chosen last
+- **Decision:** a scanner app on a phone posts barcodes to the host (D17). The host keeps one scan mode per household, set by whatever a screen sent last (opening the scan screen sends Purchase; choosing a button, there or on the last hour's list, sends that mode), and does the stock change itself. The buttons read Purchase, Consume, Open and Bin. Bin is a fourth mode button, in place of the "thrown away" tick under scan out. Decided by the user (the host acting once and keeping the mode, the four modes and their names, and choosing them on the list too). Built this way and not yet confirmed: a scan-in waits for its date on a scan screen, as the camera's does; the mode, the waiting scans and the latest results are kept in memory, so a restart forgets them.
+- **Alternatives:** every open scan screen acting on the scan; one screen chosen to receive phone scans.
+- **Why:** with the screens acting, two open screens would take out two packages for one scan. A chosen screen would need to stay open. The host acts once and scan out, open and bin need no screen at all.
+- **Given up:** the mode is shared, so choosing it on one screen changes it on all of them, including what their cameras do. The camera is no longer the only scanner ([phone camera only](product.md#2026-12-19-phone-camera-only-at-launch)), though the web app's camera still works without any app.
+- **Affects:** D17, D1, D5, D8, D9; `host/src/scanner.ts`, `shared/src/scanner.ts`, `modules/stock/ui`; [ERD](../erd.md) section 12.
+
 ## 2026-12-24: A wrong scan-in can be undone from the last hour's list
 - **Decision:** each package in the "scanned in, last hour" view (D16) has Undo. It takes the package out of stock as never added, neither used up nor binned, and is refused once the package has been opened, frozen, drawn from or removed. The scan log on the scan screen has no Undo yet. Decided by the user.
 - **Alternatives:** leave Undo out until it is decided for every list; undo as a normal "used up" removal.

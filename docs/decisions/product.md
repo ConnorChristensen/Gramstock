@@ -106,7 +106,7 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 - **Affects:** PRD principles and section 7.
 
 ## 2026-12-19: Phone camera only at launch
-- **Decision:** scanning is done with the phone camera only. Bluetooth/USB scanners and a kitchen kiosk stay out of scope at launch.
+- **Decision:** scanning is done with the phone camera only, in the web app or in a scanner app that sends what it reads ([D17](stock.md#2026-12-24-a-scanner-app-can-send-scans-and-the-host-acts-on-them-in-the-mode-chosen-last)). Bluetooth/USB scanners and a kitchen kiosk stay out of scope at launch.
 - **Alternatives:** support a keyboard-style Bluetooth scanner on a shared kitchen tablet (the author's current plan for their household, so a partner can scan items out without an app).
 - **Why:** decided by the user: phone only to start, fewer features first.
 - **Given up:** members who won't use the app on their phone can't scan packages out, and scan-outs are what correct stock drift (D8). Expect more drift in households where only one person scans.
