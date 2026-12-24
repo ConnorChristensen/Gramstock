@@ -1,32 +1,40 @@
-// "Make about" (F4): the finished weight of a meal that is cooked. It starts at what the meals need, this one's
-// portions and those of later meals eaten from it; anything more is kept as extra.
+// "Make about" (F4): how many times the recipe is made, with what that yields. The finished weight of the recipe is
+// measured or estimated. What the meals don't use, this one's portions and those eaten from it later, is kept.
 import { useId } from "react";
 import { Input } from "@gramstock/ui/components/input";
-import { amountText, GRAM, numberText, REQUIRED, sum, typedAmount } from "./format.ts";
+import { amountText, numberText, REQUIRED, sum, TIMES, typedAmount } from "./format.ts";
 import type { PlannerMessages } from "./messages.ts";
 
 export interface Make {
-  /** What the box shows. */
+  /** What the box shows: the multiplier. */
   readonly text: string;
-  /** What is made beyond what the meals need; null while what was typed can't be saved. */
+  /** The grams that makes; null while what was typed isn't a number. */
+  readonly yields: number | null;
+  /** What is made beyond what the meals need; null while it can't be saved. */
   readonly extra: number | null;
   readonly error: string | null;
 }
 
-/** `needed` is what the meals take; `extra` what was saved before; `typed` what is in the box, null untouched. */
-export function makeOf(t: PlannerMessages, locale: string, input: { readonly needed: number; readonly extra: number; readonly typed: string | null }): Make {
-  const { needed, typed } = input;
-  if (typed === null) {
-    const whole = sum([needed, input.extra]);
-    return { text: whole === 0 ? "" : numberText(whole, locale), extra: input.extra, error: null };
+const thousandths = (value: number) => Math.round(value * 1000) / 1000;
+
+/**
+ * `finished` is the recipe's finished weight, `saved` the batch saved before (null for a new meal, which starts at the
+ * recipe once), `needed` what the meals take, `typed` what is in the box, null untouched.
+ */
+export function makeOf(t: PlannerMessages, locale: string, input: { readonly finished: number; readonly saved: number | null; readonly needed: number; readonly typed: string | null }): Make {
+  const { finished, needed, typed } = input;
+  const times = typed === null ? null : typedAmount(typed);
+  const yields = typed === null ? (input.saved ?? finished) : times === null ? null : thousandths(times * finished);
+  const text = typed ?? numberText(Math.round(((input.saved ?? finished) / finished) * 100) / 100, locale);
+  if (yields === null) {
+    return { text, yields, extra: null, error: typed?.trim() === "" ? null : t("error_make") };
   }
-  const whole = typedAmount(typed);
-  if (whole === null) {
-    return { text: typed, extra: typed.trim() === "" ? 0 : null, error: typed.trim() === "" ? null : t("error_make") };
+  if (yields < needed) {
+    // Rounded up, so that typing it is enough.
+    const least = Math.ceil((needed / finished) * 100) / 100;
+    return { text, yields, extra: null, error: t("make_too_small", { times: numberText(least, locale), amount: amountText(needed, "g", locale) }) };
   }
-  return whole < needed
-    ? { text: typed, extra: null, error: t("make_too_small", { amount: amountText(needed, "g", locale) }) }
-    : { text: typed, extra: sum([whole, -needed]), error: null };
+  return { text, yields, extra: sum([yields, -needed]), error: null };
 }
 
 export function MakeAbout(props: { t: PlannerMessages; locale: string; make: Make; later: number; change: (text: string) => void }) {
@@ -36,8 +44,9 @@ export function MakeAbout(props: { t: PlannerMessages; locale: string; make: Mak
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">{t("make_label")}{REQUIRED}</label>
       <span className="flex items-center gap-2">
-        <Input id={id} inputMode="decimal" className="w-28 text-end max-md:h-11" aria-invalid={make.error !== null} aria-describedby={`${id}-hint`} value={make.text} onChange={(event) => { props.change(event.target.value); }} />
-        <span className="text-sm text-muted-foreground" aria-hidden="true">{GRAM}</span>
+        <Input id={id} inputMode="decimal" className="w-20 text-end max-md:h-11" aria-invalid={make.error !== null} aria-describedby={`${id}-yield ${id}-hint`} value={make.text} onChange={(event) => { props.change(event.target.value); }} />
+        <span className="text-sm text-muted-foreground" aria-hidden="true">{TIMES}</span>
+        <output id={`${id}-yield`} htmlFor={id} className="text-sm font-medium">{make.yields === null ? null : t("make_yield", { amount: amountText(Math.round(make.yields), "g", locale) })}</output>
       </span>
       <p id={`${id}-hint`} className="text-sm text-muted-foreground">{t("make_hint")}</p>
       {props.later === 0 ? null : <p className="text-sm text-muted-foreground">{t("make_later", { amount: amountText(props.later, "g", locale) })}</p>}

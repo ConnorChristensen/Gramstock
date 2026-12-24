@@ -53,7 +53,13 @@ function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string } =
         case "listUsualPortions":
           return Promise.resolve([{ person_id: ALEX, grams: 400, updated_at: VERSION }, { person_id: SAM, grams: null, updated_at: null }]);
         case "listRecipes":
-          return Promise.resolve([{ recipe: { id: CHILI, name: "Test Chili" } }]);
+          // One recipe of 800 g once, and one whose finished weight can't be said.
+          return Promise.resolve([
+            { recipe: { id: CHILI, name: "Test Chili" }, finished: { weight_g: 800, estimated: true } },
+            { recipe: { id: uuid(10), name: "Test Broth" }, finished: { weight_g: null, estimated: true } },
+          ]);
+        case "getRecipe":
+          return Promise.resolve({ finished: { weight_g: 600, estimated: false } });
         case "listFoods":
           return Promise.resolve([]);
         case "listBatches":
@@ -101,33 +107,50 @@ test("a meal shows in its day and slot with what stock is short of, and past day
   expect(within(await cell("Monday 2", "Test Dinner")).queryByRole("button")).toBeNull();
 });
 
-test("adding a recipe starts each person at their usual portion and makes what they need", async () => {
+test("adding a recipe starts each person at their usual portion and makes the recipe so many times", async () => {
   const user = userEvent.setup();
   const { api, writes } = fakeHost();
   show(api, <PlanView locale="en" />);
   await user.click(within(await cell("Thursday 5", "Test Dinner")).getByRole("button", { name: "Add to Thursday 5, Test Dinner" }));
-  const panel = await screen.findByRole("dialog", { name: "Add to Thursday 5, Test Dinner" });
-  await user.click(await within(panel).findByRole("radio", { name: "Test Chili" }));
+  const picker = await screen.findByRole<HTMLInputElement>("combobox", { name: "Recipe" });
+  const panel = screen.getByRole("dialog", { name: "Add to Thursday 5, Test Dinner" });
+  // Escape closes the list, not the panel; typing narrows it, and only recipes with a weight are in it.
+  await user.click(picker);
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Test Chili"]);
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  await user.type(picker, "chi{Enter}");
+  expect(picker.value).toBe("Test Chili");
   const add = within(panel).getByRole("button", { name: "Add Test Chili to Thursday 5" });
   // Sam has no usual portion, so an amount has to be typed.
   await user.click(add);
   expect(within(panel).getByRole("alert").textContent).toBe("Type an amount above 0 for Test Sam.");
   await user.type(within(panel).getByRole("textbox", { name: "Amount for Test Sam" }), "300,5");
   const make = within(panel).getByRole<HTMLInputElement>("textbox", { name: "Make about *" });
-  expect(make.value).toBe("700.5");
+  expect(make.value).toBe("1");
+  expect(within(panel).getByText("About 800 g")).toBeTruthy();
   await user.clear(make);
-  await user.type(make, "600");
-  expect(within(panel).getByRole("alert").textContent).toBe("Make at least 700.5 g, which is what the meals need.");
+  await user.type(make, "0.5");
+  expect(within(panel).getByRole("alert").textContent).toBe("The meals need 700.5 g: make at least 0.88 times the recipe.");
   await user.clear(make);
-  await user.type(make, "1000");
+  await user.type(make, "1.5");
+  expect(within(panel).getByText("About 1,200 g")).toBeTruthy();
   await user.click(add);
   await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
   expect(writes).toMatchObject([
     {
       path: "addEntry",
-      input: { date: "2026-03-05", slot_id: DINNER, what: { kind: "cook", recipe_id: CHILI, extra_g: 299.5 }, portions: [{ person_id: ALEX, grams: 400, origin: "default" }, { person_id: SAM, grams: 300.5, origin: "manual" }] },
+      input: { date: "2026-03-05", slot_id: DINNER, what: { kind: "cook", recipe_id: CHILI, extra_g: 499.5 }, portions: [{ person_id: ALEX, grams: 400, origin: "default" }, { person_id: SAM, grams: 300.5, origin: "manual" }] },
     },
   ]);
+});
+
+test("a recipe without a finished weight can't be added from its page, and says why", async () => {
+  const { api } = fakeHost();
+  show(api, <PlanView locale="en" recipe={uuid(10)} />);
+  expect((await screen.findByText("Test Broth can’t be planned yet: it has no finished weight. Type one on the recipe."))).toBeTruthy();
+  expect(screen.queryByRole("textbox", { name: "Make about *" })).toBeNull();
 });
 
 test("leftovers are added from a batch planned earlier, with nothing to make", async () => {
@@ -149,7 +172,7 @@ test("a recipe opened from its page asks which day and meal", async () => {
   show(api, <PlanView locale="en" recipe={CHILI} />);
   expect((await screen.findByLabelText<HTMLInputElement>("Day *")).value).toBe("2026-03-04");
   const panel = screen.getByRole("dialog", { name: "Add to the plan" });
-  expect((await within(panel).findByRole<HTMLInputElement>("radio", { name: "Test Chili" })).checked).toBe(true);
+  await waitFor(() => { expect(within(panel).getByRole<HTMLInputElement>("combobox", { name: "Recipe" }).value).toBe("Test Chili"); });
 });
 
 test("changing a meal keeps what later meals eat from it, and a refused removal says why", async () => {
@@ -159,16 +182,22 @@ test("changing a meal keeps what later meals eat from it, and a refused removal 
   await user.click(within(await cell("Thursday 5", "Test Dinner")).getByRole("button", { name: /Test Chili/u }));
   const panel = await screen.findByRole("dialog", { name: "Test Chili, Thursday 5" });
   expect(within(panel).getByText("Test Beans")).toBeTruthy();
-  // 500 g for Alex, 300 g for later meals and 100 g extra.
-  expect(within(panel).getByRole<HTMLInputElement>("textbox", { name: "Make about *" }).value).toBe("900");
+  // 900 g of a recipe that makes 600 g once: 500 g for Alex, 300 g for later meals and 100 g extra.
+  await waitFor(() => { expect(within(panel).getByRole<HTMLInputElement>("textbox", { name: "Make about *" }).value).toBe("1.5"); });
   expect(within(panel).getByText("300 g of it is for later meals.")).toBeTruthy();
   await user.click(within(panel).getByRole("button", { name: "Remove from the plan" }));
   expect((await within(panel).findByRole("alert")).textContent).toBe("Another meal is eaten from this batch. Remove it first.");
   await user.click(within(panel).getByRole("checkbox", { name: "Test Sam" }));
   await user.type(within(panel).getByRole("textbox", { name: "Amount for Test Sam" }), "200");
   await user.click(within(panel).getByRole("button", { name: "Save" }));
+  // The batch stays as it was, so it no longer covers the meals until it is made more often.
+  expect(writes.some((write) => write.path === "updateEntry")).toBe(false);
+  const make = within(panel).getByRole("textbox", { name: "Make about *" });
+  await user.clear(make);
+  await user.type(make, "2");
+  await user.click(within(panel).getByRole("button", { name: "Save" }));
   await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
-  expect(writes.at(-1)).toEqual({ path: "updateEntry", input: { id: MEAL, portions: [{ person_id: ALEX, grams: 500, origin: "manual" }, { person_id: SAM, grams: 200, origin: "manual" }], extra_g: 100, expected_updated_at: VERSION } });
+  expect(writes.at(-1)).toEqual({ path: "updateEntry", input: { id: MEAL, portions: [{ person_id: ALEX, grams: 500, origin: "manual" }, { person_id: SAM, grams: 200, origin: "manual" }], extra_g: 200, expected_updated_at: VERSION } });
 });
 
 test("a meal on a past day is only shown", async () => {

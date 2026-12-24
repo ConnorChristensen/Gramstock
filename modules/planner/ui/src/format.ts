@@ -63,3 +63,6 @@ export const REQUIRED = " *";
 
 /** The symbol of a gram, which is the same in every language. */
 export const GRAM = "g";
+
+/** The sign for "times", after a multiplier. */
+export const TIMES = "×";

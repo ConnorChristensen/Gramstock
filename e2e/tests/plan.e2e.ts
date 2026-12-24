@@ -27,7 +27,9 @@ test("plans a recipe from its page, sees what is missing, changes the amount and
   await page.goto(`/recipes/${id}`);
   await page.getByRole("link", { name: t("add_to_plan") }).click();
   const panel = page.getByRole("dialog", { name: t("add_title") });
-  await expect(panel.getByRole("radio", { name: recipe })).toBeChecked();
+  await expect(panel.getByRole("combobox", { name: t("recipe") })).toHaveValue(recipe);
+  // The household test adds people meanwhile, so make enough for however many there are.
+  await panel.getByRole("textbox", { name: new RegExp(`^${t("make_label")}`, "u") }).fill("20");
   const amounts = panel.getByRole("group", { name: t("who_label") }).getByRole("textbox");
   await expect(amounts.first()).toBeVisible();
   for (const box of await amounts.all()) {
@@ -70,8 +72,8 @@ test("adds a food from a day's cell, and moves between weeks", async ({ page, lo
   await page.getByRole("button", { name: t("add_to", { day, slot }) }).click();
   const panel = page.getByRole("dialog", { name: t("add_title_on", { day, slot }) });
   await panel.getByRole("tab", { name: t("food") }).click();
-  await panel.getByRole("searchbox", { name: t("search_food") }).fill(food);
-  await panel.getByRole("radio", { name: new RegExp(food, "u") }).check();
+  await panel.getByRole("combobox", { name: t("food") }).fill(food);
+  await panel.getByRole("option", { name: new RegExp(food, "u") }).click();
   const amounts = panel.getByRole("group", { name: t("who_label") }).getByRole("textbox");
   for (const box of await amounts.all()) {
     await box.fill("150");

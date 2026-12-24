@@ -1,7 +1,7 @@
 "use client";
 // A planned meal (F1, F2, F4, F9): who eats it and how much, what stock can't cover, and taking it off the plan.
 // What it is doesn't change: it is removed and added again. A past or cooked meal is only shown.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
 import type { MealWire } from "@gramstock/planner-contract/wire";
@@ -62,7 +62,10 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
   // What later meals eat from this one's batch.
   const later = meal.batch_g === null ? 0 : sum([meal.batch_g, -(meal.extra_g ?? 0), ...meal.portions.map((row) => -row.grams)]);
   const needed = sum([typedTotal(rows, locale), later]);
-  const make = makeOf(t, locale, { needed, extra: meal.extra_g ?? 0, typed: typedMake });
+  const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: editable && meal.kind === "cook" && meal.recipe_id !== null && !meal.label.deleted ? { id: meal.recipe_id } : skipToken }));
+  // Without a finished weight there is no multiplier to show, and what was kept beyond the meals stays as it was.
+  const finished = recipe.data?.finished.weight_g ?? null;
+  const make = finished === null ? null : makeOf(t, locale, { finished, saved: meal.batch_g, needed, typed: typedMake });
   const sent = portionsToSend(rows, locale);
   const without = "without" in sent ? props.people.find((person) => person.id === sent.without) : undefined;
   const problem = !tried ? null : "nobody" in sent ? t("error_who") : without === undefined ? null : t("error_amount", { name: without.display_name });
@@ -91,10 +94,10 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
           event.preventDefault();
           setTried(true);
           setFailure(null);
-          if (!editable || !("portions" in sent) || (meal.kind === "cook" && make.extra === null)) {
+          if (!editable || !("portions" in sent) || (make !== null && make.extra === null)) {
             return;
           }
-          save.mutate({ id: meal.id, portions: sent.portions, extra_g: meal.kind === "cook" ? (make.extra ?? 0) : 0, expected_updated_at: meal.updated_at });
+          save.mutate({ id: meal.id, portions: sent.portions, extra_g: meal.kind === "cook" ? (make === null ? (meal.extra_g ?? 0) : (make.extra ?? 0)) : 0, expected_updated_at: meal.updated_at });
         }}
       >
         <DialogHeader>
@@ -119,7 +122,7 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
         )}
         {editable ? (
           <>
-            {meal.kind === "cook" ? <MakeAbout t={t} locale={locale} make={make} later={later} change={setTypedMake} /> : null}
+            {make !== null ? <MakeAbout t={t} locale={locale} make={make} later={later} change={setTypedMake} /> : null}
             <Portions t={t} locale={locale} people={props.people} rows={rows} measure={measure} change={setRows} />
           </>
         ) : (
@@ -142,7 +145,7 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
             <Button type="button" variant="ghost" className="h-11 px-4 text-destructive" disabled={busy} onClick={() => { setFailure(null); remove.mutate({ id: meal.id }); }}>{t("remove")}</Button>
             <span className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button type="button" variant="outline" className="h-11 px-4" onClick={props.close}>{t("cancel")}</Button>
-              <Button type="submit" className="h-11 px-4" disabled={busy}>{t("save")}</Button>
+              <Button type="submit" className="h-11 px-4" disabled={busy || recipe.isLoading}>{t("save")}</Button>
             </span>
           </DialogFooter>
         ) : null}

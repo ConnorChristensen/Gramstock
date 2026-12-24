@@ -20,9 +20,7 @@ import { MakeAbout, makeOf } from "./make-about.tsx";
 import type { PlannerMessages } from "./messages.ts";
 import { Panel } from "./panel.tsx";
 import { Portions, portionsToSend, typedTotal, type PortionRows } from "./portions.tsx";
-
-/** As many choices as are listed at once; typing narrows them. */
-const SHOWN = 8;
+import { SearchSelect, type Choice } from "./search-select.tsx";
 
 type Kind = "recipe" | "leftovers" | "food";
 
@@ -52,12 +50,7 @@ export function AddPanel(props: { t: PlannerMessages; locale: string; adding: Ad
   return <Form {...props} people={people.data} usual={usual.data} />;
 }
 
-interface Choice {
-  readonly value: string;
-  readonly label: string;
-}
-
-function Choices(props: { name: string; legend: string; choices: readonly Choice[]; empty: string; chosen: string | null; choose: (value: string) => void }) {
+function Batches(props: { name: string; legend: string; choices: readonly Choice[]; empty: string; chosen: string | null; choose: (value: string) => void }) {
   return (
     <fieldset className="flex flex-col">
       <legend className="sr-only">{props.legend}</legend>
@@ -72,14 +65,6 @@ function Choices(props: { name: string; legend: string; choices: readonly Choice
   );
 }
 
-/** The choices a search leaves, the chosen one always among them. */
-function matching(choices: readonly Choice[], search: string, chosen: string | null, locale: string): Choice[] {
-  const wanted = search.trim().toLocaleLowerCase(locale);
-  const found = choices.filter((choice) => choice.label.toLocaleLowerCase(locale).includes(wanted)).slice(0, SHOWN);
-  const kept = choices.find((choice) => choice.value === chosen);
-  return kept === undefined || found.includes(kept) ? found : [kept, ...found];
-}
-
 function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonRecord[]; usual: readonly UsualPortionWire[] }) {
   const { t, locale, adding } = props;
   const api = usePlannerApi();
@@ -91,7 +76,6 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const [date, setDate] = useState<string>(adding.date);
   const [slot, setSlot] = useState<MealSlotId>(adding.slot);
   const [kind, setKind] = useState<Kind>("recipe");
-  const [search, setSearch] = useState("");
   const [recipe, setRecipe] = useState<string | null>(adding.recipe);
   const [batch, setBatch] = useState<string | null>(null);
   const [food, setFood] = useState<string | null>(null);
@@ -108,14 +92,20 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const foods = useQuery({ ...api.catalog.listFoods.queryOptions(), enabled: kind === "food" });
   const batches = useQuery({ ...api.planner.listBatches.queryOptions({ input: { date: validDay ?? adding.date, slot_id: slot } }), enabled: kind === "leftovers" && validDay !== null });
 
-  const recipeChoices = (recipes.data ?? []).map((summary) => ({ value: summary.recipe.id, label: summary.recipe.name }));
-  const foodChoices = (foods.data ?? []).map((view) => ({ value: view.food.id, label: names.food(view) }));
+  // Only a recipe with a finished weight, measured or estimated, can say what making it so many times yields (F4).
+  const weighed = (recipes.data ?? []).filter((summary) => summary.finished.weight_g !== null);
+  const recipeChoices = weighed.map((summary) => ({ value: summary.recipe.id, label: summary.recipe.name }));
+  const unweighed = (recipes.data?.length ?? 0) - weighed.length;
+  // The recipe the panel was opened for, if it is one that can't be planned yet.
+  const refused = recipes.data?.find((summary) => summary.recipe.id === recipe && summary.finished.weight_g === null);
+  const foodChoices: Choice[] = (foods.data ?? []).map((view) => ({ value: view.food.id, label: names.food(view) }));
   const batchChoices = (batches.data ?? []).map((option) => ({ value: option.dish_id, label: t("batch_option", { name: names.meal(option.label), day: longDay(option.date, locale) }) }));
   const chosen = kind === "recipe" ? recipeChoices.find((row) => row.value === recipe) : kind === "food" ? foodChoices.find((row) => row.value === food) : batchChoices.find((row) => row.value === batch);
   const measure = kind === "food" ? (foods.data?.find((view) => view.food.id === food)?.food.measure ?? "g") : "g";
 
   const needed = typedTotal(rows, locale);
-  const make = makeOf(t, locale, { needed, extra: 0, typed: typedMake });
+  const finished = weighed.find((summary) => summary.recipe.id === recipe)?.finished.weight_g ?? null;
+  const make = finished === null ? null : makeOf(t, locale, { finished, saved: null, needed, typed: typedMake });
   const sent = portionsToSend(rows, locale);
   const without = "without" in sent ? props.people.find((person) => person.id === sent.without) : undefined;
   const problem = !tried
@@ -152,12 +142,12 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
           event.preventDefault();
           setTried(true);
           setFailure(null);
-          if (chosen === undefined || validDay === null || !("portions" in sent) || (kind === "recipe" && make.extra === null)) {
+          if (chosen === undefined || validDay === null || !("portions" in sent) || (kind === "recipe" && (make?.extra ?? null) === null)) {
             return;
           }
           const what =
             kind === "recipe"
-              ? { kind: "cook" as const, recipe_id: RecipeId.parse(recipe), extra_g: make.extra ?? 0 }
+              ? { kind: "cook" as const, recipe_id: RecipeId.parse(recipe), extra_g: make?.extra ?? 0 }
               : kind === "food"
                 ? { kind: "food" as const, food_id: FoodId.parse(food) }
                 : { kind: "from_batch" as const, batch_dish_id: PlanDishId.parse(batch) };
@@ -189,7 +179,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
             </div>
           </div>
         ) : null}
-        <Tabs value={kind} onValueChange={(value) => { setKind(value === "leftovers" ? "leftovers" : value === "food" ? "food" : "recipe"); setSearch(""); setTried(false); }}>
+        <Tabs value={kind} onValueChange={(value) => { setKind(value === "leftovers" ? "leftovers" : value === "food" ? "food" : "recipe"); setTried(false); }}>
           <span className="text-sm font-medium">{t("what_label")}{REQUIRED}</span>
           <TabsList className="group-data-horizontal/tabs:h-11 w-full">
             <TabsTrigger value="recipe">{t("recipe")}</TabsTrigger>
@@ -197,21 +187,21 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
             <TabsTrigger value="food">{t("food")}</TabsTrigger>
           </TabsList>
           <TabsContent value="recipe" className="flex flex-col gap-1.5">
-            <Input type="search" className="max-md:h-11" aria-label={t("search_recipe")} placeholder={t("search_recipe")} value={search} onChange={(event) => { setSearch(event.target.value); }} />
-            {recipes.isError ? <Failure>{t("load_failed")}</Failure> : recipes.data === undefined ? <p role="status">{t("loading")}</p> : <Choices name={`${id}-recipe`} legend={t("recipe")} choices={matching(recipeChoices, search, recipe, locale)} empty={t("no_recipes")} chosen={recipe} choose={setRecipe} />}
+            {recipes.isError ? <Failure>{t("load_failed")}</Failure> : recipes.data === undefined ? <p role="status">{t("loading")}</p> : <SearchSelect label={t("recipe")} placeholder={t("search_recipe")} empty={t("no_recipes")} choices={recipeChoices} chosen={recipe} choose={(value) => { setRecipe(value); setTypedMake(null); }} />}
+            {refused === undefined ? null : <Failure>{t("no_weight", { name: refused.recipe.name })}</Failure>}
             <p className="text-sm text-muted-foreground">{t("recipe_hint")}</p>
+            {unweighed === 0 ? null : <p className="text-sm text-muted-foreground">{t("unweighed_hidden")}</p>}
           </TabsContent>
           <TabsContent value="leftovers" className="flex flex-col gap-1.5">
-            {batches.isError ? <Failure>{t("load_failed")}</Failure> : batches.data === undefined ? <p role="status">{t("loading")}</p> : <Choices name={`${id}-batch`} legend={t("leftovers")} choices={batchChoices} empty={t("no_batches")} chosen={batch} choose={setBatch} />}
+            {batches.isError ? <Failure>{t("load_failed")}</Failure> : batches.data === undefined ? <p role="status">{t("loading")}</p> : <Batches name={`${id}-batch`} legend={t("leftovers")} choices={batchChoices} empty={t("no_batches")} chosen={batch} choose={setBatch} />}
             <p className="text-sm text-muted-foreground">{t("leftovers_hint")}</p>
           </TabsContent>
           <TabsContent value="food" className="flex flex-col gap-1.5">
-            <Input type="search" className="max-md:h-11" aria-label={t("search_food")} placeholder={t("search_food")} value={search} onChange={(event) => { setSearch(event.target.value); }} />
-            {foods.isError ? <Failure>{t("load_failed")}</Failure> : foods.data === undefined ? <p role="status">{t("loading")}</p> : <Choices name={`${id}-food`} legend={t("food")} choices={matching(foodChoices, search, food, locale)} empty={t("no_foods")} chosen={food} choose={setFood} />}
+            {foods.isError ? <Failure>{t("load_failed")}</Failure> : foods.data === undefined ? <p role="status">{t("loading")}</p> : <SearchSelect label={t("food")} placeholder={t("search_food")} empty={t("no_foods")} choices={foodChoices} chosen={food} choose={setFood} />}
             <p className="text-sm text-muted-foreground">{t("food_hint")}</p>
           </TabsContent>
         </Tabs>
-        {kind === "recipe" ? <MakeAbout t={t} locale={locale} make={make} later={0} change={setTypedMake} /> : null}
+        {kind === "recipe" && make !== null ? <MakeAbout t={t} locale={locale} make={make} later={0} change={setTypedMake} /> : null}
         <Portions t={t} locale={locale} people={props.people} rows={rows} measure={measure} change={setRows} />
         {problem === null ? null : <Failure>{problem}</Failure>}
         {failure === null ? null : <Failure>{failure}</Failure>}

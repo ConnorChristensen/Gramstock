@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-24: "Make about" is how many times the recipe is made
+- **Decision:** the meal's panels take a multiplier and show the grams it yields, in place of a box for grams. The recipe is picked from a searchable list of those with a finished weight, measured or estimated. Decided by the user. Chosen while building, not yet confirmed: it starts at 1 (also when the portions are few), a multiplier too small for the meals is refused and not raised by itself, the food is picked from the same kind of list, and opening a planned meal shows the same multiplier.
+- **Alternatives:** grams, starting at the sum of the portions.
+- **Why:** a cook thinks in "one and a half times the recipe"; the grams show what that gives. Without a finished weight there is nothing to show, so such a recipe isn't offered.
+- **Given up:** a recipe with no weight can't be planned until one is typed on it. A small meal keeps the rest of a whole recipe unless a smaller multiplier is typed.
+- **Affects:** F4; the add panel's design.
+
 ## 2026-12-24: Choices made while building the plan, not yet confirmed
 - **Decision:** chosen by the builder where no requirement or design said, for the user to confirm or change:
   - Leftovers are offered from batches planned up to 7 days before the meal.
@@ -25,7 +32,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** F8, F10, F10a.
 
 ## 2026-12-24: The batch is the sum of the portions, plus any extra
-- **Decision:** grams are filled in per person in the add panel, "Make about" starts at their sum, and anything typed above it is extra to keep. Decided by the user.
+- **Decision:** grams are filled in per person in the add panel, and what is made above their sum is extra to keep. Decided by the user.
 - **Alternatives:** the design's one finished weight with no portions shown.
 - **Why:** F4 makes the batch what will be eaten plus what is kept, and leftovers for a later meal then grow it by themselves.
 - **Given up:** a little more to fill in than a recipe's own weight; the design needs the portion boxes.

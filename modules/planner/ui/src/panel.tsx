@@ -9,6 +9,12 @@ export function Panel(props: { closeLabel: string; close: () => void; children: 
       <DialogContent
         closeLabel={props.closeLabel}
         aria-describedby={undefined}
+        // Escape closes an open list first, and the panel only after it.
+        onEscapeKeyDown={(event) => {
+          if (event.target instanceof HTMLElement && event.target.getAttribute("aria-expanded") === "true") {
+            event.preventDefault();
+          }
+        }}
         className="max-h-[calc(100dvh-2rem)] content-start overflow-y-auto md:top-0 md:end-0 md:start-auto md:h-dvh md:max-h-dvh md:max-w-md md:translate-x-0 md:translate-y-0 md:rounded-none md:rtl:translate-x-0 md:sm:max-w-md"
       >
         {props.children}
