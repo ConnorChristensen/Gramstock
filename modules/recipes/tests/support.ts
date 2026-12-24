@@ -1,0 +1,85 @@
+// What the recipes tests share: the module on the in-memory adapter and a fake catalog, a clock moved by hand,
+// a request context, and a way to read the code of a refusal.
+import { expect } from "bun:test";
+import { RecipesFailure } from "@gramstock/recipes-contract/errors";
+import type { RecipesError } from "@gramstock/recipes-contract/errors";
+import type { CreateRecipeInput, RecipeView, UpdateRecipeInput } from "@gramstock/recipes-contract/inputs";
+import type { RecipesStorage } from "@gramstock/recipes-contract/storage";
+import { createMemoryStorage } from "@gramstock/recipes-memory/memory-storage";
+import { toNumber } from "@gramstock/shared/amounts/shared";
+import { timestampFromMillis } from "@gramstock/shared/dates";
+import { FoodId, newId, PersonId, RecipeId, RecipeIngredientId, RecipeStepId, UserId } from "@gramstock/shared/ids";
+import { RequestContext } from "@gramstock/shared/request-context";
+import { createRecipes } from "../src/recipes.ts";
+import type { RecipesModule } from "../src/recipes.ts";
+import { FakeCatalog } from "./fake-catalog.ts";
+
+export function contextFor(permissions: string[] = ["recipes:read", "recipes:write", "catalog:read", "catalog:write"]): RequestContext {
+  return RequestContext.parse({ user: newId(UserId), person: newId(PersonId), locale: "en-US", time_zone: "Europe/London", role: "owner", permissions });
+}
+
+export interface Fixture {
+  readonly recipes: RecipesModule;
+  readonly catalog: FakeCatalog;
+  readonly storage: RecipesStorage;
+  readonly home: RequestContext;
+  /** Moves the clock forward; it never moves by itself. */
+  readonly advance: (ms: number) => void;
+}
+
+export function newFixture(storage: RecipesStorage = createMemoryStorage()): Fixture {
+  let millis = Date.parse("2026-03-01T10:00:00.000Z");
+  const catalog = new FakeCatalog();
+  const recipes = createRecipes({ storage, catalog, now: () => timestampFromMillis(millis) });
+  return {
+    recipes,
+    catalog,
+    storage,
+    home: contextFor(),
+    advance: (ms) => {
+      millis += ms;
+    },
+  };
+}
+
+/** A recipe with one step holding these amounts of these foods. */
+export function draft(name: string, ingredients: readonly (readonly [FoodId, number])[] = []): CreateRecipeInput & { id: RecipeId; output_food_id: FoodId } {
+  const step = newId(RecipeStepId);
+  return {
+    id: newId(RecipeId),
+    output_food_id: newId(FoodId),
+    name,
+    steps: [{ id: step, text: "Test step" }],
+    ingredients: ingredients.map(([food, amount]) => ({ id: newId(RecipeIngredientId), step_id: step, food_id: food, amount })),
+  };
+}
+
+export async function make(fixture: Fixture, name: string, ingredients: readonly (readonly [FoodId, number])[] = []): Promise<RecipeView> {
+  return fixture.recipes.createRecipe(fixture.home, draft(name, ingredients));
+}
+
+/** The input that saves a recipe as it is, to change from. */
+export function inputOf(view: RecipeView): UpdateRecipeInput {
+  const { recipe } = view;
+  return {
+    id: recipe.id,
+    expected_updated_at: recipe.updated_at,
+    name: recipe.name,
+    no_cooking: recipe.no_cooking,
+    finished_weight_g: recipe.finished_weight_g === null ? null : toNumber(recipe.finished_weight_g),
+    steps: view.steps.map(({ id, text }) => ({ id, text })),
+    ingredients: view.ingredients.map(({ id, step_id, food_id, amount, optional, note }) => ({ id, step_id, food_id, amount: toNumber(amount), optional, note })),
+  };
+}
+
+export async function refusal(work: () => Promise<unknown>): Promise<RecipesError> {
+  try {
+    await work();
+  } catch (error) {
+    if (error instanceof RecipesFailure) {
+      return error.error;
+    }
+    throw error;
+  }
+  return expect.unreachable("the call was not refused");
+}

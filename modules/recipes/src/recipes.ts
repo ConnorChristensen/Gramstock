@@ -1,0 +1,438 @@
+// The recipes module's rules (docs/features/e-recipes-and-nutrition): recipes saved whole, their dish kept in the
+// food list, loops refused, the finished weight and scaling. It talks to storage only through the storage port
+// and to the catalog only through the catalog port.
+// Every operation takes the request context (ERD section 12): `recipes:read` or `recipes:write`, and the catalog
+// checks its own. Every write is repeat-safe (ERD rule 6.8) and saves its event with the change (rule 6.11).
+// A save spans two modules: the dish is made or renamed in the catalog first, then the recipe is written. Both
+// are repeat-safe, so sending the save again finishes one that failed in between.
+import {
+  CreateRecipeInput,
+  OutputFoodInput,
+  RecipeIdInput,
+  ScaleRecipeInput,
+  UpdateRecipeInput,
+} from "@gramstock/recipes-contract/inputs";
+import type { CreateRecipeCommand, LoopLink, RecipeView } from "@gramstock/recipes-contract/inputs";
+import type { Recipes } from "@gramstock/recipes-contract/api";
+import type { CatalogForRecipes } from "@gramstock/recipes-contract/catalog-port";
+import type { IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
+import type { RecipesStorage } from "@gramstock/recipes-contract/storage";
+import type { FoodView } from "@gramstock/catalog-contract/inputs";
+import { gram, Grams } from "@gramstock/shared/amounts/gram";
+import { millilitre } from "@gramstock/shared/amounts/millilitre";
+import { AmountError, MAX_AMOUNT } from "@gramstock/shared/amounts/shared";
+import type { Measure } from "@gramstock/shared/amounts/shared";
+import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
+import type { Timestamp } from "@gramstock/shared/dates";
+import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
+import type { FoodId, RecipeId } from "@gramstock/shared/ids";
+import type { RequestContext } from "@gramstock/shared/request-context";
+import { createSerializer } from "@gramstock/shared/serializer";
+import { viaCatalog } from "./catalog-access.ts";
+import { eventOf, publish } from "./events.ts";
+import { loopFrom, loopThrough, usesOf } from "./loops.ts";
+import type { Uses } from "./loops.ts";
+import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
+import { finishedWeightOf, ingredientSum, scaled, scaledIngredient } from "./weight.ts";
+
+export interface RecipesOptions {
+  readonly storage: RecipesStorage;
+  readonly catalog: CatalogForRecipes;
+  /** The clock; tests pass a fixed one. */
+  readonly now?: () => Timestamp;
+}
+
+/** The recipes module, plus what only the host calls: the retention of events (ERD section 12, rule 7). */
+export interface RecipesModule extends Recipes {
+  /** Deletes the events older than 30 days; returns how many. */
+  pruneEvents(): Promise<number>;
+}
+
+/** A recipe with what belongs to it, the ingredients in step order (E1). */
+interface Contents {
+  readonly recipe: RecipeRecord;
+  readonly steps: readonly StepRecord[];
+  readonly ingredients: readonly IngredientRecord[];
+}
+
+function systemNow(): Timestamp {
+  return timestampFromMillis(Date.now());
+}
+
+function inStepOrder(steps: readonly StepRecord[], ingredients: readonly IngredientRecord[]): IngredientRecord[] {
+  const place = new Map(steps.map((step) => [step.id, step.position]));
+  return [...ingredients].sort((a, b) => (place.get(a.step_id) ?? 0) - (place.get(b.step_id) ?? 0) || a.position - b.position);
+}
+
+/** An amount that has to be above 0, in the unit of `measure`. */
+function positiveAmount(measure: Measure, value: number, field: string): IngredientRecord["amount"] {
+  if (value === 0) {
+    return fail({ code: "invalid_input", field, reason: "too_small" });
+  }
+  try {
+    return measure === "g" ? gram.of(value) : millilitre.of(value);
+  } catch (error) {
+    if (error instanceof AmountError) {
+      return fail({ code: "invalid_amount", field, reason: error.code });
+    }
+    throw error;
+  }
+}
+
+function positiveGrams(value: number, field: string): Grams {
+  return Grams.parse(positiveAmount("g", value, field));
+}
+
+/** What the person typed, as text, to tell whether a repeated or unchanged save would change anything. */
+function typed(contents: Contents): string {
+  const { recipe, steps, ingredients } = contents;
+  return JSON.stringify([
+    recipe.name,
+    recipe.no_cooking,
+    recipe.finished_weight_g,
+    steps.map((step) => [step.id, step.text]),
+    ingredients.map((row) => [row.id, row.step_id, row.food_id, row.amount, row.optional, row.note]),
+  ]);
+}
+
+/** The rules on a save that need no other module: steps, IDs and the finished weight. Returns that weight. */
+function checkShape(input: Pick<CreateRecipeCommand, "steps" | "ingredients" | "no_cooking" | "finished_weight_g">): Grams | null {
+  if (input.steps.length === 0) {
+    return fail({ code: "no_steps" });
+  }
+  for (const list of ["steps", "ingredients"] as const) {
+    const seen = new Set<string>();
+    for (const [index, row] of input[list].entries()) {
+      if (seen.has(row.id)) {
+        fail({ code: "invalid_input", field: `${list}.${String(index)}.id`, reason: "duplicate_id" });
+      }
+      seen.add(row.id);
+    }
+  }
+  const steps = new Set(input.steps.map((step) => step.id));
+  for (const ingredient of input.ingredients) {
+    if (!steps.has(ingredient.step_id)) {
+      fail({ code: "unknown_step", ingredient_id: ingredient.id, step_id: ingredient.step_id });
+    }
+  }
+  if (input.finished_weight_g === null) {
+    return null;
+  }
+  if (input.no_cooking) {
+    return fail({ code: "no_cooking_has_no_finished_weight" });
+  }
+  return positiveGrams(input.finished_weight_g, "finished_weight_g");
+}
+
+export function createRecipes(options: RecipesOptions): RecipesModule {
+  const { storage, catalog } = options;
+  const now = options.now ?? systemNow;
+  // Saves run one at a time: each checks names, IDs and loops across two modules before it writes.
+  const oneSave = createSerializer();
+
+  /** The foods with these IDs. One that the catalog doesn't know is left out. */
+  async function foodsOf(context: RequestContext, ids: readonly FoodId[]): Promise<Map<FoodId, FoodView>> {
+    const unique = [...new Set(ids)];
+    const views = unique.length === 0 ? [] : await viaCatalog(() => catalog.getFoods(context, { ids: unique }));
+    return new Map(views.map((view) => [view.food.id, view]));
+  }
+
+  /** Who uses whom among the recipes not deleted, with `proposed` standing in for its stored self. */
+  async function graph(context: RequestContext, proposed?: Contents): Promise<Uses> {
+    const stored = await storage.transaction(async (tx) => ({ recipes: await tx.listRecipes(), ingredients: await tx.listAllIngredients() }));
+    const recipes = stored.recipes.filter((recipe) => recipe.archived_at === null && recipe.id !== proposed?.recipe.id);
+    const foods = new Map<RecipeId, FoodId[]>(recipes.map((recipe) => [recipe.id, []]));
+    for (const ingredient of stored.ingredients) {
+      foods.get(ingredient.recipe_id)?.push(ingredient.food_id);
+    }
+    if (proposed !== undefined) {
+      recipes.push(proposed.recipe);
+      foods.set(proposed.recipe.id, proposed.ingredients.map((ingredient) => ingredient.food_id));
+    }
+    const inside = new Map<FoodId, FoodId[]>();
+    for (const view of (await foodsOf(context, Array.from(foods.values()).flat())).values()) {
+      if (view.kind === "category") {
+        const members = await viaCatalog(() => catalog.descendants(context, { id: view.food.id }));
+        inside.set(view.food.id, members.map((member) => member.food.id));
+      }
+    }
+    return usesOf(foods, new Map(recipes.map((recipe) => [recipe.output_food_id, recipe.id])), inside);
+  }
+
+  async function contentsOf(id: RecipeId): Promise<Contents | null> {
+    return storage.transaction(async (tx) => {
+      const recipe = await tx.getRecipe(id);
+      if (recipe === null) {
+        return null;
+      }
+      const steps = await tx.listSteps(id);
+      return { recipe, steps, ingredients: inStepOrder(steps, await tx.listIngredients(id)) };
+    });
+  }
+
+  async function requireContents(id: RecipeId): Promise<Contents> {
+    return (await contentsOf(id)) ?? fail({ code: "recipe_not_found", recipe_id: id });
+  }
+
+  function viewOf(contents: Contents, loop: LoopLink[] | null): RecipeView {
+    return {
+      recipe: contents.recipe,
+      steps: [...contents.steps],
+      ingredients: [...contents.ingredients],
+      finished: finishedWeightOf(contents.recipe, contents.ingredients),
+      loop,
+    };
+  }
+
+  async function read(context: RequestContext, id: RecipeId): Promise<RecipeView> {
+    const contents = await requireContents(id);
+    return viewOf(contents, loopFrom(await graph(context), id));
+  }
+
+  /** The rows a save asks for. Every ingredient's food must exist and be in the food list. */
+  async function rowsFor(
+    context: RequestContext,
+    input: Pick<CreateRecipeCommand, "id" | "steps" | "ingredients">,
+    dish: FoodId,
+    stamp: Timestamp,
+  ): Promise<{ steps: StepRecord[]; ingredients: IngredientRecord[] }> {
+    // The dish of a new recipe isn't in the catalog yet, so using itself has to be caught by its ID.
+    if (input.ingredients.some((ingredient) => ingredient.food_id === dish)) {
+      return fail({ code: "recipe_loop", path: [{ recipe_id: input.id, food_id: dish }] });
+    }
+    const foods = await foodsOf(context, input.ingredients.map((ingredient) => ingredient.food_id));
+    const times = { created_at: stamp, updated_at: stamp };
+    const steps = input.steps.map((step, position) => ({ id: step.id, recipe_id: input.id, position, text: step.text, ...times }));
+    const inStep = new Map<string, number>();
+    const ingredients = input.ingredients.map((ingredient, index) => {
+      const view = foods.get(ingredient.food_id);
+      if (view === undefined) {
+        return fail({ code: "food_not_found", food_id: ingredient.food_id });
+      }
+      if (view.food.archived_at !== null) {
+        return fail({ code: "food_archived", food_id: ingredient.food_id });
+      }
+      const position = inStep.get(ingredient.step_id) ?? 0;
+      inStep.set(ingredient.step_id, position + 1);
+      return {
+        id: ingredient.id,
+        recipe_id: input.id,
+        step_id: ingredient.step_id,
+        position,
+        food_id: ingredient.food_id,
+        amount: positiveAmount(view.food.measure, ingredient.amount, `ingredients.${String(index)}.amount`),
+        optional: ingredient.optional,
+        note: ingredient.note,
+        ...times,
+      };
+    });
+    try {
+      // The estimate has to be an amount that can be held, or the recipe could never be read back.
+      ingredientSum(ingredients);
+    } catch (error) {
+      if (error instanceof AmountError) {
+        return fail({ code: "invalid_amount", field: "ingredients", reason: error.code });
+      }
+      throw error;
+    }
+    return { steps, ingredients: inStepOrder(steps, ingredients) };
+  }
+
+  /** Refuses a step or ingredient ID that another recipe has. */
+  async function requireFreeIds(contents: Contents): Promise<void> {
+    await storage.transaction(async (tx) => {
+      for (const step of contents.steps) {
+        const known = await tx.getStep(step.id);
+        if (known !== null && known.recipe_id !== contents.recipe.id) {
+          fail({ code: "id_in_use", id: step.id });
+        }
+      }
+      for (const ingredient of contents.ingredients) {
+        const known = await tx.getIngredient(ingredient.id);
+        if (known !== null && known.recipe_id !== contents.recipe.id) {
+          fail({ code: "id_in_use", id: ingredient.id });
+        }
+      }
+    });
+  }
+
+  /** Refuses a save that would make the recipe use itself (E5), then makes or renames its dish. */
+  async function prepare(context: RequestContext, contents: Contents): Promise<void> {
+    const loop = loopThrough(await graph(context, contents), contents.recipe.id);
+    if (loop !== null) {
+      fail({ code: "recipe_loop", path: loop });
+    }
+    await viaCatalog(() => catalog.saveDish(context, { id: contents.recipe.output_food_id, name: contents.recipe.name }));
+  }
+
+  return {
+    async createRecipe(context, raw) {
+      requirePermission(context, "recipes:write");
+      const input = parseInput(CreateRecipeInput, raw);
+      const weight = checkShape(input);
+
+      return oneSave(async () => {
+        const existing = await contentsOf(input.id);
+        const stamp = now();
+        const recipe: RecipeRecord = {
+          id: input.id,
+          output_food_id: input.output_food_id,
+          name: input.name,
+          no_cooking: input.no_cooking,
+          finished_weight_g: weight,
+          finished_weight_set_at: weight === null ? null : stamp,
+          archived_at: null,
+          created_at: stamp,
+          updated_at: stamp,
+        };
+        const contents: Contents = { recipe, ...(await rowsFor(context, input, input.output_food_id, stamp)) };
+        if (existing !== null) {
+          // The same request sent again: fine if it describes the recipe that exists, a clash otherwise.
+          const same = existing.recipe.archived_at === null && existing.recipe.output_food_id === input.output_food_id && typed(existing) === typed(contents);
+          return same ? read(context, input.id) : fail({ code: "id_in_use", id: input.id });
+        }
+        if ((await storage.transaction((tx) => tx.getRecipeByOutput(input.output_food_id))) !== null) {
+          return fail({ code: "id_in_use", id: input.output_food_id });
+        }
+        await requireFreeIds(contents);
+        await prepare(context, contents);
+        await storage.transaction(async (tx) => {
+          await tx.insertRecipe(recipe);
+          await tx.replaceContents(recipe.id, contents.steps, contents.ingredients);
+          await publish(tx, stamp, { type: "recipes.recipe.changed", subject: recipe.id, data: {} });
+        });
+        return read(context, input.id);
+      });
+    },
+
+    async updateRecipe(context, raw) {
+      requirePermission(context, "recipes:write");
+      const input = parseInput(UpdateRecipeInput, raw);
+      const weight = checkShape(input);
+
+      return oneSave(async () => {
+        const existing = await requireContents(input.id);
+        const before = existing.recipe;
+        if (before.archived_at !== null) {
+          return fail({ code: "recipe_archived", recipe_id: input.id });
+        }
+        const stamp = nextVersion(now(), before.updated_at);
+        const recipe: RecipeRecord = {
+          ...before,
+          name: input.name,
+          no_cooking: input.no_cooking,
+          finished_weight_g: weight,
+          finished_weight_set_at: weight === before.finished_weight_g ? before.finished_weight_set_at : weight === null ? null : stamp,
+          updated_at: stamp,
+        };
+        const rows = await rowsFor(context, input, before.output_food_id, stamp);
+        const contents: Contents = { recipe, ...rows };
+        // The same contents again (a retry of a save that went through) change nothing and need no version.
+        if (typed(existing) === typed(contents)) {
+          return read(context, input.id);
+        }
+        if (before.updated_at !== input.expected_updated_at) {
+          return fail({ code: "changed_since_read", recipe_id: input.id, current_updated_at: before.updated_at });
+        }
+        await requireFreeIds(contents);
+        await prepare(context, contents);
+        // A row that stays keeps the time it was made.
+        const made = new Map<string, Timestamp>([...existing.steps, ...existing.ingredients].map((row) => [row.id, row.created_at]));
+        await storage.transaction(async (tx) => {
+          await tx.updateRecipe(recipe);
+          await tx.replaceContents(
+            recipe.id,
+            rows.steps.map((row) => ({ ...row, created_at: made.get(row.id) ?? stamp })),
+            rows.ingredients.map((row) => ({ ...row, created_at: made.get(row.id) ?? stamp })),
+          );
+          await publish(tx, stamp, { type: "recipes.recipe.changed", subject: recipe.id, data: {} });
+        });
+        return read(context, input.id);
+      });
+    },
+
+    async archiveRecipe(context, raw) {
+      requirePermission(context, "recipes:write");
+      const { id } = parseInput(RecipeIdInput, raw);
+      return oneSave(async () => {
+        const { recipe } = await requireContents(id);
+        // The dish first, as in a save. Repeating it changes nothing.
+        await viaCatalog(() => catalog.archiveDish(context, { id: recipe.output_food_id }));
+        if (recipe.archived_at === null) {
+          const stamp = nextVersion(now(), recipe.updated_at);
+          await storage.transaction(async (tx) => {
+            await tx.updateRecipe({ ...recipe, archived_at: stamp, updated_at: stamp });
+            await publish(tx, stamp, { type: "recipes.recipe.changed", subject: id, data: {} });
+          });
+        }
+        return read(context, id);
+      });
+    },
+
+    async getRecipe(context, raw) {
+      requirePermission(context, "recipes:read");
+      const { id } = parseInput(RecipeIdInput, raw);
+      return read(context, id);
+    },
+
+    async listRecipes(context) {
+      requirePermission(context, "recipes:read");
+      const stored = await storage.transaction(async (tx) => {
+        const rows = [];
+        for (const recipe of await tx.listRecipes()) {
+          if (recipe.archived_at === null) {
+            const steps = await tx.listSteps(recipe.id);
+            rows.push({ recipe, ingredients: inStepOrder(steps, await tx.listIngredients(recipe.id)) });
+          }
+        }
+        return rows;
+      });
+      const uses = await graph(context);
+      const byName = new Intl.Collator(context.locale);
+      return stored
+        .sort((a, b) => byName.compare(a.recipe.name, b.recipe.name) || (a.recipe.id < b.recipe.id ? -1 : 1))
+        .map(({ recipe, ingredients }) => ({
+          recipe,
+          finished: finishedWeightOf(recipe, ingredients),
+          loop: loopFrom(uses, recipe.id),
+          food_ids: [...new Set(ingredients.map((ingredient) => ingredient.food_id))],
+        }));
+    },
+
+    async scaleRecipe(context, raw) {
+      requirePermission(context, "recipes:read");
+      const input = parseInput(ScaleRecipeInput, raw);
+      const target = positiveGrams(input.target_g, "target_g");
+      const view = await read(context, input.id);
+      if (view.loop !== null) {
+        return fail({ code: "recipe_loop", path: view.loop });
+      }
+      const finished = view.finished.weight_g;
+      if (finished === null) {
+        return fail({ code: "no_finished_weight", recipe_id: input.id });
+      }
+      if (view.ingredients.some((ingredient) => scaled(ingredient.amount, target, finished) > MAX_AMOUNT * 1000)) {
+        return fail({ code: "invalid_amount", field: "target_g", reason: "amount_too_large" });
+      }
+      return { recipe_id: input.id, target_g: target, ingredients: view.ingredients.map((ingredient) => scaledIngredient(ingredient, target, finished)) };
+    },
+
+    async recipeOfFood(context, raw) {
+      requirePermission(context, "recipes:read");
+      const input = parseInput(OutputFoodInput, raw);
+      return storage.transaction((tx) => tx.getRecipeByOutput(input.food_id));
+    },
+
+    async listEvents(context, raw) {
+      requirePermission(context, "recipes:read");
+      const input = parseInput(ListEventsInput, raw);
+      const rows = await storage.transaction((tx) => tx.listEvents(input.after, input.limit));
+      return rows.map(eventOf);
+    },
+
+    pruneEvents() {
+      const cutoff = timestampFromMillis(timestampToMillis(now()) - EVENT_RETENTION_DAYS * 86_400_000);
+      return storage.transaction((tx) => tx.deleteEventsBefore(cutoff));
+    },
+  };
+}

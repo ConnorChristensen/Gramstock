@@ -1,0 +1,61 @@
+// The recipes HTTP API: the contract's routes (`recipesContract`) implemented over a `Recipes`. The host mounts
+// the result under `/recipes`; each call carries the request context. A refusal (`RecipesFailure`) becomes the
+// contract's named error with its `RecipesError` as data; anything else is a bug and passes through as a 500.
+import { implement, ORPCError } from "@orpc/server";
+import type { Recipes } from "@gramstock/recipes-contract/api";
+import type { RecipesError } from "@gramstock/recipes-contract/errors";
+import { RecipesFailure } from "@gramstock/recipes-contract/errors";
+import { recipesContract, recipesRefusals, refusalNameOf } from "@gramstock/recipes-contract/routes";
+import { recipeToWire, recipeViewToWire, scaledToWire, summaryToWire } from "@gramstock/recipes-contract/wire";
+import { invalidInputOf } from "@gramstock/shared/invalid-input";
+import type { RequestContext } from "@gramstock/shared/request-context";
+
+export interface RecipesCallContext {
+  readonly request: RequestContext;
+}
+
+/** For the handler that serves the router: an input the schema refused becomes the module's `invalid_input` refusal. */
+export async function refuseInvalidInput<Result>(options: { next: () => Promise<Result> }): Promise<Result> {
+  try {
+    return await options.next();
+  } catch (error) {
+    if (error instanceof ORPCError && error.code === "BAD_REQUEST" && !error.defined) {
+      const invalid = invalidInputOf(error.cause);
+      if (invalid !== null) {
+        const data: RecipesError = { code: "invalid_input", ...invalid };
+        throw new ORPCError("BAD_REQUEST", { status: recipesRefusals.BAD_REQUEST.status, data, defined: true, cause: error });
+      }
+    }
+    throw error;
+  }
+}
+
+export function createRecipesRouter(recipes: Recipes) {
+  const os = implement(recipesContract)
+    .$context<RecipesCallContext>()
+    .use(async ({ next }) => {
+      try {
+        return await next();
+      } catch (error) {
+        if (error instanceof RecipesFailure) {
+          const name = refusalNameOf(error.error);
+          throw new ORPCError(name, { status: recipesRefusals[name].status, data: error.error, defined: true, cause: error });
+        }
+        throw error;
+      }
+    });
+
+  return os.router({
+    createRecipe: os.createRecipe.handler(async ({ input, context }) => recipeViewToWire(await recipes.createRecipe(context.request, input))),
+    updateRecipe: os.updateRecipe.handler(async ({ input, context }) => recipeViewToWire(await recipes.updateRecipe(context.request, input))),
+    archiveRecipe: os.archiveRecipe.handler(async ({ input, context }) => recipeViewToWire(await recipes.archiveRecipe(context.request, input))),
+    getRecipe: os.getRecipe.handler(async ({ input, context }) => recipeViewToWire(await recipes.getRecipe(context.request, input))),
+    listRecipes: os.listRecipes.handler(async ({ context }) => (await recipes.listRecipes(context.request)).map(summaryToWire)),
+    scaleRecipe: os.scaleRecipe.handler(async ({ input, context }) => scaledToWire(await recipes.scaleRecipe(context.request, input))),
+    recipeOfFood: os.recipeOfFood.handler(async ({ input, context }) => {
+      const recipe = await recipes.recipeOfFood(context.request, input);
+      return recipe === null ? null : recipeToWire(recipe);
+    }),
+    listEvents: os.listEvents.handler(({ input, context }) => recipes.listEvents(context.request, input)),
+  });
+}
