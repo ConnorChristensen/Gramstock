@@ -4,16 +4,19 @@ import { createORPCClient } from "@orpc/client";
 import type { ContractRouterClient } from "@orpc/contract";
 import { OpenAPILink } from "@orpc/openapi-client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import type { RecipesApi } from "@gramstock/recipes-ui/api";
 import type { StockApi } from "@gramstock/stock-ui/api";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
+import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { SCANNER_PATH, ScannerState, type ScanMode } from "@gramstock/shared/scanner";
 
 /** `baseUrl` is read when a request is made, so a component can build the clients while it renders on the server, where `window` does not exist. */
-export function createApi(baseUrl: () => string): StockApi {
+export function createApi(baseUrl: () => string): StockApi & RecipesApi {
   const catalog: ContractRouterClient<typeof catalogContract> = createORPCClient(new OpenAPILink(catalogContract, { url: () => `${baseUrl()}/catalog` }));
   const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new OpenAPILink(stockContract, { url: () => `${baseUrl()}/stock` }));
-  return { catalog: createTanstackQueryUtils(catalog), stock: createTanstackQueryUtils(stock), scanner: scannerClient(baseUrl) };
+  const recipes: ContractRouterClient<typeof recipesContract> = createORPCClient(new OpenAPILink(recipesContract, { url: () => `${baseUrl()}/recipes` }));
+  return { catalog: createTanstackQueryUtils(catalog), stock: createTanstackQueryUtils(stock), recipes: createTanstackQueryUtils(recipes), scanner: scannerClient(baseUrl) };
 }
 
 /** The phone scanner is the host's own, not a module's, so it has no contract client. */

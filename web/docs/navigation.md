@@ -11,7 +11,7 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 | `/scan` | Scan in, scan out, open, bin; what was scanned in during the last hour (D16) | stock | Yes | [Scan](<design/Desktop/Scan.png>), [unknown barcode](<design/Desktop/Scan, add an unknown barcode.png>), [last hour's list](<design/Desktop/Scanned in, last hour (kitchen screen).png>) |
 | `/foods` | The food list | catalog | Yes | [Foods list](<design/Desktop/Foods list.png>) |
 | `/foods/new`, `/foods/<id>` | The food form; `?barcode=` fills the first barcode | catalog | Yes | [Food form](<design/Desktop/Food form, product from an unknown barcode.png>) |
-| `/recipes`, `/recipes/<id>`, `/recipes/new` | Recipe list, view, editor | recipes | No | [Recipes](<design/Desktop/Recipes.png>) |
+| `/recipes`, `/recipes/<id>`, `/recipes/new`, `/recipes/<id>/edit` | Recipe list, view, editor | recipes | Yes, without the stock and last-cooked parts | [Recipes](<design/Desktop/Recipes.png>) |
 | `/plan` | The week planner | planner | No | [Week planner](<design/Desktop/Week planner (nutrition on).png>) |
 | `/shopping` | The shopping list | shopping | No | [Shopping list](<design/Desktop/Shopping list, filling from the plan.png>) |
 | `/settings` | Household and personal settings | each module adds its section | Household: date order only. Personal: product names only | [Settings](<design/Desktop/Settings.png>) |
@@ -35,7 +35,7 @@ Rejected: a hamburger menu for everything (hides the daily jobs behind a tap); a
 - **A floating button for the screen's main action** where the screen has one: Save on a form, Add on a list. It sits at the bottom end, above the phone's bottom bar.
 
 ## Before the other modules and sign-in are built
-The side bar shows the app's name without the household's name and has no signed-in person at its foot, since neither exists until identity is built. With only the pantry's four screens, the phone's bar shows all four (Scan, Stock, Foods, Settings) and needs no More sheet. **Proposed:** the five places above arrive with Home, Plan and Shopping.
+The side bar shows the app's name without the household's name and has no signed-in person at its foot, since neither exists until identity is built. With the pantry's screens and recipes, the phone's bar shows all five (Scan, Stock, Recipes, Foods, Settings) and needs no More sheet. **Proposed:** the five places above, with the sheet, arrive with the next screen, since a bar holds no more than five.
 
 ## Gaps between the designs and the code
 - The food form still has "Back to stock" in its header and after saving (principle 1).

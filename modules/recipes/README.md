@@ -10,10 +10,11 @@ It needs the catalog. The logic runs on a storage port, so it works with any ada
 | `src/` | `@gramstock/recipes`: the rules, `createRecipes({ storage, catalog })` |
 | `adapters/memory/` | `@gramstock/recipes-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/recipes-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
+| `ui/` | `@gramstock/recipes-ui`: the recipe list, page and editor ([ui/README.md](ui/README.md)) |
 | `tests/` | the module's tests |
 
 ## What it does so far
-E1, E2, E3, E5 (refusing and finding loops) and E7, over HTTP only: there are no screens yet.
+E1, E2, E3, E5 (refusing and finding loops) and E7, over HTTP and on [screens](ui/README.md).
 
 - **Saving:** `createRecipe` and `updateRecipe` save a recipe whole. The caller chooses every ID, a step's and an ingredient's too. An ingredient names its step, and its place in the step follows the order sent. An update carries `expected_updated_at`.
 - **The dish:** the recipe's output is a `prepared` product (loose, in grams) that the catalog makes or renames first; then the recipe is written. Both are repeat-safe, so **sending the save again finishes one that failed in between.** `archiveRecipe` archives both; nothing is erased.
@@ -25,7 +26,7 @@ E1, E2, E3, E5 (refusing and finding loops) and E7, over HTTP only: there are no
 - **HTTP:** the host mounts `createRecipesRouter(recipes)` at `/recipes` ([host](../../host/README.md)); every route is in `contract/openapi.json`.
 
 ## Not built yet
-Cooking and undo (F8, F8a), cookable now (E8), cook mode (E11), screens, images, times, tags, templates, "to taste", spoons and named portions.
+Cooking and undo (F8, F8a), cookable now (E8), cook mode (E11), images, times, tags, templates, "to taste", spoons and named portions.
 
 ## Using it
 ```ts

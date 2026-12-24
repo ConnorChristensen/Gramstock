@@ -12,14 +12,15 @@ The reference web app: a Next.js shell (React, server-side rendering) that shows
 | `src/app/scan/page.tsx` | The scan screen; the camera and the lookups run in the browser |
 | `src/app/zxing-wasm/reader.wasm/route.ts` | Serves the barcode reader's `.wasm` from the installed `zxing-wasm` package, so scanning asks no CDN. It reads the file by path from `web/node_modules`, because the bundler would otherwise compile it into the app |
 | `src/app/foods/new/page.tsx` | The new-food form; `?barcode=` fills its first barcode box (an unknown scan comes here) |
+| `src/app/recipes/` | The recipe list, a recipe's page and the editor; `editor.tsx` says where the editor leads after a save or a delete |
 | `src/app/settings/page.tsx` | The settings page |
 | `src/app/providers.tsx` | The query client, the API utilities the screens use, and the live connection |
 | `src/live/live-updates.tsx` | Live updates (J8): follows the host's stream through `/api/live`, marks every active query stale on an event (or on a connection that could not continue), and tells the navigation bar whether the screen is live |
-| `src/api/clients.ts` | Typed clients of the catalog and stock APIs, made from their contracts with oRPC |
+| `src/api/clients.ts` | Typed clients of the catalog, stock and recipes APIs, made from their contracts with oRPC |
 | `src/locale.ts` | The language of a request |
 | `src/app/manifest.ts` | Makes the app installable ("add to home screen"); there is no service worker |
 | `postcss.config.mjs`, `src/app/globals.css` | Tailwind: the shared theme from `ui/` and the folders it scans for classes |
-| `next.config.ts` | Compiles the workspace packages (they ship TypeScript); sends the browser's `/api/*` to the host, so the phone talks to one address and nothing needs CORS |
+| `next.config.ts` | Compiles the workspace packages (they ship TypeScript); sends the browser's `/api/*` to the host, so the phone talks to one address and nothing needs CORS; keeps a trailing slash as sent ([decision](../docs/decisions/architecture.md#2026-12-24-the-web-app-leaves-a-trailing-slash-as-sent)) |
 | `vitest.config.ts` | Runs the `*.vitest.tsx` tests of the web app and of the modules' `ui/` packages |
 
 ## Running it
@@ -37,6 +38,6 @@ Until sign-in exists the web app does not know the person's language, so it foll
 
 ## Known gaps
 - **Not tried on a real phone:** camera scanning over HTTPS ([by hand](../host/README.md#scanning-with-a-phone-by-hand)) and live updates. Phone widths are checked in Playwright's Pixel 7 emulation only.
-- **Firefox and WebKit are not run** by the end-to-end tests, only Chromium.
+- **Firefox and WebKit are not run** by the end-to-end tests, only Chromium. Dragging in the recipe editor is the browser's own, so it is only tried there.
 - **The "changed since you opened it" notice** is tested on the food form; the settings page's is not.
 - **Long lists are drawn whole.** Built for hundreds of foods; thousands would need paging or a virtual list.

@@ -3,4 +3,5 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens in `ui/`: the recipe list with search by recipe or ingredient, a recipe's page with scaling, and the editor, with a category made in place, moving by buttons and by dragging, and delete (E1, E2, E3, E5, E5a, E7).
 - Contract version 0.1.0: create, save, delete, read and list recipes, scale one to a target finished weight, and find the recipe of a dish (E1, E2, E3, E5, E7), with events, a generated OpenAPI file, and in-memory and SQLite storage.

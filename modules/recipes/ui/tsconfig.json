@@ -1,0 +1,7 @@
+// Compiler settings for the recipes' screens: React, and the browser's types as well as the server's.
+
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": { "types": [], "lib": ["ES2023", "DOM", "DOM.Iterable"], "jsx": "react-jsx" },
+  "include": ["src", "messages"]
+}

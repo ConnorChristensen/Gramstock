@@ -13,6 +13,8 @@
   "dependencies": {
     "@gramstock/catalog-contract": "workspace:*",
     "@gramstock/catalog-ui": "workspace:*",
+    "@gramstock/recipes-contract": "workspace:*",
+    "@gramstock/recipes-ui": "workspace:*",
     "@gramstock/shared": "workspace:*",
     "@gramstock/stock-contract": "workspace:*",
     "@gramstock/stock-ui": "workspace:*",

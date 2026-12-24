@@ -5,7 +5,9 @@ import { createORPCClient } from "@orpc/client";
 import { OpenAPILink } from "@orpc/openapi-client/fetch";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { catalogMessages } from "@gramstock/catalog-ui/messages";
-import { FoodId, newId, PackageId } from "@gramstock/shared/ids";
+import { recipesContract } from "@gramstock/recipes-contract/routes";
+import { recipesMessages } from "@gramstock/recipes-ui/messages";
+import { FoodId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { stockMessages } from "@gramstock/stock-ui/messages";
 import { HOST_URL } from "../playwright.config.ts";
@@ -13,7 +15,9 @@ import { HOST_URL } from "../playwright.config.ts";
 const catalog: ContractRouterClient<typeof catalogContract> = createORPCClient(new OpenAPILink(catalogContract, { url: `${HOST_URL}/catalog` }));
 const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new OpenAPILink(stockContract, { url: `${HOST_URL}/stock` }));
 
-export { catalogMessages, stockMessages };
+const recipes: ContractRouterClient<typeof recipesContract> = createORPCClient(new OpenAPILink(recipesContract, { url: `${HOST_URL}/recipes` }));
+
+export { catalogMessages, recipesMessages, stockMessages };
 
 /** A name no other test uses, so a test finds its own food in a list that every test adds to. */
 export function uniqueName(what: string): string {
@@ -46,6 +50,23 @@ export async function seedCategory(name: string, members: readonly FoodId[]): Pr
 
 export async function seedPackage(product: FoodId, date: string): Promise<void> {
   await stock.addPackages({ ids: [newId(PackageId)], product_id: product, date });
+}
+
+/** A recipe of two steps, the first putting in 200 of a food. */
+export async function seedRecipe(name: string, food: FoodId): Promise<RecipeId> {
+  const id = newId(RecipeId);
+  const first = newId(RecipeStepId);
+  await recipes.createRecipe({
+    id,
+    output_food_id: newId(FoodId),
+    name,
+    steps: [
+      { id: first, text: "Chop." },
+      { id: newId(RecipeStepId), text: "Simmer." },
+    ],
+    ingredients: [{ id: newId(RecipeIngredientId), step_id: first, food_id: food, amount: 200 }],
+  });
+  return id;
 }
 
 /** A barcode no other test uses (the catalog keeps each barcode once), 13 digits like an EAN. */

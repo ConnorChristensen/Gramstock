@@ -174,7 +174,13 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
 3. **Built but not confirmed by the product owner:**
    - A recipe that uses one in a loop, without being in it, names the loop too and can't be scaled.
    - A deleted recipe is in no loop.
-4. **A dish without a recipe.** If a create fails after the dish was made and is never sent again, the dish stays in the food list and nothing can delete it.
+4. **Built in the screens but not confirmed by the product owner:**
+   - The editor says what is wrong only once Save has been pressed, except a deleted food, which it names at once.
+   - A scaled amount is shown in whole grams or millilitres from 10, and with one decimal below.
+   - A recipe's page says under a food that it is optional, or deleted.
+   - A category made on an ingredient is given g or ml in the place of the unit, g until changed.
+5. **Look-alike names from the editor** (B15). A recipe's name, which becomes a food, is not checked against the foods there are, and a category typed on a line is matched by the letters typed, not by word order. The design shows no warning.
+6. **A dish without a recipe.** If a create fails after the dish was made and is never sent again, the dish stays in the food list and nothing can delete it.
 
 ## Events
 - `recipes.recipe.changed`: nutrition drops cached values for the recipe and every recipe above it.

@@ -3,7 +3,7 @@
 Part of the [web docs](README.md). Controls that appear on more than one screen behave the same everywhere, so a person learns each once. The components are shadcn/ui copies in the shared [`ui/`](../../ui/README.md) package ([decision](../../docs/decisions/architecture.md#2026-12-21-screens-use-shadcnui-from-a-shared-ui-package)); a pattern here that needs its own component gets it there, not in a module.
 
 ## Choosing a food
-**Built, not reviewed** (in the stock view's Add package and the family tree's cards).
+**Built, not reviewed** (in the stock view's Add package, the family tree's cards and the recipe editor).
 
 One search box that lists matching foods as the person types, case and accents ignored (L12), at most 6 at a time with "N more: type more to narrow down". Each result shows its kind (product or category). The pickers decide what may be chosen:
 
@@ -17,12 +17,12 @@ One search box that lists matching foods as the person types, case and accents i
 ### Create in place
 **Settled** ([B16](../../docs/features/b-foods/prd.md#b16-categories-are-quick-and-optional)).
 
-When nothing matches, or the person wants a new one, the last row of the list is **"Create the category ‘…’"** (or product) with what was typed. Choosing it makes a new food right there, marked **New**, saved with the screen's Save. A category made in place takes its measure from the food it was made for. Wherever a category can be created, one line says what a category does: recipes, keep-stocked and shopping can ask for "any of these", and settings on it apply to everything inside. There is no separate category setup screen.
+When nothing matches, or the person wants a new one, the last row of the list is **"Create the category ‘…’"** (or product) with what was typed. Choosing it makes a new food right there, marked **New**, saved with the screen's Save. A category made in place takes its measure from the food it was made for, or, on a recipe's ingredient, from the unit chosen beside the amount (g until changed). Wherever a category can be created, one line says what a category does: recipes, keep-stocked and shopping can ask for "any of these", and settings on it apply to everything inside. There is no separate category setup screen.
 
 ## Amounts
 **Built, not reviewed.**
 
-A number box with the unit named in its label ("Package size in grams"), `inputMode="decimal"`, reading the locale's decimal separator (ERD section 13, rule 3). Shown amounts go through `Intl`: g and ml become kg and L from 1000. Counts ("1 large egg") and spoons appear where B7 and B7a are built: **Proposed:** a unit picker beside the number with g or ml, tsp, tbsp, and the food's named portions, showing what the choice comes to in g or ml under the box ("2 large eggs = 100 g"), as the shelf-life box shows days.
+A number box with the unit named in its label ("Package size in grams"), `inputMode="decimal"`, reading the locale's decimal separator (ERD section 13, rule 3). Shown amounts go through `Intl`: g and ml become kg and L from 1000, except on the recipe screens, whose designs keep "1,500 g". Counts ("1 large egg") and spoons appear where B7 and B7a are built: **Proposed:** a unit picker beside the number with g or ml, tsp, tbsp, and the food's named portions, showing what the choice comes to in g or ml under the box ("2 large eggs = 100 g"), as the shelf-life box shows days.
 
 ## Printed dates
 **Built, not reviewed** (C6, [decision](../../docs/decisions/stock.md#2026-12-21-a-printed-date-is-typed-day-month-year-unless-the-household-changes-it)).

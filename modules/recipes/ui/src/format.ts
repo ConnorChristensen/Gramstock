@@ -1,0 +1,21 @@
+// Amounts and numbers as the recipe screens show them, through `Intl` with the person's locale (ERD section 13, rule 3).
+// The recipe designs keep grams and millilitres past 1000 ("1,500 g"), unlike stock's kg and L.
+import type { Measure } from "@gramstock/shared/amounts/shared";
+
+export function amountText(value: number, measure: Measure, locale: string, fractionDigits = 3): string {
+  return new Intl.NumberFormat(locale, { style: "unit", unit: measure === "g" ? "gram" : "milliliter", maximumFractionDigits: fractionDigits }).format(value);
+}
+
+/** A scaled amount, rounded for the kitchen: whole from 10 up, one decimal below, so a pinch doesn't become nothing. */
+export function scaledText(value: number, measure: Measure, locale: string): string {
+  return amountText(value, measure, locale, value >= 10 ? 0 : 1);
+}
+
+export function unitSymbol(measure: Measure): string {
+  return measure;
+}
+
+/** A number as it is typed back into a box: no grouping, the locale's decimal separator. */
+export function numberText(value: number | null, locale: string): string {
+  return value === null ? "" : new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 3 }).format(value);
+}

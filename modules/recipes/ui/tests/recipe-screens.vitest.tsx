@@ -1,0 +1,225 @@
+// The recipe screens in a DOM, against a small in-memory stand-in for the APIs: what they show, what they check before sending,
+// and the writes a save makes, in order.
+import { createORPCClient, ORPCError, type ClientContext, type ClientLink } from "@orpc/client";
+import type { ContractRouterClient } from "@orpc/contract";
+import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { afterEach, expect, test } from "vitest";
+import { catalogContract } from "@gramstock/catalog-contract/routes";
+import { recipesContract } from "@gramstock/recipes-contract/routes";
+import { RecipesApiProvider, type RecipesApi } from "../src/api.tsx";
+import { RecipeEditor } from "../src/recipe-editor.tsx";
+import { RecipeList } from "../src/recipe-list.tsx";
+import { RecipePage } from "../src/recipe-page.tsx";
+
+afterEach(cleanup);
+
+const uuid = (number: number) => `01900000-0000-7000-8000-${String(number).padStart(12, "0")}`;
+const ONIONS = uuid(1);
+const BEANS = uuid(2);
+const SAUCE_DISH = uuid(3);
+const CHILI_DISH = uuid(4);
+const GONE = uuid(5);
+const CHILI = uuid(10);
+const SAUCE = uuid(11);
+const VERSION = "2026-12-21T09:00:00.000Z";
+
+interface Call {
+  readonly path: string;
+  readonly input: Record<string, unknown>;
+}
+
+function food(id: string, name: string, options: { dish?: boolean; archived?: boolean } = {}) {
+  return {
+    kind: "product",
+    food: { id, name, measure: "g", archived_at: options.archived === true ? VERSION : null, created_at: VERSION, updated_at: VERSION },
+    product: { food_id: id, brand: null, package_size: null, loose: true, prepared: options.dish === true, created_at: VERSION, updated_at: VERSION },
+  };
+}
+const FOODS = [food(ONIONS, "Test Onions"), food(BEANS, "Test Beans"), food(SAUCE_DISH, "Test Sauce", { dish: true }), food(CHILI_DISH, "Test Chili", { dish: true }), food(GONE, "Test Gone", { archived: true })];
+
+function recipe(id: string, dish: string, name: string) {
+  return { id, output_food_id: dish, name, no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, archived_at: null, created_at: VERSION, updated_at: VERSION };
+}
+const step = (id: number, position: number, text: string) => ({ id: uuid(id), recipe_id: CHILI, position, text, created_at: VERSION, updated_at: VERSION });
+const line = (id: number, stepId: number, position: number, foodId: string, amount: number) => ({ id: uuid(id), recipe_id: CHILI, step_id: uuid(stepId), position, food_id: foodId, amount, optional: false, note: null, created_at: VERSION, updated_at: VERSION });
+
+function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce" } = {}) {
+  const calls: Call[] = [];
+  const chili = {
+    recipe: recipe(CHILI, CHILI_DISH, "Test Chili"),
+    steps: [step(20, 0, "Fry the onions."), step(21, 1, "Simmer.")],
+    ingredients: [line(30, 20, 0, options.ingredient ?? ONIONS, 200), line(31, 21, 0, SAUCE_DISH, 300)],
+    finished: { weight_g: 500, estimated: true },
+    loop: null,
+  };
+  const link: ClientLink<ClientContext> = {
+    call: (path, input) => {
+      const name = path.join(".");
+      const body: Record<string, unknown> = typeof input === "object" && input !== null ? Object.fromEntries(Object.entries(input)) : {};
+      calls.push({ path: name, input: body });
+      if (options.refuse === name) {
+        return Promise.reject(new ORPCError("CONFLICT", { defined: true, status: 409, data: { code: "changed_since_read", recipe_id: CHILI, current_updated_at: VERSION } }));
+      }
+      switch (name) {
+        case "listFoods":
+          return Promise.resolve(FOODS.filter((view) => view.food.archived_at === null));
+        case "getFoods": {
+          const ids = Array.isArray(body["ids"]) ? body["ids"] : [];
+          return Promise.resolve(FOODS.filter((view) => ids.includes(view.food.id)));
+        }
+        case "getRecipe":
+          return Promise.resolve(structuredClone(options.open === "sauce" ? { ...chili, recipe: recipe(SAUCE, SAUCE_DISH, "Test Sauce"), steps: [], ingredients: [] } : chili));
+        case "listRecipes":
+          return Promise.resolve([
+            { recipe: chili.recipe, finished: chili.finished, loop: null, food_ids: [ONIONS, SAUCE_DISH] },
+            { recipe: { ...recipe(SAUCE, SAUCE_DISH, "Test Sauce"), finished_weight_g: 1500 }, finished: { weight_g: 1500, estimated: false }, loop: null, food_ids: [BEANS] },
+          ]);
+        case "scaleRecipe":
+          return Promise.resolve({ recipe_id: CHILI, target_g: body["target_g"], ingredients: chili.ingredients.map((row) => ({ ...row, amount: (row.amount * Number(body["target_g"])) / 500 })) });
+        default:
+          return Promise.resolve(name === "personSettings" ? { product_name_format: "{name}", updated_at: null } : chili);
+      }
+    },
+  };
+  const api: RecipesApi = {
+    recipes: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof recipesContract>>(link)),
+    catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)),
+  };
+  const writes = () => calls.filter((call) => ["createFood", "createRecipe", "updateRecipe", "archiveRecipe"].includes(call.path));
+  return { api, calls, writes };
+}
+
+function show(api: RecipesApi, screenOf: ReactNode) {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RecipesApiProvider api={api}>{screenOf}</RecipesApiProvider>
+    </QueryClientProvider>,
+  );
+}
+
+const editor = (recipeId?: string, saved: string[] = []) => <RecipeEditor locale="en" recipeId={recipeId} onSaved={(id) => { saved.push(id); }} onDeleted={() => { saved.push("deleted"); }} />;
+
+test("the list shows each finished weight, marks an estimate, and searches by recipe or ingredient", async () => {
+  const user = userEvent.setup();
+  show(fakeHost().api, <RecipeList locale="en" />);
+  expect(await screen.findByRole("link", { name: "Test Chili" })).toBeTruthy();
+  expect(screen.getByRole("row", { name: /Test Chili.*500 g.*estimated/u })).toBeTruthy();
+  expect(screen.getByRole("row", { name: /Test Sauce.*1,500 g$/u })).toBeTruthy();
+
+  await user.type(screen.getByRole("searchbox"), "beans");
+  await waitFor(() => { expect(screen.queryByRole("link", { name: "Test Chili" })).toBeNull(); });
+  expect(screen.getByRole("link", { name: "Test Sauce" })).toBeTruthy();
+
+  await user.type(screen.getByRole("searchbox"), "zz");
+  expect(screen.getByText("No recipe matches")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Clear search" }));
+  expect(screen.getByRole("link", { name: "Test Chili" })).toBeTruthy();
+});
+
+test("the page lists the ingredients in step order and scales every amount", async () => {
+  const user = userEvent.setup();
+  show(fakeHost().api, <RecipePage locale="en" recipeId={CHILI} />);
+  expect(await screen.findByText("Finished weight 500 g, estimated.")).toBeTruthy();
+  const rows = () => screen.getAllByRole("row").slice(1).map((row) => row.textContent);
+  expect(rows()).toEqual(["Test Onions200 g", "Test Saucefrom the recipe Test Sauce300 g"]);
+
+  const make = screen.getByRole("textbox", { name: "Make about" });
+  await user.clear(make);
+  expect(screen.getByRole("alert").textContent).toBe("Type whole grams above 0, such as 1500.");
+  expect(rows()[0]).toBe("Test Onions–");
+  await user.type(make, "1000");
+  await waitFor(() => { expect(rows()[0]).toBe("Test Onions400 g"); });
+  expect(within(screen.getByRole("list", { name: "Ingredients of step 2" })).getByText("600 g")).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Back to 500 g" }));
+  expect(rows()[0]).toBe("Test Onions200 g");
+  expect(screen.getByRole("link", { name: "Test Chili in the food list" }).getAttribute("href")).toBe(`/foods/${CHILI_DISH}`);
+});
+
+test("a new recipe says what is missing only once Save is pressed, then saves a category made in place first", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost();
+  const saved: string[] = [];
+  show(host.api, editor(undefined, saved));
+  const save = await screen.findByRole("button", { name: "Save" });
+  expect(screen.queryByRole("alert")).toBeNull();
+  await user.click(save);
+  expect(screen.getByRole("alert").textContent).toContain("2 things to put right before you can save");
+  expect(screen.getByRole("alert").textContent).toContain("Step 1: write what to do.");
+  expect(save).toHaveProperty("disabled", true);
+  expect(screen.getByText("Can't save yet: 2 things to put right.")).toBeTruthy();
+
+  await user.type(screen.getByRole("textbox", { name: /^Name/u }), "Test Stew");
+  await user.type(screen.getByRole("textbox", { name: "Instructions for step 1" }), "Boil.");
+  await user.click(screen.getByRole("button", { name: "Add an ingredient to step 1" }));
+  await user.type(screen.getByRole("combobox", { name: "Food" }), "Test Lentils");
+  await user.click(screen.getByRole("option", { name: "Create the category “Test Lentils”" }));
+  await user.selectOptions(screen.getByRole("combobox", { name: "Unit for Test Lentils" }), "ml");
+  await user.type(screen.getByRole("textbox", { name: "Amount of Test Lentils" }), "250");
+  await user.click(save);
+
+  await waitFor(() => { expect(saved).toHaveLength(1); });
+  const [category, made] = host.writes();
+  expect(category).toMatchObject({ path: "createFood", input: { kind: "category", name: "Test Lentils", measure: "ml" } });
+  expect(made).toMatchObject({ path: "createRecipe", input: { name: "Test Stew", steps: [{ text: "Boil." }], ingredients: [{ food_id: category?.input["id"], amount: 250 }] } });
+});
+
+test("the picker offers foods and dishes, not the recipe's own, and buttons move steps and lines", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost();
+  show(host.api, editor(CHILI));
+  // Down from the only line of step 1 takes it into step 2, which is then moved to the top.
+  await user.click(await screen.findByRole("button", { name: "Move Test Onions down" }));
+  await user.click(screen.getByRole("button", { name: "Move step 2 up" }));
+  await user.click(screen.getByRole("button", { name: "Add an ingredient to step 1" }));
+  const boxes = screen.getAllByRole("combobox", { name: "Food" });
+  const last = boxes.find((box) => box instanceof HTMLInputElement && box.value === "");
+  if (last === undefined) {
+    throw new Error("an empty food box was expected");
+  }
+  await user.type(last, "Test");
+  expect(screen.getByRole("option", { name: /Test Sauce/u })).toBeTruthy();
+  expect(screen.queryByRole("option", { name: /Test Chili/u })).toBeNull();
+  await user.click(screen.getByRole("option", { name: /Test Beans/u }));
+  await user.type(screen.getByRole("textbox", { name: "Amount of Test Beans" }), "50");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => { expect(host.writes()).toHaveLength(1); });
+  expect(host.writes()[0]).toMatchObject({
+    path: "updateRecipe",
+    input: { expected_updated_at: VERSION, steps: [{ text: "Simmer." }, { text: "Fry the onions." }], ingredients: [{ food_id: ONIONS, step_id: uuid(21) }, { food_id: SAUCE_DISH, step_id: uuid(21) }, { food_id: BEANS, step_id: uuid(21) }] },
+  });
+});
+
+test("a deleted food is named on its line as soon as the recipe opens", async () => {
+  show(fakeHost({ ingredient: GONE }).api, editor(CHILI));
+  expect((await screen.findByRole("alert")).textContent).toContain("Step 1, Test Gone: this food was deleted. Choose another.");
+  expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
+});
+
+test("a refused save keeps what was typed and says why", async () => {
+  const user = userEvent.setup();
+  show(fakeHost({ refuse: "updateRecipe" }).api, editor(CHILI));
+  const name = await screen.findByRole("textbox", { name: /^Name/u });
+  await user.clear(name);
+  await user.type(name, "Test Chili mild");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Someone changed this recipe since you opened it. Reload and make your changes again.")).toBeTruthy();
+  expect(name).toHaveProperty("value", "Test Chili mild");
+});
+
+test("deleting asks once and names the recipes that use this one", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ open: "sauce" });
+  const done: string[] = [];
+  show(host.api, editor(SAUCE, done));
+  await user.click(await screen.findByRole("button", { name: "Delete recipe" }));
+  await waitFor(() => { expect(screen.getByRole("alertdialog").textContent).toContain("This recipe uses it: Test Chili."); });
+  await user.click(screen.getByRole("button", { name: "Yes, delete Test Sauce" }));
+  await waitFor(() => { expect(done).toEqual(["deleted"]); });
+  expect(host.writes().map((call) => call.path)).toEqual(["archiveRecipe"]);
+});

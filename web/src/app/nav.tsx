@@ -1,9 +1,10 @@
 "use client";
 // The shell's navigation, as the designs draw it (web/docs/navigation.md): a side bar on a wide screen and a bar at the bottom on a
 // phone, with the screens' own titles as labels (so it adds no words of its own). Only the screens of the installed modules are listed.
-import { Carrot, Package, Scale, ScanBarcode, Settings, WifiOff, type LucideIcon } from "lucide-react";
+import { Carrot, CookingPot, Package, Scale, ScanBarcode, Settings, WifiOff, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { catalogMessages } from "@gramstock/catalog-ui/messages";
+import { recipesMessages } from "@gramstock/recipes-ui/messages";
 import { stockMessages, type Locale } from "@gramstock/stock-ui/messages";
 import { useLiveStatus } from "../live/live-updates.tsx";
 
@@ -25,6 +26,7 @@ function useDestinations(locale: Locale): Destination[] {
   const links = [
     { href: "/scan", label: stock("scan_title"), icon: ScanBarcode },
     { href: "/stock", label: stock("title"), icon: Package },
+    { href: "/recipes", label: recipesMessages(locale)("title"), icon: CookingPot },
     { href: "/foods", label: catalog("browse_title"), icon: Carrot },
     { href: "/settings", label: stock("settings_title"), icon: Settings },
   ];
