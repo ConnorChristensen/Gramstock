@@ -155,7 +155,6 @@ test("a new recipe says what is missing only once Save is pressed, then saves a 
 
   await user.type(screen.getByRole("textbox", { name: /^Name/u }), "Test Stew");
   await user.type(screen.getByRole("textbox", { name: "Instructions for step 1" }), "Boil.");
-  await user.click(screen.getByRole("button", { name: "Add an ingredient to step 1" }));
   await user.type(screen.getByRole("combobox", { name: "Food" }), "Test Lentils");
   await user.click(screen.getByRole("option", { name: "Create the category “Test Lentils”" }));
   await user.selectOptions(screen.getByRole("combobox", { name: "Unit for Test Lentils" }), "ml");

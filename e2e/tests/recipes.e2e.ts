@@ -30,7 +30,6 @@ test("types a recipe with a category made in place, scales it, finds it by ingre
   await page.getByRole("textbox", { name: t("name_label") }).first().fill(name);
   await page.getByRole("textbox", { name: t("step_text_label", { number: 1 }) }).fill("Fry.");
 
-  await page.getByRole("button", { name: t("add_ingredient_to", { number: 1 }) }).click();
   await page.getByRole("combobox", { name: t("food_label") }).fill(onions);
   await page.getByRole("option", { name: new RegExp(onions) }).first().click();
   await page.getByRole("button", { name: t("add_ingredient_to", { number: 1 }) }).click();

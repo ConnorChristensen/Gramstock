@@ -47,8 +47,13 @@ export function newLine(): Line {
   return { id: newId(RecipeIngredientId), food: null, amount: "", optional: false, note: "" };
 }
 
+/** A step as it is added, with one empty line ready to type the first ingredient on. */
+function startedStep(): Step {
+  return { ...newStep(), lines: [newLine()] };
+}
+
 export function emptyDraft(): Draft {
-  return { name: "", noCooking: false, weight: "", steps: [newStep()] };
+  return { name: "", noCooking: false, weight: "", steps: [startedStep()] };
 }
 
 export function draftOf(view: RecipeViewWire, locale: string): Draft {
@@ -66,9 +71,8 @@ export function draftOf(view: RecipeViewWire, locale: string): Draft {
   };
 }
 
-/** A new step starts with one empty line, ready to type the first ingredient on. */
 export function addStep(draft: Draft): Draft {
-  return { ...draft, steps: [...draft.steps, { ...newStep(), lines: [newLine()] }] };
+  return { ...draft, steps: [...draft.steps, startedStep()] };
 }
 
 export function removeStep(draft: Draft, id: RecipeStepId): Draft {

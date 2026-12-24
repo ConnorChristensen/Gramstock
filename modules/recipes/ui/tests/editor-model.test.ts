@@ -28,8 +28,8 @@ function filled(): Draft {
   if (first === undefined || second === undefined) {
     throw new Error("two steps expected");
   }
-  // The second step was added with its line.
-  draft = addLine(addLine(draft, first.id), first.id);
+  // Each step comes with one line.
+  draft = addLine(draft, first.id);
   draft = setStepText(setStepText(draft, first.id, "Fry"), second.id, "Simmer");
   for (const [index, line] of draft.steps.flatMap((step) => step.lines).entries()) {
     draft = setLine(draft, line.id, { food: existing, amount: String(index + 1) });
