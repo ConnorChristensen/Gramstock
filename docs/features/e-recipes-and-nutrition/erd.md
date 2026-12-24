@@ -189,7 +189,7 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
    - A deleted recipe is in no loop.
 4. **Built in the screens but not confirmed by the product owner:**
    - Ingredients open their food's panel on the recipe's page only, not in the editor.
-   - The panel opens on its Food tab; the tab chosen stays for the next ingredient while the recipe's page is open.
+   - The tab chosen in the panel stays for the next ingredient while the recipe's page is open.
    - Closing the food's panel, or choosing another ingredient, drops changes not yet saved without asking, as leaving the food form does.
    - The editor says what is wrong only once Save has been pressed, except a deleted food, which it names at once.
    - A scaled amount is shown in whole grams or millilitres from 10, and with one decimal below.

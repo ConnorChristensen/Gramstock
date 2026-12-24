@@ -224,13 +224,17 @@ test("E1: on a small screen the food opens over the recipe", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-test("E1: the panel swaps between the food and its stock, keeping what was typed, and stays on the chosen tab", async () => {
+test("E1: the panel opens on the stock and swaps to the food, keeping what was typed, and stays on the chosen tab", async () => {
   screenIs(true);
   const user = userEvent.setup();
   const food = (id: string) => <input aria-label={`Name of ${id}`} />;
   show(fakeHost().api, <RecipePage locale="en" recipeId={CHILI} food={food} stock={(id) => <p>{`Stock of ${id}`}</p>} />);
   const table = await screen.findByRole("table");
   await user.click(within(table).getByRole("button", { name: "Test Onions" }));
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Stock", "Food"]);
+  expect(screen.getByRole("tab", { name: "Stock" }).getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByRole("tabpanel").textContent).toBe(`Stock of ${ONIONS}`);
+  await user.click(screen.getByRole("tab", { name: "Food" }));
   await user.type(screen.getByRole("textbox", { name: `Name of ${ONIONS}` }), "typed");
   await user.click(screen.getByRole("tab", { name: "Stock" }));
   expect(screen.getByRole("tabpanel").textContent).toBe(`Stock of ${ONIONS}`);

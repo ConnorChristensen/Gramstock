@@ -38,7 +38,7 @@ interface Panels {
   readonly stock?: FoodPanel | undefined;
 }
 
-type PanelTab = "food" | "stock";
+type PanelTab = "stock" | "food";
 
 export function RecipePage(props: { locale: Locale; recipeId: string } & Panels) {
   const t = useMemo(() => recipesMessages(props.locale), [props.locale]);
@@ -122,7 +122,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   const wide = useMediaQuery(WIDE);
   const [chosen, setChosen] = useState<FoodId | null>(null);
   // Kept from one ingredient to the next, so their stock can be looked through one after another.
-  const [tab, setTab] = useState<PanelTab>("food");
+  const [tab, setTab] = useState<PanelTab>("stock");
   // What opened the panel, so that closing it beside the recipe puts the focus back there (the modal does so itself).
   const opener = useRef<HTMLButtonElement | null>(null);
   const choose = (id: FoodId, button: HTMLButtonElement) => {
@@ -375,7 +375,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   );
 }
 
-/** The food and its stock, one tab each. Both stay as they are while the other shows, so nothing typed is lost by looking. */
+/** The food's stock, then the food itself, one tab each. Both stay as they are while the other shows, so nothing typed is lost by looking. */
 function FoodPanels(props: { t: RecipesMessages; foodId: FoodId; tab: PanelTab; onTab: (tab: PanelTab) => void } & Panels) {
   const { t, foodId, stock } = props;
   if (stock === undefined) {
@@ -384,11 +384,11 @@ function FoodPanels(props: { t: RecipesMessages; foodId: FoodId; tab: PanelTab; 
   return (
     <Tabs value={props.tab} onValueChange={(value) => { props.onTab(value === "stock" ? "stock" : "food"); }} className="gap-0">
       <TabsList className="mx-4 mt-3 w-auto self-stretch group-data-horizontal/tabs:h-9 max-md:group-data-horizontal/tabs:h-11">
-        <TabsTrigger value="food">{t("tab_food")}</TabsTrigger>
         <TabsTrigger value="stock">{t("tab_stock")}</TabsTrigger>
+        <TabsTrigger value="food">{t("tab_food")}</TabsTrigger>
       </TabsList>
-      <TabsContent value="food" forceMount hidden={props.tab !== "food"}>{props.food(foodId)}</TabsContent>
       <TabsContent value="stock" forceMount hidden={props.tab !== "stock"} className="pt-1">{stock(foodId)}</TabsContent>
+      <TabsContent value="food" forceMount hidden={props.tab !== "food"}>{props.food(foodId)}</TabsContent>
     </Tabs>
   );
 }

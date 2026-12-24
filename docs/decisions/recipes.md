@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: The ingredient panel opens on Stock
+- **Decision:** the panel's tabs are Stock, then Food, and it opens on Stock. Decided by the user, following the design.
+- **Alternatives:** Food first.
+- **Why:** while reading a recipe, "do I have this?" comes up more often than "is this food set up right?", and it matches the panel on the stock screen.
+- **Given up:** changing the food takes one more tap.
+- **Affects:** E1.
+
 ## 2026-12-24: Pasting a recipe comes before web import, and a pasted recipe is incomplete until converted
 - **Decision:** import starts with pasted text (E9a); web pages (E9) come later. Imperial units are accepted only there. Until its amounts are in g or ml the recipe is incomplete: it can be planned from suggested weights, but not cooked, and converting has to give every ingredient a food and a weight. The pasted text is kept, whole and per line. Decided by the user.
 - **Alternatives:** start with web pages; cups and ounces as measures; cook with weights missing and take nothing from stock for those lines; bar planning too; keep only the whole text, or nothing.

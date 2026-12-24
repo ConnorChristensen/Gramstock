@@ -38,7 +38,7 @@ The PRDs decide what Gramstock does; the designs decide how it looks. A design t
 11. **Pasted recipes** (E9a): the import screens show no weight, "can't check yet" and unknown nutrition for a food without a density, where 1 g/ml is assumed (B8a); an unknown finished weight, where it is the estimated sum (E3); and Start cooking with weights missing, where it waits. The food form's line about categories that disagree on density also says there is no suggested weight. The owner is updating these designs.
 12. **Pieces:** designs that count eggs or bananas as an amount are being updated by the owner to g or ml with the count as a comment, and the food form gets the average unit weight (B7).
 13. **The recipe page's "Amount / in stock"** has no place for "not stocked" or for what a short sub-recipe is missing ([decision](../../docs/decisions/recipes.md#2026-12-24-a-short-sub-recipe-says-whether-the-rest-can-be-made)), and shows a short optional ingredient in red. The import screens still have the separate In stock column, which is what is built.
-14. **The panels of an ingredient and of stock** have the tabs Stock, then Food, and "Open in Stock"; built are Food first on a recipe, and a link to the food's page in the stock view.
+14. **The panels of an ingredient and of stock** have "Open in Stock", which isn't built, and a Food tab in the stock view, where a link to the food's page is built.
 15. **"Sold loose"** on the food form says it hides barcodes; a loose product may have them (B4).
 
 ## Other files
