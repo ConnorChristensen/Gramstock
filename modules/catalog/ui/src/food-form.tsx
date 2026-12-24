@@ -51,6 +51,9 @@ const SELECT =
 /** How long the Save button says that a change was saved. */
 const SAVED_MS = 2000;
 
+/** In a panel another screen provides: no heading or links away of its own, and Save stays at the panel's foot. */
+const PANEL_PAGE = "flex w-full flex-col gap-4 p-4 pb-0";
+
 /** Which folded boxes are open: kept above the form, so the fresh form after a save looks as it did. */
 interface Folds {
   shelf: boolean;
@@ -66,6 +69,8 @@ export function FoodForm(props: {
   onBarcodeSaved?: (() => void) | undefined;
   /** Shown under a recipe's dish's name: the way to its recipe. The shell provides it, since the catalog knows nothing of recipes. */
   recipeLink?: ReactNode;
+  /** The form is in a panel beside or over another screen, which names it and closes it. */
+  embedded?: boolean | undefined;
 }) {
   const t = useMemo(() => catalogMessages(props.locale), [props.locale]);
   // A saved change, "add another" and "reload" start the form afresh: a new ID, or the food as it now is.
@@ -83,7 +88,7 @@ export function FoodForm(props: {
   const [folds, setFolds] = useState<Folds>({ shelf: false, rare: false });
   const fold = (patch: Partial<Folds>) => { setFolds((current) => ({ ...current, ...patch })); };
   if (props.foodId === undefined) {
-    return <FoodFormBody key={generation} t={t} locale={props.locale} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} lookup={generation === 0 ? props.lookup : undefined} onBarcodeSaved={generation === 0 ? props.onBarcodeSaved : undefined} folds={folds} onFold={fold} justSaved={false} onSaved={setSaved} onAgain={again} />;
+    return <FoodFormBody key={generation} t={t} locale={props.locale} embedded={props.embedded === true} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} lookup={generation === 0 ? props.lookup : undefined} onBarcodeSaved={generation === 0 ? props.onBarcodeSaved : undefined} folds={folds} onFold={fold} justSaved={false} onSaved={setSaved} onAgain={again} />;
   }
   const id = FoodIdSchema.safeParse(props.foodId);
   if (!id.success) {
@@ -101,6 +106,7 @@ export function FoodForm(props: {
         folds={folds}
         onFold={fold}
         recipeLink={props.recipeLink}
+        embedded={props.embedded === true}
         justSaved={saved !== null}
         onSaved={(name) => {
           setSaved(name);
@@ -238,6 +244,7 @@ interface FormProps {
   readonly folds: Folds;
   readonly onFold: (patch: Partial<Folds>) => void;
   readonly recipeLink?: ReactNode;
+  readonly embedded: boolean;
   /** A change was saved a moment ago. */
   readonly justSaved: boolean;
   readonly onSaved: (name: string) => void;
@@ -407,7 +414,7 @@ function FoodFormBody(props: BodyProps) {
         <Alert>
           <AlertDescription>{t("deleted", { name: deleted })}</AlertDescription>
         </Alert>
-        <a href="/foods" className="inline-flex h-11 items-center px-2 text-sm underline">{t("back_to_foods")}</a>
+        {props.embedded ? null : <a href="/foods" className="inline-flex h-11 items-center px-2 text-sm underline">{t("back_to_foods")}</a>}
       </section>
     );
   }
@@ -417,7 +424,7 @@ function FoodFormBody(props: BodyProps) {
         <Alert>
           <AlertDescription>{t("already_deleted")}</AlertDescription>
         </Alert>
-        <a href="/foods" className="inline-flex h-11 items-center px-2 text-sm underline">{t("back_to_foods")}</a>
+        {props.embedded ? null : <a href="/foods" className="inline-flex h-11 items-center px-2 text-sm underline">{t("back_to_foods")}</a>}
       </section>
     );
   }
@@ -652,17 +659,19 @@ function FoodFormBody(props: BodyProps) {
   );
   return (
     <form
-      className={TREE_PAGE}
+      className={props.embedded ? PANEL_PAGE : TREE_PAGE}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
         send();
       }}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{t(editing ? "title_edit" : "title_create")}</h1>
-        <a href="/stock" className="text-sm underline">{t("back_to_stock")}</a>
-      </div>
+      {props.embedded ? null : (
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-xl font-semibold">{t(editing ? "title_edit" : "title_create")}</h1>
+          <a href="/stock" className="text-sm underline">{t("back_to_stock")}</a>
+        </div>
+      )}
       <p className="text-sm text-muted-foreground">{t("required_note")}</p>
       {alerts}
       <FoodTree t={t} locale={locale} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={submitted ? graphErrors : {}} />
@@ -684,7 +693,7 @@ function FoodFormBody(props: BodyProps) {
           </div>
         )
       ) : null}
-      <div className="fixed bottom-18 end-4 z-30 md:bottom-4">
+      <div className={props.embedded ? "sticky bottom-0 z-30 -mx-4 flex justify-end border-t bg-background p-3" : "fixed bottom-18 end-4 z-30 md:bottom-4"}>
         <Button type="submit" size="lg" className="h-12 px-6 shadow-lg" disabled={save.isPending || checking}>
           {props.justSaved && !save.isPending ? (
             <span className="flex items-center gap-2 animate-in fade-in zoom-in-50 duration-300 motion-reduce:animate-none">

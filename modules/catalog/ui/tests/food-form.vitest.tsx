@@ -470,6 +470,25 @@ test("a recipe's dish shows its name as text and offers no delete", async () => 
   expect(screen.queryByRole("button", { name: "Delete food" })).toBeNull();
 });
 
+test("in a panel the form has no heading or links away of its own, and saves as on its own page", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost();
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <CatalogApiProvider api={host.api}>
+        <FoodForm locale="en" foodId={MILK} embedded />
+      </CatalogApiProvider>
+    </QueryClientProvider>,
+  );
+  const name = await screen.findByDisplayValue("Test Milk 1 L");
+  expect(screen.queryByRole("heading", { name: "Edit food" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Back to stock" })).toBeNull();
+  await user.clear(name);
+  await user.type(name, "Test Milk Whole");
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => { expect(host.names()).toContain("updateFood"); });
+});
+
 test("speaks Dutch", async () => {
   const { api } = fakeHost();
   show(api, "nl");

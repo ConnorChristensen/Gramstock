@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- UI: the food form can be shown in another screen's panel (`embedded`).
 - UI: a card on the food form can be changed to another food without renaming either (B2, B16). A save now takes lines out before it adds them.
 - UI: a line taken off a card and put back on the food form is no longer removed on save.
 - UI: the food form takes a link to the recipe from the shell, shown on a recipe's dish (E5a).
