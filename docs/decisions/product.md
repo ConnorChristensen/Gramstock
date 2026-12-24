@@ -4,6 +4,20 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-24: The household and its people are built before sign-in, then the planner, then templates
+- **Decision:** the next things built are the household and the people in it (part of A), the week planner without nutrition (F), and then template recipes (E12, F14), in that order. Sign-in, invitations and passwords (A1, A2) wait, and development mode stays until they are built. Decided by the user.
+- **Alternatives:** all of A first, sign-in included; the template editor first, before a meal can be planned from a template.
+- **Why:** a template is useful once a meal can be planned from it, and a plan needs to know who eats, not who is signed in. Whether the sign-in library fits is still *unverified* ([A's ERD](../features/a-accounts-and-households/erd.md#open-questions)), and nothing here depends on the answer. A person without a login is a requirement of its own (A5), so none of it is thrown away.
+- **Given up:** until sign-in exists, everyone who can open the app acts as the one development person, so what is recorded per person says who eats, never who tapped.
+- **Affects:** A, E12, F; the order of the build, not what is required at launch.
+
+## 2026-12-24: A person without a login is added from the Members card
+- **Decision:** the Members card in household settings has a button to add someone without a login (A5), beside "Invite someone". It asks for a name. Until sign-in is built it is the only one of the two. Decided by the user.
+- **Alternatives:** invite everyone and let a login go unused; wait for a design.
+- **Why:** a child has no use for a login or an invitation, and the plan needs their portion.
+- **Given up:** a control no design shows; a later design may move it.
+- **Affects:** A5; [web/docs](../../web/docs/README.md#when-a-design-and-the-requirements-disagree).
+
 ## 2026-12-24: Recipes are built before the shelf-life table and sign-in
 - **Decision:** after the pantry (catalog, stock, scanning), the next thing built is recipes and cooking from stock (E), without nutrition. The shelf-life table from FoodKeeper (C3, C4, C7, C8) and sign-in with the household (A) wait. Decided by the user.
 - **Alternatives:** the shelf-life table next, so that dates fill themselves; sign-in next, so that a second person can use the app under their own name; recipes with their nutrition.
