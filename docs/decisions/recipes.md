@@ -19,7 +19,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Affects:** B16, E12.
 
 ## 2026-12-24: The template editor names the unit of what it offers
-- **Decision:** a part's amount is labelled "Grams each" when everything it offers is measured in g, "Millilitres each" when all in ml, and "Amount each", with "g or ml" in the box, when mixed. Where the design says grams adjust to each person's targets, the editor says only that the amount is where one person's bowl starts. Decided by the user.
+- **Decision:** a part's amount is labelled "Grams each" when everything it allows is measured in g, "Millilitres each" when all in ml, and "Amount each", with "g or ml" in the box, when mixed. Where the design says grams adjust to each person's targets, the editor says only that the amount is where one person's bowl starts. Decided by the user.
 - **Alternatives:** always "Amount each".
 - **Why:** amounts are in each food's own unit ([decision](#2026-12-24-a-templates-amounts-are-in-each-foods-own-unit)), most parts are all grams, and there are no targets yet.
 - **Given up:** the label can change as foods are ticked.

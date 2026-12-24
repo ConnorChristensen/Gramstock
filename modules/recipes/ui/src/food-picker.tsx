@@ -1,6 +1,6 @@
 "use client";
-// The box that chooses one ingredient's food: a product or a category at any level, a recipe's dish among them, or a new category
-// made in place and saved with the recipe (B16, web/docs/patterns.md).
+// The box that chooses one food: a product or a category at any level, a recipe's dish among them. For a recipe's ingredient it
+// can also make a new category in place, saved with the recipe (B16, web/docs/patterns.md).
 import { Search } from "lucide-react";
 import { useId, useState } from "react";
 import { foldText, normalizeText } from "@gramstock/shared/text";
@@ -13,10 +13,12 @@ import type { RecipesMessages } from "./messages.ts";
 const MOST_LISTED = 6;
 /** A food's name has at most this many characters. */
 const MAX_FOOD_NAME = 200;
+const KIND_LABELS = { product: "kind_product", category: "kind_category", recipe: "kind_recipe" } as const;
 
 export interface FoodChoice {
   readonly food: LineFood;
-  readonly kind: "product" | "category";
+  /** A recipe's dish is a product; the template editor says it is a recipe. */
+  readonly kind: "product" | "category" | "recipe";
   /** As shown, in the person's pattern. */
   readonly label: string;
 }
@@ -33,7 +35,13 @@ export function FoodPicker(props: {
   loading: boolean;
   failed: boolean;
   onChoose: (food: LineFood | null) => void;
-  onCreate: (name: string) => void;
+  /** Left out where no food can be made from the box. */
+  onCreate?: (name: string) => void;
+  /** What the box chooses, when it isn't an ingredient's food. */
+  label?: string;
+  placeholder?: string;
+  /** Said when nothing matches. */
+  none?: string;
 }) {
   const { t } = props;
   const id = useId();
@@ -45,7 +53,7 @@ export function FoodPicker(props: {
   const matches = props.choices.filter((choice) => wanted === "" || foldText(choice.label).includes(wanted));
   const listed = matches.slice(0, MOST_LISTED);
   // A category may share a product's name, so only a category of that name stands in the way of making one.
-  const creatable = name !== "" && name.length <= MAX_FOOD_NAME && !props.loading && !props.choices.some((choice) => choice.kind === "category" && foldText(choice.label) === wanted);
+  const creatable = props.onCreate !== undefined && name !== "" && name.length <= MAX_FOOD_NAME && !props.loading && !props.choices.some((choice) => choice.kind === "category" && foldText(choice.label) === wanted);
   const count = listed.length + (creatable ? 1 : 0);
   const current = Math.min(active, count - 1);
   const optionId = (index: number) => `${id}-option-${String(index)}`;
@@ -54,7 +62,7 @@ export function FoodPicker(props: {
     if (choice !== undefined) {
       props.onChoose(choice.food);
     } else if (creatable) {
-      props.onCreate(name);
+      props.onCreate?.(name);
     } else {
       return;
     }
@@ -66,7 +74,7 @@ export function FoodPicker(props: {
       <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
       <Input
         role="combobox"
-        aria-label={t("food_label")}
+        aria-label={props.label ?? t("food_label")}
         aria-expanded={open}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
@@ -75,7 +83,7 @@ export function FoodPicker(props: {
         autoComplete="off"
         autoFocus={props.autoFocus}
         className={`h-11 ps-8 md:h-9 ${props.isNew ? "pe-16" : ""}`}
-        placeholder={t("food_placeholder")}
+        placeholder={props.placeholder ?? t("food_placeholder")}
         value={props.chosen === "" ? text : props.chosen}
         onFocus={() => { setOpen(props.chosen === ""); }}
         onClick={() => { setOpen(true); }}
@@ -108,7 +116,7 @@ export function FoodPicker(props: {
       {open ? (
         // Pressing in the list must not take focus from the box, which would close the list before the choice is made.
         <div className="absolute inset-x-0 top-full z-20 mt-1 flex flex-col rounded-lg border bg-popover p-1 text-sm shadow-lg" onMouseDown={(event) => { event.preventDefault(); }}>
-          <div id={`${id}-list`} role="listbox" aria-label={t("food_label")} className="flex flex-col">
+          <div id={`${id}-list`} role="listbox" aria-label={props.label ?? t("food_label")} className="flex flex-col">
             {listed.map((choice, index) => (
               <button
                 key={choice.food.id}
@@ -121,7 +129,7 @@ export function FoodPicker(props: {
                 onClick={() => { choose(index); }}
               >
                 <span className="min-w-0 break-words">{choice.label}</span>
-                <span className="shrink-0 text-muted-foreground">{t(choice.kind === "product" ? "kind_product" : "kind_category")}</span>
+                <span className="shrink-0 text-muted-foreground">{t(KIND_LABELS[choice.kind])}</span>
               </button>
             ))}
             {creatable ? (
@@ -140,7 +148,7 @@ export function FoodPicker(props: {
           </div>
           {matches.length > MOST_LISTED ? <p className="px-2.5 py-1 text-muted-foreground">{t("picker_more", { count: matches.length - MOST_LISTED })}</p> : null}
           {creatable ? <p className="border-t px-2.5 py-1.5 text-muted-foreground">{t("categories_hint")}</p> : null}
-          {count > 0 ? null : <p className="px-2.5 py-2 text-muted-foreground">{t(props.failed ? "picker_failed" : props.loading ? "loading" : "picker_none")}</p>}
+          {count > 0 ? null : <p className="px-2.5 py-2 text-muted-foreground">{props.failed ? t("picker_failed") : props.loading ? t("loading") : (props.none ?? t("picker_none"))}</p>}
         </div>
       ) : null}
     </div>
