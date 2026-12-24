@@ -23,6 +23,7 @@ import { DetailsBody, DetailsHeader, detailsSummary, detailsTitle, type DetailsP
 import { DOT, type Actions } from "./stock-display.ts";
 import { StockTable } from "./stock-table.tsx";
 import { useMediaQuery } from "./use-media-query.ts";
+import { useStoredLevel } from "./use-stored-level.ts";
 
 const PAGE = "flex min-w-0 flex-1 flex-col gap-5 p-4 md:p-6";
 /** From this width the details sit in a panel beside the list; below it they open over it. */
@@ -44,7 +45,7 @@ export function StockView(props: { locale: Locale }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>({ by: "date", ascending: true });
   // 0 is a row per product, 1 the categories products are directly in, and each step above that their parents.
-  const [chosenLevel, setLevel] = useState(1);
+  const [chosenLevel, setLevel] = useStoredLevel();
   const [selection, setSelection] = useState<Selection | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);

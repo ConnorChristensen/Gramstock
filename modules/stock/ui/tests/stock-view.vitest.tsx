@@ -17,6 +17,7 @@ import { StockView } from "../src/stock-view.tsx";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
 });
 
 const MILK = "01900000-0000-7000-8000-000000000001";
@@ -172,6 +173,17 @@ test("D13: products are grouped under their category; More detail goes down to a
   await row("Test Milk");
   expect(screen.getByRole("columnheader", { name: "Brand" })).toBeTruthy();
   expect(screen.getByRole("columnheader", { name: "Remaining" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "More detail" }).hasAttribute("disabled")).toBe(true);
+});
+
+test("D13: the level of grouping is still the one chosen after leaving the view and coming back", async () => {
+  screenWidth(true);
+  const { api } = fakeHost(packs(), { grouped: true });
+  show(api, "en");
+  await userEvent.click(await screen.findByRole("button", { name: "More detail" }));
+  cleanup();
+  show(api, "en");
+  await row("Test Milk");
   expect(screen.getByRole("button", { name: "More detail" }).hasAttribute("disabled")).toBe(true);
 });
 

@@ -18,6 +18,7 @@ The stock screens ([D](../../../docs/features/d-stock/prd.md)), as React compone
 | `src/settings-view.tsx` | **The settings page (C6):** the household's date order for typing a printed date, day-month-year or month-day-year, saved in stock's household settings. It saves against the version it opened with and says when the settings changed since (J8) |
 | `src/stock-display.ts` | The package actions, the wording of amounts and statuses, and the status colours |
 | `src/product-name.ts` | A product named with its size and brand (B19, the default pattern) |
+| `src/use-stored-level.ts` | The level of grouping, kept in the browser's local storage (D13) |
 | `src/use-media-query.ts` | Whether the screen is wide enough for the side panel |
 | `src/stock-model.ts` | Grouping by category at a level, rows, sorting, search and filters, as plain functions (tested without a screen) |
 | `src/api.tsx` | The provider and hook that carry the API utilities |
