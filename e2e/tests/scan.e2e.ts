@@ -61,6 +61,8 @@ test("opens a package and scans one out as binned by barcode", async ({ page, lo
   const food = await seedProduct(name);
   await seedBarcode(food, code);
   await seedPackage(food, dateIn(30));
+  // Something stays in stock whichever tests run beside this one: an empty stock has no search box.
+  await seedPackage(await seedProduct(uniqueName("Butter")), dateIn(30));
 
   await page.goto("/scan");
   await page.getByRole("button", { name: t("scan_mode_open") }).click();
@@ -72,7 +74,9 @@ test("opens a package and scans one out as binned by barcode", async ({ page, lo
   await page.getByRole("button", { name: t("scan_mode_bin") }).click();
   await page.getByLabel(t("scan_typed_label")).fill(code);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
-  await expect(page.getByRole("list").getByText(new RegExp(name)).first()).toBeVisible();
+  // The line about binning, not the one about opening: leaving the page before it would cancel the scan.
+  const litre = formatAmount(1000, "ml", languageOf(locale));
+  await expect(page.getByText(t("scan_binned_out", { name: `${name} - ${litre}`, amount: litre }))).toBeVisible();
 
   // The only package is gone: the food no longer shows in the stock.
   await page.goto("/stock");
