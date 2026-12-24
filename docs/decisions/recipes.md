@@ -30,12 +30,12 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** "2 onions" has to be typed in grams, and salt to taste needs an amount or stays in the step's text. Nothing records who ate a dish cooked before the planner exists.
 - **Affects:** B7, D12, E1, E1a, E1c, E4, E6, E12, F8.
 
-## 2026-12-24: The finished weight is not required, though the editor's design marks it so
+## 2026-12-24: The finished weight is not required
 - **Decision:** a recipe can be saved without a finished weight. The sum of the ingredients is then used, marked "estimated" (E3). Decided by the user.
-- **Alternatives:** require it, as the recipe editor's design does.
+- **Alternatives:** require it.
 - **Why:** a dish that hasn't been cooked can't be weighed, so requiring a number would make people invent one.
-- **Given up:** the design's "*" on that box has to go.
-- **Affects:** E2, E3; the recipe editor's design.
+- **Given up:** a saved recipe's portions and nutrition may rest on an estimated weight.
+- **Affects:** E2, E3.
 
 ## 2026-12-24: Cookable now looks inside sub-recipes
 - **Decision:** when there isn't enough of a sub-recipe's dish in stock, "cookable now" checks the ingredients for the rest of it, level by level. Only the foods that are really missing are listed. Decided by the user.
