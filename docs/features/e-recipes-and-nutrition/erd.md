@@ -183,8 +183,15 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
    - A scaled amount is shown in whole grams or millilitres from 10, and with one decimal below.
    - A recipe's page says under a food that it is optional, or deleted.
    - A category made on an ingredient is given g or ml in the place of the unit, g until changed.
-5. **Look-alike names from the editor** (B15). A recipe's name, which becomes a food, is not checked against the foods there are, and a category typed on a line is matched by the letters typed, not by word order. The design shows no warning.
-6. **A dish without a recipe.** If a create fails after the dish was made and is never sent again, the dish stays in the food list and nothing can delete it.
+5. **Built in "cookable now" but not confirmed by the product owner:**
+   - A food that is never stocked (B9a) reads "not stocked" in the In stock column.
+   - "have 300 g of 500 g" gives the food's whole need over every line and level, so it can be more than its own line says.
+   - An optional ingredient that is short says so without a warning, and isn't counted as missing.
+   - "300 g in the freezer" is shown under a food whenever some of its stock is frozen.
+   - A recipe with no ingredients, or in a loop, says nothing about stock: it isn't "cookable now".
+   - A product measured the other way from its category (ml in a category of g) isn't counted towards it, and unlike the stock view the recipe screens don't say so.
+6. **Look-alike names from the editor** (B15). A recipe's name, which becomes a food, is not checked against the foods there are, and a category typed on a line is matched by the letters typed, not by word order. The design shows no warning.
+7. **A dish without a recipe.** If a create fails after the dish was made and is never sent again, the dish stays in the food list and nothing can delete it.
 
 ## Events
 - `recipes.recipe.changed`: nutrition drops cached values for the recipe and every recipe above it.

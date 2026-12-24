@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: a Stock column and a "Cookable now" filter on the list, and an In stock column on a recipe's page (E8).
 - Contract version 0.2.0: `cookableRecipes` and `checkStock` say what can be cooked from stock, with an optional stock port (E5, E8, B9a).
 - Screens in `ui/`: the recipe list with search by recipe or ingredient, a recipe's page with scaling, and the editor, with a category made in place, moving by buttons and by dragging, and delete (E1, E2, E3, E5, E5a, E7).
 - Contract version 0.1.0: create, save, delete, read and list recipes, scale one to a target finished weight, and find the recipe of a dish (E1, E2, E3, E5, E7), with events, a generated OpenAPI file, and in-memory and SQLite storage.

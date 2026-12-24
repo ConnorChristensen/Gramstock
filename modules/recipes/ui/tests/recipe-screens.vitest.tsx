@@ -47,7 +47,21 @@ function recipe(id: string, dish: string, name: string) {
 const step = (id: number, position: number, text: string) => ({ id: uuid(id), recipe_id: CHILI, position, text, created_at: VERSION, updated_at: VERSION });
 const line = (id: number, stepId: number, position: number, foodId: string, amount: number) => ({ id: uuid(id), recipe_id: CHILI, step_id: uuid(stepId), position, food_id: foodId, amount, optional: false, note: null, created_at: VERSION, updated_at: VERSION });
 
-function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce" } = {}) {
+/** The stock of the chili: onions short and partly frozen, the sauce short but makeable but for its beans. */
+const CHECK = {
+  recipe_id: CHILI,
+  lines: [
+    { status: "stocked", ingredient_id: uuid(30), in_stock: 150, frozen: 100, need: 200, have: 150, made_from: null },
+    { status: "stocked", ingredient_id: uuid(31), in_stock: 50, frozen: 0, need: 300, have: 50, made_from: { missing: [BEANS] } },
+  ],
+  missing: [ONIONS, BEANS],
+};
+const COOKABLE = [
+  { recipe_id: CHILI, missing: [ONIONS, BEANS, GONE] },
+  { recipe_id: SAUCE, missing: [] },
+];
+
+function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean } = {}) {
   const calls: Call[] = [];
   const chili = {
     recipe: recipe(CHILI, CHILI_DISH, "Test Chili"),
@@ -78,6 +92,10 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
             { recipe: chili.recipe, finished: chili.finished, loop: null, food_ids: [ONIONS, SAUCE_DISH] },
             { recipe: { ...recipe(SAUCE, SAUCE_DISH, "Test Sauce"), finished_weight_g: 1500 }, finished: { weight_g: 1500, estimated: false }, loop: null, food_ids: [BEANS] },
           ]);
+        case "cookableRecipes":
+          return Promise.resolve(options.stock === true ? COOKABLE : null);
+        case "checkStock":
+          return Promise.resolve(options.stock === true ? CHECK : null);
         case "scaleRecipe":
           return Promise.resolve({ recipe_id: CHILI, target_g: body["target_g"], ingredients: chili.ingredients.map((row) => ({ ...row, amount: (row.amount * Number(body["target_g"])) / 500 })) });
         default:
@@ -118,6 +136,33 @@ test("the list shows each finished weight, marks an estimate, and searches by re
   expect(screen.getByText("No recipe matches")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Clear search" }));
   expect(screen.getByRole("link", { name: "Test Chili" })).toBeTruthy();
+});
+
+test("E8: with stock the list says what is missing and filters to what is cookable now", async () => {
+  const user = userEvent.setup();
+  show(fakeHost({ stock: true }).api, <RecipeList locale="en" />);
+  expect(await screen.findByRole("row", { name: /Test Chili.*Missing 3: Test Onions, Test Beans and 1 more/u })).toBeTruthy();
+  expect(screen.getByRole("row", { name: /Test Sauce.*Cookable now/u })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /^Cookable now ?1$/u }));
+  expect(screen.queryByRole("link", { name: "Test Chili" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: /^All ?2$/u }));
+  expect(screen.getByRole("link", { name: "Test Chili" })).toBeTruthy();
+});
+
+test("without stock there is no stock column or filter", async () => {
+  show(fakeHost().api, <RecipeList locale="en" />);
+  expect(await screen.findByRole("link", { name: "Test Chili" })).toBeTruthy();
+  expect(screen.queryByRole("columnheader", { name: "Stock" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Cookable now/u })).toBeNull();
+});
+
+test("E8: the page says what there is of each ingredient and what is missing to make the rest of a dish", async () => {
+  show(fakeHost({ stock: true }).api, <RecipePage locale="en" recipeId={CHILI} />);
+  expect(await screen.findByText("2 foods are missing or short.")).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "In stock" })).toBeTruthy();
+  expect(screen.getAllByText("have 150 g of 200 g")).toHaveLength(2); // the column, and under the amount for a phone
+  expect(screen.getByText("100 g in the freezer")).toBeTruthy();
+  expect(await screen.findAllByText("to make the rest, missing: Test Beans")).toHaveLength(2);
 });
 
 test("the page lists the ingredients in step order and scales every amount", async () => {

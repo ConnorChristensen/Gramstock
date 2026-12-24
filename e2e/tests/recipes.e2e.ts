@@ -1,6 +1,6 @@
 // The recipe screens in every language of the run and at phone width: type a recipe, scale it, find it, change it, delete it.
 import { expect, test, type Browser, type Page, type Locator } from "@playwright/test";
-import { catalogMessages, recipesMessages, seedProduct, seedRecipe, uniqueName } from "./support.ts";
+import { catalogMessages, dateIn, recipesMessages, seedPackage, seedProduct, seedRecipe, uniqueName } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
@@ -55,9 +55,11 @@ test("types a recipe with a category made in place, scales it, finds it by ingre
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await fits(page);
   const amount = (grams: number) => new Intl.NumberFormat(language, { style: "unit", unit: "gram" }).format(grams);
-  await expect(page.getByRole("cell", { name: amount(400), exact: true })).toBeVisible();
+  // On a phone the same cell also says what is in stock, under the amount.
+  const amountCell = (grams: number) => page.getByRole("cell").getByText(amount(grams), { exact: true });
+  await expect(amountCell(400)).toBeVisible();
   await page.getByRole("textbox", { name: t("make_label") }).fill("1200");
-  await expect(page.getByRole("cell", { name: amount(800), exact: true })).toBeVisible();
+  await expect(amountCell(800)).toBeVisible();
 
   await page.getByRole("link", { name: t("dish_link", { name }) }).click();
   await page.getByRole("link", { name: t("open_recipe") }).click();
@@ -132,4 +134,42 @@ test("two people edit the same recipe: the second is told, and reloading shows t
   await other.goto("/foods");
   await expect(other.getByRole("link", { name: new RegExp(`${name} thick.*${catalogMessages(language)("browse_kind_product")}`) })).toBeVisible();
   await other.context().close();
+});
+
+test("says what can be cooked from stock, on the list and on the recipe", async ({ page, locale }) => {
+  const language = languageOf(locale);
+  const t = recipesMessages(language);
+  const have = uniqueName("Lentils");
+  const none = uniqueName("Leeks");
+  const stocked = await seedProduct(have, "g");
+  await seedPackage(stocked, dateIn(30));
+  const cookable = uniqueName("Dal");
+  const short = uniqueName("Broth");
+  const cookableId = await seedRecipe(cookable, stocked);
+  const shortId = await seedRecipe(short, await seedProduct(none, "g"));
+  const amount = (grams: number) => new Intl.NumberFormat(language, { style: "unit", unit: "gram" }).format(grams);
+
+  await page.goto("/recipes");
+  await expect(page.getByRole("row", { name: new RegExp(`${cookable}.*${t("cookable")}`) })).toBeVisible();
+  // A product is named with its package size (B19), which the seeded one has.
+  const named = `${none} - ${new Intl.NumberFormat(language, { style: "unit", unit: "kilogram" }).format(1)}`;
+  await expect(page.getByRole("row", { name: new RegExp(short) })).toContainText(t("missing", { count: 1, names: named }));
+  await fits(page);
+  await page.getByRole("button", { name: new RegExp(`^${t("filter_cookable").replace(/[[\]().*+?^$|\\{}]/gu, "\\$&")}`) }).click();
+  await expect(page.getByRole("link", { name: cookable })).toBeVisible();
+  await expect(page.getByRole("link", { name: short })).toHaveCount(0);
+
+  await page.goto(`/recipes/${cookableId}`);
+  await expect(page.getByText(t("have", { amount: amount(1000) })).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(t("all_in_stock"))).toBeVisible();
+  // More than the one package holds.
+  await page.getByRole("textbox", { name: t("make_label") }).fill("1000");
+  await page.getByRole("textbox", { name: t("make_label") }).fill("10000");
+  await expect(page.getByText(t("have_of", { have: amount(1000), need: amount(10000) })).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(t("foods_missing", { count: 1 }))).toBeVisible();
+  await fits(page);
+
+  await page.goto(`/recipes/${shortId}`);
+  await expect(page.getByText(t("none_in_stock")).filter({ visible: true })).toBeVisible();
+  await fits(page);
 });

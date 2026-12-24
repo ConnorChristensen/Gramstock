@@ -65,7 +65,7 @@ A recipe's finished output can also belong to categories (e.g. "Tomato sauce (ho
 ### E8. Cookable now
 **M** · For: [Organiser]
 
-Filter by **cookable now** (stock covers every ingredient amount for the planned batch), **missing 1**, **missing 2**, and by slot or tag; per ingredient show "have 300 g of 500 g"; optional ingredients don't count, and an ingredient without an amount (E1c) only needs to be in stock. **A sub-recipe** (E5) that isn't in stock, or not enough of it, counts through its own ingredients for the rest, level by level, so only the foods that are really missing are listed.
+Filter by **cookable now** (stock covers every ingredient amount for the planned batch), **missing 1**, **missing 2**, and by slot or tag; per ingredient show "have 300 g of 500 g"; optional ingredients don't count, and an ingredient without an amount (E1c) only needs to be in stock. **A sub-recipe** (E5) that isn't in stock, or not enough of it, counts through its own ingredients for the rest, level by level, so only the foods that are really missing are listed. The sub-recipe's line says which it is: "the rest can be made", or what is missing to make it.
 
 ### E11. Cook mode
 **M** · For: [Organiser], [Member]

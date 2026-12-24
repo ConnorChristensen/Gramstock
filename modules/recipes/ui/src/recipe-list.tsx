@@ -1,10 +1,11 @@
 "use client";
-// The recipe list: search by recipe or ingredient, and each recipe's finished weight.
+// The recipe list: search by recipe or ingredient, each recipe's finished weight, and with stock what can be cooked now (E8).
 import { useQuery } from "@tanstack/react-query";
-import { CircleAlert, Plus, Search } from "lucide-react";
+import { Check, CircleAlert, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import type { RecipeCookability } from "@gramstock/recipes-contract/inputs";
 import type { RecipeSummaryWire } from "@gramstock/recipes-contract/wire";
-import type { FoodId } from "@gramstock/shared/ids";
+import type { FoodId, RecipeId } from "@gramstock/shared/ids";
 import { foldText } from "@gramstock/shared/text";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
@@ -13,7 +14,7 @@ import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { useFoodName } from "./foods.ts";
-import { amountText } from "./format.ts";
+import { amountText, namesText } from "./format.ts";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
 
 const PAGE = "mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:p-6";
@@ -22,16 +23,31 @@ export function RecipeList(props: { locale: Locale }) {
   const t = useMemo(() => recipesMessages(props.locale), [props.locale]);
   const api = useRecipesApi();
   const recipes = useQuery(api.recipes.listRecipes.queryOptions());
-  const ids = useMemo(() => [...new Set((recipes.data ?? []).flatMap((summary) => summary.food_ids))].sort(), [recipes.data]);
-  // The ingredients' names, deleted ones too. Only the search needs them, so the list doesn't wait for them.
+  // Null without the stock module: then there is no Stock column and no filter.
+  const cookable = useQuery(api.recipes.cookableRecipes.queryOptions());
+  const stock = useMemo(() => (cookable.data ? new Map(cookable.data.map((row) => [row.recipe_id, row])) : null), [cookable.data]);
+  const ids = useMemo(
+    () => [...new Set([...(recipes.data ?? []).flatMap((summary) => summary.food_ids), ...(cookable.data ?? []).flatMap((row) => row.missing ?? [])])].sort(),
+    [recipes.data, cookable.data],
+  );
+  // The names of the ingredients and of what is missing, deleted ones too. The list doesn't wait for them.
   const foods = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids } }), enabled: ids.length > 0 });
   const nameOf = useFoodName(props.locale);
   const names = useMemo(() => new Map<FoodId, string>((foods.data ?? []).map((view) => [view.food.id, nameOf(view)])), [foods.data, nameOf]);
   const [search, setSearch] = useState("");
+  const [onlyCookable, setOnlyCookable] = useState(false);
   const wanted = foldText(search.trim());
+  const isCookable = (id: RecipeId) => stock?.get(id)?.missing?.length === 0;
+  const filtering = onlyCookable && stock !== null;
   const shown = (recipes.data ?? []).filter(
-    (summary) => wanted === "" || [summary.recipe.name, ...summary.food_ids.map((id) => names.get(id) ?? "")].some((text) => foldText(text).includes(wanted)),
+    (summary) =>
+      (!filtering || isCookable(summary.recipe.id)) &&
+      (wanted === "" || [summary.recipe.name, ...summary.food_ids.map((id) => names.get(id) ?? "")].some((text) => foldText(text).includes(wanted))),
   );
+  const clear = () => {
+    setSearch("");
+    setOnlyCookable(false);
+  };
   return (
     <section className={PAGE}>
       <div className="flex items-center justify-between gap-2">
@@ -67,28 +83,47 @@ export function RecipeList(props: { locale: Locale }) {
         </Empty>
       ) : (
         <>
-          <div className="relative max-w-sm">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input type="search" className="h-11 ps-9" aria-label={t("search_label")} placeholder={t("search_label")} value={search} onChange={(event) => { setSearch(event.target.value); }} />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <div className="relative w-full max-w-sm">
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input type="search" className="h-11 ps-9" aria-label={t("search_label")} placeholder={t("search_label")} value={search} onChange={(event) => { setSearch(event.target.value); }} />
+            </div>
+            {stock === null ? null : (
+              <div role="group" aria-label={t("filter_label")} className="flex flex-wrap gap-2">
+                <Filter label={t("filter_all")} count={recipes.data.length} locale={props.locale} on={!onlyCookable} choose={() => { setOnlyCookable(false); }} />
+                <Filter label={t("filter_cookable")} count={recipes.data.filter((summary) => isCookable(summary.recipe.id)).length} locale={props.locale} on={onlyCookable} choose={() => { setOnlyCookable(true); }} />
+              </div>
+            )}
           </div>
+          {cookable.isError && cookable.data === undefined ? (
+            <div className="flex flex-col gap-2">
+              <Alert variant="destructive">
+                <AlertDescription>{t("stock_failed")}</AlertDescription>
+              </Alert>
+              <Button type="button" variant="outline" className="h-11 w-fit px-4" onClick={() => { void cookable.refetch(); }}>{t("retry")}</Button>
+            </div>
+          ) : null}
           {shown.length === 0 ? (
             <Empty className="border border-dashed">
               <EmptyHeader>
                 <EmptyTitle>{t("nothing_matches")}</EmptyTitle>
-                <EmptyDescription>{t("nothing_matches_body")}</EmptyDescription>
+                <EmptyDescription>{t(stock === null ? "nothing_matches_body" : "nothing_matches_filtered_body")}</EmptyDescription>
               </EmptyHeader>
-              <Button type="button" variant="outline" className="h-11 px-4" onClick={() => { setSearch(""); }}>{t("clear_search")}</Button>
+              <Button type="button" variant="outline" className="h-11 px-4" onClick={clear}>{t("clear_search")}</Button>
             </Empty>
           ) : (
             <table className="w-full border-separate border-spacing-0 rounded-lg border text-sm">
               <thead>
                 <tr>
-                  <th scope="col" className="border-b px-4 py-2.5 text-start font-medium">{t("column_recipe")}</th>
-                  <th scope="col" className="border-b px-4 py-2.5 text-end font-medium">{t("column_weight")}</th>
+                  <th scope="col" className="border-b px-2 py-2.5 text-start font-medium sm:px-4">{t("column_recipe")}</th>
+                  <th scope="col" className="border-b px-2 py-2.5 text-end font-medium sm:px-4">{t("column_weight")}</th>
+                  {stock === null ? null : <th scope="col" className="border-b px-2 py-2.5 text-start font-medium sm:px-4">{t("column_stock")}</th>}
                 </tr>
               </thead>
               <tbody className="[&>tr:last-child>td]:border-b-0">
-                {shown.map((summary) => <Row key={summary.recipe.id} t={t} locale={props.locale} summary={summary} />)}
+                {shown.map((summary) => (
+                  <Row key={summary.recipe.id} t={t} locale={props.locale} summary={summary} stock={stock === null ? null : (stock.get(summary.recipe.id) ?? { recipe_id: summary.recipe.id, missing: null })} names={names} />
+                ))}
               </tbody>
             </table>
           )}
@@ -98,12 +133,46 @@ export function RecipeList(props: { locale: Locale }) {
   );
 }
 
-function Row(props: { t: RecipesMessages; locale: Locale; summary: RecipeSummaryWire }) {
+function Filter(props: { label: string; count: number; locale: Locale; on: boolean; choose: () => void }) {
+  return (
+    <Button type="button" variant={props.on ? "default" : "outline"} className="h-11 gap-2 px-3" aria-pressed={props.on} onClick={props.choose}>
+      {props.label}
+      <span className="font-normal tabular-nums">{new Intl.NumberFormat(props.locale).format(props.count)}</span>
+    </Button>
+  );
+}
+
+/** "Cookable now", or the first two foods that are missing and how many more. */
+function Cookability(props: { t: RecipesMessages; locale: Locale; missing: RecipeCookability["missing"]; names: ReadonlyMap<FoodId, string> }) {
+  const { t, missing } = props;
+  if (missing === null) {
+    return <span className="text-muted-foreground">{"–"}</span>;
+  }
+  if (missing.length === 0) {
+    return (
+      <span className="flex items-start gap-1.5 text-muted-foreground">
+        <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        {t("cookable")}
+      </span>
+    );
+  }
+  const names = namesText(missing.slice(0, 2).map((id) => props.names.get(id) ?? "…"), props.locale);
+  return (
+    <span className="flex items-start gap-1.5">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 break-words">
+        {missing.length > 2 ? t("missing_more", { count: missing.length, names, more: missing.length - 2 }) : t("missing", { count: missing.length, names })}
+      </span>
+    </span>
+  );
+}
+
+function Row(props: { t: RecipesMessages; locale: Locale; summary: RecipeSummaryWire; stock: RecipeCookability | null; names: ReadonlyMap<FoodId, string> }) {
   const { t, summary } = props;
   const weight = summary.finished.weight_g;
   return (
     <tr>
-      <td className="border-b px-4 py-1">
+      <td className="border-b px-2 py-1 sm:px-4">
         <a href={`/recipes/${summary.recipe.id}`} className="flex min-h-9 flex-col justify-center font-medium">
           <span className="break-words">{summary.recipe.name}</span>
           {summary.loop === null ? null : (
@@ -114,10 +183,15 @@ function Row(props: { t: RecipesMessages; locale: Locale; summary: RecipeSummary
           )}
         </a>
       </td>
-      <td className="border-b px-4 py-1 text-end whitespace-nowrap">
+      <td className="border-b px-2 py-1 text-end whitespace-nowrap sm:px-4">
         {weight === null ? <span className="text-muted-foreground">{t("no_weight")}</span> : amountText(weight, "g", props.locale)}
         {summary.finished.estimated ? <span className="block text-xs text-muted-foreground">{t("estimated")}</span> : null}
       </td>
+      {props.stock === null ? null : (
+        <td className="border-b px-2 py-1 sm:px-4">
+          <Cookability t={t} locale={props.locale} missing={props.stock.missing} names={props.names} />
+        </td>
+      )}
     </tr>
   );
 }

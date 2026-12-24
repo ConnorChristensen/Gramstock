@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: A short sub-recipe says whether the rest can be made
+- **Decision:** on a recipe's page, a sub-recipe's dish there isn't enough of reads "have 50 g of 150 g" and under it "the rest can be made", with a tick and not counted as missing, or "to make the rest, missing: Carrots", with a warning. Decided by the user.
+- **Alternatives:** the amounts only, with missing foods named in the recipe list alone; a warning whenever the dish itself is short.
+- **Why:** what is missing inside a sub-recipe isn't among the page's own ingredients, so the line is the only place to name it. A warning on a dish that can be made would disagree with "cookable now".
+- **Given up:** a line can take three rows, and no design shows it.
+- **Affects:** E5, E8.
+
 ## 2026-12-24: A new step starts with an empty ingredient line
 - **Decision:** every new step in the recipe editor, a new recipe's first one too, has one empty ingredient line. "Add a step" puts the focus in its food box; a new recipe starts in the name box. Decided by the user, so that the keyboard goes from a new step straight to its first ingredient. A line with nothing entered on it (no food, amount, note or "optional") is left out on save, without a complaint.
 - **Alternatives:** a new step with no line, and the focus on "Add an ingredient" (two presses of Enter to reach the food box); refusing to save until the empty line is filled or removed.

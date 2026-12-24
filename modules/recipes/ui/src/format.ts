@@ -11,6 +11,11 @@ export function scaledText(value: number, measure: Measure, locale: string): str
   return amountText(value, measure, locale, value >= 10 ? 0 : 1);
 }
 
+/** Foods named one after another, "Onions, Beef mince", as the language lists them. */
+export function namesText(names: readonly string[], locale: string): string {
+  return new Intl.ListFormat(locale, { type: "unit", style: "short" }).format(names);
+}
+
 export function unitSymbol(measure: Measure): string {
   return measure;
 }

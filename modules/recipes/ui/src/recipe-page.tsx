@@ -1,10 +1,11 @@
 "use client";
 // One recipe to read and scale (E1, E7): its ingredients in step order, the steps beside them, each with its own.
+// With stock, each ingredient says what there is of it (E8).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Pencil, RotateCcw } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { Check, ChevronLeft, CircleAlert, Pencil, RotateCcw } from "lucide-react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
-import type { IngredientWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
+import type { IngredientWire, LineStockWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { RecipeId, type FoodId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
@@ -13,7 +14,7 @@ import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { recipesErrorOf } from "./errors.ts";
 import { isDish, useFoodName } from "./foods.ts";
-import { amountText, scaledText } from "./format.ts";
+import { amountText, namesText, scaledText } from "./format.ts";
 import { loopChain } from "./loop.ts";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
 
@@ -111,6 +112,20 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
     placeholderData: keepPreviousData,
     retry: false,
   });
+  // Null without the stock module, in a loop and with no ingredients: then there is no In stock column.
+  const check = useQuery({
+    ...api.recipes.checkStock.queryOptions({ input: { id: view.recipe.id, target_g: target } }),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+  const stock = check.data ? new Map(check.data.lines.map((line) => [line.ingredient_id, line])) : null;
+  // What is missing inside a dish isn't among this recipe's own ingredients, so its names are read apart.
+  const missingIds = [...new Set((check.data?.lines ?? []).flatMap((line) => (line.status === "stocked" ? (line.made_from?.missing ?? []) : [])))].sort();
+  const missingFoods = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids: missingIds } }), enabled: missingIds.length > 0 });
+  const missingName = (id: FoodId) => {
+    const food = (missingFoods.data ?? []).find((other) => other.food.id === id);
+    return food === undefined ? "…" : nameOf(food);
+  };
   // The names of the recipes in a loop, to say it with (E5).
   const recipes = useQuery({ ...api.recipes.listRecipes.queryOptions(), enabled: view.loop !== null });
   const recipeName = (id: RecipeId) => (recipes.data ?? []).find((summary) => summary.recipe.id === id)?.recipe.name ?? "…";
@@ -194,21 +209,45 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
                 <tr>
                   <th scope="col" className="border-y px-4 py-2 text-start font-medium">{t("column_food")}</th>
                   <th scope="col" className="border-y px-4 py-2 text-end font-medium">{t("column_amount")}</th>
+                  {stock === null ? null : <th scope="col" className="hidden border-y px-4 py-2 text-start font-medium md:table-cell">{t("column_in_stock")}</th>}
                 </tr>
               </thead>
               <tbody className="[&>tr:last-child>td]:border-b-0">
-                {lines.map((line) => (
-                  <tr key={line.row.id}>
-                    <td className="border-b px-4 py-2.5">
-                      <span className="block font-medium break-words">{line.name}</span>
-                      {notes(t, line).map((note) => <span key={note} className="block text-muted-foreground break-words">{note}</span>)}
-                    </td>
-                    <td className="border-b px-4 py-2.5 text-end whitespace-nowrap">{line.amount}</td>
-                  </tr>
-                ))}
+                {lines.map((line) => {
+                  const found = stock?.get(line.row.id);
+                  const measure = line.view?.food.measure ?? "g";
+                  // A box that can't be read says nothing about stock either.
+                  const said = stock === null ? null : bad || found === undefined ? <span className="text-muted-foreground">{"–"}</span> : (
+                    <InStock t={t} locale={locale} line={found} optional={line.row.optional} measure={measure} nameOf={missingName} />
+                  );
+                  return (
+                    <tr key={line.row.id}>
+                      <td className="border-b px-4 py-2.5">
+                        <span className="block font-medium break-words">{line.name}</span>
+                        {[...notes(t, line), ...(found?.status === "stocked" && found.frozen > 0 ? [t("in_freezer", { amount: amountText(found.frozen, measure, locale) })] : [])].map((note) => (
+                          <span key={note} className="block text-muted-foreground break-words">{note}</span>
+                        ))}
+                      </td>
+                      <td className="border-b px-4 py-2.5 text-end">
+                        <span className="whitespace-nowrap">{line.amount}</span>
+                        {/* A phone has no room for a third column: what is in stock goes under the amount. */}
+                        {said === null ? null : <div className="mt-1 flex justify-end text-start text-xs md:hidden">{said}</div>}
+                      </td>
+                      {said === null ? null : <td className="hidden border-b px-4 py-2.5 md:table-cell">{said}</td>}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
+          {check.isError ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t p-4">
+              <p role="alert" className="text-sm text-destructive">{t("stock_failed")}</p>
+              <Button type="button" variant="outline" className="h-11 px-4" onClick={() => { void check.refetch(); }}>{t("retry")}</Button>
+            </div>
+          ) : check.data && !bad ? (
+            <p className="border-t p-4 text-sm">{check.data.missing.length === 0 ? t("all_in_stock") : t("foods_missing", { count: check.data.missing.length })}</p>
+          ) : null}
         </div>
         <div className={`${CARD} p-4`}>
           <h2 className="mb-2 font-medium">{t("steps")}</h2>
@@ -238,6 +277,43 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
         </div>
       </div>
     </section>
+  );
+}
+
+/** E8: "have 300 g of 500 g", and for a dish there isn't enough of, whether the rest can be made. */
+function InStock(props: { t: RecipesMessages; locale: Locale; line: LineStockWire; optional: boolean; measure: "g" | "ml"; nameOf: (id: FoodId) => string }) {
+  const { t, locale, line, measure } = props;
+  if (line.status === "not_stocked") {
+    return <Said ok>{t("not_stocked")}</Said>;
+  }
+  const short = line.have < line.need;
+  // Rounded as scaled amounts are, unless that would make two different amounts read the same.
+  const rounded = (value: number) => scaledText(value, measure, locale);
+  const exact = short && rounded(line.have) === rounded(line.need);
+  const text = (value: number) => (exact ? amountText(value, measure, locale) : rounded(value));
+  const made = short ? line.made_from : null;
+  const none = line.in_stock === 0;
+  const names = made === null ? "" : namesText(made.missing.map(props.nameOf), locale);
+  return (
+    <Said ok={!short || (made !== null && made.missing.length === 0)} optional={props.optional && short}>
+      {!short ? t("have", { amount: text(line.in_stock) }) : none ? t("none_in_stock") : t("have_of", { have: text(line.have), need: text(line.need) })}
+      {made === null ? null : (
+        <span className="block font-normal text-muted-foreground">
+          {made.missing.length === 0 ? t(none ? "it_can_be_made" : "rest_can_be_made") : t(none ? "it_missing" : "rest_missing", { names })}
+        </span>
+      )}
+    </Said>
+  );
+}
+
+/** A tick for what is there, a warning for what isn't; an optional ingredient that isn't there gets neither, as it stops nothing. */
+function Said(props: { ok: boolean; optional?: boolean; children: ReactNode }) {
+  const quiet = props.ok || props.optional === true;
+  return (
+    <span className={`flex items-start gap-1.5 ${quiet ? "text-muted-foreground" : "font-medium"}`}>
+      {props.optional === true ? <span className="size-4 shrink-0" aria-hidden="true" /> : props.ok ? <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> : <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}
+      <span className="min-w-0 break-words">{props.children}</span>
+    </span>
   );
 }
 

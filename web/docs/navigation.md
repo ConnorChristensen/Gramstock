@@ -11,7 +11,7 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 | `/scan` | Scan in, scan out, open, bin; what was scanned in during the last hour (D16) | stock | Yes | [Scan](<design/Desktop/Scan.png>), [unknown barcode](<design/Desktop/Scan, add an unknown barcode.png>), [last hour's list](<design/Desktop/Scanned in, last hour (kitchen screen).png>) |
 | `/foods` | The food list | catalog | Yes | [Foods list](<design/Desktop/Foods list.png>) |
 | `/foods/new`, `/foods/<id>` | The food form; `?barcode=` fills the first barcode | catalog | Yes | [Food form](<design/Desktop/Food form, product from an unknown barcode.png>) |
-| `/recipes`, `/recipes/<id>`, `/recipes/new`, `/recipes/<id>/edit` | Recipe list, view, editor | recipes | Yes, without the stock and last-cooked parts | [Recipes](<design/Desktop/Recipes.png>) |
+| `/recipes`, `/recipes/<id>`, `/recipes/new`, `/recipes/<id>/edit` | Recipe list, view, editor | recipes | Yes, without the last-cooked and cooking parts | [Recipes](<design/Desktop/Recipes.png>) |
 | `/plan` | The week planner | planner | No | [Week planner](<design/Desktop/Week planner (nutrition on).png>) |
 | `/shopping` | The shopping list | shopping | No | [Shopping list](<design/Desktop/Shopping list, filling from the plan.png>) |
 | `/settings` | Household and personal settings | each module adds its section | Household: date order only. Personal: product names only | [Settings](<design/Desktop/Settings.png>) |
