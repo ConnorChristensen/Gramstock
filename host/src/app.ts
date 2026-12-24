@@ -1,4 +1,4 @@
-// The host's HTTP surface: each module's API mounted under its name (`/catalog`, `/stock`, `/recipes`), the merged
+// The host's HTTP surface: each module's API mounted under its name (`/identity`, `/catalog`, `/stock`, `/recipes`), the merged
 // event feed (`/events`, ERD section 12), the phone scanner (`/scanner`, D17) and the module registry (`/modules`). The host is the
 // only place that knows which modules are installed and who is asking: it builds the request context for
 // each call (`contextOf`, development mode today, sign-in later) and hands it to the module's router.
@@ -15,6 +15,10 @@ import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import { catalogRefusals, refusalNameOf as catalogRefusalName } from "@gramstock/catalog-contract/routes";
 import type { CatalogModule } from "@gramstock/catalog/catalog";
 import { createCatalogRouter, refuseInvalidInput as refuseInvalidCatalogInput } from "@gramstock/catalog/router";
+import { IdentityFailure } from "@gramstock/identity-contract/errors";
+import { identityRefusals, refusalNameOf as identityRefusalName } from "@gramstock/identity-contract/routes";
+import type { IdentityModule } from "@gramstock/identity/identity";
+import { createIdentityRouter, refuseInvalidInput as refuseInvalidIdentityInput } from "@gramstock/identity/router";
 import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
 import { recipesRefusals, refusalNameOf as recipesRefusalName } from "@gramstock/recipes-contract/routes";
@@ -39,6 +43,7 @@ import { listModules } from "./registry.ts";
 
 export interface AppDependencies {
   readonly db: HostDatabase;
+  readonly identity: IdentityModule;
   readonly catalog: CatalogModule;
   readonly stock: StockModule;
   readonly recipes: RecipesModule;
@@ -72,6 +77,10 @@ function errorBody(code: string, status: ErrorStatus, data: unknown, defined: bo
 }
 
 function refusalOf(error: unknown): { name: string; status: 400 | 403 | 404 | 409 | 422; data: unknown } | null {
+  if (error instanceof IdentityFailure) {
+    const name = identityRefusalName(error.error);
+    return { name, status: identityRefusals[name].status, data: error.error };
+  }
   if (error instanceof CatalogFailure) {
     const name = catalogRefusalName(error.error);
     return { name, status: catalogRefusals[name].status, data: error.error };
@@ -88,10 +97,14 @@ function refusalOf(error: unknown): { name: string; status: 400 | 403 | 404 | 40
 }
 
 export function createApp(deps: AppDependencies): Hono {
-  const { db, catalog, stock, recipes, workflows, lookup, contextOf } = deps;
+  const { db, identity, catalog, stock, recipes, workflows, lookup, contextOf } = deps;
   const liveTiming = deps.liveTiming ?? DEFAULT_LIVE_TIMING;
   const now = deps.now ?? Date.now;
   // A query string holds only text: the plugin reads "7" as the number and "true" as the boolean where the schema says so.
+  const identityHandler = new OpenAPIHandler(createIdentityRouter(identity), {
+    plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
+    clientInterceptors: [refuseInvalidIdentityInput],
+  });
   const catalogHandler = new OpenAPIHandler(createCatalogRouter(catalog), {
     plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
     clientInterceptors: [refuseInvalidCatalogInput],
@@ -105,7 +118,7 @@ export function createApp(deps: AppDependencies): Hono {
     clientInterceptors: [refuseInvalidRecipesInput],
   });
   /** Every installed module's events are read the same way. */
-  const eventSources = [catalog, stock, recipes];
+  const eventSources = [identity, catalog, stock, recipes];
 
   /** The installed modules' events after one, oldest first. Each module's come oldest first, so the oldest `limit` of them all are the first `limit` of the merge. */
   async function readEvents(request: RequestContext, input: { after: EventId | null; limit: number }) {
@@ -127,12 +140,13 @@ export function createApp(deps: AppDependencies): Hono {
 
   const app = new Hono();
 
-  async function serve(c: Context, handler: typeof catalogHandler | typeof stockHandler | typeof recipesHandler, prefix: "/catalog" | "/stock" | "/recipes") {
+  async function serve(c: Context, handler: typeof identityHandler | typeof catalogHandler | typeof stockHandler | typeof recipesHandler, prefix: "/identity" | "/catalog" | "/stock" | "/recipes") {
     const request = await contextOf(c.req.raw);
     const { matched, response } = await handler.handle(c.req.raw, { prefix, context: { request } });
     return matched ? response : c.json(errorBody("NOT_FOUND", 404, undefined, false), 404);
   }
 
+  app.all("/identity/*", (c) => serve(c, identityHandler, "/identity"));
   app.all("/catalog/*", (c) => serve(c, catalogHandler, "/catalog"));
   app.all("/stock/*", (c) => serve(c, stockHandler, "/stock"));
   app.all("/recipes/*", (c) => serve(c, recipesHandler, "/recipes"));

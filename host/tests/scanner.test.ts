@@ -7,7 +7,6 @@ import { FoodId, newId, PackageId } from "@gramstock/shared/ids";
 import { ScannerState, ScanResult } from "@gramstock/shared/scanner";
 import type { ScanMode } from "@gramstock/shared/scanner";
 import { loadConfig } from "../src/config.ts";
-import { devContext } from "../src/dev-context.ts";
 import { createHost } from "../src/main.ts";
 
 let folder = "";
@@ -22,8 +21,8 @@ const CODE = "4000000000001";
 
 async function setup() {
   const config = loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, "scanner.sqlite")}`, GRAMSTOCK_DEV_TIME_ZONE: "Europe/London" });
-  const { app, catalog, stock } = createHost(config);
-  const context = devContext(config.devLocale, config.devTimeZone);
+  const { app, catalog, stock, contextOf } = await createHost(config);
+  const context = await contextOf();
   const id = newId(FoodId);
   await catalog.createFood(context, { kind: "product", id, name: "Test Milk 1 L", measure: "ml", package_size: 1000 });
   await catalog.setBarcode(context, { barcode: CODE, product_id: id });

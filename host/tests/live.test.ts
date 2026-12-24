@@ -9,7 +9,6 @@ import { FoodId, newId } from "@gramstock/shared/ids";
 import { cursorAt, LiveEvent, LiveReady } from "@gramstock/shared/live";
 import { createApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
-import { devContext } from "../src/dev-context.ts";
 import { createHost } from "../src/main.ts";
 
 let folder = "";
@@ -22,11 +21,11 @@ afterEach(() => {
 
 const DAY = 86_400_000;
 
-function setup(now: () => number = Date.now) {
+async function setup(now: () => number = Date.now) {
   const config = loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, "live.sqlite")}`, GRAMSTOCK_DEV_TIME_ZONE: "Europe/London" });
-  const host = createHost(config);
-  const context = devContext(config.devLocale, config.devTimeZone);
-  const app = createApp({ db: host.db, catalog: host.catalog, stock: host.stock, recipes: host.recipes, workflows: host.workflows, lookup: host.lookup, contextOf: () => Promise.resolve(context), liveTiming: { pollMilliseconds: 20, heartbeatMilliseconds: 60 }, now });
+  const host = await createHost(config);
+  const context = await host.contextOf();
+  const app = createApp({ db: host.db, identity: host.identity, catalog: host.catalog, stock: host.stock, recipes: host.recipes, workflows: host.workflows, lookup: host.lookup, contextOf: () => Promise.resolve(context), liveTiming: { pollMilliseconds: 20, heartbeatMilliseconds: 60 }, now });
   return { app, context };
 }
 
@@ -85,7 +84,7 @@ function open(response: Response) {
 
 const Event = LiveEvent.extend({ data: z.record(z.string(), z.string()) });
 
-async function createFood(app: ReturnType<typeof setup>["app"], name: string) {
+async function createFood(app: Awaited<ReturnType<typeof setup>>["app"], name: string) {
   const id = newId(FoodId);
   const response = await app.request("/catalog/foods", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "product", id, name, measure: "ml", package_size: 1000 }) });
   expect(response.status).toBe(200);
@@ -93,7 +92,7 @@ async function createFood(app: ReturnType<typeof setup>["app"], name: string) {
 }
 
 test("a new connection starts with ready, then sends each change with its event ID, and a comment while quiet", async () => {
-  const { app } = setup();
+  const { app } = await setup();
   const response = await app.request("/live");
   expect(response.status).toBe(200);
   expect(response.headers.get("content-type")).toContain("text/event-stream");
@@ -118,10 +117,11 @@ test("a new connection starts with ready, then sends each change with its event 
 });
 
 test("a screen that reconnects with the last event ID it saw gets what it missed, and nothing it already has", async () => {
-  const { app } = setup();
+  const { app } = await setup();
   const first = await createFood(app, "Test Rice 1 kg");
   const second = await createFood(app, "Test Oats 500 g");
-  const all = z.array(Event).parse(await (await app.request("/events")).json());
+  // Without the household and its person, made at the start.
+  const all = z.array(Event).parse(await (await app.request("/events")).json()).slice(2);
   expect(all.map((event) => event.subject)).toEqual([first, second]);
 
   const response = await app.request("/live", { headers: { "last-event-id": all[0]?.id ?? "" } });
@@ -140,7 +140,7 @@ test("a screen that reconnects with the last event ID it saw gets what it missed
 
 test("a last event ID older than the events are kept, or not an event ID at all, starts from now and says it did not resume", async () => {
   const now = Date.now();
-  const { app } = setup(() => now);
+  const { app } = await setup(() => now);
   await createFood(app, "Test Salt 1 kg");
   for (const sent of [cursorAt(now - 31 * DAY), "nonsense"]) {
     const stream = open(await app.request("/live", { headers: { "last-event-id": sent } }));
@@ -153,9 +153,9 @@ test("a last event ID older than the events are kept, or not an event ID at all,
 
 test("a person without permission to read gets a refusal, not a stream", async () => {
   const config = loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, "denied.sqlite")}` });
-  const host = createHost(config);
-  const context = { ...devContext(config.devLocale, config.devTimeZone), permissions: [] };
-  const app = createApp({ db: host.db, catalog: host.catalog, stock: host.stock, recipes: host.recipes, workflows: host.workflows, lookup: host.lookup, contextOf: () => Promise.resolve(context) });
+  const host = await createHost(config);
+  const context = { ...(await host.contextOf()), permissions: [] };
+  const app = createApp({ db: host.db, identity: host.identity, catalog: host.catalog, stock: host.stock, recipes: host.recipes, workflows: host.workflows, lookup: host.lookup, contextOf: () => Promise.resolve(context) });
   const response = await app.request("/live");
   expect(response.status).toBe(403);
   expect(response.headers.get("content-type")).not.toContain("text/event-stream");

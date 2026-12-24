@@ -11,6 +11,7 @@ import type { SQLiteBunDatabase } from "drizzle-orm/bun-sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import { z } from "zod";
 import { CATALOG_CONTRACT_VERSION } from "@gramstock/catalog-contract/routes";
+import { IDENTITY_CONTRACT_VERSION } from "@gramstock/identity-contract/routes";
 import { RECIPES_CONTRACT_VERSION } from "@gramstock/recipes-contract/routes";
 import { STOCK_CONTRACT_VERSION } from "@gramstock/stock-contract/routes";
 import { timestampFromMillis } from "@gramstock/shared/dates";
@@ -49,6 +50,7 @@ interface InstalledModule {
 
 /** The modules this host mounts. */
 const INSTALLED: readonly InstalledModule[] = [
+  { module: "identity", contractVersion: IDENTITY_CONTRACT_VERSION, adapter: "@gramstock/identity-sqlite" },
   { module: "catalog", contractVersion: CATALOG_CONTRACT_VERSION, adapter: "@gramstock/catalog-sqlite" },
   { module: "stock", contractVersion: STOCK_CONTRACT_VERSION, adapter: "@gramstock/stock-sqlite" },
   { module: "recipes", contractVersion: RECIPES_CONTRACT_VERSION, adapter: "@gramstock/recipes-sqlite" },

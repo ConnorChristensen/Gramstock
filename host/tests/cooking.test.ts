@@ -21,9 +21,9 @@ afterEach(() => {
 
 const configFor = (name: string) => loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, name)}`, GRAMSTOCK_DEV_TIME_ZONE: "Europe/London" });
 
-type Host = ReturnType<typeof createHost>;
+type Host = Awaited<ReturnType<typeof createHost>>;
 
-function hostOn(name: string, checkpoint?: (at: string) => void): Host {
+async function hostOn(name: string, checkpoint?: (at: string) => void): Promise<Host> {
   const config = configFor(name);
   return createHost(config, openDatabase(config.databasePath), { lookupBarcode: () => Promise.resolve({ status: "not_found" }) }, checkpoint);
 }
@@ -105,7 +105,7 @@ async function seen(host: Host, made: Awaited<ReturnType<typeof kitchen>>) {
 }
 
 test("F8: cooking takes the ingredients out, records the cook and keeps the leftovers, once however often it is sent", async () => {
-  const host = hostOn("cook.sqlite");
+  const host = await hostOn("cook.sqlite");
   const made = await kitchen(host);
   const before = await seen(host, made);
   await ok(host, "POST", "/recipes/cooks", made.request);
@@ -132,7 +132,7 @@ test("F8: cooking takes the ingredients out, records the cook and keeps the left
 });
 
 test("a refused cook writes nothing, and the same ID can be confirmed again", async () => {
-  const host = hostOn("refused.sqlite");
+  const host = await hostOn("refused.sqlite");
   const made = await kitchen(host);
   const before = await seen(host, made);
   const stale = made.request.deductions.map((entry) => ({ ...entry, expected_updated_at: "2020-01-01T00:00:00.000Z" }));
@@ -143,7 +143,7 @@ test("a refused cook writes nothing, and the same ID can be confirmed again", as
 });
 
 test("F8a: once the leftovers are used, undo is refused with the reason and changes nothing", async () => {
-  const host = hostOn("touched.sqlite");
+  const host = await hostOn("touched.sqlite");
   const made = await kitchen(host);
   await ok(host, "POST", "/recipes/cooks", made.request);
   await ok(host, "POST", `/stock/packages/${made.request.leftovers.package_id}/thaw`, { movement_id: newId(PackageId) });
@@ -160,7 +160,7 @@ const points = (steps: readonly string[]) => ["saved", ...steps.flatMap((step) =
 /** Runs one call that the host stops partway through, then starts a new host on the same file and lets it finish. */
 async function stoppedAt(name: string, at: string, set: (host: Host) => Promise<() => Promise<unknown>>): Promise<Host> {
   let stopping = false;
-  const first = hostOn(name, (reached) => {
+  const first = await hostOn(name, (reached) => {
     if (stopping && reached === at) {
       throw new Error("the host stops here");
     }
@@ -175,14 +175,14 @@ async function stoppedAt(name: string, at: string, set: (host: Host) => Promise<
     console.error = silenced;
   }
   first.db.$client.close();
-  const second = hostOn(name);
+  const second = await hostOn(name);
   await second.workflows.resume("all");
   return second;
 }
 
 for (const at of points(["deduct", "record", "leftovers"])) {
   test(`a cook stopped at "${at}" is finished at the next start`, async () => {
-    const whole = hostOn("whole.sqlite");
+    const whole = await hostOn("whole.sqlite");
     const reference = await kitchen(whole);
     await ok(whole, "POST", "/recipes/cooks", reference.request);
 
@@ -206,7 +206,7 @@ for (const at of points(["deduct", "record", "leftovers"])) {
 
 for (const at of points(["restore", "mark_undone"])) {
   test(`an undo stopped at "${at}" is finished at the next start`, async () => {
-    const whole = hostOn("whole.sqlite");
+    const whole = await hostOn("whole.sqlite");
     const reference = await kitchen(whole);
     await ok(whole, "POST", "/recipes/cooks", reference.request);
     await ok(whole, "POST", `/recipes/cooks/${reference.request.id}/undo`);
@@ -228,7 +228,7 @@ for (const at of points(["restore", "mark_undone"])) {
 }
 
 test("D7a: a package past its date is refused until it is confirmed, and can be left out of the plan", async () => {
-  const host = hostOn("past.sqlite");
+  const host = await hostOn("past.sqlite");
   const made = await kitchen(host);
   const old = newId(PackageId);
   await ok(host, "POST", "/stock/packages", { ids: [old], product_id: made.beans, date: "2020-01-01" });

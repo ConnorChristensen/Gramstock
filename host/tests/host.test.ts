@@ -40,7 +40,7 @@ const Events = z.array(z.object({ id: z.string(), type: z.string(), source: z.st
 const Code = z.object({ defined: z.boolean(), code: z.string(), status: z.number(), data: z.object({ code: z.string() }).loose().optional() });
 
 /** Creates a milk product with its date type and shelf lives, returning its ID. */
-async function createMilk(app: ReturnType<typeof createHost>["app"]) {
+async function createMilk(app: Awaited<ReturnType<typeof createHost>>["app"]) {
   const id = newId(FoodId);
   expect((await call(app, "POST", "/catalog/foods", { kind: "product", id, name: "Milk 1 L", measure: "ml", package_size: 1000 })).status).toBe(200);
   const shelfLife = await call(app, "PUT", `/stock/foods/${id}/shelf-life`, { expected_updated_at: null, date_type: "best_before", opened_days: 4, frozen_days: 90, thawed_days: 2 });
@@ -49,7 +49,7 @@ async function createMilk(app: ReturnType<typeof createHost>["app"]) {
 }
 
 test("a household's whole flow: create a food, add, open, freeze, scan out", async () => {
-  const { app } = createHost(configFor());
+  const { app } = await createHost(configFor());
   const milk = await createMilk(app);
   const [first, second] = [newId(PackageId), newId(PackageId)];
 
@@ -76,7 +76,7 @@ test("a household's whole flow: create a food, add, open, freeze, scan out", asy
 });
 
 test("query strings are read as the numbers and booleans the contract says", async () => {
-  const { app } = createHost(configFor());
+  const { app } = await createHost(configFor());
   const milk = await createMilk(app);
   const only = newId(PackageId);
   await call(app, "POST", "/stock/packages", { ids: [only], product_id: milk, date: "2027-01-15" });
@@ -91,7 +91,7 @@ test("query strings are read as the numbers and booleans the contract says", asy
 });
 
 test("a refusal has its status and a code with typed parameters, never a sentence", async () => {
-  const { app } = createHost(configFor());
+  const { app } = await createHost(configFor());
   const unknown = Code.parse((await call(app, "GET", `/catalog/foods/${newId(FoodId)}`)).json);
   expect(unknown).toMatchObject({ defined: true, code: "NOT_FOUND", status: 404, data: { code: "food_not_found" } });
 
@@ -111,7 +111,7 @@ test("a refusal has its status and a code with typed parameters, never a sentenc
 });
 
 test("a bug is a 500 that says nothing of what went wrong", async () => {
-  const host = createHost(configFor());
+  const host = await createHost(configFor());
   const broken = createApp({ ...host, contextOf: () => Promise.reject(new Error("secret detail")) });
   const silence = console.error;
   console.error = () => undefined;
@@ -125,7 +125,7 @@ test("a bug is a 500 that says nothing of what went wrong", async () => {
 });
 
 test("the event feed lists both modules' changes in order, after an event, and tells them apart", async () => {
-  const { app } = createHost(configFor());
+  const { app } = await createHost(configFor());
   const milk = await createMilk(app);
   await call(app, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: milk, date: "2027-01-15" });
   const all = Events.parse((await call(app, "GET", "/events")).json);
@@ -140,10 +140,11 @@ test("the event feed lists both modules' changes in order, after an event, and t
 });
 
 test("the registry lists the modules, at the contract version and migrations they run", async () => {
-  const { app } = createHost(configFor());
+  const { app } = await createHost(configFor());
   const modules = z.array(z.object({ module: z.string(), contract_version: z.string(), schema_version: z.number() })).parse((await call(app, "GET", "/modules")).json);
   expect(modules).toEqual([
     { module: "catalog", contract_version: "0.6.0", schema_version: 3 },
+    { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "recipes", contract_version: "0.4.0", schema_version: 2 },
     { module: "stock", contract_version: "0.8.0", schema_version: 4 },
   ]);
@@ -151,7 +152,7 @@ test("the registry lists the modules, at the contract version and migrations the
 
 test("restarting keeps the data and the registry, over a real socket", async () => {
   const config = configFor();
-  const first = createHost(config);
+  const first = await createHost(config);
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: first.app.fetch });
   const milk = newId(FoodId);
   const created = await fetch(`http://127.0.0.1:${String(server.port)}/catalog/foods`, {
@@ -164,14 +165,14 @@ test("restarting keeps the data and the registry, over a real socket", async () 
   first.db.$client.close();
 
   // A second start on the same file: migrating again changes nothing, and the food is still there.
-  const second = createHost(config);
+  const second = await createHost(config);
   expect((await call(second.app, "GET", `/catalog/foods/${milk}`)).status).toBe(200);
-  expect(Events.parse((await call(second.app, "GET", "/events")).json).map((event) => event.type)).toEqual(["catalog.food.created"]);
-  expect(z.array(z.object({ module: z.string() })).parse((await call(second.app, "GET", "/modules")).json)).toHaveLength(3);
+  expect(Events.parse((await call(second.app, "GET", "/events")).json).map((event) => event.type)).toEqual(["identity.household.created", "identity.person.created", "catalog.food.created"]);
+  expect(z.array(z.object({ module: z.string() })).parse((await call(second.app, "GET", "/modules")).json)).toHaveLength(4);
 });
 
 test("a recipe over HTTP: its dish is in the food list and only the recipe renames it", async () => {
-  const { app } = createHost(configFor());
+  const { app } = await createHost(configFor());
   const rice = newId(FoodId);
   await call(app, "POST", "/catalog/foods", { kind: "product", id: rice, name: "Test Rice", measure: "g", package_size: 500 });
   const [id, dish, step] = [newId(RecipeId), newId(FoodId), newId(RecipeStepId)];
@@ -213,7 +214,7 @@ test("a recipe over HTTP: its dish is in the food list and only the recipe renam
 });
 
 test("a loop made by a later change to a category is named over HTTP", async () => {
-  const { app } = createHost(configFor());
+  const { app } = await createHost(configFor());
   const sauces = newId(FoodId);
   await call(app, "POST", "/catalog/foods", { kind: "category", id: sauces, name: "Test Sauces", measure: "g" });
   const [id, dish, step] = [newId(RecipeId), newId(FoodId), newId(RecipeStepId)];
@@ -225,7 +226,7 @@ test("a loop made by a later change to a category is named over HTTP", async () 
 
 test("a barcode lookup asks the source in the person's language and answers with what it found", async () => {
   const asked: { barcode: string; language: string }[] = [];
-  const host = createHost(configFor(), undefined, {
+  const host = await createHost(configFor(), undefined, {
     lookupBarcode: (barcode, language) => {
       asked.push({ barcode, language });
       return Promise.resolve(barcode === "11111111" ? { status: "found", product: { barcode, name: "Test Milk 1 L", name_language: language, brand: null, measure: "ml", package_size: 1000, category_tags: [] } } : { status: "not_found" });
@@ -239,7 +240,7 @@ test("a barcode lookup asks the source in the person's language and answers with
 });
 
 test("E8: what is in stock decides what can be cooked, over HTTP", async () => {
-  const { app } = createHost(configFor());
+  const { app } = await createHost(configFor());
   const [beans, rice, kidney] = [newId(FoodId), newId(FoodId), newId(FoodId)];
   await call(app, "POST", "/catalog/foods", { kind: "category", id: beans, name: "Test Beans", measure: "g" });
   await call(app, "POST", "/catalog/foods", { kind: "product", id: rice, name: "Test Rice", measure: "g", package_size: 500 });

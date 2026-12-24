@@ -1,26 +1,38 @@
 // Starts the host: reads and checks the settings, opens and migrates the database, wires the modules to
-// their SQLite storage (stock and recipes on the real catalog, through the catalog's contract) and serves HTTP.
+// their SQLite storage (stock and recipes on the real catalog, through the catalog's contract), makes the
+// household if there is none yet, and serves HTTP.
 // `bun run dev` runs it in development mode.
 import { createCatalog } from "@gramstock/catalog/catalog";
 import { createSqliteStorage as createCatalogStorage } from "@gramstock/catalog-sqlite/sqlite-storage";
+import { createIdentity } from "@gramstock/identity/identity";
+import { createSqliteStorage as createIdentityStorage } from "@gramstock/identity-sqlite/sqlite-storage";
+import { CountryCode } from "@gramstock/identity-contract/records";
 import { createRecipes } from "@gramstock/recipes/recipes";
 import { createSqliteStorage as createRecipesStorage } from "@gramstock/recipes-sqlite/sqlite-storage";
 import { createStock } from "@gramstock/stock/stock";
 import { createSqliteStorage as createStockStorage } from "@gramstock/stock-sqlite/sqlite-storage";
 import { createOpenFoodFacts } from "@gramstock/open-food-facts/open-food-facts";
 import type { BarcodeLookupPort } from "@gramstock/shared/barcode-lookup";
+import type { Locale } from "@gramstock/shared/request-context";
 import { createSerializer } from "@gramstock/shared/serializer";
 import { createApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import type { HostConfig } from "./config.ts";
 import { migrateAll, openDatabase } from "./database.ts";
 import type { HostDatabase } from "./database.ts";
-import { devContext } from "./dev-context.ts";
+import { DEV_PERSON, devContext } from "./dev-context.ts";
 import { createWorkflows } from "./workflows.ts";
 import { version } from "../package.json" with { type: "json" };
 
+/** A new household's country: the region of the language (`nl` is `NL`), else the language's usual one (`es-419` is `ES`). */
+function countryOf(locale: Locale): CountryCode {
+  const tag = new Intl.Locale(locale);
+  const region = CountryCode.safeParse(tag.maximize().region);
+  return region.success ? region.data : CountryCode.parse(new Intl.Locale(tag.language).maximize().region);
+}
+
 /** Everything the host runs on: the database, the modules wired together, and the HTTP app. */
-export function createHost(
+export async function createHost(
   config: HostConfig,
   db: HostDatabase = openDatabase(config.databasePath),
   /** Tests pass a fake; otherwise unknown barcodes go to Open Food Facts. */
@@ -31,13 +43,26 @@ export function createHost(
   migrateAll(db);
   // One connection, so one serializer: transactions of different modules wait for each other.
   const serialize = createSerializer();
+  const identity = createIdentity({ storage: createIdentityStorage(db, { serialize }) });
   const catalog = createCatalog({ storage: createCatalogStorage(db, { serialize }) });
   const stock = createStock({ storage: createStockStorage(db, { serialize }), catalog });
   const recipes = createRecipes({ storage: createRecipesStorage(db, { serialize }), catalog, stock });
-  const context = devContext(config.devLocale, config.devTimeZone);
+  // Until there is a first run (J1), the household and the development person are made from the settings, once.
+  await identity.setUp({
+    household: { name: config.devHouseholdName, time_zone: config.devTimeZone, locale: config.devLocale, country: countryOf(config.devLocale) },
+    person: { id: DEV_PERSON, display_name: config.devPersonName },
+  });
+  /** Read for each request, so a change to the household counts at once. */
+  const contextOf = async () => {
+    const facts = await identity.contextFacts(DEV_PERSON);
+    if (facts === null) {
+      throw new Error("the development person isn't in the household");
+    }
+    return devContext(config.devLocale, facts);
+  };
   const workflows = createWorkflows({ db, serialize, recipes, stock, checkpoint });
-  const app = createApp({ db, catalog, stock, recipes, workflows, lookup, contextOf: () => Promise.resolve(context) });
-  return { app, catalog, stock, recipes, workflows, lookup, db };
+  const app = createApp({ db, identity, catalog, stock, recipes, workflows, lookup, contextOf });
+  return { app, identity, catalog, stock, recipes, workflows, lookup, db, contextOf };
 }
 
 /** What the previous run of this file left to end, when `bun --hot` ran it again in the same process. */
@@ -49,7 +74,7 @@ const previousRun = (globalThis.__gramstockRun ??= {});
 if (import.meta.main) {
   try {
     const config = loadConfig(Bun.env);
-    const { app, catalog, stock, recipes, workflows, db } = createHost(config);
+    const { app, identity, catalog, stock, recipes, workflows, db } = await createHost(config);
     // Runs cut short by the last stop are finished before anything is served (ERD section 12); one that fails
     // again is retried once a minute, backing off.
     await workflows.resume("all");
@@ -57,7 +82,7 @@ if (import.meta.main) {
     resumeTimer.unref();
     // Events older than 30 days are deleted (ERD section 12): at start, then once a day.
     const prune = async () => {
-      const deleted = (await catalog.pruneEvents()) + (await stock.pruneEvents()) + (await recipes.pruneEvents());
+      const deleted = (await identity.pruneEvents()) + (await catalog.pruneEvents()) + (await stock.pruneEvents()) + (await recipes.pruneEvents());
       if (deleted > 0) {
         console.log(`deleted ${String(deleted)} events older than 30 days`);
       }

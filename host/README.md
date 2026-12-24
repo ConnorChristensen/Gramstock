@@ -1,21 +1,21 @@
 # host
 
-One Hono process on Bun that mounts the installed modules (catalog, stock and recipes so far), opens and migrates one SQLite file, and serves their HTTP APIs. It is the only place that knows which modules are installed and who is asking ([ERD section 12](../docs/erd.md#12-running-across-processes-events-request-context-workflows)).
+One Hono process on Bun that mounts the installed modules (identity, catalog, stock and recipes so far), opens and migrates one SQLite file, and serves their HTTP APIs. It is the only place that knows which modules are installed and who is asking ([ERD section 12](../docs/erd.md#12-running-across-processes-events-request-context-workflows)).
 
 | File | What it does |
 |---|---|
 | `src/config.ts` | Reads and checks the settings; a bad one stops the start and is named |
 | `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
 | `src/dev-context.ts` | The request context of development mode |
-| `src/app.ts` | The routes: `/catalog/*`, `/stock/*`, `/recipes/*`, `/lookup/barcode/{barcode}`, `/events`, `/live`, `/modules` |
+| `src/app.ts` | The routes: `/identity/*`, `/catalog/*`, `/stock/*`, `/recipes/*`, `/lookup/barcode/{barcode}`, `/events`, `/live`, `/modules` |
 | `src/workflows.ts` | Cooking and undo, as repeat-safe steps saved in `host_workflow_run`; unfinished runs are retried at start and then once a minute, backing off |
 | `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
-| `src/main.ts` | Wires the real catalog into stock and recipes, and stock into recipes, on one connection and one serializer, and starts the server |
+| `src/main.ts` | Wires the real catalog into stock and recipes, and stock into recipes, on one connection and one serializer, makes the household if there is none, and starts the server |
 | `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`, `host_workflow_run`) and their migrations |
 | `tests/` | Config checks, and the whole flow over HTTP |
 
 ## Development mode
-There is no sign-in yet. The host starts only with `GRAMSTOCK_DEV_MODE=1` (`bun run dev` sets it), and then every request is made by one fixed person with every permission. It listens on `127.0.0.1` only by default. Don't expose it: anyone who can reach the port is the household. [Settings](#settings) lists what you can change.
+There is no sign-in yet. The host starts only with `GRAMSTOCK_DEV_MODE=1` (`bun run dev` sets it), and then every request is made by one fixed person with every permission: an organiser of the household, made at the first start, whose role and whose household's time zone are read for each request. It listens on `127.0.0.1` only by default. Don't expose it: anyone who can reach the port is the household. [Settings](#settings) lists what you can change.
 
 ## Try it
 ```sh
@@ -142,7 +142,11 @@ curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/j
 | `GRAMSTOCK_BACKEND_HOST`, `GRAMSTOCK_BACKEND_PORT` | `127.0.0.1`, `3000` | where to listen |
 | `GRAMSTOCK_OPEN_FOOD_FACTS_URL` | `https://world.openfoodfacts.org` | where unknown barcodes are looked up; an `http` or `https` address |
 | `GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS` | `4000` | the wait between two lookups; 4000 keeps under Open Food Facts' 15 reads a minute per IP address, so lower it only for a server of your own or a test stand-in |
-| `GRAMSTOCK_DEV_LOCALE`, `GRAMSTOCK_DEV_TIME_ZONE` | `en-US`, the machine's | the development person's language and the household's time zone |
+| `GRAMSTOCK_DEV_LOCALE` | `en-US` | the development person's language; a new household's language, and its country, from the language's region (`en-US` is `US`) |
+| `GRAMSTOCK_DEV_TIME_ZONE` | the machine's | a new household's time zone |
+| `GRAMSTOCK_DEV_HOUSEHOLD_NAME`, `GRAMSTOCK_DEV_PERSON_NAME` | `Household`, `Organiser` | what a new household and its first person are called |
+
+A **new** household is one made now: these settings are read at the first start of a database, and what was changed since is not undone by them.
 
 ## Adding a migration
 Edit a module's `adapters/sqlite/src/schema.ts` (or `host/src/schema.ts`), then run `bunx drizzle-kit generate --config drizzle.config.ts --name <what>` in that folder. Migrations are generated, never edited by hand. The host applies them on start.
