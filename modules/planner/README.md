@@ -4,7 +4,19 @@ The week plan ([F](../../docs/features/f-week-planner/prd.md)).
 
 | Folder | What it holds |
 |---|---|
+| `src/` | `@gramstock/planner`: the rules, `createPlanner({ storage, catalog, identity, recipes })`, and the HTTP router |
 | `contract/` | `@gramstock/planner-contract`: records, views, refusal codes, events, HTTP routes, ports to other modules, the storage port and its test suite |
 | `adapters/memory/` | `@gramstock/planner-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/planner-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
 | `tests/` | the module's tests |
+
+## What it does so far
+- **Set up:** `setUp` makes the meal slots (breakfast, lunch, dinner, snacks, in the household's language) and the first day of the week usual in its country, if the plan has none. Only the host calls it, at every start.
+- **Meals:** a recipe to cook, leftovers of a batch planned in the week before, or a food, with who eats and how many grams each. Added, changed (who eats, grams, extra) and removed, from today on. A meal others are eaten from stays until they are removed.
+- **The week:** seven days from the household's first day, each cook with its batch size (the portions, those eaten from it later, the extra), and what stock can't cover for meals from today on, earlier meals first. A removed person drops out of the meals to come.
+- **Who may:** reading needs `planner:read`, writing `planner:write`; the slots, the week start and usual portions are an organiser's.
+- **Events:** `planner.day.changed` (the date) and `planner.settings.changed`, kept 30 days.
+- **Without recipes** only foods can be planned, and nothing is checked against stock.
+
+## Not built yet
+Marking meals cooked or eaten and undoing it (F8, F8a), screens, correcting past days (F10a), logging a meal (F15), templates (F14), copying weeks and trends (F12, F13), and everything that needs nutrition (F3's automatic portions, F6, F7, F11).

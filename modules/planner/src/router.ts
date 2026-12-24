@@ -1,0 +1,62 @@
+// The planner HTTP API: the contract's routes (`plannerContract`) implemented over an `Planner`. The host mounts
+// the result under `/planner`; each call carries the request context. A refusal (`PlannerFailure`) becomes the
+// contract's named error with its `PlannerError` as data; anything else is a bug and passes through as a 500.
+import { implement, ORPCError } from "@orpc/server";
+import type { Planner } from "@gramstock/planner-contract/api";
+import type { PlannerError } from "@gramstock/planner-contract/errors";
+import { PlannerFailure } from "@gramstock/planner-contract/errors";
+import { plannerContract, plannerRefusals, refusalNameOf } from "@gramstock/planner-contract/routes";
+import { invalidInputOf } from "@gramstock/shared/invalid-input";
+import type { RequestContext } from "@gramstock/shared/request-context";
+import { batchToWire, usualPortionToWire, weekToWire } from "@gramstock/planner-contract/wire";
+
+export interface PlannerCallContext {
+  readonly request: RequestContext;
+}
+
+/** For the handler that serves the router: an input the schema refused becomes the module's `invalid_input` refusal. */
+export async function refuseInvalidInput<Result>(options: { next: () => Promise<Result> }): Promise<Result> {
+  try {
+    return await options.next();
+  } catch (error) {
+    if (error instanceof ORPCError && error.code === "BAD_REQUEST" && !error.defined) {
+      const invalid = invalidInputOf(error.cause);
+      if (invalid !== null) {
+        const data: PlannerError = { code: "invalid_input", ...invalid };
+        throw new ORPCError("BAD_REQUEST", { status: plannerRefusals.BAD_REQUEST.status, data, defined: true, cause: error });
+      }
+    }
+    throw error;
+  }
+}
+
+export function createPlannerRouter(planner: Planner) {
+  const os = implement(plannerContract)
+    .$context<PlannerCallContext>()
+    .use(async ({ next }) => {
+      try {
+        return await next();
+      } catch (error) {
+        if (error instanceof PlannerFailure) {
+          const name = refusalNameOf(error.error);
+          throw new ORPCError(name, { status: plannerRefusals[name].status, data: error.error, defined: true, cause: error });
+        }
+        throw error;
+      }
+    });
+
+  return os.router({
+    getSlots: os.getSlots.handler(({ context }) => planner.getSlots(context.request)),
+    updateSlots: os.updateSlots.handler(({ input, context }) => planner.updateSlots(context.request, input)),
+    getSettings: os.getSettings.handler(({ context }) => planner.getSettings(context.request)),
+    updateSettings: os.updateSettings.handler(({ input, context }) => planner.updateSettings(context.request, input)),
+    listUsualPortions: os.listUsualPortions.handler(async ({ context }) => (await planner.listUsualPortions(context.request)).map(usualPortionToWire)),
+    setUsualPortion: os.setUsualPortion.handler(async ({ input, context }) => usualPortionToWire(await planner.setUsualPortion(context.request, input))),
+    getWeek: os.getWeek.handler(async ({ input, context }) => weekToWire(await planner.getWeek(context.request, input))),
+    listBatches: os.listBatches.handler(async ({ input, context }) => (await planner.listBatches(context.request, input)).map(batchToWire)),
+    addEntry: os.addEntry.handler(({ input, context }) => planner.addEntry(context.request, input)),
+    updateEntry: os.updateEntry.handler(({ input, context }) => planner.updateEntry(context.request, input)),
+    removeEntry: os.removeEntry.handler(({ input, context }) => planner.removeEntry(context.request, input)),
+    listEvents: os.listEvents.handler(({ input, context }) => planner.listEvents(context.request, input)),
+  });
+}
