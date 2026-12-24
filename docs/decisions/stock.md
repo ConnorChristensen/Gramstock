@@ -4,6 +4,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-24: Cooking opens a sealed package it takes part of
+- **Decision:** when a cook takes some of a sealed package and leaves some, the package is opened, and its date changes as for any opening (D5). Undoing the cook seals it again with its old date. Decided by the user.
+- **Alternatives:** lower the amount and leave the package sealed until someone opens it.
+- **Why:** to take some out, it has been opened. Left sealed it would keep the sealed date, which is too late, and be drawn from after packages opened later.
+- **Given up:** one cook can shorten dates without a person tapping "open".
+- **Affects:** D5, D7, F8a; [D's ERD](../features/d-stock/erd.md).
+
 ## 2026-12-24: The last hour's scans are part of the scan screen
 - **Decision:** there is one scan screen, `/scan`. It always shows what was scanned in during the last hour from any device (D16), this one included, beside the camera on a wide screen and under it on a phone. A scan-in appears only there. The screen's own log holds what that list can't: scans in the other modes and what went wrong. Decided by the user (one screen showing the last hour's scans from every device). Built this way and not yet confirmed: keeping that log, and the layout.
 - **Alternatives:** a second screen at `/scan/recent` with the list in place of the camera, for a screen in the kitchen.

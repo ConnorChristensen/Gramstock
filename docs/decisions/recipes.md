@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: A food that is never stocked reads "not stocked"
+- **Decision:** on a recipe's page, the In stock cell of a food marked never kept in stock (B9a) reads "not stocked", with a tick. Decided by the user.
+- **Alternatives:** "always there"; an empty cell.
+- **Why:** it says why there is no amount, in the words of the food's own setting.
+- **Given up:** the words don't say outright that the food is there for this recipe; the tick does.
+- **Affects:** B9a, E8.
+
 ## 2026-12-24: A short sub-recipe says whether the rest can be made
 - **Decision:** on a recipe's page, a sub-recipe's dish there isn't enough of reads "have 50 g of 150 g" and under it "the rest can be made", with a tick and not counted as missing, or "to make the rest, missing: Carrots", with a warning. Decided by the user.
 - **Alternatives:** the amounts only, with missing foods named in the recipe list alone; a warning whenever the dish itself is short.

@@ -184,7 +184,6 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
    - A recipe's page says under a food that it is optional, or deleted.
    - A category made on an ingredient is given g or ml in the place of the unit, g until changed.
 5. **Built in "cookable now" but not confirmed by the product owner:**
-   - A food that is never stocked (B9a) reads "not stocked" in the In stock column.
    - "have 300 g of 500 g" gives the food's whole need over every line and level, so it can be more than its own line says.
    - An optional ingredient that is short says so without a warning, and isn't counted as missing.
    - "300 g in the freezer" is shown under a food whenever some of its stock is frozen.

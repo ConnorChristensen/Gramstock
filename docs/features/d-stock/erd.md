@@ -99,7 +99,7 @@ Keep-stocked rules (B9) are in [B](../b-foods/erd.md); shelf-life settings in [C
 
 ## Undoing a cook (F8a)
 A cook can be undone **only while none of the packages it drew from has been removed and its leftovers package is untouched** (nothing deducted from it, not opened, frozen or removed). Otherwise undo is refused with the reason ("can't undo: Milk 1 L has been scanned out").
-- Each of the cook's deductions gets an `undo` movement that puts the amount back on its package; its shortfalls are marked resolved; the leftovers package is removed. Nothing is deleted, so the history shows the cook and its undo.
+- Each of the cook's deductions gets an `undo` movement that puts the amount back on its package; a package the cook opened (D7) is sealed again, with the date it had; its shortfalls are marked resolved; the leftovers package is removed. Nothing is deleted, so the history shows the cook and its undo.
 - It runs as the host's **undo-cook workflow**: repeat-safe, keyed by the cook's ID.
 - Undo depends on the packages still being there, not on how long events are kept: events only say *that* something changed (section 12 of the overview), while `stock_movement` is the permanent record of *what* changed.
 
