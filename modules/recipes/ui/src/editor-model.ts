@@ -1,6 +1,6 @@
 // The recipe editor's state and what can be done to it, as pure functions so it is tested without a screen. Everything typed is
-// kept as text; `readDraft` turns it into what the API takes, or into the list of what has to be put right. Nothing is guessed,
-// clamped or silently dropped.
+// kept as text; `readDraft` turns it into what the API takes, or into the list of what has to be put right. Nothing is guessed or
+// clamped, and nothing that was entered is silently dropped.
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { FoodId, newId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import { normalizeText } from "@gramstock/shared/text";
@@ -66,8 +66,9 @@ export function draftOf(view: RecipeViewWire, locale: string): Draft {
   };
 }
 
+/** A new step starts with one empty line, ready to type the first ingredient on. */
 export function addStep(draft: Draft): Draft {
-  return { ...draft, steps: [...draft.steps, newStep()] };
+  return { ...draft, steps: [...draft.steps, { ...newStep(), lines: [newLine()] }] };
 }
 
 export function removeStep(draft: Draft, id: RecipeStepId): Draft {
@@ -186,6 +187,9 @@ export type Read = { readonly ok: true; readonly value: Contents } | { readonly 
 
 const clean = (text: string): string => normalizeText(text).trim();
 
+/** A line nothing was entered on. It stands for no ingredient, since a step may have none (E1). */
+const isBlank = (line: Line): boolean => line.food === null && line.amount.trim() === "" && !line.optional && clean(line.note) === "";
+
 /** A typed amount: up to 3 decimals, either decimal separator, above 0. */
 function amountOf(text: string): number | null {
   const trimmed = text.trim();
@@ -229,6 +233,9 @@ export function readDraft(draft: Draft, archived: ReadonlySet<FoodId>): Read {
     }
     steps.push({ id: step.id, text });
     for (const [lineIndex, line] of step.lines.entries()) {
+      if (isBlank(line)) {
+        continue;
+      }
       lines += 1;
       const problem = (code: ProblemCode) => {
         problems.push({ at: "line", step: number, line: lineIndex + 1, lineId: line.id, food: line.food?.id ?? null, code });

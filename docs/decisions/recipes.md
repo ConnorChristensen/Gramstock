@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: A new step starts with an empty ingredient line
+- **Decision:** "Add a step" in the recipe editor makes the step with one empty ingredient line and puts the focus in its food box. Decided by the user, so that the keyboard goes from a new step straight to its first ingredient. A line with nothing entered on it (no food, amount, note or "optional") is left out on save, without a complaint.
+- **Alternatives:** a new step with no line, and the focus on "Add an ingredient" (two presses of Enter to reach the food box); refusing to save until the empty line is filled or removed.
+- **Why:** most steps add something. A step may also add nothing (E1), and its empty line shouldn't have to be removed by hand.
+- **Given up:** a step without ingredients shows an empty line in the editor until the recipe is saved.
+- **Affects:** E1.
+
 ## 2026-12-24: An ingredient's food is typed before its amount
 - **Decision:** on each ingredient line of the recipe editor, the food box comes first, then the amount and its unit. On a phone the food has its own line, with the amount below it. Decided by the user, who found it more natural to name the item and then say how much.
 - **Alternatives:** the amount first, as the editor's designs have it and as a written recipe reads.

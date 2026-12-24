@@ -28,7 +28,8 @@ function filled(): Draft {
   if (first === undefined || second === undefined) {
     throw new Error("two steps expected");
   }
-  draft = addLine(addLine(addLine(draft, first.id), first.id), second.id);
+  // The second step was added with its line.
+  draft = addLine(addLine(draft, first.id), first.id);
   draft = setStepText(setStepText(draft, first.id, "Fry"), second.id, "Simmer");
   for (const [index, line] of draft.steps.flatMap((step) => step.lines).entries()) {
     draft = setLine(draft, line.id, { food: existing, amount: String(index + 1) });
@@ -74,13 +75,23 @@ test("an empty draft names everything that is missing", () => {
   expect(problemsOf({ ...emptyDraft(), name: "Test", steps: [] })).toEqual(["no_steps"]);
 });
 
-test("a line needs a food that still exists and an amount above zero; nothing is dropped silently", () => {
+test("a line with anything on it needs a food that still exists and an amount above zero", () => {
   let draft = filled();
-  draft = setLine(draft, lineAt(draft, 0, 0).id, { food: null, amount: "" });
+  draft = setLine(draft, lineAt(draft, 0, 0).id, { food: null, amount: "", optional: true });
   draft = setLine(draft, lineAt(draft, 0, 1).id, { amount: "0" });
   draft = setLine(draft, lineAt(draft, 1, 0).id, { amount: "1.2345" });
   expect(problemsOf(draft)).toEqual(["food_required", "amount_required", "amount_invalid", "amount_invalid"]);
   expect(problemsOf(filled(), new Set([FOOD]))).toEqual(["food_archived", "food_archived", "food_archived"]);
+});
+
+test("a line nothing was entered on is no ingredient; anything entered on it makes it one", () => {
+  const draft = addStep(filled());
+  const blank = lineAt(draft, 2, 0).id;
+  const read = readDraft(setStepText(draft, stepAt(draft, 2).id, "Rest"), new Set());
+  expect(read.ok && read.value.ingredients).toHaveLength(3);
+  for (const patch of [{ note: "to taste" }, { optional: true }]) {
+    expect(problemsOf(setLine(setStepText(draft, stepAt(draft, 2).id, "Rest"), blank, patch))).toEqual(["food_required", "amount_required"]);
+  }
 });
 
 test("a no cooking recipe sends no finished weight, whatever was typed before", () => {

@@ -195,13 +195,20 @@ test("the picker offers foods and dishes, not the recipe's own, and buttons move
   });
 });
 
-test("adding a step puts the focus on its \"Add an ingredient\"", async () => {
+test("a new step comes with an empty line, its food box focused, which saves as no ingredient", async () => {
   const user = userEvent.setup();
-  show(fakeHost().api, editor(CHILI));
+  const host = fakeHost();
+  show(host.api, editor(CHILI));
   await user.click(await screen.findByRole("button", { name: "Add a step" }));
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add an ingredient to step 3" }));
-  await user.click(screen.getByRole("button", { name: "Add a step" }));
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add an ingredient to step 4" }));
+  const food = document.activeElement;
+  expect(food?.getAttribute("role")).toBe("combobox");
+  expect(food?.closest("ul")?.getAttribute("aria-label")).toBe("Ingredients of step 3");
+  await user.type(screen.getByRole("textbox", { name: "Instructions for step 3" }), "Rest.");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => { expect(host.writes()).toHaveLength(1); });
+  expect(host.writes()[0]).toMatchObject({ path: "updateRecipe", input: { steps: [{ text: "Fry the onions." }, { text: "Simmer." }, { text: "Rest." }] } });
+  expect(host.writes()[0]?.input["ingredients"]).toHaveLength(2);
 });
 
 test("adding an ingredient puts the focus on its food box, and moving a line doesn't take it back", async () => {
