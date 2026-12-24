@@ -28,7 +28,7 @@ E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a
 - **HTTP:** the host mounts `createRecipesRouter(recipes, workflows)` at `/recipes` ([host](../../host/README.md)); every route is in `contract/openapi.json`.
 
 ## Not built yet
-Cooking from the plan (F8), "missing 1" and "missing 2" filters (E8), leaving expired packages out of "cookable now" (E8), the warning about food past its date (E8a), images, times, tags, templates, "to taste", spoons, unit counts (B7) and pasted recipes (E9a).
+Cooking from the plan (F8), "missing 1" and "missing 2" filters (E8), leaving expired packages out of "cookable now" (E8), the warning about food past its date (E8a) and asking before cooking whether to use it (D7a), images, times, tags, templates, "to taste", spoons, unit counts (B7) and pasted recipes (E9a).
 
 ## Using it
 ```ts

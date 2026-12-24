@@ -40,12 +40,26 @@ A product's stock = the sum of its packages' remaining amounts, shown in g/ml (e
 ### D7. Automatic deductions
 **M** · For: [Organiser]
 
-Cooking (F8) subtracts amounts, taking from opened packages first, then the soonest-dated, and moving on to the next package when one runs out. A sealed package that is left with some in it is **opened** (D5). Frozen packages are skipped unless no other stock is left. For a **category** ingredient, the same order applies across all packages of every product inside it. The app picks the products itself and **never asks which one was used**; they are listed with the other deductions (F8). Which product was used changes stock only, not the meal's nutrition (E1b).
+Cooking (F8) subtracts amounts, taking from opened packages first, then the soonest-dated, and moving on to the next package when one runs out. A sealed package that is left with some in it is **opened** (D5). Frozen packages are skipped unless no other stock in date is left. For a **category** ingredient, the same order applies across all packages of every product inside it. The app picks the products itself and **never asks which one was used**; they are listed with the other deductions (F8). Packages past their date come last, and only with the person's yes (D7a). Which product was used changes stock only, not the meal's nutrition (E1b).
+
+### D7a. Ask before using food past its date
+**M** · For: [Organiser], [Member]
+
+**Deductions (D7) take packages past their date, overdue or expired (C1), last of all,** after every other package of the food, frozen ones included. If the packages still in date cover the batch, nothing is asked: opening another can from the pantry is no problem.
+
+**If they don't, the recipe relies on food past its date, and the app asks before cooking starts,** while there is still time to go to the shop: for each such package it would need, whether to use it. The question names the food, the date and which kind of date it is. It has no answer filled in, and the answer is not remembered for the next cook.
+
+- **Use it:** it is deducted with the rest.
+- **Don't use it:** it stays in stock as it was and doesn't count for this cook. What is then missing is shown as short (E8), and is a shortfall (D11) if the dish is cooked anyway.
+
+*Example:* a recipe needs 400 g of tomatoes. With one can past its date and one in date, the one in date is used and nothing is asked. With only the old can, the app asks.
+
+The question comes on "Start cooking", or on "Cooked" when cook mode is skipped. The confirmation (F8) asks only about a package not asked about yet, as when the batch was made bigger ([decision](../../decisions/stock.md#2026-12-24-food-past-its-date-is-a-last-resort-and-the-person-is-asked-before-cooking)).
 
 ### D8. Scan out
 **M** · For: [Organiser], [Member]
 
-**Scan out = package finished or binned:** removes that product's package that the deductions are currently drawing from (opened first, then soonest-dated) **whatever its remaining amount**, so the total drops to the sum of the packages left. *Example:* two 1 L milks (2 L); cooking used 700 ml (that package now has 300 ml left, the other 1000 ml), so the total shows 1.3 L. Scanning one milk out removes the 300 ml package, and the total shows 1 L.
+**Scan out = package finished or binned:** removes that product's package that the deductions are currently drawing from (opened first, then soonest-dated, past its date or not) **whatever its remaining amount**, so the total drops to the sum of the packages left. *Example:* two 1 L milks (2 L); cooking used 700 ml (that package now has 300 ml left, the other 1000 ml), so the total shows 1.3 L. Scanning one milk out removes the 300 ml package, and the total shows 1 L.
 
 ### D9. Binned
 **M** · For: [Organiser], [Member]

@@ -4,7 +4,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
-## 2026-12-24: A recipe warns when cooking it would use food past its date
+## 2026-12-24: A recipe warns when cooking it would use food past its date (when to warn superseded by [a last resort](stock.md#2026-12-24-food-past-its-date-is-a-last-resort-and-the-person-is-asked-before-cooking))
 - **Decision:** the warning (E8a) shows when this batch would take from a package past its date, on the recipe's page, in cook mode and in the cook confirmation. An expired package doesn't count as in stock for "cookable now"; an overdue one does. Decided by the user.
 - **Alternatives:** warn about any old package of the food; count expired packages too; also warn in the recipe list.
 - **Why:** the warning matters when the food is about to be used, and one about a package that stays on the shelf would be noise. The app says to bin expired food, so it can't also call a recipe cookable with it; overdue food is usually still fine.

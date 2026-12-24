@@ -50,7 +50,7 @@ Guideline flags per person, from the built-in guideline (I2) (salt, saturated an
 ### F8. Mark an entry cooked
 **M** · For: [Organiser], [Member]
 
-Confirm the ingredient deductions (adjustable, e.g. "used 100 g of eggs, not 150 g"), which are taken from stock (D7). Optional ingredients are deducted too, and one that isn't in stock is no shortfall (D11). The batch weight is the recipe's finished weight scaled to what was cooked: it is filled in and can be changed, and nobody has to weigh ([decision](../../decisions/recipes.md#2026-12-24-what-the-cook-confirmation-asks-before-the-planner-exists)). The meal's portions are served from it; **the remainder goes into stock as leftovers** (D12). For a single product or category entry, cooked just deducts it.
+Confirm the ingredient deductions (adjustable, e.g. "used 100 g of eggs, not 150 g"), which are taken from stock (D7). Packages past their date are taken only if the person said yes before cooking (D7a). Optional ingredients are deducted too, and one that isn't in stock is no shortfall (D11). The batch weight is the recipe's finished weight scaled to what was cooked: it is filled in and can be changed, and nobody has to weigh ([decision](../../decisions/recipes.md#2026-12-24-what-the-cook-confirmation-asks-before-the-planner-exists)). The meal's portions are served from it; **the remainder goes into stock as leftovers** (D12). For a single product or category entry, cooked just deducts it, asking first if it relies on a package past its date (D7a).
 
 ### F8a. Undo cooked
 **M** · For: [Organiser], [Member]

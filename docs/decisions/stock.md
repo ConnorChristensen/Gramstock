@@ -4,6 +4,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-24: Food past its date is a last resort, and the person is asked before cooking
+- **Decision:** cooking takes packages past their date after all others. Only when the rest don't cover the batch does the app warn (E8a) and ask, before cooking starts, whether to use each one, with no answer filled in and none remembered (D7a). Decided by the user.
+- **Alternatives:** take them in the usual order and only warn; warn or ask about any old package; ask in the cook confirmation, once the food is already used.
+- **Why:** opening another can from the pantry is no problem; having to go to the shop is a big one, so that is what has to be known before starting. Whether old food is still good is a person's judgement, case by case. Where judgement is involved, the app asks and doesn't assume.
+- **Given up:** someone who would happily use an overdue package first isn't offered it, so it can stay on the shelf until they notice it in the stock view.
+- **Affects:** C1, D7, D7a, D8, D11, E8a, E11, F8; [D's ERD](../features/d-stock/erd.md). Supersedes when to warn in [the recipes decision](recipes.md#2026-12-24-a-recipe-warns-when-cooking-it-would-use-food-past-its-date-when-to-warn-superseded-by-a-last-resort).
+
 ## 2026-12-24: A shortfall is a message on Today, naming the recipe and date
 - **Decision:** the warning comes before cooking, where the recipe shows what there isn't enough of (E8). If a cook still asks for more than the records hold, the recipe and date are kept, and Today shows them as a message once it is built. The stock view shows nothing. Decided by the user.
 - **Alternatives:** a "Check stock" filter in the stock view; flagged foods as rows in it, with a badge; a box above its list.
