@@ -162,7 +162,7 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
 | Can't calculate (E6) | the ingredients, at any depth, counted in pieces with no portion weight, or in a loop, with what each is missing; then every nutrient is unknown. A missing density never causes this (B8a) |
 
 ## Computed by recipes with stock (no tables)
-- **Cookable now / missing 1 / missing 2** (E8): for each non-optional ingredient, `available` from stock vs the amount for the batch.
+- **Cookable now / missing 1 / missing 2** (E8): for each non-optional ingredient, `available` from stock vs the amount for the batch. What is short of a sub-recipe's dish is expanded into its own ingredients, level by level, and a food needed in several places is counted once against its stock.
 
 ## Open questions
 1. **How a meal from a template stores one person's swaps** (F14): one recipe per different bowl, with each person's portion pointing at theirs, or one recipe with per-person ingredient rows. The planner's `planner_portion` assumes every eater eats the same dish.

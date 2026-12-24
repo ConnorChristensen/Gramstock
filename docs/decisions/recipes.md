@@ -4,6 +4,46 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: What the first recipes build leaves out
+- **Decision:** the first build of recipes leaves out parts that lean on something not built yet. All stay requirements. Decided by the user:
+  - **Nutrition** (E1a, E4, E6): no nutrient values on any recipe screen.
+  - **"Who ate":** the cook confirmation has one **Eaten now** amount for the whole household instead of a list of people. Made minus eaten becomes leftovers (D12). The list comes with sign-in and the planner.
+  - **Templates** (E12): with the planner, the only thing that uses them.
+  - **Named portions** (B7): an ingredient is typed in g, ml, tsp or tbsp.
+  - **"To taste" ingredients** (E1c), and **tags, times and images** (E1). Ingredient notes and optional ingredients are in.
+- **Alternatives:** wait for the planner and sign-in; put all leftovers in stock without asking what was eaten; one unnamed portion weight per food, as the editor's design draws it; build the template editor before anything can use it.
+- **Why:** cooking from stock is useful without people or a plan, and each part left out can be added without changing what is stored for the rest.
+- **Given up:** "2 onions" has to be typed in grams, and salt to taste needs an amount or stays in the step's text. Nothing records who ate a dish cooked before the planner exists.
+- **Affects:** B7, D12, E1, E1a, E1c, E4, E6, E12, F8.
+
+## 2026-12-24: The finished weight is not required, though the editor's design marks it so
+- **Decision:** a recipe can be saved without a finished weight. The sum of the ingredients is then used, marked "estimated" (E3). Decided by the user.
+- **Alternatives:** require it, as the recipe editor's design does.
+- **Why:** a dish that hasn't been cooked can't be weighed, so requiring a number would make people invent one.
+- **Given up:** the design's "*" on that box has to go.
+- **Affects:** E2, E3; the recipe editor's design.
+
+## 2026-12-24: Cookable now looks inside sub-recipes
+- **Decision:** when there isn't enough of a sub-recipe's dish in stock, "cookable now" checks the ingredients for the rest of it, level by level. Only the foods that are really missing are listed. Decided by the user.
+- **Alternatives:** count the sub-recipe itself as missing until some has been made.
+- **Why:** it matches what cooking does (E5): leftovers first, then the sub-recipe's own ingredients.
+- **Given up:** "cookable now" doesn't say that a sub-recipe has to be made first, which can add a lot of time.
+- **Affects:** E5, E8.
+
+## 2026-12-24: A dish's categories and shelf life are set on its food form
+- **Decision:** a recipe's output is a product in the food list, and its date type, shelf lives and categories are set there, on the food form, with a link from the recipe. Decided by the user.
+- **Alternatives:** a section in the recipe editor; asking for the leftovers' date at every cook without saving a shelf life.
+- **Why:** the form already does this for every product, so there is one place for the job and nothing new to design.
+- **Given up:** a recipe is set up on two screens, against "nothing behind a hidden step". The first time leftovers are saved, the dish may still need its date type.
+- **Affects:** C1, C2, D12, E5a.
+
+## 2026-12-24: Undoing a cook and deleting a recipe get simple controls without a design
+- **Decision:** the recipe's page offers Undo beside its last cook while undo is possible (F8a). The recipe editor has a Delete button with one confirmation, like the food form's (B18). Decided by the user.
+- **Alternatives:** wait for designs; leave undo out.
+- **Why:** without undo, a mistaken "Cooked" leaves stock wrong with no way to fix it.
+- **Given up:** two controls no design shows; a later design may move them.
+- **Affects:** E1, F8a.
+
 ## 2026-12-23: Template recipes build a meal from what is in the house
 - **Decision:** besides recipes, a household can keep templates: a meal described by parts (a rice, a protein, two vegetables), each with the foods it may use, how many, and starting grams. Planning a meal from a template fills the parts from stock on that day, lets anyone swap foods for everyone or for one person, and turns the result into a recipe for that meal (E12, F14). Decided by the user, in the [designs](../../web/docs/README.md#the-designs).
 - **Alternatives:** (1) **A recipe with category ingredients** (E1a): "any rice, any protein". (2) **Many near-identical recipes,** one per combination.

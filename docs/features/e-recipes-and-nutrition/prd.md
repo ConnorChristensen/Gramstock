@@ -50,7 +50,7 @@ Nutrition **per 100 g of finished dish** = the ingredients' nutrients ÷ the fin
 ### E5a. A recipe's output in categories
 **M** · For: [Organiser]
 
-A recipe's finished output can also belong to categories (e.g. "Tomato sauce (homemade)" inside "Pasta sauce"), so a recipe asking for "Pasta sauce" can be satisfied by jarred sauce or homemade leftovers.
+A recipe's finished output can also belong to categories (e.g. "Tomato sauce (homemade)" inside "Pasta sauce"), so a recipe asking for "Pasta sauce" can be satisfied by jarred sauce or homemade leftovers. The dish's categories, date type and shelf lives are set on its own page in the food list, which the recipe links to.
 
 ### E6. Each nutrient on its own
 **M** · For: [Nutrition tracker]
@@ -65,7 +65,7 @@ A recipe's finished output can also belong to categories (e.g. "Tomato sauce (ho
 ### E8. Cookable now
 **M** · For: [Organiser]
 
-Filter by **cookable now** (stock covers every ingredient amount for the planned batch), **missing 1**, **missing 2**, and by slot or tag; per ingredient show "have 300 g of 500 g"; optional ingredients don't count, and an ingredient without an amount (E1c) only needs to be in stock.
+Filter by **cookable now** (stock covers every ingredient amount for the planned batch), **missing 1**, **missing 2**, and by slot or tag; per ingredient show "have 300 g of 500 g"; optional ingredients don't count, and an ingredient without an amount (E1c) only needs to be in stock. **A sub-recipe** (E5) that isn't in stock, or not enough of it, counts through its own ingredients for the rest, level by level, so only the foods that are really missing are listed.
 
 ### E11. Cook mode
 **M** · For: [Organiser], [Member]
