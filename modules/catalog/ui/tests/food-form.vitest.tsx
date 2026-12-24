@@ -151,6 +151,18 @@ test("creates a product with a category made in place, a barcode and a date type
   expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toMatchObject({ food_id: creates[0]?.input["id"], expected_updated_at: null, date_type: "best_before", sealed_days: null });
 });
 
+test("a category can be made with the name of a product, such as the one it is made for", async () => {
+  const user = userEvent.setup();
+  const { api, calls } = fakeHost();
+  show(api, "en", MILK);
+  await user.click(await screen.findByRole("button", { name: "Add a category above Test Milk 1 L" }));
+  await user.type(screen.getByLabelText("Add to a category"), "test milk 1 l");
+  await user.click(await screen.findByRole("button", { name: "Create the category “test milk 1 l”" }));
+  await pressSave(user, "Save changes");
+  await waitFor(() => { expect(calls.some((call) => call.path === "addMembership")).toBe(true); });
+  expect(calls.find((call) => call.path === "createFood")?.input).toMatchObject({ kind: "category", name: "test milk 1 l" });
+});
+
 test("a category's plus underneath adds a food inside it: an existing one, or a new product with its size", async () => {
   const user = userEvent.setup();
   const { api, calls, names } = fakeHost();

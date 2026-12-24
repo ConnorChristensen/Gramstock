@@ -278,8 +278,14 @@ function SlotCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
   const onScreen = new Set(props.graph.nodes.map((other) => other.key));
   const offered = (props.foods ?? []).filter((view) => !onScreen.has(view.food.id) && (!parent || view.kind === "category"));
   const matches = wanted === "" ? [] : offered.filter((view) => foldText(view.food.name).includes(wanted));
-  // A name that already exists is picked, not made again.
-  const exists = (props.foods ?? []).some((view) => foldText(view.food.name) === wanted) || props.graph.nodes.some((other) => foldText(other.name) === wanted);
+  // A name that already exists is picked, not made again. A category may share a product's name ("Nutella" holding the jars of
+  // Nutella), so only categories stand in the way of making one.
+  const named = [
+    ...(props.foods ?? []).map((view) => ({ kind: view.kind, name: view.food.name })),
+    ...props.graph.nodes,
+  ].filter((food) => foldText(food.name) === wanted);
+  const exists = named.length > 0;
+  const categoryExists = named.some((food) => food.kind === "category");
   const nameOk = cleanText(text).length >= 1 && cleanText(text).length <= MAX_NAME;
   const error = props.errors[node.key] ?? null;
   return (
@@ -310,7 +316,7 @@ function SlotCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
               </button>
             </li>
           ))}
-          {exists || !nameOk ? null : (
+          {categoryExists || !nameOk ? null : (
             <li>
               <button type="button" className="flex min-h-11 w-full items-center px-3 py-2 text-start font-medium hover:bg-muted" onClick={() => { props.update((current) => chooseNew(current, node.key, "category", text)); }}>
                 {t("categories_create", { name: cleanText(text) })}
