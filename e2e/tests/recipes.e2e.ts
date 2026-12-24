@@ -189,6 +189,9 @@ test("opens an ingredient's food in a panel and saves a change there, keeping th
   await page.getByRole("table").getByRole("button", { name: new RegExp(food) }).click();
   // Beside the recipe on a wide screen, over it on a phone.
   const panel = page.getByRole(isMobile ? "dialog" : "complementary", { name: new RegExp(food) });
+  // It opens on the stock; the food's form is the other tab.
+  await expect(panel.getByRole("button", { name: s("action_label_freeze", { name: food }) })).toBeVisible();
+  await panel.getByRole("tab", { name: t("tab_food") }).click();
   const name = panel.getByRole("textbox", { name: c("name_label") }).first();
   await expect(name).toHaveValue(food);
   await fits(page);
