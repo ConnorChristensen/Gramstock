@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.5.0: `checkMeals` says which of a run of meals stock covers, each taking its share before the next (F9).
 - Screens: a warning when a recipe relies on food past its date, and a question before cooking whether to use it (D7a, E8a).
 - Contract version 0.4.0: `planCook` marks packages past their date and can leave packages out, a cook names those to use (`past_date_ok`), and expired packages don't make a recipe cookable (D7a, E8, E8a).
 - Screens: cook mode (`CookMode`), started with "Start cooking" on a recipe's page (E11).

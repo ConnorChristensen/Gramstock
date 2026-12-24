@@ -59,6 +59,7 @@ export function createRecipesRouter(recipes: Recipes, workflows: CookWorkflows) 
       const check = await recipes.checkStock(context.request, input);
       return check === null ? null : stockCheckToWire(check);
     }),
+    checkMeals: os.checkMeals.handler(({ input, context }) => recipes.checkMeals(context.request, input)),
     recipeOfFood: os.recipeOfFood.handler(async ({ input, context }) => {
       const recipe = await recipes.recipeOfFood(context.request, input);
       return recipe === null ? null : recipeToWire(recipe);

@@ -134,6 +134,32 @@ export const RecipeCookability = z.object({
 });
 export type RecipeCookability = z.infer<typeof RecipeCookability>;
 
+/** F9: one meal that still has to take from stock: a batch of a recipe to cook, or an amount of a food to eat. */
+export const MealToCheck = z.object({
+  /** The caller's own ID for it, given back with the answer. */
+  id: z.uuidv7(),
+  what: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("recipe"), recipe_id: RecipeId, target_g: z.number() }),
+    /** In the food's measure. */
+    z.object({ kind: z.literal("food"), food_id: FoodId, amount: z.number() }),
+  ]),
+});
+export type MealToCheck = z.input<typeof MealToCheck>;
+
+/** F9: the meals in the order they will be eaten. */
+export const CheckMealsInput = z.object({ meals: z.array(MealToCheck).max(500) });
+export type CheckMealsInput = z.input<typeof CheckMealsInput>;
+
+export const MealCheck = z.object({
+  id: z.uuidv7(),
+  /**
+   * The foods there isn't enough of once the meals before it have had theirs; none means stock covers it. Null
+   * when that can't be said: the recipe is deleted, in a loop, or has no ingredients.
+   */
+  missing: z.array(FoodId).nullable(),
+});
+export type MealCheck = z.infer<typeof MealCheck>;
+
 export const CheckStockInput = z.object({
   id: RecipeId,
   /** The finished weight to make, in grams, above 0; null for the recipe's own. */

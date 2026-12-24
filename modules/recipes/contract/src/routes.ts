@@ -7,11 +7,11 @@ import type { RecipesError } from "./errors.ts";
 import { RecipesError as RecipesErrorSchema } from "./errors.ts";
 import { RecipesEvent } from "./events.ts";
 import { refusalNameOf as stockRefusalNameOf } from "@gramstock/stock-contract/routes";
-import { CheckStockInput, CookIdInput, CookRequest, CreateRecipeInput, OutputFoodInput, PlanCookInput, RecipeCookability, RecipeIdInput, ScaleRecipeInput, UndoCheck, UpdateRecipeInput } from "./inputs.ts";
+import { CheckMealsInput, CheckStockInput, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, OutputFoodInput, PlanCookInput, RecipeCookability, RecipeIdInput, ScaleRecipeInput, UndoCheck, UpdateRecipeInput } from "./inputs.ts";
 import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.4.0";
+export const RECIPES_CONTRACT_VERSION = "0.5.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -80,6 +80,10 @@ export const recipesContract = {
     .route({ method: "GET", path: "/{id}/stock", tags, summary: "What stock has for each ingredient of a batch (E8). Null without the stock module, for a loop, or with no ingredients." })
     .input(CheckStockInput)
     .output(StockCheckWire.nullable()),
+  checkMeals: procedure
+    .route({ method: "POST", path: "/check-meals", tags, summary: "Which of a run of meals stock covers, each taking its share before the next (F9). Writes nothing. Null without the stock module." })
+    .input(CheckMealsInput)
+    .output(z.array(MealCheck).nullable()),
   recipeOfFood: procedure.route({ method: "GET", path: "/by-food/{food_id}", tags, summary: "The recipe whose dish a food is, or null." }).input(OutputFoodInput).output(RecipeWire.nullable()),
   planCook: procedure
     .route({ method: "GET", path: "/{id}/cook-plan", tags, summary: "What cooking a batch would take from stock, for the person to confirm (F8, E5). Changes nothing." })

@@ -6,7 +6,7 @@
 // A save spans two modules: the dish is made or renamed in the catalog first, then the recipe is written. Both
 // are repeat-safe, so sending the save again finishes one that failed in between.
 import {
-  CheckStockInput,
+  CheckMealsInput, CheckStockInput,
   CookIdInput,
   CookRequest,
   CreateRecipeInput,
@@ -38,6 +38,8 @@ import { createSerializer } from "@gramstock/shared/serializer";
 import { viaCatalog } from "./catalog-access.ts";
 import { cookStockPlan, leftoverPlan, reliesOnNothingOld } from "./cook-plan.ts";
 import { checkBatch } from "./cookable.ts";
+import { checkInOrder } from "./meals.ts";
+import type { Meal } from "./meals.ts";
 import type { Batch, Dish } from "./cookable.ts";
 import { eventOf, publish } from "./events.ts";
 import { loopFrom, loopThrough, usesOf } from "./loops.ts";
@@ -225,8 +227,8 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     });
   }
 
-  /** E8: the dishes that can be made, by their food, and what stock has of every food any recipe uses. */
-  async function kitchen(context: RequestContext, source: StockForRecipes, recipes: Awaited<ReturnType<typeof standing>>, counting: Counting) {
+  /** E8: the dishes that can be made, by their food, and what stock has of every food any recipe uses (and of `also`). */
+  async function kitchen(context: RequestContext, source: StockForRecipes, recipes: Awaited<ReturnType<typeof standing>>, counting: Counting, also: readonly FoodId[] = []) {
     const dishes = new Map<FoodId, Dish>();
     for (const { recipe, ingredients } of recipes) {
       const finished = finishedWeightOf(recipe, ingredients).weight_g;
@@ -234,7 +236,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         dishes.set(recipe.output_food_id, { ingredients, finished });
       }
     }
-    const foods = [...new Set(recipes.flatMap((row) => row.ingredients.map((ingredient) => ingredient.food_id)))];
+    const foods = [...new Set([...recipes.flatMap((row) => row.ingredients.map((ingredient) => ingredient.food_id)), ...also])];
     const views = await viaStock(() => source.availableMany(context, { food_ids: foods, ...counting }));
     return { dishes, stock: new Map<FoodId, AvailableView>(views.map((view) => [view.food_id, view])) };
   }
@@ -547,6 +549,35 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       const { dishes, stock: views } = await kitchenFor(context, stock, view.recipe, ingredients, COOKABLE);
       const batch = checkBatch(ingredients, dishes, views);
       return { recipe_id: input.id, lines: ingredients.map((line) => lineStock(line, batch, views)), missing: [...batch.missing] };
+    },
+
+    async checkMeals(context, raw) {
+      requirePermission(context, "recipes:read");
+      const input = parseInput(CheckMealsInput, raw);
+      const wanted = input.meals.map(({ id, what }) =>
+        what.kind === "recipe"
+          ? { id, kind: what.kind, recipe_id: what.recipe_id, target: positiveGrams(what.target_g, "target_g") }
+          : { id, kind: what.kind, food_id: what.food_id, amount: positiveGrams(what.amount, "amount") },
+      );
+      if (stock === undefined) {
+        return null;
+      }
+      const stored = await standing();
+      const uses = await graph(context);
+      const eaten = wanted.flatMap((meal) => (meal.kind === "food" ? [meal.food_id] : []));
+      const { dishes, stock: views } = await kitchen(context, stock, stored, COOKABLE, eaten);
+      const meals = wanted.map((meal): Meal => {
+        if (meal.kind === "food") {
+          return { id: meal.id, ingredients: null, food_id: meal.food_id, amount: meal.amount };
+        }
+        const found = stored.find((row) => row.recipe.id === meal.recipe_id);
+        const finished = found === undefined ? null : finishedWeightOf(found.recipe, found.ingredients).weight_g;
+        if (found === undefined || finished === null || found.ingredients.length === 0 || loopFrom(uses, meal.recipe_id) !== null) {
+          return { id: meal.id, unknown: true };
+        }
+        return { id: meal.id, ingredients: scaledTo(found.ingredients, meal.target, finished) };
+      });
+      return checkInOrder(meals, dishes, views);
     },
 
     async recipeOfFood(context, raw) {

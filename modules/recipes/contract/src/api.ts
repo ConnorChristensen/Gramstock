@@ -5,9 +5,11 @@ import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { RecipesEvent } from "./events.ts";
 import type {
+  CheckMealsInput,
   CheckStockInput,
   CookIdInput,
   CookPlan,
+  MealCheck,
   CookRequest,
   CreateRecipeInput,
   OutputFoodInput,
@@ -43,6 +45,11 @@ export interface Recipes {
   cookableRecipes(context: RequestContext): Promise<RecipeCookability[] | null>;
   /** E8: what stock has for each ingredient of a batch. Null without the stock module, or when it can't be said (a loop, no ingredients). Needs `stock:read` too. */
   checkStock(context: RequestContext, input: CheckStockInput): Promise<StockCheck | null>;
+  /**
+   * F9: which of these meals stock covers, each taking its share before the next, sub-recipes included as for
+   * "cookable now". Writes nothing. Null without the stock module. Needs `stock:read` too.
+   */
+  checkMeals(context: RequestContext, input: CheckMealsInput): Promise<MealCheck[] | null>;
   /** The recipe whose dish a food is, or null. */
   recipeOfFood(context: RequestContext, input: OutputFoodInput): Promise<RecipeRecord | null>;
 
