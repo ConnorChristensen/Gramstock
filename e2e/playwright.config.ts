@@ -29,7 +29,7 @@ export default defineConfig({
       // Open Food Facts' stand-in: the run never reaches the real service.
       command: "bun e2e/stub/open-food-facts.ts",
       cwd: "..",
-      env: { STUB_PORT: String(STUB_PORT) },
+      env: { NODE_ENV: "test", STUB_PORT: String(STUB_PORT) },
       url: `http://127.0.0.1:${String(STUB_PORT)}/ready`,
       reuseExistingServer: false,
     },
@@ -37,6 +37,8 @@ export default defineConfig({
       command: "bun host/src/main.ts",
       cwd: "..",
       env: {
+        // Bun then reads `.env.test` and leaves `.env.local` alone.
+        NODE_ENV: "test",
         GRAMSTOCK_DEV_MODE: "1",
         DATABASE_URL: "file::memory:",
         GRAMSTOCK_BACKEND_PORT: String(HOST_PORT),

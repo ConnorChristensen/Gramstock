@@ -32,7 +32,7 @@ bun run dev            # http://127.0.0.1:3001
 ```
 Then open `http://localhost:3001/stock`. Both reload when you change code. Your data is kept in `gramstock.sqlite` in the repository root (ignored by git); delete it while the host is stopped to start empty.
 
-The settings of the host and the web app's development server are declared in [`.env.schema`](.env.schema), read by [Varlock](https://varlock.dev). To change one on your machine, put it in `.env.local` in the repository root (ignored by git), for example `GRAMSTOCK_BACKEND_PORT=4000`, or set it in the shell, which wins.
+The settings of the host and the web app's development server are declared in [`.env.schema`](.env.schema), read by [Varlock](https://varlock.dev). To change one on your machine, put it in `.env.local` in the repository root (ignored by git), for example `GRAMSTOCK_BACKEND_PORT=4000`, or set it in the shell, which wins. Tests don't read `.env.local`: they use [`.env.test`](.env.test).
 
 **The web app listens on `127.0.0.1` only by default.** It passes `/api/*` on to the host, so anyone who can reach the web app is the household.
 
