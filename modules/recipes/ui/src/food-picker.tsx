@@ -26,6 +26,8 @@ export function FoodPicker(props: {
   /** The line's food as shown, or "" while there is none. */
   chosen: string;
   isNew: boolean;
+  /** Take the focus when first drawn, which opens the list. */
+  autoFocus: boolean;
   invalid: boolean;
   choices: readonly FoodChoice[];
   loading: boolean;
@@ -71,6 +73,7 @@ export function FoodPicker(props: {
         aria-activedescendant={open && current >= 0 ? optionId(current) : undefined}
         aria-invalid={props.invalid}
         autoComplete="off"
+        autoFocus={props.autoFocus}
         className={`h-11 ps-8 md:h-9 ${props.isNew ? "pe-16" : ""}`}
         placeholder={t("food_placeholder")}
         value={props.chosen === "" ? text : props.chosen}

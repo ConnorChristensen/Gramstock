@@ -204,6 +204,19 @@ test("adding a step puts the focus on its \"Add an ingredient\"", async () => {
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add an ingredient to step 4" }));
 });
 
+test("adding an ingredient puts the focus on its food box, and moving a line doesn't take it back", async () => {
+  const user = userEvent.setup();
+  show(fakeHost().api, editor(CHILI));
+  await user.click(await screen.findByRole("button", { name: "Add an ingredient to step 1" }));
+  const box = document.activeElement;
+  expect(box?.getAttribute("role")).toBe("combobox");
+  expect(box).toHaveProperty("value", "");
+  expect(box?.getAttribute("aria-expanded")).toBe("true");
+  // Down from the end of step 1 takes the new line into step 2, where it is drawn anew.
+  await user.click(screen.getByRole("button", { name: "Move ingredient 2 down" }));
+  expect(document.activeElement?.getAttribute("role")).not.toBe("combobox");
+});
+
 test("a deleted food is named on its line as soon as the recipe opens", async () => {
   show(fakeHost({ ingredient: GONE }).api, editor(CHILI));
   expect((await screen.findByRole("alert")).textContent).toContain("Step 1, Test Gone: this food was deleted. Choose another.");
