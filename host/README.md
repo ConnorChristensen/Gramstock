@@ -74,6 +74,16 @@ c "$B/recipes/$RECIPE/stock?target_g=1000"          # what stock has for each in
 
 To save a change, `PUT $B/recipes/$RECIPE` sends the whole recipe without `output_food_id` and with `expected_updated_at`, the `recipe.updated_at` last read. `POST $B/recipes/$RECIPE/archive` deletes it.
 
+A template (E12), over HTTP only so far: a bowl of 80 g of rice, and up to one garnish. It uses `$RICE` from above; amounts are in each food's own unit.
+```sh
+TEMPLATE=$(id); SOY=$(id)
+c -H "$H" -X POST $B/catalog/foods -d "{\"kind\":\"product\",\"id\":\"$SOY\",\"name\":\"Test Soy Sauce\",\"measure\":\"ml\",\"package_size\":150}"
+c -H "$H" -X POST $B/recipes/templates -d "{\"id\":\"$TEMPLATE\",\"name\":\"Test Rice Bowl\",\"parts\":[{\"kind\":\"one_food\",\"id\":\"$(id)\",\"food_id\":\"$RICE\",\"amount_each\":80,\"instructions\":\"Cook the rice.\"},{\"kind\":\"several_foods\",\"id\":\"$(id)\",\"name\":\"Garnish\",\"pick_count\":1,\"optional\":true,\"choices\":[{\"food_id\":\"$SOY\",\"amount_each\":5}]}]}"
+c $B/recipes/templates/$TEMPLATE
+c $B/recipes/templates
+```
+The third kind of part, `"kind":"category"`, has a `category_id`, one `amount_each` and `choices` with only a `food_id`. `PUT $B/recipes/templates/$TEMPLATE` saves it whole with `expected_updated_at`, and `POST $B/recipes/templates/$TEMPLATE/archive` deletes it.
+
 Stop and start the host: the data is still there. Every route, with its inputs and refusals, is in each module's generated `contract/openapi.json`.
 
 ## What comes back

@@ -2,7 +2,7 @@
 // union, so a UI `switch` that misses a new code fails to compile. No English sentences cross the contract.
 import { z } from "zod";
 import { Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { CookId, FoodId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { StockError } from "@gramstock/stock-contract/errors";
 import { Permission } from "@gramstock/shared/request-context";
 import { LoopPath } from "./inputs.ts";
@@ -21,9 +21,9 @@ export const RecipesError = z.discriminatedUnion("code", [
   /** The recipe was deleted: it can be read but not changed. */
   z.object({ code: z.literal("recipe_archived"), recipe_id: RecipeId }),
   /** The ID already belongs to something else (a repeat of the same request is fine). */
-  z.object({ code: z.literal("id_in_use"), id: z.union([RecipeId, FoodId, RecipeStepId, RecipeIngredientId, CookId]) }),
+  z.object({ code: z.literal("id_in_use"), id: z.union([RecipeId, FoodId, RecipeStepId, RecipeIngredientId, CookId, RecipeTemplateId, RecipeTemplatePartId]) }),
   z.object({ code: z.literal("food_not_found"), food_id: FoodId }),
-  /** An ingredient, or the dish, was deleted from the food list. */
+  /** An ingredient, the dish, or a food or category of a template was deleted from the food list. */
   z.object({ code: z.literal("food_archived"), food_id: FoodId }),
   /** A recipe has at least one step. */
   z.object({ code: z.literal("no_steps") }),
@@ -50,6 +50,19 @@ export const RecipesError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("finished_weight_known"), recipe_id: RecipeId }),
   /** Rule 6.12: the recipe changed after the caller read it; `current_updated_at` is its version now. */
   z.object({ code: z.literal("changed_since_read"), recipe_id: RecipeId, current_updated_at: Timestamp }),
+  z.object({ code: z.literal("template_not_found"), template_id: RecipeTemplateId }),
+  /** The template was deleted: it can be read but not changed. */
+  z.object({ code: z.literal("template_archived"), template_id: RecipeTemplateId }),
+  /** E12: a template has at least one part. */
+  z.object({ code: z.literal("no_parts") }),
+  /** E12: a part allows fewer foods than go in one bowl. */
+  z.object({ code: z.literal("too_few_choices"), part_id: RecipeTemplatePartId, pick_count: z.int(), choices: z.int() }),
+  /** E12: a part names the same food twice. */
+  z.object({ code: z.literal("food_twice_in_part"), part_id: RecipeTemplatePartId, food_id: FoodId }),
+  /** E12: a part's foods are ticked from a food that is a product. */
+  z.object({ code: z.literal("not_a_category"), food_id: FoodId }),
+  /** Rule 6.12, for a template. */
+  z.object({ code: z.literal("template_changed_since_read"), template_id: RecipeTemplateId, current_updated_at: Timestamp }),
 ]);
 export type RecipesError = z.infer<typeof RecipesError>;
 

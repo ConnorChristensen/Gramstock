@@ -35,7 +35,7 @@ import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events"
 import type { CookId, FoodId, RecipeId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { createSerializer } from "@gramstock/shared/serializer";
-import { viaCatalog } from "./catalog-access.ts";
+import { foodsById, viaCatalog } from "./catalog-access.ts";
 import { cookStockPlan, leftoverPlan, reliesOnNothingOld } from "./cook-plan.ts";
 import { checkBatch } from "./cookable.ts";
 import { checkInOrder } from "./meals.ts";
@@ -45,6 +45,7 @@ import { eventOf, publish } from "./events.ts";
 import { loopFrom, loopThrough, usesOf } from "./loops.ts";
 import type { Uses } from "./loops.ts";
 import { viaStock } from "./stock-access.ts";
+import { createTemplates } from "./templates.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 import { finishedWeightOf, ingredientSum, scaled, scaledIngredient } from "./weight.ts";
 
@@ -170,10 +171,8 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   const oneSave = createSerializer();
 
   /** The foods with these IDs. One that the catalog doesn't know is left out. */
-  async function foodsOf(context: RequestContext, ids: readonly FoodId[]): Promise<Map<FoodId, FoodView>> {
-    const unique = [...new Set(ids)];
-    const views = unique.length === 0 ? [] : await viaCatalog(() => catalog.getFoods(context, { ids: unique }));
-    return new Map(views.map((view) => [view.food.id, view]));
+  function foodsOf(context: RequestContext, ids: readonly FoodId[]): Promise<Map<FoodId, FoodView>> {
+    return foodsById(catalog, context, ids);
   }
 
   /** Who uses whom among the recipes not deleted, with `proposed` standing in for its stored self. */
@@ -378,6 +377,8 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   }
 
   return {
+    ...createTemplates({ storage, catalog, now }),
+
     async createRecipe(context, raw) {
       requirePermission(context, "recipes:write");
       const input = parseInput(CreateRecipeInput, raw);

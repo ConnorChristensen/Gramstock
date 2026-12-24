@@ -1,6 +1,6 @@
 # recipes
 
-Recipes ([E](../../docs/features/e-recipes-and-nutrition/prd.md)): steps that hold their ingredients, each recipe's dish in the food list, nesting without loops, the finished weight and scaling. No nutrition: that is the nutrition module's.
+Recipes ([E](../../docs/features/e-recipes-and-nutrition/prd.md)): steps that hold their ingredients, each recipe's dish in the food list, nesting without loops, the finished weight and scaling; and templates, which say what a meal is made of. No nutrition: that is the nutrition module's.
 
 It needs the catalog, and uses stock when there is one (without it there is no "cookable now"). The logic runs on a storage port, so it works with any adapter that passes the storage suite.
 
@@ -14,7 +14,7 @@ It needs the catalog, and uses stock when there is one (without it there is no "
 | `tests/` | the module's tests |
 
 ## What it does so far
-E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a for a recipe cooked directly, E11's cook mode, over HTTP and on [screens](ui/README.md).
+E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a for a recipe cooked directly, E11's cook mode, over HTTP and on [screens](ui/README.md). E12's templates, over HTTP only.
 
 - **Saving:** `createRecipe` and `updateRecipe` save a recipe whole. The caller chooses every ID, a step's and an ingredient's too. An ingredient names its step, and its place in the step follows the order sent. An update carries `expected_updated_at`.
 - **The dish:** the recipe's output is a `prepared` product (loose, in grams) that the catalog makes or renames first; then the recipe is written. Both are repeat-safe, so **sending the save again finishes one that failed in between.** `archiveRecipe` archives both; nothing is erased.
@@ -25,11 +25,12 @@ E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a
 - **Cookable now** (E8): `cookableRecipes` gives every recipe's missing foods for a batch of its finished weight, asking stock once for all of them, expired packages left out; `checkStock` gives, for one recipe and batch size, what stock has for each ingredient. The calculation is in `src/cookable.ts`. Both answer null without stock, and say nothing of a recipe in a loop or without ingredients.
 - **A run of meals** (F9): `checkMeals` says for each meal what stock can't cover, each taking its share before the next, so two meals can't both count the same package (`src/meals.ts`).
 - **Cooking** (F8, F8a): `planCook` says what a batch would take from stock, package by package, and writes nothing (`src/cook-plan.ts`). It marks each package past its date that the batch needs (`past`, D7a, E8a) and leaves out those the person won't use (`without`); a cook names the ones they will (`past_date_ok`). `checkCook` refuses what couldn't be finished, `recordCook` records the batch (saving the finished weight if asked, E2), `markCookUndone` undoes the record and `checkUndo` says why stock won't. Taking from stock, recording and keeping leftovers span two modules, so the [host](../../host/README.md) runs them, behind the module's `POST /cooks` and `POST /cooks/{cook_id}/undo` (`CookWorkflows` in the contract). A cook of a planned meal names it, and the host marks it on the plan.
-- **Events:** `recipes.recipe.changed` for every create, save and delete, and `recipes.cook.recorded` and `recipes.cook.undone`, kept 30 days. A module that missed them reads `listRecipes`.
+- **Templates** (E12, `src/templates.ts`): `createTemplate` and `updateTemplate` save one whole, parts and the foods they may use included, with the caller's IDs and `expected_updated_at` as for a recipe; `archiveTemplate`, `getTemplate` and `listTemplates` do the rest. A part is from a category, one food or several foods, and a field of another kind is refused. An amount is a whole number in the unit of whichever food is picked ([decision](../../docs/decisions/recipes.md#2026-12-24-a-templates-amounts-are-in-each-foods-own-unit)). A template has no dish, so a save writes to this module only. `deleted_food_ids` names its foods deleted since, which block the next save. Nothing plans a meal from one yet (F14).
+- **Events:** `recipes.recipe.changed` for every create, save and delete, `recipes.template.changed` likewise, and `recipes.cook.recorded` and `recipes.cook.undone`, kept 30 days. A module that missed them reads `listRecipes` and `listTemplates`.
 - **HTTP:** the host mounts `createRecipesRouter(recipes, workflows)` at `/recipes` ([host](../../host/README.md)); every route is in `contract/openapi.json`.
 
 ## Not built yet
-"missing 1" and "missing 2" filters (E8), images, times, tags, templates, "to taste", spoons, unit counts (B7) and pasted recipes (E9a).
+"missing 1" and "missing 2" filters (E8), images, times, tags, the templates' screens and planning a meal from one (F14), "to taste", spoons, unit counts (B7) and pasted recipes (E9a).
 
 ## Using it
 ```ts

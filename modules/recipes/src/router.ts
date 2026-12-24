@@ -64,6 +64,12 @@ export function createRecipesRouter(recipes: Recipes, workflows: CookWorkflows) 
       const recipe = await recipes.recipeOfFood(context.request, input);
       return recipe === null ? null : recipeToWire(recipe);
     }),
+    // A template's amounts are plain numbers in the module too, so its view needs no conversion.
+    createTemplate: os.createTemplate.handler(({ input, context }) => recipes.createTemplate(context.request, input)),
+    updateTemplate: os.updateTemplate.handler(({ input, context }) => recipes.updateTemplate(context.request, input)),
+    archiveTemplate: os.archiveTemplate.handler(({ input, context }) => recipes.archiveTemplate(context.request, input)),
+    getTemplate: os.getTemplate.handler(({ input, context }) => recipes.getTemplate(context.request, input)),
+    listTemplates: os.listTemplates.handler(({ context }) => recipes.listTemplates(context.request)),
     planCook: os.planCook.handler(async ({ input, context }) => cookPlanToWire(await recipes.planCook(context.request, input))),
     cookRecipe: os.cookRecipe.handler(async ({ input, context }) => cookToWire(await workflows.cook(context.request, input))),
     checkUndo: os.checkUndo.handler(({ input, context }) => recipes.checkUndo(context.request, input)),

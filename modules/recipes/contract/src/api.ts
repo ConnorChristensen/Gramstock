@@ -12,6 +12,7 @@ import type {
   MealCheck,
   CookRequest,
   CreateRecipeInput,
+  CreateTemplateInput,
   OutputFoodInput,
   PlanCookInput,
   RecipeCookability,
@@ -22,8 +23,11 @@ import type {
   ScaledRecipe,
   ScaleRecipeInput,
   StockCheck,
+  TemplateIdInput,
+  TemplateView,
   UndoCheck,
   UpdateRecipeInput,
+  UpdateTemplateInput,
 } from "./inputs.ts";
 import type { CookRecord, RecipeRecord } from "./records.ts";
 
@@ -52,6 +56,17 @@ export interface Recipes {
   checkMeals(context: RequestContext, input: CheckMealsInput): Promise<MealCheck[] | null>;
   /** The recipe whose dish a food is, or null. */
   recipeOfFood(context: RequestContext, input: OutputFoodInput): Promise<RecipeRecord | null>;
+
+  /** E12: makes a template. It has no dish, so it changes nothing in the food list. Sending it again changes nothing. */
+  createTemplate(context: RequestContext, input: CreateTemplateInput): Promise<TemplateView>;
+  /** Saves a template whole. Refused with `template_changed_since_read` if it changed after `expected_updated_at`. */
+  updateTemplate(context: RequestContext, input: UpdateTemplateInput): Promise<TemplateView>;
+  /** Deletes a template from the list (ERD rule 6.3). Repeating it changes nothing. */
+  archiveTemplate(context: RequestContext, input: TemplateIdInput): Promise<TemplateView>;
+  /** One template, deleted ones too. */
+  getTemplate(context: RequestContext, input: TemplateIdInput): Promise<TemplateView>;
+  /** Every template that isn't deleted, by name. */
+  listTemplates(context: RequestContext): Promise<TemplateView[]>;
 
   /** F8: what cooking a batch would take from stock, for the person to confirm. Changes nothing. Needs `stock:read` too. */
   planCook(context: RequestContext, input: PlanCookInput): Promise<CookPlan>;

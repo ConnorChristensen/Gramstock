@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { FoodId, MovementId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { FoodId, MovementId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { createApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
 import { createHost } from "../src/main.ts";
@@ -146,7 +146,7 @@ test("the registry lists the modules, at the contract version and migrations the
     { module: "catalog", contract_version: "0.6.0", schema_version: 3 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "planner", contract_version: "0.2.0", schema_version: 2 },
-    { module: "recipes", contract_version: "0.6.0", schema_version: 3 },
+    { module: "recipes", contract_version: "0.7.0", schema_version: 3 },
     { module: "stock", contract_version: "0.8.0", schema_version: 4 },
   ]);
 });
@@ -212,6 +212,43 @@ test("a recipe over HTTP: its dish is in the food list and only the recipe renam
   expect((await call(app, "GET", `/catalog/foods/${dish}`)).json).not.toMatchObject({ food: { archived_at: null } });
   expect(Events.parse((await call(app, "GET", "/events")).json).filter((event) => event.source === "recipes")).toHaveLength(3);
   expect(Events.parse((await call(app, "GET", "/recipes/events")).json)).toHaveLength(3);
+});
+
+test("a template over HTTP, on the real catalog: made, saved, a food of it deleted, and deleted", async () => {
+  const { app } = await createHost(configFor());
+  const [rices, basmati, soy, eggs] = [newId(FoodId), newId(FoodId), newId(FoodId), newId(FoodId)];
+  await call(app, "POST", "/catalog/foods", { kind: "category", id: rices, name: "Test Rices", measure: "g" });
+  await call(app, "POST", "/catalog/foods", { kind: "category", id: basmati, name: "Test Basmati", measure: "g" });
+  await call(app, "POST", "/catalog/foods", { kind: "product", id: soy, name: "Test Soy Sauce", measure: "ml", package_size: 150 });
+  await call(app, "POST", "/catalog/foods", { kind: "product", id: eggs, name: "Test Eggs", measure: "g", package_size: 360 });
+  const id = newId(RecipeTemplateId);
+  const rice = { kind: "category", id: newId(RecipeTemplatePartId), category_id: rices, pick_count: 1, amount_each: 80, choices: [{ food_id: basmati }] };
+  const garnish = { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Garnish", pick_count: 1, optional: true, choices: [{ food_id: soy, amount_each: 5 }, { food_id: eggs, amount_each: 60 }] };
+  const input = { id, name: "Test Rice Bowl", parts: [rice, garnish] };
+  const Template = z.object({ template: z.object({ updated_at: z.string() }) });
+
+  const made = await call(app, "POST", "/recipes/templates", input);
+  expect(made.status).toBe(200);
+  expect(made.json).toMatchObject({ template: { name: "Test Rice Bowl" }, parts: [{ amount_each: 80, choices: [{ food_id: basmati, amount_each: null }] }, { name: "Garnish", amount_each: null }], deleted_food_ids: [] });
+  expect((await call(app, "GET", `/recipes/templates/${id}`)).json).toEqual(made.json);
+  expect((await call(app, "GET", "/recipes/templates")).json).toEqual([made.json]);
+  expect((await call(app, "GET", "/recipes")).json).toEqual([]);
+
+  const saved = await call(app, "PUT", `/recipes/templates/${id}`, { ...input, expected_updated_at: Template.parse(made.json).template.updated_at, name: "Test Bowl" });
+  expect(saved.json).toMatchObject({ template: { name: "Test Bowl" } });
+  const stale = await call(app, "PUT", `/recipes/templates/${id}`, { ...input, expected_updated_at: Template.parse(made.json).template.updated_at, name: "Test Other" });
+  expect(Code.parse(stale.json)).toMatchObject({ status: 409, data: { code: "template_changed_since_read" } });
+  const none = await call(app, "POST", "/recipes/templates", { ...input, id: newId(RecipeTemplateId), parts: [] });
+  expect(Code.parse(none.json)).toMatchObject({ status: 422, data: { code: "no_parts" } });
+  const wrongKind = await call(app, "POST", "/recipes/templates", { ...input, id: newId(RecipeTemplateId), parts: [{ ...garnish, amount_each: 5 }] });
+  expect(Code.parse(wrongKind.json)).toMatchObject({ status: 400, data: { code: "invalid_input" } });
+  expect((await call(app, "GET", `/recipes/templates/${newId(RecipeTemplateId)}`)).status).toBe(404);
+
+  expect((await call(app, "POST", `/catalog/foods/${eggs}/archive`)).status).toBe(200);
+  expect((await call(app, "GET", `/recipes/templates/${id}`)).json).toMatchObject({ deleted_food_ids: [eggs] });
+  expect((await call(app, "POST", `/recipes/templates/${id}/archive`)).status).toBe(200);
+  expect((await call(app, "GET", "/recipes/templates")).json).toEqual([]);
+  expect(Events.parse((await call(app, "GET", "/events")).json).filter((event) => event.type === "recipes.template.changed")).toHaveLength(3);
 });
 
 test("a loop made by a later change to a category is named over HTTP", async () => {

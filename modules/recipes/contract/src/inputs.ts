@@ -5,12 +5,12 @@ import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, PackageId, PersonId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { CookId, FoodId, PackageId, PersonId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { DateOrder } from "@gramstock/shared/printed-date";
 import { StockError } from "@gramstock/stock-contract/errors";
 import { PastDate } from "@gramstock/stock-contract/inputs";
 import { DateType, PackageRecord, ShelfLifeDays } from "@gramstock/stock-contract/records";
-import { CookRecord, IngredientNote, IngredientRecord, RecipeName, RecipeRecord, StepRecord, StepText } from "./records.ts";
+import { AmountEach, CookRecord, IngredientNote, IngredientRecord, RecipeName, RecipeRecord, StepRecord, StepText, TemplateChoiceRecord, TemplateName, TemplatePartName, TemplatePartRecord, TemplateRecord } from "./records.ts";
 
 /** One step as sent. Its position is its place in the list. */
 export const StepInput = z.object({ id: RecipeStepId, text: StepText });
@@ -321,3 +321,70 @@ export type RecordCookInput = z.input<typeof RecordCookInput>;
 /** F8a: whether a cook can be undone, and if not, why. */
 export const UndoCheck = z.object({ blocked: StockError.nullable() });
 export type UndoCheck = z.infer<typeof UndoCheck>;
+
+/** What every kind of part has. */
+const partFields = {
+  id: RecipeTemplatePartId,
+  /** Left out when none of its foods is in the house. */
+  optional: z.boolean().default(false),
+  /** What to do with it ("Fry it and lay it on top"). */
+  instructions: StepText.nullable().default(null),
+};
+const pickCount = z.int().min(1);
+const choicesOf = <Choice extends z.ZodType>(choice: Choice) => z.array(choice).max(200);
+
+/**
+ * E12: one part as sent. Its position is its place in the list. Each kind has its own fields, and a field of another
+ * kind is refused, not dropped: only several foods have a name, and an amount on each food instead of on the part.
+ * An amount is a whole number in the unit of whichever food is picked.
+ */
+export const TemplatePartInput = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("category"),
+    ...partFields,
+    /** The category the foods are ticked from. */
+    category_id: FoodId,
+    pick_count: pickCount,
+    amount_each: AmountEach,
+    /** The ticked foods, and any added to them: products, categories or recipes' dishes. */
+    choices: choicesOf(z.strictObject({ food_id: FoodId })),
+  }),
+  z.strictObject({ kind: z.literal("one_food"), ...partFields, food_id: FoodId, amount_each: AmountEach }),
+  z.strictObject({
+    kind: z.literal("several_foods"),
+    ...partFields,
+    name: TemplatePartName,
+    pick_count: pickCount,
+    choices: choicesOf(z.strictObject({ food_id: FoodId, amount_each: AmountEach })),
+  }),
+]);
+export type TemplatePartInput = z.input<typeof TemplatePartInput>;
+export type TemplatePartCommand = z.output<typeof TemplatePartInput>;
+
+/** A template is saved whole, parts and choices included. */
+const templateContents = { name: TemplateName, parts: z.array(TemplatePartInput).max(50) };
+
+/** E12. The caller chooses every ID, so sending the same request twice changes nothing (ERD rule 6.8). */
+export const CreateTemplateInput = z.object({ id: RecipeTemplateId, ...templateContents });
+export type CreateTemplateInput = z.input<typeof CreateTemplateInput>;
+
+export const UpdateTemplateInput = z.object({
+  id: RecipeTemplateId,
+  /** The `updated_at` the caller read; refused with `template_changed_since_read` if the template has changed since. */
+  expected_updated_at: Timestamp,
+  ...templateContents,
+});
+export type UpdateTemplateInput = z.input<typeof UpdateTemplateInput>;
+
+export const TemplateIdInput = z.object({ id: RecipeTemplateId });
+export type TemplateIdInput = z.input<typeof TemplateIdInput>;
+
+/** One template in full. */
+export const TemplateView = z.object({
+  template: TemplateRecord,
+  /** By position, each with the foods it may use, in no particular order. */
+  parts: z.array(TemplatePartRecord.extend({ choices: z.array(TemplateChoiceRecord) })),
+  /** Its foods and categories deleted from the food list since it was saved: it can't be saved again with them. */
+  deleted_food_ids: z.array(FoodId),
+});
+export type TemplateView = z.infer<typeof TemplateView>;

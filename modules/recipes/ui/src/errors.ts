@@ -113,5 +113,14 @@ export function errorMessage(t: RecipesMessages, error: unknown, names: Names): 
     case "no_finished_weight":
       // The editor's own checks stop these before they are sent.
       return t("refused_other");
+    case "template_not_found":
+    case "template_archived":
+    case "template_changed_since_read":
+    case "no_parts":
+    case "too_few_choices":
+    case "food_twice_in_part":
+    case "not_a_category":
+      // No screen saves a template yet.
+      return t("refused_other");
   }
 }

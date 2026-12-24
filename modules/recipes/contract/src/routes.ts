@@ -7,11 +7,11 @@ import type { RecipesError } from "./errors.ts";
 import { RecipesError as RecipesErrorSchema } from "./errors.ts";
 import { RecipesEvent } from "./events.ts";
 import { refusalNameOf as stockRefusalNameOf } from "@gramstock/stock-contract/routes";
-import { CheckMealsInput, CheckStockInput, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, OutputFoodInput, PlanCookInput, RecipeCookability, RecipeIdInput, ScaleRecipeInput, UndoCheck, UpdateRecipeInput } from "./inputs.ts";
+import { CheckMealsInput, CheckStockInput, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, OutputFoodInput, PlanCookInput, RecipeCookability, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
 import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.6.0";
+export const RECIPES_CONTRACT_VERSION = "0.7.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -33,6 +33,7 @@ export function refusalNameOf(error: RecipesError): keyof typeof recipesRefusals
     case "recipe_not_found":
     case "food_not_found":
     case "cook_not_found":
+    case "template_not_found":
       return "NOT_FOUND";
     case "id_in_use":
     case "changed_since_read":
@@ -40,6 +41,8 @@ export function refusalNameOf(error: RecipesError): keyof typeof recipesRefusals
     case "food_archived":
     case "cook_unfinished":
     case "finished_weight_known":
+    case "template_archived":
+    case "template_changed_since_read":
       return "CONFLICT";
     case "no_steps":
     case "unknown_step":
@@ -49,6 +52,10 @@ export function refusalNameOf(error: RecipesError): keyof typeof recipesRefusals
     case "eaten_more_than_made":
     case "leftovers_mismatch":
     case "meal_refused":
+    case "no_parts":
+    case "too_few_choices":
+    case "food_twice_in_part":
+    case "not_a_category":
       return "REFUSED";
     case "stock_refused":
       return stockRefusalNameOf(error.refusal);
@@ -86,6 +93,20 @@ export const recipesContract = {
     .input(CheckMealsInput)
     .output(z.array(MealCheck).nullable()),
   recipeOfFood: procedure.route({ method: "GET", path: "/by-food/{food_id}", tags, summary: "The recipe whose dish a food is, or null." }).input(OutputFoodInput).output(RecipeWire.nullable()),
+  createTemplate: procedure
+    .route({ method: "POST", path: "/templates", tags, summary: "Create a template (E12). Repeat-safe: the caller chooses the IDs." })
+    .input(CreateTemplateInput)
+    .output(TemplateView),
+  updateTemplate: procedure
+    .route({ method: "PUT", path: "/templates/{id}", tags, summary: "Save a template whole. Refused with template_changed_since_read if it changed after expected_updated_at." })
+    .input(UpdateTemplateInput)
+    .output(TemplateView),
+  archiveTemplate: procedure
+    .route({ method: "POST", path: "/templates/{id}/archive", tags, summary: "Delete a template from the list (ERD rule 6.3). Repeat-safe." })
+    .input(TemplateIdInput)
+    .output(TemplateView),
+  getTemplate: procedure.route({ method: "GET", path: "/templates/{id}", tags, summary: "One template, deleted or not, and which of its foods have been deleted." }).input(TemplateIdInput).output(TemplateView),
+  listTemplates: procedure.route({ method: "GET", path: "/templates", tags, summary: "Every template that isn't deleted, by name." }).output(z.array(TemplateView)),
   planCook: procedure
     .route({ method: "GET", path: "/{id}/cook-plan", tags, summary: "What cooking a batch would take from stock, for the person to confirm (F8, E5). Changes nothing." })
     .input(PlanCookInput)
