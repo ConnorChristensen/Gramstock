@@ -34,7 +34,26 @@ Then open `http://localhost:3001/stock`. Both reload when you change code. Your 
 
 Both ports, and the address where the web app finds the host, come from [`.env.schema`](.env.schema), read by [Varlock](https://varlock.dev). To change one on your machine, put it in `.env.local` in the repository root (ignored by git), for example `GRAMSTOCK_PORT=4000`, or set it in the shell, which wins.
 
-**The web app's dev script listens on `127.0.0.1` only.** It passes `/api/*` on to the host, so on your whole network anyone there would be the household.
+**The web app listens on `127.0.0.1` only by default.** It passes `/api/*` on to the host, so anyone who can reach the web app is the household.
+
+### Opening it from other devices on your network
+**Only do this on a network where you trust everyone:** there is no sign-in, so anyone on it can read and change your data.
+
+1. Find the network address of the computer running Gramstock (it looks like `192.168.1.20`): on macOS with the command below, on Linux with `hostname -I`.
+   ```sh
+   ipconfig getifaddr "$(route -n get default | awk '/interface:/{print $2}')"
+   ```
+2. Create `.env.local` in the repository root, or add to it if it exists, with that address:
+   ```sh
+   GRAMSTOCK_WEB_HOST=192.168.1.20
+   ```
+3. Start the host and the web app with `bun run dev` as above, restarting the web app if it was already running. The host stays on `127.0.0.1`: other devices reach it through the web app.
+4. Open `http://192.168.1.20:3001/stock` on any device on the network, including this computer (`localhost` no longer answers). If your computer's firewall asks, allow incoming connections.
+
+To go back to this computer only, remove the line and restart the web app. If the computer's address changes, update the line.
+
+- **Use the address itself, not `0.0.0.0`.** Next.js then blocks its development files for other devices, and the page loads but does not respond.
+- **Camera scanning does not work on this address:** browsers allow the camera only over HTTPS or on `localhost`.
 
 The host's other settings (database file, language) and `curl` commands to try the API are in [host/README.md](host/README.md); the web app's are in [web/README.md](web/README.md).
 

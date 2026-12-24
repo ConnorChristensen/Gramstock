@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "dev": "varlock run --path ../ -- sh -c 'exec next dev -H 127.0.0.1 -p \"$GRAMSTOCK_WEB_PORT\"'",
+    "dev": "varlock run --path ../ -- sh -c 'exec next dev -H \"$GRAMSTOCK_WEB_HOST\" -p \"$GRAMSTOCK_WEB_PORT\"'",
     "build": "next build",
     "start": "next start",
     "test": "vitest run"
