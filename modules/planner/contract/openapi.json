@@ -3411,6 +3411,11 @@
                           "measure",
                           "deleted"
                         ]
+                      },
+                      "left_g": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000000
                       }
                     },
                     "required": [
@@ -3418,7 +3423,8 @@
                       "date",
                       "slot_id",
                       "recipe_id",
-                      "label"
+                      "label",
+                      "left_g"
                     ]
                   }
                 }

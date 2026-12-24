@@ -316,11 +316,17 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
         .filter((entry) => entry.kind === "cook" && (entry.date < input.date || (entry.date === input.date && (plan.slots.get(entry.slot_id)?.position ?? 0) < row)))
         .filter((entry) => entry.date >= addDays(input.date, -BATCH_DAYS))
         .sort((a, b) => compareMeals(plan, b, a));
+      const today = todayOf(context);
+      const { removed } = await peopleOf(context);
       const dishes = sources.flatMap((entry) => dishesOf(plan, entry.id).map((dish) => ({ entry, dish })));
       const { byRecipe } = await labelsOf(context, dishes.map(({ dish }) => dish.recipe_id), []);
       return dishes.flatMap(({ entry, dish }): BatchOption[] => {
         const label = byRecipe.get(dish.recipe_id);
-        return label === undefined || label.deleted ? [] : [{ dish_id: dish.id, date: entry.date, slot_id: entry.slot_id, recipe_id: dish.recipe_id, label }];
+        if (label === undefined || label.deleted) {
+          return [];
+        }
+        const left_g = Grams.parse(Math.max(0, dish.extra_g - eatenOf(plan, dish, today, removed).later));
+        return [{ dish_id: dish.id, date: entry.date, slot_id: entry.slot_id, recipe_id: dish.recipe_id, label, left_g }];
       });
     },
 

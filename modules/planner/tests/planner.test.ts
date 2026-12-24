@@ -84,9 +84,13 @@ test("F4: the batch is the portions and the extra, which later meals eat from be
   const later = await add(fixture, "2026-03-09", 1, { kind: "from_batch", batch_dish_id: source.dish_id }, [portion(alex, 100)]);
   // 100 of the 200 extra.
   expect(await mealOf(fixture, cook)).toMatchObject({ batch_g: 900_000, later_g: 100_000, extra_g: 200_000 });
+  const left = async () => (await fixture.planner.listBatches(fixture.home, { date: day("2026-03-10"), slot_id: source.slot_id })).map((row) => Number(row.left_g));
+  expect(await left()).toEqual([100_000]);
   const second = await add(fixture, "2026-03-10", 1, { kind: "from_batch", batch_dish_id: source.dish_id }, [portion(sam, 150)]);
   // 250 eaten later, 50 more than was kept.
   expect(await mealOf(fixture, cook)).toMatchObject({ batch_g: 950_000, later_g: 250_000 });
+  // Later meals eat more than the extra: nothing is left, never less than nothing.
+  expect(await left()).toEqual([0]);
   await fixture.planner.removeEntry(fixture.home, { id: second });
   expect(await mealOf(fixture, later, "2026-03-09")).toMatchObject({ kind: "from_batch", batch_date: "2026-03-05", label: { name: "Test Chili" }, batch_g: null, missing: null });
   expect(await refusal(() => fixture.planner.removeEntry(fixture.home, { id: cook }))).toEqual({ code: "batch_in_use", entry_ids: [later] });

@@ -63,7 +63,7 @@ function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string } =
         case "listFoods":
           return Promise.resolve([]);
         case "listBatches":
-          return Promise.resolve([{ dish_id: uuid(7), date: "2026-03-04", slot_id: DINNER, recipe_id: CHILI, label }]);
+          return Promise.resolve([{ dish_id: uuid(7), date: "2026-03-04", slot_id: DINNER, recipe_id: CHILI, label, left_g: 350 }]);
         case "personSettings":
           return Promise.resolve({ product_name_format: "{name}" });
         case "getSlots":
@@ -159,7 +159,9 @@ test("leftovers are added from a batch planned earlier, with nothing to make", a
   show(api, <PlanView locale="en" />);
   await user.click(within(await cell("Thursday 5", "Test Lunch")).getByRole("button", { name: "Add to Thursday 5, Test Lunch" }));
   await user.click(await screen.findByRole("tab", { name: "Leftovers" }));
-  await user.click(await screen.findByRole("radio", { name: "Test Chili, Wednesday 4" }));
+  const batch = await screen.findByRole("radio", { name: "Test Chili, Wednesday 4" });
+  expect(screen.getByText("350 g left").id).toBe(batch.getAttribute("aria-describedby"));
+  await user.click(batch);
   expect(screen.queryByRole("textbox", { name: "Make about *" })).toBeNull();
   await user.click(screen.getByRole("checkbox", { name: "Test Sam" }));
   await user.click(screen.getByRole("button", { name: "Add Test Chili, Wednesday 4 to Thursday 5" }));

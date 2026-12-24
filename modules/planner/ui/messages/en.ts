@@ -31,6 +31,7 @@ export default {
   no_batches: "No batch is planned in the week before this meal.",
   no_foods: "No food matches.",
   batch_option: "{name}, {day}",
+  batch_left: "{amount} left",
   make_label: "Make about",
   make_hint: "1 is the recipe as written. What the portions don’t use is kept for leftovers.",
   make_later: "{amount} of it is for later meals.",

@@ -156,7 +156,7 @@ export const WeekView = z.object({
 export type WeekView = z.infer<typeof WeekView>;
 
 /** F5: a planned batch to eat from. */
-export const BatchOption = z.object({ dish_id: PlanDishId, date: LocalDate, slot_id: MealSlotId, recipe_id: RecipeId, label: MealLabel });
+export const BatchOption = z.object({ dish_id: PlanDishId, date: LocalDate, slot_id: MealSlotId, recipe_id: RecipeId, label: MealLabel, left_g: Grams });
 export type BatchOption = z.infer<typeof BatchOption>;
 
 /** What the household's plan starts with. Only the host gives it, at a start. */

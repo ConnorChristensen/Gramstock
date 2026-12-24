@@ -15,7 +15,7 @@ import { usePlannerApi } from "./api.tsx";
 import { Failure } from "./card.tsx";
 import { errorMessage } from "./errors.ts";
 import { useNames } from "./food-name.ts";
-import { longDay, REQUIRED } from "./format.ts";
+import { amountText, longDay, REQUIRED } from "./format.ts";
 import { MakeAbout, makeOf } from "./make-about.tsx";
 import type { PlannerMessages } from "./messages.ts";
 import { Panel } from "./panel.tsx";
@@ -50,15 +50,16 @@ export function AddPanel(props: { t: PlannerMessages; locale: string; adding: Ad
   return <Form {...props} people={people.data} usual={usual.data} />;
 }
 
-function Batches(props: { name: string; legend: string; choices: readonly Choice[]; empty: string; chosen: string | null; choose: (value: string) => void }) {
+function Batches(props: { name: string; legend: string; choices: readonly (Choice & { readonly left: string })[]; empty: string; chosen: string | null; choose: (value: string) => void }) {
   return (
     <fieldset className="flex flex-col">
       <legend className="sr-only">{props.legend}</legend>
       {props.choices.length === 0 ? <p className="text-sm text-muted-foreground">{props.empty}</p> : null}
       {props.choices.map((choice) => (
         <label key={choice.value} className="flex min-h-11 items-center gap-3">
-          <input type="radio" name={props.name} className="size-5 accent-primary" checked={props.chosen === choice.value} onChange={() => { props.choose(choice.value); }} />
-          <bdi className="min-w-0 flex-1 break-words">{choice.label}</bdi>
+          <input type="radio" name={props.name} className="size-5 accent-primary" aria-labelledby={`${props.name}-${choice.value}`} aria-describedby={`${props.name}-${choice.value}-left`} checked={props.chosen === choice.value} onChange={() => { props.choose(choice.value); }} />
+          <bdi id={`${props.name}-${choice.value}`} className="min-w-0 flex-1 break-words">{choice.label}</bdi>
+          <span id={`${props.name}-${choice.value}-left`} className="text-sm whitespace-nowrap text-muted-foreground">{choice.left}</span>
         </label>
       ))}
     </fieldset>
@@ -99,7 +100,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   // The recipe the panel was opened for, if it is one that can't be planned yet.
   const refused = recipes.data?.find((summary) => summary.recipe.id === recipe && summary.finished.weight_g === null);
   const foodChoices: Choice[] = (foods.data ?? []).map((view) => ({ value: view.food.id, label: names.food(view) }));
-  const batchChoices = (batches.data ?? []).map((option) => ({ value: option.dish_id, label: t("batch_option", { name: names.meal(option.label), day: longDay(option.date, locale) }) }));
+  const batchChoices = (batches.data ?? []).map((option) => ({ value: option.dish_id, label: t("batch_option", { name: names.meal(option.label), day: longDay(option.date, locale) }), left: t("batch_left", { amount: amountText(Math.round(option.left_g), "g", locale) }) }));
   const chosen = kind === "recipe" ? recipeChoices.find((row) => row.value === recipe) : kind === "food" ? foodChoices.find((row) => row.value === food) : batchChoices.find((row) => row.value === batch);
   const measure = kind === "food" ? (foods.data?.find((view) => view.food.id === food)?.food.measure ?? "g") : "g";
 

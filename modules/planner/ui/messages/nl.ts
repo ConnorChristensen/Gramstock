@@ -33,6 +33,7 @@ const messages: Record<keyof typeof en, string> = {
   no_batches: "In de week vóór deze maaltijd is niets gepland om te koken.",
   no_foods: "Niets gevonden.",
   batch_option: "{name}, {day}",
+  batch_left: "{amount} over",
   make_label: "Maak ongeveer",
   make_hint: "1 is het recept zoals het is. Wat de porties niet gebruiken, wordt bewaard als restjes.",
   make_later: "{amount} daarvan is voor latere maaltijden.",

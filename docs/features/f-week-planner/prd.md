@@ -30,7 +30,7 @@ The batch to cook for a meal = the sum of its portions, plus any extra planned t
 ### F5. Planned from leftovers
 **M** · For: [Organiser]
 
-A later meal can be **planned from leftovers** of an earlier batch ("Tuesday lunch: chili, from Monday's batch") without cooking again. A meal that others are eaten from can't be removed until they are.
+A later meal can be **planned from leftovers** of an earlier batch ("Tuesday lunch: chili, from Monday's batch") without cooking again. Each batch offered shows the grams of it still free: its extra, less what other meals already eat from it. A meal that others are eaten from can't be removed until they are.
 
 ### F6. Totals against targets
 **M** · For: [Nutrition tracker]

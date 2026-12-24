@@ -33,7 +33,7 @@ export interface Planner {
 
   /** F1, F4, F9, F10: the week holding a day, with what stock can't cover. */
   getWeek(context: RequestContext, input: GetWeekInput): Promise<WeekView>;
-  /** F5: batches planned in the week before this meal, the newest first. */
+  /** F5: batches planned in the week before this meal, the newest first, each with the extra no meal is eaten from. */
   listBatches(context: RequestContext, input: ListBatchesInput): Promise<BatchOption[]>;
   /** F1, F2: adds a meal. Repeat-safe. */
   addEntry(context: RequestContext, input: AddEntryInput): Promise<void>;

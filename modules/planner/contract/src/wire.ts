@@ -20,7 +20,7 @@ export type MealWire = z.infer<typeof MealWire>;
 export const WeekViewWire = WeekView.extend({ meals: z.array(MealWire) });
 export type WeekViewWire = z.infer<typeof WeekViewWire>;
 
-export const BatchOptionWire = BatchOption.extend({ label: MealLabelWire });
+export const BatchOptionWire = BatchOption.extend({ label: MealLabelWire, left_g: WireAmount });
 export type BatchOptionWire = z.infer<typeof BatchOptionWire>;
 
 export const UsualPortionWire = UsualPortion.extend({ grams: WireAmount.nullable() });
@@ -49,5 +49,5 @@ export function weekToWire(week: WeekView): WeekViewWire {
 }
 
 export function batchToWire(batch: BatchOption): BatchOptionWire {
-  return { ...batch, label: labelToWire(batch.label) };
+  return { ...batch, label: labelToWire(batch.label), left_g: toNumber(batch.left_g) };
 }
