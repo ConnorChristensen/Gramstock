@@ -82,7 +82,15 @@ Filter by **cookable now** (stock covers every ingredient amount for the planned
 ### E12. Template recipes
 **M** · For: [Organiser], [Nutrition tracker]
 
-A **template** says what a meal is made of, and the app picks the foods from what is in the house each time it is used ("Korean rice bowl": rice, a protein, two vegetables, a sauce, garnishes). A template has a name and **parts**. Each part has the foods it may use, products or whole categories ("Basmati rice" is any basmati in the house) (ticked from a category, or searched one by one; a part of one food has nothing to choose), and may also allow recipes (a homemade sauce, E5); **how many** of them go in one bowl, at least as many as it allows; the **grams each**, where one person's bowl starts (a whole number above 0, which a food may set for itself, such as 5 g of sesame seeds); whether it is **optional**; and what to do with it ("Fry it and lay it on top"). An optional part is left out when none of its foods is in the house; the others are always there. Templates are listed with the recipes and marked as templates. A template is used by planning a meal from it (F14); changing it leaves meals already planned as they are.
+A **template** says what a meal is made of, and the app picks the foods from what is in the house each time it is used ("Korean rice bowl": rice, a protein, two vegetables, a sauce, garnishes). A template has a name and **parts**. Each part has:
+
+- **the foods it may use:** products, whole categories ("Basmati rice" is any basmati in the house) or recipes (a homemade sauce, E5). There are three kinds of part: **from a category,** whose foods are ticked and to which others can be added; **one food,** with nothing to choose; and **several foods,** searched one by one. A food put in the category later appears unticked, while a ticked category takes in its own new products;
+- **its name:** the category's or the food's, following it when renamed; a part of several foods is given one ("Garnish");
+- **how many** of its foods go in one bowl, no more than it allows;
+- **the amount each,** where one person's bowl starts: a whole number above 0, **in the unit of whichever food is picked** (30 is 30 g of gochujang or 30 ml of soy sauce). A part of several foods has an amount for each food instead (5 g of sesame seeds, 40 g of kimchi);
+- whether it is **optional**; and what to do with it ("Fry it and lay it on top").
+
+An optional part is left out when none of its foods is in the house; the others are always there. Templates are listed with the recipes and marked as templates. A template is used by planning a meal from it (F14); changing it leaves meals already planned as they are ([decision](../../decisions/recipes.md#2026-12-24-a-templates-part-stores-its-kind-and-only-several-foods-have-a-name-and-amounts-of-their-own)).
 
 ### E9a. Paste a recipe
 **L** (re-check before building) · For: [Organiser]

@@ -4,6 +4,27 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: A template's part stores its kind, and only several foods have a name and amounts of their own
+- **Decision:** a part stores whether it is from a category, one food or several foods, and the category it was ticked from. A part from a category or of one food has one amount for the part and takes its name from that category or food. A part of several foods has a name of its own and an amount on each food, none on the part. Any kind of part may allow a recipe. Decided by the user.
+- **Alternatives:** (1) store only the allowed foods. (2) Let any food in any part have its own amount. (3) A stored, editable name on every part. (4) Recipes in category parts only, the one place the design shows one.
+- **Why:** without the kind and the category, a saved part reopens as a plain list and its unticked foods are gone. The rest follows the design: one amount is enough for foods that stand in for each other, while garnishes differ too much to share one. A name that is read from the food can't go stale. A recipe's dish is a food like any other, so a rule against it would be extra.
+- **Given up:** one food in a category part can't have its own amount, and "Rice" can't be called "Base".
+- **Affects:** E12, `recipes_template_part`, `recipes_template_choice`.
+
+## 2026-12-24: A template's amounts are in each food's own unit
+- **Decision:** an amount in a template is a number in the unit of the food it is used for: "30 each" is 30 g of gochujang or 30 ml of soy sauce, whichever is picked. Decided by the user, where the design shows grams for every food.
+- **Alternatives:** (1) grams for every food, converted by density when a meal is planned. (2) A part's amount in its category's unit, with an amount of its own for each food measured the other way. (3) Refuse a part that mixes g and ml.
+- **Why:** a food is typed in its own unit everywhere else ([decision](#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)), and nothing has to be converted with a guessed density.
+- **Given up:** in a mixed part the amounts aren't the same weight, and a screen has to say "g or ml" there.
+- **Affects:** E12, F14, `recipes_template_part`, `recipes_template_choice`.
+
+## 2026-12-24: A food added to a category later is unticked in templates
+- **Decision:** when a food is put in the category a template's part is ticked from, it appears there unticked. A category that is itself ticked ("Basmati rice") takes in its new products. Decided by the user.
+- **Alternatives:** tick it automatically, and store which foods were unticked.
+- **Why:** a template should never use a food nobody chose for it.
+- **Given up:** a new kind of rice has to be ticked in each template that should use it.
+- **Affects:** E12, F14, `recipes_template_choice`.
+
 ## 2026-12-24: A recipe warns when cooking it would use food past its date (when to warn superseded by [a last resort](stock.md#2026-12-24-food-past-its-date-is-a-last-resort-and-the-person-is-asked-before-cooking))
 - **Decision:** the warning (E8a) shows when this batch would take from a package past its date, on the recipe's page, in cook mode and in the cook confirmation. An expired package doesn't count as in stock for "cookable now"; an overdue one does. Decided by the user.
 - **Alternatives:** warn about any old package of the food; count expired packages too; also warn in the recipe list.

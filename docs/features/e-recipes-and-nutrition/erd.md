@@ -17,6 +17,8 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Loops are refused** on write (E5): an ingredient can't be the output of the recipe itself or of any recipe that (at any depth) uses this recipe's output, **and can't be a category that contains, at any depth, such an output**.
 - **Loops created later are loud errors.** Catalog doesn't know about recipes, so it can't refuse a membership change that creates a loop (e.g. adding homemade tomato sauce to "Pasta sauce" after a tomato sauce recipe already uses "Pasta sauce"). Recipes looks for loops whenever it reads, scales or cooks a recipe, and gives every recipe in one an error naming the loop ([decision](../../decisions/recipes.md#2026-12-24-recipe-loops-are-looked-for-when-a-recipe-is-read)). Such a recipe can't be calculated, planned or cooked until the loop is removed. Nothing is skipped silently.
 - **A template is not a recipe** (E12): it has parts, not ingredients, and no output product, so it can't be planned or cooked itself. Planning a meal from it (F14) makes a recipe with `from_template_id` set, whose ingredients are the foods chosen for that meal; that recipe is not listed among the household's recipes.
+- **A template is saved whole,** like a recipe, under one `updated_at`, and the caller chooses its ID and its parts'. It has no dish, so a save writes to recipes only and can't make a loop. Any food can be a choice, a recipe's dish too, in every kind of part.
+- **What a template needs to be saved:** at least one part; in each, no food twice and at least as many choices as `pick_count`; every food and category known and not deleted. Limits: 50 parts, 200 choices in a part, 100 characters of a part's name, 4,000 of its instructions, and a recipe's limits on the name. Two templates may have the same name. A food deleted later stays in the template: reading it says which, and the next save is refused until it is taken out.
 - **Suggested weights are computed, not stored** (E9a): from `original_amount`, `original_unit` and the food's density or average unit weight on each read, so a better density improves them. Converting writes `amount`, which later density changes don't touch.
 - **One output per recipe.** A recipe that really makes two things (broth and shredded chicken) isn't supported: nobody can tell how the ingredients' nutrients split between the outputs. Adding outputs later only changes the recipes module (a `recipes_output` table instead of `output_food_id`).
 
@@ -66,9 +68,11 @@ E12.
 | id | id | |
 | template_id | id → recipes_template | |
 | position | int | |
-| name | text | "Rice", "Vegetables" |
-| pick_count | int | how many of its choices go in one bowl; 1 or more, and no more than it has choices |
-| grams_each | int | where one person's portion of each starts; above 0 |
+| kind | enum(category, one_food, several_foods) | how its foods are chosen, so the editor opens it as it was made |
+| category_id | ref → catalog.food, null | the category its foods are ticked from; set for `category` only. Its foods that aren't choices are shown unticked, so nothing is stored for them |
+| name | text, null | "Garnish"; set for `several_foods` only. The others are called what their category or food is called now |
+| pick_count | int | how many of its choices go in one bowl; 1 or more, and no more than it has choices; always 1 for `one_food` |
+| amount_each | int, null | where one person's portion of each starts, above 0, in the measure of the food picked (g or ml); null for `several_foods` |
 | optional | bool | left out when none of its choices is in the house |
 | instructions | text, null | what to do with it |
 
@@ -78,7 +82,9 @@ A food or recipe a part may use.
 |---|---|---|
 | part_id | id → recipes_template_part | |
 | food_id | ref → catalog.food | a product, a category, or a recipe's output product (E5); primary key with `part_id` |
-| grams_each | int, null | overrides the part's grams for this food |
+| amount_each | int, null | this food's own amount, above 0, in its measure; set for `several_foods` only |
+
+Choices have no order: a screen sorts them by name.
 
 ### recipes_ingredient
 | Field | Type | Notes |
@@ -212,4 +218,5 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
 
 ## Events
 - `recipes.recipe.changed`: nutrition drops cached values for the recipe and every recipe above it.
+- `recipes.template.changed`: a template was made, saved or deleted.
 - `recipes.cook.recorded`
