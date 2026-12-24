@@ -1,15 +1,15 @@
 # host
 
-One Hono process on Bun that mounts the installed modules (catalog and stock so far), opens and migrates one SQLite file, and serves their HTTP APIs. It is the only place that knows which modules are installed and who is asking ([ERD section 12](../docs/erd.md#12-running-across-processes-events-request-context-workflows)).
+One Hono process on Bun that mounts the installed modules (catalog, stock and recipes so far), opens and migrates one SQLite file, and serves their HTTP APIs. It is the only place that knows which modules are installed and who is asking ([ERD section 12](../docs/erd.md#12-running-across-processes-events-request-context-workflows)).
 
 | File | What it does |
 |---|---|
 | `src/config.ts` | Reads and checks the settings; a bad one stops the start and is named |
 | `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
 | `src/dev-context.ts` | The request context of development mode |
-| `src/app.ts` | The routes: `/catalog/*`, `/stock/*`, `/lookup/barcode/{barcode}`, `/events`, `/live`, `/modules` |
+| `src/app.ts` | The routes: `/catalog/*`, `/stock/*`, `/recipes/*`, `/lookup/barcode/{barcode}`, `/events`, `/live`, `/modules` |
 | `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
-| `src/main.ts` | Wires the real catalog into stock on one connection and one serializer, and starts the server |
+| `src/main.ts` | Wires the real catalog into stock and recipes on one connection and one serializer, and starts the server |
 | `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`) and their migration |
 | `tests/` | Config checks, and the whole flow over HTTP |
 
@@ -54,13 +54,28 @@ c "$B/stock/expiring?within_days=7"
 c "$B/events?limit=50"
 c $B/modules
 ```
+A recipe, over HTTP only so far (create a food to use first):
+```sh
+RICE=$(id); RECIPE=$(id); DISH=$(id); STEP=$(id)
+c -H "$H" -X POST $B/catalog/foods -d "{\"kind\":\"product\",\"id\":\"$RICE\",\"name\":\"Test Rice\",\"measure\":\"g\",\"package_size\":500}"
+
+# Create it, with its step and ingredient. The dish ($DISH) appears in the food list
+c -H "$H" -X POST $B/recipes -d "{\"id\":\"$RECIPE\",\"output_food_id\":\"$DISH\",\"name\":\"Test Chili\",\"steps\":[{\"id\":\"$STEP\",\"text\":\"Simmer.\"}],\"ingredients\":[{\"id\":\"$(id)\",\"step_id\":\"$STEP\",\"food_id\":\"$RICE\",\"amount\":400}]}"
+
+# Read it, list them all, and scale it to make about 1 kg
+c $B/recipes/$RECIPE
+c $B/recipes
+c "$B/recipes/$RECIPE/scaled?target_g=1000"
+```
+To save a change, `PUT $B/recipes/$RECIPE` sends the whole recipe without `output_food_id` and with `expected_updated_at`, the `recipe.updated_at` last read. `POST $B/recipes/$RECIPE/archive` deletes it.
+
 Stop and start the host: the data is still there. Every route, with its inputs and refusals, is in each module's generated `contract/openapi.json`.
 
 ## What comes back
 - **Success:** JSON; amounts are numbers in g or ml with at most 3 decimals.
 - **A refusal:** `{ "defined": true, "code": "REFUSED", "status": 422, "data": { "code": "no_package_to_remove", … } }`. `code` is one of `BAD_REQUEST` 400, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT` 409, `REFUSED` 422; `data.code` and its parameters say exactly what. Bad input is `BAD_REQUEST` with `data` `{ "code": "invalid_input", "field", "reason" }`.
 - **A bug:** 500 with no detail (it is logged).
-- **`GET /events?after=<event id>&limit=`:** the events from both modules, oldest first, as CloudEvents ([ERD section 12](../docs/erd.md#events-saved-with-the-change-fetched-by-the-receiver)). Kept 30 days.
+- **`GET /events?after=<event id>&limit=`:** the events of every module, oldest first, as CloudEvents ([ERD section 12](../docs/erd.md#events-saved-with-the-change-fetched-by-the-receiver)). Kept 30 days.
 
 ## Looking up a barcode (D3)
 `GET /lookup/barcode/{barcode}` asks [Open Food Facts](../sources/open-food-facts/README.md) about a barcode and answers, in the asking person's language, one of `{ "status": "found", "product": { barcode, name, name_language, brand, measure, package_size, category_tags } }`, `{ "status": "not_found" }` or `{ "status": "unavailable", "reason": "network" | "busy" | "invalid_response" | "source_error" }`. It only suggests: nothing is written to a module, and the household confirms in the food form. The only thing sent to Open Food Facts is the barcode, with the User-Agent `Gramstock/<version>`. Under `next dev` the web app asks for confirmation in a dialog before every lookup (a bug that loops must not get your address blocked); a production build never asks. The first lookup of a barcode takes a few seconds when others are queued ahead of it (15 a minute at most); the host remembers answers until it restarts.
@@ -107,7 +122,7 @@ curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/j
 ## Live updates (J8)
 `GET /live` is a server-sent events stream for open screens ([ERD section 12](../docs/erd.md#live-updates-to-the-ui-j8)). Try it with `curl -N localhost:3000/live` while changing something in another terminal.
 - **`ready`** comes first: `event: ready`, `id:` the cursor, `data: {"resumed": false}`, and `retry: 2000` (the wait before a browser reconnects). `resumed` is true only when the request named a last event (header `Last-Event-ID`, or `?last_event_id=`) that is newer than 30 days: the events after it follow. Otherwise the stream starts from now and the screen fetches everything again.
-- **Each event** is a message whose `id` is the event's ID and whose data is the CloudEvents envelope (the same as `GET /events`), from both modules in order.
+- **Each event** is a message whose `id` is the event's ID and whose data is the CloudEvents envelope (the same as `GET /events`), from every module in order.
 - **`: alive`** comment lines every 5 seconds when quiet. The host looks for new events once a second.
 - A person without permission to read gets the same 403 as `GET /events`, not a stream.
 - The response says `Cache-Control: no-cache, no-transform`, so a proxy such as the web app's rewrite does not compress and hold the stream back.

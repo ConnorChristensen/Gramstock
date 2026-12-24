@@ -26,7 +26,7 @@ function setup(now: () => number = Date.now) {
   const config = loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, "live.sqlite")}`, GRAMSTOCK_DEV_TIME_ZONE: "Europe/London" });
   const host = createHost(config);
   const context = devContext(config.devLocale, config.devTimeZone);
-  const app = createApp({ db: host.db, catalog: host.catalog, stock: host.stock, lookup: host.lookup, contextOf: () => Promise.resolve(context), liveTiming: { pollMilliseconds: 20, heartbeatMilliseconds: 60 }, now });
+  const app = createApp({ db: host.db, catalog: host.catalog, stock: host.stock, recipes: host.recipes, lookup: host.lookup, contextOf: () => Promise.resolve(context), liveTiming: { pollMilliseconds: 20, heartbeatMilliseconds: 60 }, now });
   return { app, context };
 }
 
@@ -155,7 +155,7 @@ test("a person without permission to read gets a refusal, not a stream", async (
   const config = loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, "denied.sqlite")}` });
   const host = createHost(config);
   const context = { ...devContext(config.devLocale, config.devTimeZone), permissions: [] };
-  const app = createApp({ db: host.db, catalog: host.catalog, stock: host.stock, lookup: host.lookup, contextOf: () => Promise.resolve(context) });
+  const app = createApp({ db: host.db, catalog: host.catalog, stock: host.stock, recipes: host.recipes, lookup: host.lookup, contextOf: () => Promise.resolve(context) });
   const response = await app.request("/live");
   expect(response.status).toBe(403);
   expect(response.headers.get("content-type")).not.toContain("text/event-stream");

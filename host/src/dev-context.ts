@@ -8,7 +8,7 @@ import type { Locale } from "@gramstock/shared/request-context";
 import type { TimeZone } from "@gramstock/shared/dates";
 
 /** Every module the host mounts: the permissions of the development person are read and write of each. */
-const PERMISSIONS = ["catalog:read", "catalog:write", "stock:read", "stock:write"];
+const PERMISSIONS = ["catalog:read", "catalog:write", "stock:read", "stock:write", "recipes:read", "recipes:write"];
 
 export const DEV_PERSON = PersonId.parse("01900000-0000-7000-8000-000000000002");
 export const DEV_USER = UserId.parse("01900000-0000-7000-8000-000000000003");

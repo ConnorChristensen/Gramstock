@@ -1,8 +1,10 @@
 // Starts the host: reads and checks the settings, opens and migrates the database, wires the modules to
-// their SQLite storage (stock on the real catalog, through the catalog's contract) and serves HTTP.
+// their SQLite storage (stock and recipes on the real catalog, through the catalog's contract) and serves HTTP.
 // `bun run dev` runs it in development mode.
 import { createCatalog } from "@gramstock/catalog/catalog";
 import { createSqliteStorage as createCatalogStorage } from "@gramstock/catalog-sqlite/sqlite-storage";
+import { createRecipes } from "@gramstock/recipes/recipes";
+import { createSqliteStorage as createRecipesStorage } from "@gramstock/recipes-sqlite/sqlite-storage";
 import { createStock } from "@gramstock/stock/stock";
 import { createSqliteStorage as createStockStorage } from "@gramstock/stock-sqlite/sqlite-storage";
 import { createOpenFoodFacts } from "@gramstock/open-food-facts/open-food-facts";
@@ -16,7 +18,7 @@ import type { HostDatabase } from "./database.ts";
 import { devContext } from "./dev-context.ts";
 import { version } from "../package.json" with { type: "json" };
 
-/** Everything the host runs on: the database, the two modules wired together, and the HTTP app. */
+/** Everything the host runs on: the database, the modules wired together, and the HTTP app. */
 export function createHost(
   config: HostConfig,
   db: HostDatabase = openDatabase(config.databasePath),
@@ -28,9 +30,10 @@ export function createHost(
   const serialize = createSerializer();
   const catalog = createCatalog({ storage: createCatalogStorage(db, { serialize }) });
   const stock = createStock({ storage: createStockStorage(db, { serialize }), catalog });
+  const recipes = createRecipes({ storage: createRecipesStorage(db, { serialize }), catalog });
   const context = devContext(config.devLocale, config.devTimeZone);
-  const app = createApp({ db, catalog, stock, lookup, contextOf: () => Promise.resolve(context) });
-  return { app, catalog, stock, lookup, db };
+  const app = createApp({ db, catalog, stock, recipes, lookup, contextOf: () => Promise.resolve(context) });
+  return { app, catalog, stock, recipes, lookup, db };
 }
 
 /** What the previous run of this file left to end, when `bun --hot` ran it again in the same process. */
@@ -42,10 +45,10 @@ const previousRun = (globalThis.__gramstockRun ??= {});
 if (import.meta.main) {
   try {
     const config = loadConfig(Bun.env);
-    const { app, catalog, stock, db } = createHost(config);
+    const { app, catalog, stock, recipes, db } = createHost(config);
     // Events older than 30 days are deleted (ERD section 12): at start, then once a day.
     const prune = async () => {
-      const deleted = (await catalog.pruneEvents()) + (await stock.pruneEvents());
+      const deleted = (await catalog.pruneEvents()) + (await stock.pruneEvents()) + (await recipes.pruneEvents());
       if (deleted > 0) {
         console.log(`deleted ${String(deleted)} events older than 30 days`);
       }
