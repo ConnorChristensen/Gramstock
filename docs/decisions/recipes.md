@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: A template is cookable now when every part can be filled
+- **Decision:** a template counts as "cookable now" when each part that isn't optional has enough different allowed foods in stock, each covering one person's grams. The same grams never serve two parts, and expired packages don't count. A recipe allowed in a part counts through its ingredients. A template that falls short names its parts ("Missing 1: Protein"). Decided by the user.
+- **Alternatives:** name the missing foods, as for a recipe.
+- **Why:** these are a recipe's rules (E5, E8), applied to parts. Any of a part's foods would fill it, so no single food is missing.
+- **Given up:** the list doesn't say what to buy, and "cookable" promises a bowl for one person, not for the whole household.
+- **Affects:** E5, E8, E12.
+
 ## 2026-12-24: A category's part lists only what is directly inside it
 - **Decision:** a part from a category offers the categories and products directly inside it, to tick. Anything deeper, and any recipe or food from elsewhere, is added with "Add a product or recipe", and shown as a row of its own marked Recipe, Product or Category. Decided by the user; the design shows only an added recipe.
 - **Alternatives:** list every food at any depth.
