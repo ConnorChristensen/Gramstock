@@ -67,7 +67,12 @@ A recipe's finished output can also belong to categories (e.g. "Tomato sauce (ho
 ### E8. Cookable now
 **M** · For: [Organiser]
 
-Filter by **cookable now** (stock covers every ingredient amount for the planned batch), **missing 1**, **missing 2**, and by slot or tag; per ingredient show "have 300 g of 500 g"; optional ingredients don't count, and an ingredient without an amount (E1c) only needs to be in stock. **A sub-recipe** (E5) that isn't in stock, or not enough of it, counts through its own ingredients for the rest, level by level, so only the foods that are really missing are listed. The sub-recipe's line says which it is: "the rest can be made", or what is missing to make it.
+Filter by **cookable now** (stock covers every ingredient amount for the planned batch), **missing 1**, **missing 2**, and by slot or tag; per ingredient show "have 300 g of 500 g"; optional ingredients don't count, and an ingredient without an amount (E1c) only needs to be in stock. **An expired package** (past its use by, C1) doesn't count as in stock here; an overdue one does. **A sub-recipe** (E5) that isn't in stock, or not enough of it, counts through its own ingredients for the rest, level by level, so only the foods that are really missing are listed. The sub-recipe's line says which it is: "the rest can be made", or what is missing to make it.
+
+### E8a. Warning about ingredients past their date
+**M** · For: [Organiser], [Member]
+
+**A warning names each food that cooking this batch would take from a package past its date** (the packages D7 would pick), and says which kind of date passed (C1): **overdue** (past its best before: check it) or **expired** (past its use by: bin it). An old package that wouldn't be used, such as a frozen one with enough unfrozen stock, causes no warning. It shows on the recipe's page, in cook mode (E11) and in the cook confirmation (F8), not in the recipe list, and doesn't stop anyone cooking ([decision](../../decisions/recipes.md#2026-12-24-a-recipe-warns-when-cooking-it-would-use-food-past-its-date)).
 
 ### E11. Cook mode
 **M** · For: [Organiser], [Member]
