@@ -215,7 +215,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
         <Portions t={t} locale={locale} people={props.people} rows={rows} measure={measure} change={setRows} />
         {problem === null ? null : <Failure>{problem}</Failure>}
         {failure === null ? null : <Failure>{failure}</Failure>}
-        <DialogFooter>
+        <DialogFooter className="sm:flex-col-reverse">
           <Button type="button" variant="outline" className="h-11 px-4" onClick={props.close}>{t("cancel")}</Button>
           <Button type="submit" className="h-auto min-h-11 px-4 whitespace-normal" disabled={add.isPending || validDay === null}>
             {chosen === undefined ? t("add_action", { day: dayName }) : t("add_named", { name: chosen.label, day: dayName })}

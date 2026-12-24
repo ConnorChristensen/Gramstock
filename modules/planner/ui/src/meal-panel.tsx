@@ -138,7 +138,7 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
         {problem === null ? null : <Failure>{problem}</Failure>}
         {failure === null ? null : <Failure>{failure}</Failure>}
         {editable ? (
-          <DialogFooter className="sm:justify-between">
+          <DialogFooter className="sm:flex-wrap sm:justify-between">
             <Button type="button" variant="ghost" className="h-11 px-4 text-destructive" disabled={busy} onClick={() => { setFailure(null); remove.mutate({ id: meal.id }); }}>{t("remove")}</Button>
             <span className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button type="button" variant="outline" className="h-11 px-4" onClick={props.close}>{t("cancel")}</Button>
