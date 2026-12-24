@@ -6,11 +6,12 @@ import { ListEventsInput } from "@gramstock/shared/events";
 import type { PlannerError } from "./errors.ts";
 import { PlannerError as PlannerErrorSchema } from "./errors.ts";
 import { PlannerEvent } from "./events.ts";
+import { EatInput, EatPlan, EatPlanInput, UndoEatCheck } from "./meal-workflows.ts";
 import { AddEntryInput, EntryIdInput, GetWeekInput, ListBatchesInput, SettingsView, SetUsualPortionInput, SlotsView, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "./inputs.ts";
 import { BatchOptionWire, UsualPortionWire, WeekViewWire } from "./wire.ts";
 
 /** The version of the planner API and events (semantic versioning; a breaking change needs a new major version). */
-export const PLANNER_CONTRACT_VERSION = "0.1.0";
+export const PLANNER_CONTRACT_VERSION = "0.2.0";
 
 /** The named refusals of the HTTP API, each carrying a `PlannerError`. */
 export const plannerRefusals = {
@@ -39,11 +40,15 @@ export function refusalNameOf(error: PlannerError): keyof typeof plannerRefusals
       return "NOT_FOUND";
     case "id_in_use":
     case "changed_since_read":
+    case "stock_changed":
+    case "meal_unfinished":
       return "CONFLICT";
     case "batch_not_earlier":
     case "batch_in_use":
     case "wrong_meal":
     case "batch_not_cooked":
+    case "past_date":
+    case "undo_blocked":
     case "entry_done":
     case "day_past":
       return "REFUSED";
@@ -74,6 +79,13 @@ export const plannerContract = {
     .input(UpdateEntryInput)
     .output(z.void()),
   removeEntry: procedure.route({ method: "DELETE", path: "/entries/{id}", tags, summary: "Take a meal off the plan. Repeat-safe." }).input(EntryIdInput).output(z.void()),
+  planEat: procedure
+    .route({ method: "GET", path: "/entries/{id}/eat-plan", tags, summary: "What eating a meal of leftovers or a food would take from stock. Changes nothing." })
+    .input(EatPlanInput)
+    .output(EatPlan),
+  eat: procedure.route({ method: "POST", path: "/entries/{id}/eat", tags, summary: "Take the meal from stock and mark it eaten (F8). The host's workflow: repeat-safe by eaten_id." }).input(EatInput).output(z.void()),
+  checkUndoEat: procedure.route({ method: "GET", path: "/entries/{id}/eat/undo", tags, summary: "Why eating can't be undone, if it can't (F8a)." }).input(EntryIdInput).output(UndoEatCheck),
+  undoEat: procedure.route({ method: "POST", path: "/entries/{id}/eat/undo", tags, summary: "Put stock back and return the meal to planned (F8a). Repeat-safe." }).input(EntryIdInput).output(z.void()),
   listEvents: procedure
     .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })
     .input(ListEventsInput)

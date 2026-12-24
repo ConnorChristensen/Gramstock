@@ -139,6 +139,7 @@ export default {
   refused_cook_missing: "Deze keer koken bestaat niet meer. Laad de pagina opnieuw.",
   refused_cook_unfinished: "Dit wordt nog opgeslagen. Probeer het zo opnieuw.",
   refused_cook_stale: "Het recept of het gerecht is veranderd tijdens het bevestigen. Laad opnieuw en probeer het nog eens.",
+  refused_meal: "Het weekmenu is veranderd: deze maaltijd kan niet zo als gekookt worden afgevinkt. Open hem opnieuw vanuit het weekmenu.",
   refused_eaten: "Er is meer gegeten dan gemaakt.",
   refused_package_changed: "Een verpakking is veranderd tijdens het bevestigen. Controleer de hoeveelheden en sla opnieuw op.",
   refused_undo_removed: "Ongedaan maken kan niet: een verpakking {name} die is gebruikt, is sindsdien op of weggegooid.",

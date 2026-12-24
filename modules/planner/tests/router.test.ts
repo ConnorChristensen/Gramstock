@@ -3,13 +3,22 @@
 import { expect, test } from "bun:test";
 import { createRouterClient, ORPCError } from "@orpc/server";
 import { PlannerError } from "@gramstock/planner-contract/errors";
+import type { MealWorkflows } from "@gramstock/planner-contract/meal-workflows";
 import { newId, PlanEntryId } from "@gramstock/shared/ids";
 import { createPlannerRouter, refuseInvalidInput } from "../src/router.ts";
 import { day, newFixture, portion } from "./support.ts";
 
+/** Eating is the host's: these routes aren't called here. */
+const noWorkflows: MealWorkflows = {
+  planEat: () => expect.unreachable("not called"),
+  eat: () => expect.unreachable("not called"),
+  checkUndoEat: () => expect.unreachable("not called"),
+  undoEat: () => expect.unreachable("not called"),
+};
+
 test("a meal is added and read in its week with amounts as plain numbers, and a refusal carries its status and code", async () => {
   const fixture = await newFixture();
-  const client = createRouterClient(createPlannerRouter(fixture.planner), { context: { request: fixture.home }, interceptors: [refuseInvalidInput] });
+  const client = createRouterClient(createPlannerRouter(fixture.planner, noWorkflows), { context: { request: fixture.home }, interceptors: [refuseInvalidInput] });
   const person = fixture.world.person("Test One");
   const id = newId(PlanEntryId);
   const slot_id = fixture.slots[0] ?? expect.unreachable("slot");

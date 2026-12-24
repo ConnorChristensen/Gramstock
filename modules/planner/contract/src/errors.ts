@@ -30,6 +30,14 @@ export const PlannerError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("wrong_meal"), entry_id: PlanEntryId }),
   /** F5: leftovers are eaten once their batch is cooked. */
   z.object({ code: z.literal("batch_not_cooked"), entry_id: PlanEntryId }),
+  /** D7a: a package past its date is needed, and the person wasn't asked about it. */
+  z.object({ code: z.literal("past_date"), product_id: FoodId }),
+  /** The packages changed while the meal was being marked: it is tried again. */
+  z.object({ code: z.literal("stock_changed") }),
+  /** F8a: a package the meal was taken from has been removed. */
+  z.object({ code: z.literal("undo_blocked"), product_id: FoodId }),
+  /** The meal is still being saved: the host is finishing it. */
+  z.object({ code: z.literal("meal_unfinished"), entry_id: PlanEntryId }),
   /** F10: a past day isn't planned or changed; correcting one comes later (F10a). */
   z.object({ code: z.literal("day_past") }),
   /** The ID already belongs to another meal (a repeat of the same request is fine). */

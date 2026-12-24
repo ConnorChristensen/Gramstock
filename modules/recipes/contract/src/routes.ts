@@ -11,7 +11,7 @@ import { CheckMealsInput, CheckStockInput, CookIdInput, MealCheck, CookRequest, 
 import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.5.0";
+export const RECIPES_CONTRACT_VERSION = "0.6.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -48,6 +48,7 @@ export function refusalNameOf(error: RecipesError): keyof typeof recipesRefusals
     case "no_finished_weight":
     case "eaten_more_than_made":
     case "leftovers_mismatch":
+    case "meal_refused":
       return "REFUSED";
     case "stock_refused":
       return stockRefusalNameOf(error.refusal);

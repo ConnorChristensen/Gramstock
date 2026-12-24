@@ -169,8 +169,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
   }
 
   /** The portions of a meal as they count now: those of removed people are left out of one still to come (A2). */
-  async function effectivePortions(tx: PlannerTransaction, context: RequestContext, entry: EntryRecord) {
-    const { removed } = await peopleOf(context);
+  async function effectivePortions(tx: PlannerTransaction, context: RequestContext, entry: EntryRecord, removed: ReadonlySet<PersonId>) {
     return portionsOf(await readPlan(tx, entry.date, entry.date), entry, todayOf(context), removed);
   }
 
@@ -526,7 +525,8 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     async markCooked(context, raw) {
       requirePermission(context, "planner:write");
       const input = parseInput(CookedMealInput, raw);
-      const eaten = await eatenFrom(context, input.eaten, await storage.transaction((tx) => tx.listPortions([input.entry_id])));
+      // Who ate was checked before stock changed (`checkCooked`), and can't stop the cook now.
+      const eaten = input.eaten.map((row, index) => ({ person_id: row.person_id, grams: amountOf(row.grams, `eaten.${String(index)}.grams`) }));
       await storage.transaction(async (tx) => {
         // Stock has changed by now: a meal removed meanwhile can't stop the cook.
         if ((await tx.getEntry(input.entry_id)) === null) {
@@ -573,6 +573,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     async planEaten(context, raw) {
       requirePermission(context, "planner:write");
       const input = parseInput(EatenMealInput, raw);
+      const { removed } = await peopleOf(context);
       const found = await storage.transaction(async (tx) => {
         const entry = (await tx.getEntry(input.entry_id)) ?? fail({ code: "entry_not_found", entry_id: input.entry_id });
         if (entry.kind === "cook") {
@@ -585,7 +586,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
         if (entry.kind === "from_batch" && (batch === null || batch.cook_id === null)) {
           fail({ code: "batch_not_cooked", entry_id: entry.id });
         }
-        return { entry, batch, portions: await effectivePortions(tx, context, entry) };
+        return { entry, batch, portions: await effectivePortions(tx, context, entry, removed) };
       });
       if (found === null) {
         return null;
@@ -606,12 +607,13 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     async markEaten(context, raw) {
       requirePermission(context, "planner:write");
       const input = parseInput(EatenMealInput, raw);
+      const { removed } = await peopleOf(context);
       await storage.transaction(async (tx) => {
         const entry = await tx.getEntry(input.entry_id);
         if (entry === null || entry.done_at !== null) {
           return;
         }
-        const portions = await effectivePortions(tx, context, entry);
+        const portions = await effectivePortions(tx, context, entry, removed);
         const stamp = now();
         const updated_at = nextVersion(stamp, entry.updated_at);
         await tx.updateEntry({ ...entry, done_at: stamp, eaten_id: input.eaten_id, updated_at });

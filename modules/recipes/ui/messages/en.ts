@@ -139,6 +139,7 @@ export default {
   refused_cook_missing: "This cook no longer exists. Reload the page.",
   refused_cook_unfinished: "This cook is still being saved. Try again in a moment.",
   refused_cook_stale: "The recipe or its dish changed while you were confirming. Reload and try again.",
+  refused_meal: "The plan has changed: this meal can’t be marked cooked like this. Open it from the plan again.",
   refused_eaten: "More was eaten than was made.",
   refused_package_changed: "A package changed while you were confirming. Check the amounts and save again.",
   refused_undo_removed: "It can't be undone: a package of {name} it took from has since been used up or thrown out.",

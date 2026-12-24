@@ -17,8 +17,8 @@ export const hostWorkflowRun = sqliteTable(
   "host_workflow_run",
   {
     id: text("id").primaryKey(),
-    kind: text("kind", { enum: ["cook", "undo_cook"] }).notNull(),
-    /** What the run is about: the cook. */
+    kind: text("kind", { enum: ["cook", "undo_cook", "eat", "undo_eat"] }).notNull(),
+    /** What the run is about: the cook, or what a meal is eaten as. */
     subject_id: text("subject_id").notNull(),
     /** What was asked and by whom: all a retry after a restart has to go on. */
     input: text("input", { mode: "json" }).$type<unknown>().notNull(),

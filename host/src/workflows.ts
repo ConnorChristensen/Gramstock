@@ -1,20 +1,30 @@
 // The host's workflows (ERD section 12): actions that span modules, as repeat-safe steps retried forward. All
-// workflow code lives here. So far: cooking (F8) and undoing a cook (F8a).
+// workflow code lives here. So far: cooking and eating (F8), and undoing them (F8a).
 //
 // Each run is a row of `host_workflow_run` holding what was asked, so that a run cut short is finished at the
 // next start with nothing but the database. A step may run again after it succeeded: every step is repeat-safe by
-// the cook's ID. Only a workflow's first step may refuse, and then nothing is written and the row is dropped.
+// the cook's ID or the meal's `eaten_id`. Everything that can refuse is checked before a run is saved, or by its
+// first step, and then nothing is written and the row is dropped.
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { PlannerFailure } from "@gramstock/planner-contract/errors";
+import { EatInput, EatPlanInput } from "@gramstock/planner-contract/meal-workflows";
+import type { EatPlan, MealWorkflows } from "@gramstock/planner-contract/meal-workflows";
+import type { PlannerModule } from "@gramstock/planner/planner";
 import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
 import { CookRequest } from "@gramstock/recipes-contract/inputs";
 import type { CookCommand } from "@gramstock/recipes-contract/inputs";
 import type { RecipesModule } from "@gramstock/recipes/recipes";
 import { StockFailure } from "@gramstock/stock-contract/errors";
+import type { StockError } from "@gramstock/stock-contract/errors";
+import type { ApplyDeductionsInput } from "@gramstock/stock-contract/inputs";
 import type { StockModule } from "@gramstock/stock/stock";
+import { Millilitres } from "@gramstock/shared/amounts/millilitre";
+import { toNumber } from "@gramstock/shared/amounts/shared";
 import { Timestamp, timestampFromMillis } from "@gramstock/shared/dates";
-import { CookId } from "@gramstock/shared/ids";
+import { CookId, newId, PackageId, PlanEntryId } from "@gramstock/shared/ids";
+import type { FoodId } from "@gramstock/shared/ids";
 import { hasPermission, RequestContext } from "@gramstock/shared/request-context";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
@@ -27,9 +37,12 @@ const MAX_BACKOFF_MS = 3_600_000;
 
 const CookRunInput = z.object({ context: RequestContext, request: CookRequest, cooked_at: Timestamp });
 const UndoRunInput = z.object({ context: RequestContext });
+/** What stock is asked to take for a meal, worked out before the run is saved. */
+const EatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId, request: z.object({ without: z.array(PackageId), past_date_ok: z.array(PackageId) }), deductions: z.custom<ApplyDeductionsInput["deductions"]>(), shortfalls: z.custom<ApplyDeductionsInput["shortfalls"]>() });
+const UndoEatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId });
 
-type Kind = "cook" | "undo_cook";
-type Step = "deduct" | "record" | "leftovers" | "restore" | "mark_undone";
+type Kind = "cook" | "undo_cook" | "eat" | "undo_eat";
+type Step = "deduct" | "record" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone";
 type Run = typeof hostWorkflowRun.$inferSelect;
 
 export interface WorkflowDependencies {
@@ -39,17 +52,19 @@ export interface WorkflowDependencies {
   readonly recipes: RecipesModule;
   /** Left out without the stock module: a cook is then only recorded. */
   readonly stock?: StockModule | undefined;
+  /** Left out without the planner: there are no meals to mark. */
+  readonly planner?: PlannerModule | undefined;
   readonly now?: () => number;
   /** Tests stop the host here: after a run is saved, after a step's work, and after the step is noted as done. */
   readonly checkpoint?: ((at: string) => void) | undefined;
 }
 
-export interface Workflows extends CookWorkflows {
+export interface Workflows extends CookWorkflows, MealWorkflows {
   /** Finishes unfinished runs: all of them at start, later only those whose wait is over. */
   resume(which: "all" | "due"): Promise<void>;
 }
 
-export function createWorkflows({ db, serialize, recipes, stock, now = Date.now, checkpoint = () => undefined }: WorkflowDependencies): Workflows {
+export function createWorkflows({ db, serialize, recipes, stock, planner, now = Date.now, checkpoint = () => undefined }: WorkflowDependencies): Workflows {
   /** One run at a time: two of them can't both find no run for a cook. */
   const oneRun = createSerializer();
 
@@ -58,6 +73,8 @@ export function createWorkflows({ db, serialize, recipes, stock, now = Date.now,
 
   const find = (kind: Kind, subject: CookId) =>
     query(() => db.select().from(hostWorkflowRun).where(and(eq(hostWorkflowRun.kind, kind), eq(hostWorkflowRun.subject_id, subject))).get());
+
+  const unfinished = () => query(() => db.select().from(hostWorkflowRun).where(eq(hostWorkflowRun.status, "running")).all());
 
   async function start(kind: Kind, subject: CookId, input: unknown): Promise<Run> {
     const stamp = timestampFromMillis(now());
@@ -72,10 +89,10 @@ export function createWorkflows({ db, serialize, recipes, stock, now = Date.now,
   }
 
   /**
-   * Runs the steps not yet noted as done. The first may refuse: it has then written nothing, so the run is
+   * Runs the steps not yet noted as done. The first may be refused by stock: it has then written nothing, so the run is
    * dropped and the caller told why. Any other failure leaves the run to be tried again.
    */
-  async function finish(run: Run, steps: readonly (readonly [Step, () => Promise<unknown>])[]): Promise<void> {
+  async function finish(run: Run, steps: readonly (readonly [Step, () => Promise<unknown>])[], refused: (refusal: StockError) => Error = (refusal) => new RecipesFailure({ code: "stock_refused", refusal })): Promise<void> {
     const done = [...run.steps_done];
     try {
       for (const [index, [name, work]] of steps.entries()) {
@@ -87,7 +104,7 @@ export function createWorkflows({ db, serialize, recipes, stock, now = Date.now,
         } catch (error) {
           if (index === 0 && error instanceof StockFailure) {
             await query(() => db.delete(hostWorkflowRun).where(eq(hostWorkflowRun.id, run.id)).run());
-            throw new RecipesFailure({ code: "stock_refused", refusal: error.error });
+            throw refused(error.error);
           }
           throw error;
         }
@@ -108,7 +125,7 @@ export function createWorkflows({ db, serialize, recipes, stock, now = Date.now,
 
   async function runCook(run: Run): Promise<void> {
     const { context, request, cooked_at } = CookRunInput.parse(run.input);
-    const { id: cook_id, recipe_id, made_g, eaten_g, leftovers, save_finished_weight, deductions, past_date_ok, shortfalls } = request;
+    const { id: cook_id, recipe_id, made_g, eaten_g, meal, leftovers, save_finished_weight, deductions, past_date_ok, shortfalls } = request;
     await finish(run, [
       ["deduct", async () => stock?.applyDeductions(context, { cook_id, deductions, past_date_ok, shortfalls })],
       ["record", () => recipes.recordCook(context, { id: cook_id, recipe_id, made_g, save_finished_weight, cooked_at })],
@@ -133,6 +150,7 @@ export function createWorkflows({ db, serialize, recipes, stock, now = Date.now,
           });
         },
       ],
+      ["plan", async () => (meal === null ? undefined : planner?.markCooked(context, { ...meal, cook_id, recipe_id }))],
     ]);
   }
 
@@ -141,8 +159,93 @@ export function createWorkflows({ db, serialize, recipes, stock, now = Date.now,
     const cook_id = CookId.parse(run.subject_id);
     await finish(run, [
       ["restore", async () => stock?.undoCook(context, { cook_id })],
+      ["unplan", async () => planner?.unmarkCooked(context, { cook_id })],
       ["mark_undone", () => recipes.markCookUndone(context, { cook_id })],
     ]);
+  }
+
+  /** What stock refused to take or put back for a meal, as the planner says it. */
+  function mealRefusal(refusal: StockError): Error {
+    if (refusal.code === "package_past_date") {
+      return new PlannerFailure({ code: "past_date", product_id: refusal.product_id });
+    }
+    if (refusal.code === "cook_package_removed") {
+      return new PlannerFailure({ code: "undo_blocked", product_id: refusal.product_id });
+    }
+    const changed = refusal.code === "package_removed" || refusal.code === "package_changed_since_read" || refusal.code === "deduction_exceeds_package";
+    return changed ? new PlannerFailure({ code: "stock_changed" }) : new StockFailure(refusal);
+  }
+
+  async function runEat(run: Run): Promise<void> {
+    const { context, entry_id, request, deductions, shortfalls } = EatRunInput.parse(run.input);
+    const eaten_id = CookId.parse(run.subject_id);
+    await finish(
+      run,
+      [
+        ["deduct", async () => stock?.applyDeductions(context, { cook_id: eaten_id, deductions, shortfalls, past_date_ok: request.past_date_ok })],
+        ["plan", async () => planner?.markEaten(context, { entry_id, eaten_id })],
+      ],
+      mealRefusal,
+    );
+  }
+
+  async function runUndoEat(run: Run): Promise<void> {
+    const { context, entry_id } = UndoEatRunInput.parse(run.input);
+    const eaten_id = CookId.parse(run.subject_id);
+    await finish(
+      run,
+      [
+        ["restore", async () => stock?.undoCook(context, { cook_id: eaten_id })],
+        ["plan", async () => planner?.unmarkEaten(context, { entry_id, eaten_id })],
+      ],
+      mealRefusal,
+    );
+  }
+
+  const runners: Record<Kind, (run: Run) => Promise<void>> = { cook: runCook, undo_cook: runUndo, eat: runEat, undo_eat: runUndoEat };
+
+  function plannerOf(): PlannerModule {
+    if (planner === undefined) {
+      throw new Error("meals are eaten only with the planner");
+    }
+    return planner;
+  }
+
+  /** The draw of a meal's food: the packages, as stock would take them now, and what they don't cover. */
+  async function drawOf(context: RequestContext, food: { food_id: FoodId; amount: number }, without: readonly PackageId[]) {
+    const plan = stock === undefined || food.amount === 0 ? { foods: [] } : await stock.planDeductions(context, { lines: [food], without: [...without] });
+    return plan.foods.flatMap((planned) => (planned.status === "stocked" ? [planned] : []));
+  }
+
+  /** A cook of a planned meal, refused before anything is written if the plan can't take it. */
+  async function checkMeal(context: RequestContext, request: CookCommand): Promise<void> {
+    const { meal } = request;
+    if (meal === null) {
+      return;
+    }
+    // In thousandths, so that the sum is exact.
+    if (meal.eaten.reduce((sum, row) => sum + Math.round(row.grams * 1000), 0) !== Math.round(request.eaten_g * 1000)) {
+      throw new RecipesFailure({ code: "invalid_input", field: "eaten_g", reason: "not_the_sum" });
+    }
+    // Another cook of the same meal that is still being saved hasn't marked it yet.
+    const other = (await unfinished()).find((run) => run.kind === "cook" && CookRunInput.parse(run.input).request.meal?.entry_id === meal.entry_id);
+    if (other !== undefined) {
+      throw new RecipesFailure({ code: "cook_unfinished", cook_id: CookId.parse(other.subject_id) });
+    }
+    try {
+      await plannerOf().checkCooked(context, { ...meal, cook_id: request.id, recipe_id: request.recipe_id });
+    } catch (error) {
+      if (error instanceof PlannerFailure) {
+        const { code } = error.error;
+        if (code === "entry_not_found" || code === "entry_done" || code === "wrong_meal" || code === "person_not_found") {
+          throw new RecipesFailure({ code: "meal_refused", reason: code });
+        }
+        if (code === "invalid_input") {
+          throw new RecipesFailure({ code: "invalid_input", field: error.error.field, reason: error.error.reason });
+        }
+      }
+      throw error;
+    }
   }
 
   /** The same request again, whatever it was sent with: the same cook. */
@@ -157,6 +260,7 @@ export function createWorkflows({ db, serialize, recipes, stock, now = Date.now,
         let run = await find("cook", request.id);
         if (run === undefined) {
           await recipes.checkCook(context, request);
+          await checkMeal(context, request);
           run = await start("cook", request.id, CookRunInput.parse({ context, request, cooked_at: timestampFromMillis(now()) }));
         } else if (!isSame(run, request)) {
           throw new RecipesFailure({ code: "id_in_use", id: request.id });
@@ -172,6 +276,9 @@ export function createWorkflows({ db, serialize, recipes, stock, now = Date.now,
         // The last step needs it, and by then stock would already be put back.
         if (!hasPermission(context, "recipes:write")) {
           throw new RecipesFailure({ code: "permission_denied", permission: "recipes:write" });
+        }
+        if (planner !== undefined && !hasPermission(context, "planner:write")) {
+          throw new RecipesFailure({ code: "permission_denied", permission: "planner:write" });
         }
         const cook_id = CookId.parse(raw);
         const cooking = await find("cook", cook_id);
@@ -190,16 +297,89 @@ export function createWorkflows({ db, serialize, recipes, stock, now = Date.now,
         return recipes.getCook(context, { cook_id });
       }),
 
+    planEat: async (context, raw): Promise<EatPlan> => {
+      const { id, without } = EatPlanInput.parse(raw);
+      // Planned under an ID nothing has: a meal already eaten is refused.
+      const food = await plannerOf().planEaten(context, { entry_id: id, eaten_id: newId(CookId) });
+      const foods = food === null ? [] : await drawOf(context, food, without);
+      return {
+        packages: foods.flatMap((planned) =>
+          planned.deductions.map((entry) => ({ package_id: entry.package.id, product_id: entry.package.product_id, amount: toNumber(Millilitres.parse(entry.amount)), past: entry.past, date: entry.package.date })),
+        ),
+      };
+    },
+
+    eat: (context, raw) =>
+      oneRun(async () => {
+        const { id: entry_id, eaten_id, without, past_date_ok } = EatInput.parse(raw);
+        let run = await find("eat", eaten_id);
+        if (run !== undefined && EatRunInput.parse(run.input).entry_id !== entry_id) {
+          throw new PlannerFailure({ code: "wrong_meal", entry_id });
+        }
+        if (run === undefined) {
+          const food = await plannerOf().planEaten(context, { entry_id, eaten_id });
+          if (food === null) {
+            return;
+          }
+          if ((await unfinished()).some((other) => (other.kind === "eat" || other.kind === "undo_eat") && EatRunInput.pick({ entry_id: true }).parse(other.input).entry_id === entry_id)) {
+            throw new PlannerFailure({ code: "meal_unfinished", entry_id });
+          }
+          const foods = await drawOf(context, food, without);
+          const packages = foods.flatMap((planned) => planned.deductions);
+          const unasked = packages.find((entry) => entry.past !== null && !past_date_ok.includes(entry.package.id));
+          if (unasked !== undefined) {
+            throw new PlannerFailure({ code: "past_date", product_id: unasked.package.product_id });
+          }
+          run = await start("eat", eaten_id, {
+            context,
+            entry_id,
+            request: { without, past_date_ok },
+            deductions: packages.map((entry) => ({ package_id: entry.package.id, amount: toNumber(Millilitres.parse(entry.amount)), expected_updated_at: entry.package.updated_at })),
+            shortfalls: foods.flatMap((planned) => (planned.short === 0 ? [] : [{ food_id: planned.food_id, amount: toNumber(Millilitres.parse(planned.short)) }])),
+          });
+        }
+        if (run.status !== "done") {
+          await runEat(run);
+        }
+      }),
+
+    checkUndoEat: async (context, { id }) => {
+      const eaten_id = await plannerOf().eatenAs(context, { id });
+      const blocked = eaten_id === null || stock === undefined ? null : await stock.checkUndoCook(context, { cook_id: eaten_id });
+      return { blocked: blocked?.code === "cook_package_removed" ? { product_id: blocked.product_id } : null };
+    },
+
+    undoEat: (context, { id: entry_id }) =>
+      oneRun(async () => {
+        // The last step needs it, and by then stock would already be put back.
+        if (!hasPermission(context, "planner:write")) {
+          throw new PlannerFailure({ code: "permission_denied", permission: "planner:write" });
+        }
+        const eaten_id = await plannerOf().eatenAs(context, { id: entry_id });
+        if (eaten_id === null) {
+          return;
+        }
+        // An unfinished "eat" would mark the meal again after this.
+        const eating = await find("eat", eaten_id);
+        if (eating !== undefined && eating.status !== "done") {
+          throw new PlannerFailure({ code: "meal_unfinished", entry_id });
+        }
+        const run = (await find("undo_eat", eaten_id)) ?? (await start("undo_eat", eaten_id, { context, entry_id }));
+        if (run.status !== "done") {
+          await runUndoEat(run);
+        }
+      }),
+
     resume: (which) =>
       oneRun(async () => {
-        const running = await query(() => db.select().from(hostWorkflowRun).where(eq(hostWorkflowRun.status, "running")).all());
+        const running = await unfinished();
         const at = timestampFromMillis(now());
         for (const run of running.toSorted((a, b) => (a.id < b.id ? -1 : 1))) {
           if (which === "due" && run.next_attempt_at !== null && run.next_attempt_at > at) {
             continue;
           }
           try {
-            await (run.kind === "cook" ? runCook(run) : runUndo(run));
+            await runners[run.kind](run);
           } catch (error) {
             // The row has the error and when to try again; the other runs go on.
             console.error(`${run.kind} of ${run.subject_id} is not finished:`, error);

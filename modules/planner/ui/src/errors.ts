@@ -41,6 +41,14 @@ function refusalMessage(t: PlannerMessages, refusal: PlannerError): string {
       return t("error_wrong_meal");
     case "batch_not_cooked":
       return t("error_batch_not_cooked");
+    case "past_date":
+      return t("error_past_date");
+    case "stock_changed":
+      return t("error_stock_changed");
+    case "undo_blocked":
+      return t("error_undo_blocked");
+    case "meal_unfinished":
+      return t("error_meal_unfinished");
     case "day_past":
       return t("error_day_past");
     case "id_in_use":

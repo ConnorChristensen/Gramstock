@@ -40,6 +40,8 @@ export const RecipesError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("cook_not_found"), cook_id: CookId }),
   /** The cook is still being saved: the host is finishing it. */
   z.object({ code: z.literal("cook_unfinished"), cook_id: CookId }),
+  /** The planned meal can't be marked cooked like this: `reason` is the planner's refusal. */
+  z.object({ code: z.literal("meal_refused"), reason: z.enum(["entry_not_found", "entry_done", "wrong_meal", "person_not_found"]) }),
   /** More was said to be eaten than was made. */
   z.object({ code: z.literal("eaten_more_than_made") }),
   /** Leftovers were left out though some are left, or sent though none are. */

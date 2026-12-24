@@ -20,6 +20,7 @@ import { identityRefusals, refusalNameOf as identityRefusalName } from "@gramsto
 import type { IdentityModule } from "@gramstock/identity/identity";
 import { createIdentityRouter, refuseInvalidInput as refuseInvalidIdentityInput } from "@gramstock/identity/router";
 import { PlannerFailure } from "@gramstock/planner-contract/errors";
+import type { MealWorkflows } from "@gramstock/planner-contract/meal-workflows";
 import { plannerRefusals, refusalNameOf as plannerRefusalName } from "@gramstock/planner-contract/routes";
 import type { PlannerModule } from "@gramstock/planner/planner";
 import { createPlannerRouter, refuseInvalidInput as refuseInvalidPlannerInput } from "@gramstock/planner/router";
@@ -52,8 +53,8 @@ export interface AppDependencies {
   readonly stock: StockModule;
   readonly recipes: RecipesModule;
   readonly planner: PlannerModule;
-  /** Cooking and undo, which span stock and recipes (ERD section 12). */
-  readonly workflows: CookWorkflows;
+  /** Cooking, eating and undo, which span stock, recipes and the planner (ERD section 12). */
+  readonly workflows: CookWorkflows & MealWorkflows;
   /** Where a barcode the catalog doesn't know is looked up (D3). */
   readonly lookup: BarcodeLookupPort;
   /** Who is making this request (ERD section 12). Development mode answers with one fixed person. */
@@ -126,7 +127,7 @@ export function createApp(deps: AppDependencies): Hono {
     plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
     clientInterceptors: [refuseInvalidRecipesInput],
   });
-  const plannerHandler = new OpenAPIHandler(createPlannerRouter(planner), {
+  const plannerHandler = new OpenAPIHandler(createPlannerRouter(planner, workflows), {
     plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
     clientInterceptors: [refuseInvalidPlannerInput],
   });

@@ -6,9 +6,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { CookId, FoodId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { CookId, FoodId, newId, PackageId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import { loadConfig } from "../src/config.ts";
 import { openDatabase } from "../src/database.ts";
+import { DEV_PERSON } from "../src/dev-context.ts";
 import { createHost } from "../src/main.ts";
 
 let folder = "";
@@ -180,7 +181,7 @@ async function stoppedAt(name: string, at: string, set: (host: Host) => Promise<
   return second;
 }
 
-for (const at of points(["deduct", "record", "leftovers"])) {
+for (const at of points(["deduct", "record", "leftovers", "plan"])) {
   test(`a cook stopped at "${at}" is finished at the next start`, async () => {
     const whole = await hostOn("whole.sqlite");
     const reference = await kitchen(whole);
@@ -204,7 +205,7 @@ for (const at of points(["deduct", "record", "leftovers"])) {
   });
 }
 
-for (const at of points(["restore", "mark_undone"])) {
+for (const at of points(["restore", "unplan", "mark_undone"])) {
   test(`an undo stopped at "${at}" is finished at the next start`, async () => {
     const whole = await hostOn("whole.sqlite");
     const reference = await kitchen(whole);
@@ -246,3 +247,139 @@ test("D7a: a package past its date is refused until it is confirmed, and can be 
   await ok(host, "POST", "/recipes/cooks", { ...request, past_date_ok: [old] });
   expect((await seen(host, made)).stock.some((row) => row.date === "2020-01-01" && row.remaining === 200)).toBe(true);
 });
+
+const Week = z.object({ today: z.string(), meals: z.array(z.object({ id: PlanEntryId, done: z.boolean(), portions: z.array(z.object({ grams: z.number() })) })) });
+
+/** The kitchen with a chili planned for today at 200 g, and 100 g of its leftovers for tomorrow. */
+async function planned(host: Host) {
+  const made = await kitchen(host);
+  const { slots } = z.object({ slots: z.array(z.object({ id: z.string() })) }).parse(await ok(host, "GET", "/planner/slots"));
+  const { today } = Week.parse(await ok(host, "GET", "/planner/week"));
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const [meal, leftover] = [newId(PlanEntryId), newId(PlanEntryId)];
+  const portions = (grams: number) => [{ person_id: DEV_PERSON, grams, origin: "manual" }];
+  await ok(host, "POST", "/planner/entries", { id: meal, date: today, slot_id: slots[1]?.id, what: { kind: "cook", recipe_id: made.recipe }, portions: portions(250) });
+  const { dish_id } = z.object({ meals: z.array(z.object({ dish_id: z.string() })) }).parse(await ok(host, "GET", "/planner/week")).meals[0] ?? { dish_id: "" };
+  await ok(host, "POST", "/planner/entries", { id: leftover, date: tomorrow, slot_id: slots[1]?.id, what: { kind: "from_batch", batch_dish_id: dish_id }, portions: portions(100) });
+  const request = { ...made.request, meal: { entry_id: meal, eaten: [{ person_id: DEV_PERSON, grams: 200 }] } };
+  const eat = { eaten_id: newId(CookId) };
+  return { ...made, request, today, tomorrow, meal, leftover, eat };
+}
+
+/** The meals of the plan, whether each is done and its grams, in the order they are eaten. */
+async function meals(host: Host, made: Awaited<ReturnType<typeof planned>>) {
+  const all = [...Week.parse(await ok(host, "GET", `/planner/week?date=${made.today}`)).meals];
+  if (!all.some((row) => row.id === made.leftover)) {
+    all.push(...Week.parse(await ok(host, "GET", `/planner/week?date=${made.tomorrow}`)).meals);
+  }
+  return [made.meal, made.leftover].map((id) => {
+    const row = all.find((candidate) => candidate.id === id);
+    return [row?.done, row?.portions.map((portion) => portion.grams)];
+  });
+}
+
+/** Stock and the plan together. */
+const state = async (host: Host, made: Awaited<ReturnType<typeof planned>>) => ({ ...(await seen(host, made)), meals: await meals(host, made) });
+
+test("F8, F8a: a planned meal is cooked with who ate, its leftovers eaten, and both undone in turn", async () => {
+  const host = await hostOn("meal.sqlite");
+  const made = await planned(host);
+  const before = await state(host, made);
+  const early = await call(host, "POST", `/planner/entries/${made.leftover}/eat`, made.eat);
+  expect(Refused.parse(early.json).data.code).toBe("batch_not_cooked");
+  const wrong = await call(host, "POST", "/recipes/cooks", { ...made.request, eaten_g: 150 });
+  expect(Refused.parse(wrong.json).data.code).toBe("invalid_input");
+
+  await ok(host, "POST", "/recipes/cooks", made.request);
+  const cooked = await state(host, made);
+  expect(cooked.meals).toEqual([[true, [200]], [false, [100]]]);
+  const again = await call(host, "POST", "/recipes/cooks", { ...made.request, id: newId(CookId) });
+  expect(again.status).not.toBe(200);
+  expect(await state(host, made)).toEqual(cooked);
+
+  await ok(host, "POST", `/planner/entries/${made.leftover}/eat`, made.eat);
+  await ok(host, "POST", `/planner/entries/${made.leftover}/eat`, made.eat);
+  const eaten = await state(host, made);
+  expect(eaten.meals).toEqual([[true, [200]], [true, [100]]]);
+  expect(eaten.stock.find((row) => row.food === "chili")?.remaining).toBe(200);
+  // The leftovers are used, so the cook stays until eating them is undone.
+  const blocked = await call(host, "POST", `/recipes/cooks/${made.request.id}/undo`);
+  expect(Refused.parse(blocked.json).data.refusal?.code).toBe("cook_leftovers_touched");
+
+  expect(await ok(host, "GET", `/planner/entries/${made.leftover}/eat/undo`)).toEqual({ blocked: null });
+  await ok(host, "POST", `/planner/entries/${made.leftover}/eat/undo`);
+  await ok(host, "POST", `/planner/entries/${made.leftover}/eat/undo`);
+  expect(await state(host, made)).toEqual(cooked);
+  // Eaten again under a new ID, it is taken again.
+  await ok(host, "POST", `/planner/entries/${made.leftover}/eat`, { eaten_id: newId(CookId) });
+  expect(await state(host, made)).toEqual(eaten);
+  await ok(host, "POST", `/planner/entries/${made.leftover}/eat/undo`);
+
+  await ok(host, "POST", `/recipes/cooks/${made.request.id}/undo`);
+  const undone = await state(host, made);
+  expect(undone.stock.filter((row) => !row.gone)).toEqual(before.stock);
+  expect(undone.meals).toEqual([[false, [200]], [false, [100]]]);
+});
+
+test("D7a: eating a food past its date is refused until the person agrees to it", async () => {
+  const host = await hostOn("eat-past.sqlite");
+  const made = await planned(host);
+  const bar = newId(FoodId);
+  const old = newId(PackageId);
+  await ok(host, "POST", "/catalog/foods", { kind: "product", id: bar, name: "Test Bar", measure: "g", package_size: 100 });
+  await ok(host, "PUT", `/stock/foods/${bar}/shelf-life`, { expected_updated_at: null, date_type: "best_before" });
+  await ok(host, "POST", "/stock/packages", { ids: [old], product_id: bar, date: "2020-01-01" });
+  const { slots } = z.object({ slots: z.array(z.object({ id: z.string() })) }).parse(await ok(host, "GET", "/planner/slots"));
+  const entry = newId(PlanEntryId);
+  await ok(host, "POST", "/planner/entries", { id: entry, date: made.today, slot_id: slots[3]?.id, what: { kind: "food", food_id: bar }, portions: [{ person_id: DEV_PERSON, grams: 30, origin: "manual" }] });
+  const plan = z.object({ packages: z.array(z.object({ package_id: PackageId, amount: z.number(), past: z.string().nullable() })) });
+  expect(plan.parse(await ok(host, "GET", `/planner/entries/${entry}/eat-plan`)).packages).toEqual([{ package_id: old, amount: 30, past: "overdue" }]);
+  const eaten_id = newId(CookId);
+  const refused = await call(host, "POST", `/planner/entries/${entry}/eat`, { eaten_id });
+  expect(Refused.parse(refused.json).data.code).toBe("past_date");
+  expect(plan.parse(await ok(host, "GET", `/planner/entries/${entry}/eat-plan?without[]=${old}`)).packages).toEqual([]);
+  await ok(host, "POST", `/planner/entries/${entry}/eat`, { eaten_id, past_date_ok: [old] });
+  const left = z.array(z.object({ remaining: z.number() })).parse(await ok(host, "GET", `/stock/packages?product_id=${bar}`));
+  expect(left).toEqual([{ remaining: 70 }]);
+});
+
+/** A planned meal taken to where `act` starts, stopped at `at` and finished by the next host: it ends as a host that wasn't stopped. */
+async function sameAsWhole(at: string, before: (host: Host, made: Awaited<ReturnType<typeof planned>>) => Promise<unknown>, act: (made: Awaited<ReturnType<typeof planned>>) => [string, unknown?]) {
+  const whole = await hostOn("whole.sqlite");
+  const reference = await planned(whole);
+  await before(whole, reference);
+  await ok(whole, "POST", ...act(reference));
+
+  let made: Awaited<ReturnType<typeof planned>> | undefined;
+  const host = await stoppedAt("stopped.sqlite", at, async (first) => {
+    const set = await planned(first);
+    made = set;
+    await before(first, set);
+    return async () => {
+      expect((await call(first, "POST", ...act(set))).status).toBe(500);
+    };
+  });
+  if (made === undefined) {
+    throw new Error("nothing was set up");
+  }
+  expect(await state(host, made)).toEqual(await state(whole, reference));
+}
+
+const cook = (host: Host, made: Awaited<ReturnType<typeof planned>>) => ok(host, "POST", "/recipes/cooks", made.request);
+const cookAndEat = async (host: Host, made: Awaited<ReturnType<typeof planned>>) => {
+  await cook(host, made);
+  await ok(host, "POST", `/planner/entries/${made.leftover}/eat`, made.eat);
+};
+
+for (const at of points(["deduct", "record", "leftovers", "plan"])) {
+  test(`a planned meal's cook stopped at "${at}" is finished at the next start`, () => sameAsWhole(at, () => Promise.resolve(), (made) => ["/recipes/cooks", made.request]));
+}
+for (const at of points(["restore", "unplan", "mark_undone"])) {
+  test(`a planned meal's undo stopped at "${at}" is finished at the next start`, () => sameAsWhole(at, cook, (made) => [`/recipes/cooks/${made.request.id}/undo`]));
+}
+for (const at of points(["deduct", "plan"])) {
+  test(`eating stopped at "${at}" is finished at the next start`, () => sameAsWhole(at, cook, (made) => [`/planner/entries/${made.leftover}/eat`, made.eat]));
+}
+for (const at of points(["restore", "plan"])) {
+  test(`an undo of eating stopped at "${at}" is finished at the next start`, () => sameAsWhole(at, cookAndEat, (made) => [`/planner/entries/${made.leftover}/eat/undo`]));
+}

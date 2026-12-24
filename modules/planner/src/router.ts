@@ -4,6 +4,7 @@
 import { implement, ORPCError } from "@orpc/server";
 import type { Planner } from "@gramstock/planner-contract/api";
 import type { PlannerError } from "@gramstock/planner-contract/errors";
+import type { MealWorkflows } from "@gramstock/planner-contract/meal-workflows";
 import { PlannerFailure } from "@gramstock/planner-contract/errors";
 import { plannerContract, plannerRefusals, refusalNameOf } from "@gramstock/planner-contract/routes";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
@@ -30,7 +31,7 @@ export async function refuseInvalidInput<Result>(options: { next: () => Promise<
   }
 }
 
-export function createPlannerRouter(planner: Planner) {
+export function createPlannerRouter(planner: Planner, workflows: MealWorkflows) {
   const os = implement(plannerContract)
     .$context<PlannerCallContext>()
     .use(async ({ next }) => {
@@ -57,6 +58,10 @@ export function createPlannerRouter(planner: Planner) {
     addEntry: os.addEntry.handler(({ input, context }) => planner.addEntry(context.request, input)),
     updateEntry: os.updateEntry.handler(({ input, context }) => planner.updateEntry(context.request, input)),
     removeEntry: os.removeEntry.handler(({ input, context }) => planner.removeEntry(context.request, input)),
+    planEat: os.planEat.handler(({ input, context }) => workflows.planEat(context.request, input)),
+    eat: os.eat.handler(({ input, context }) => workflows.eat(context.request, input)),
+    checkUndoEat: os.checkUndoEat.handler(({ input, context }) => workflows.checkUndoEat(context.request, input)),
+    undoEat: os.undoEat.handler(({ input, context }) => workflows.undoEat(context.request, input)),
     listEvents: os.listEvents.handler(({ input, context }) => planner.listEvents(context.request, input)),
   });
 }

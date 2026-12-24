@@ -145,8 +145,8 @@ test("the registry lists the modules, at the contract version and migrations the
   expect(modules).toEqual([
     { module: "catalog", contract_version: "0.6.0", schema_version: 3 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
-    { module: "planner", contract_version: "0.1.0", schema_version: 2 },
-    { module: "recipes", contract_version: "0.5.0", schema_version: 2 },
+    { module: "planner", contract_version: "0.2.0", schema_version: 2 },
+    { module: "recipes", contract_version: "0.6.0", schema_version: 2 },
     { module: "stock", contract_version: "0.8.0", schema_version: 4 },
   ]);
 });

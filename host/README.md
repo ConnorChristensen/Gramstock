@@ -8,7 +8,7 @@ One Hono process on Bun that mounts the installed modules (identity, catalog, st
 | `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
 | `src/dev-context.ts` | The request context of development mode |
 | `src/app.ts` | The routes: `/identity/*`, `/catalog/*`, `/stock/*`, `/recipes/*`, `/planner/*`, `/lookup/barcode/{barcode}`, `/events`, `/live`, `/modules` |
-| `src/workflows.ts` | Cooking and undo, as repeat-safe steps saved in `host_workflow_run`; unfinished runs are retried at start and then once a minute, backing off |
+| `src/workflows.ts` | Cooking, eating and their undo, as repeat-safe steps saved in `host_workflow_run`; unfinished runs are retried at start and then once a minute, backing off |
 | `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
 | `src/main.ts` | Wires the modules together on one connection and one serializer (catalog into stock, recipes and the planner; stock into recipes; identity and recipes into the planner), makes the household and the plan's slots if there are none, and starts the server |
 | `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`, `host_workflow_run`) and their migrations |

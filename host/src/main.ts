@@ -66,7 +66,7 @@ export async function createHost(
   // The plan starts with slots and a week that fit the household as it is now.
   const household = await identity.getHousehold(await contextOf());
   await planner.setUp({ locale: household.locale, country: household.country });
-  const workflows = createWorkflows({ db, serialize, recipes, stock, checkpoint });
+  const workflows = createWorkflows({ db, serialize, recipes, stock, planner, checkpoint });
   const app = createApp({ db, identity, catalog, stock, recipes, planner, workflows, lookup, contextOf });
   return { app, identity, catalog, stock, recipes, planner, workflows, lookup, db, contextOf };
 }

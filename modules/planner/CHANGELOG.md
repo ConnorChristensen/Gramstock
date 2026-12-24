@@ -3,6 +3,8 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.2.0: meals are marked cooked, with who ate, or eaten, and unmarked. Routes to plan, do and undo eating, which the host runs (`MealWorkflows`); `createPlannerRouter` takes them (F8, F8a).
+- A meal says which cook it is of (`cook_id`), and a cooked batch's grams still free are what was made less what is taken (F5).
 - Leftovers show how many grams of each batch are still free: its extra, less what other meals eat from it (`left_g` on a batch) (F5).
 - Leftovers eaten from a batch take from its extra first, and a meal says how much later meals eat from it (`later_g`) (F4).
 - Screens: "Make about" is a multiplier of the recipe with the grams it yields; the recipe and food are searchable selects, and only recipes with a finished weight are offered (F4).

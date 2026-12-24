@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { CookId, FoodId, PackageId, PersonId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import { DateOrder } from "@gramstock/shared/printed-date";
 import { StockError } from "@gramstock/stock-contract/errors";
 import { PastDate } from "@gramstock/stock-contract/inputs";
@@ -284,6 +284,11 @@ export const CookRequest = z.object({
   past_date_ok: z.array(PackageId).max(2_000).default([]),
   /** The plan's. */
   shortfalls: z.array(z.object({ food_id: FoodId, amount: z.number() })).max(2_000).default([]),
+  /** The planned meal this cooks, with who ate and how much; `eaten_g` is their sum. Null for a cook off the plan. */
+  meal: z
+    .object({ entry_id: PlanEntryId, eaten: z.array(z.object({ person_id: PersonId, grams: z.number() })).max(100) })
+    .nullable()
+    .default(null),
   /** The package the leftovers become; null when there are none to keep. */
   leftovers: z
     .object({
