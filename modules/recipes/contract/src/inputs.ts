@@ -134,6 +134,21 @@ export const RecipeCookability = z.object({
 });
 export type RecipeCookability = z.infer<typeof RecipeCookability>;
 
+/** E8, E12: whether one person's bowl of a template can be filled from what is in stock. */
+export const TemplateCookability = z.object({
+  template_id: RecipeTemplateId,
+  /**
+   * The parts that can't be filled, in the template's order, optional ones left out; none means cookable now.
+   * Null when there are too many combinations of foods to work out.
+   */
+  missing: z.array(RecipeTemplatePartId).nullable(),
+});
+export type TemplateCookability = z.infer<typeof TemplateCookability>;
+
+/** E8: every recipe and template of the household, from one read of stock. */
+export const CookableNow = z.object({ recipes: z.array(RecipeCookability), templates: z.array(TemplateCookability) });
+export type CookableNow = z.infer<typeof CookableNow>;
+
 /** F9: one meal that still has to take from stock: a batch of a recipe to cook, or an amount of a food to eat. */
 export const MealToCheck = z.object({
   /** The caller's own ID for it, given back with the answer. */

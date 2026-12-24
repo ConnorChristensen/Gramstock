@@ -1,13 +1,14 @@
 // E8: cookable now. What is in stock against what a batch needs, over every line and level.
 import { expect, test } from "bun:test";
-import type { RecipeView, StockCheck } from "@gramstock/recipes-contract/inputs";
+import type { RecipeView, StockCheck, TemplatePartInput } from "@gramstock/recipes-contract/inputs";
+import { newId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
 import { createRecipes } from "../src/recipes.ts";
 import { contextFor, inputOf, make, newFixture, refusal } from "./support.ts";
 import type { Fixture } from "./support.ts";
 
 async function missingOf(fixture: Fixture, recipe: RecipeView): Promise<readonly string[] | null | undefined> {
-  const all = await fixture.recipes.cookableRecipes(fixture.home);
+  const all = (await fixture.recipes.cookableNow(fixture.home))?.recipes;
   return all?.find((row) => row.recipe_id === recipe.recipe.id)?.missing?.map((id) => fixture.catalog.nameOf(id));
 }
 
@@ -176,7 +177,7 @@ test("nothing is said of a recipe in a loop or without ingredients; the list ask
   fixture.catalog.link(sauces, looped.recipe.output_food_id);
   const empty = await make(fixture, "Test Empty");
   fixture.stock.asked = 0;
-  const all = await fixture.recipes.cookableRecipes(fixture.home);
+  const all = (await fixture.recipes.cookableNow(fixture.home))?.recipes;
   expect(all).toHaveLength(2);
   expect(all).toContainEqual({ recipe_id: empty.recipe.id, missing: null });
   expect(all).toContainEqual({ recipe_id: looped.recipe.id, missing: null });
@@ -190,10 +191,10 @@ test("without the stock module there is nothing to say, and with it reading need
   const rice = fixture.catalog.product("Test Rice");
   const recipe = await make(fixture, "Test Rice Dish", [[rice, 500]]);
   const alone = createRecipes({ storage: fixture.storage, catalog: fixture.catalog });
-  expect(await alone.cookableRecipes(fixture.home)).toBeNull();
+  expect(await alone.cookableNow(fixture.home)).toBeNull();
   expect(await alone.checkStock(fixture.home, { id: recipe.recipe.id })).toBeNull();
   const noStock = contextFor(["recipes:read", "catalog:read"]);
-  expect(await refusal(() => fixture.recipes.cookableRecipes(noStock))).toEqual({ code: "permission_denied", permission: "stock:read" });
+  expect(await refusal(() => fixture.recipes.cookableNow(noStock))).toEqual({ code: "permission_denied", permission: "stock:read" });
   expect(await refusal(() => fixture.recipes.checkStock(noStock, { id: recipe.recipe.id }))).toEqual({ code: "permission_denied", permission: "stock:read" });
 });
 
@@ -202,8 +203,71 @@ test("E8: an expired package doesn't make a recipe cookable, an overdue one does
   const chicken = fixture.catalog.product("Test Chicken");
   const made = await make(fixture, "Test Roast", [[chicken, 300]]);
   fixture.stock.put(chicken, 500, 0, "overdue");
-  expect(await fixture.recipes.cookableRecipes(fixture.home)).toEqual([{ recipe_id: made.recipe.id, missing: [] }]);
+  expect(await fixture.recipes.cookableNow(fixture.home)).toEqual({ recipes: [{ recipe_id: made.recipe.id, missing: [] }], templates: [] });
   fixture.stock.put(chicken, 500, 0, "expired");
-  expect(await fixture.recipes.cookableRecipes(fixture.home)).toEqual([{ recipe_id: made.recipe.id, missing: [chicken] }]);
+  expect(await fixture.recipes.cookableNow(fixture.home)).toEqual({ recipes: [{ recipe_id: made.recipe.id, missing: [chicken] }], templates: [] });
   expect((await fixture.recipes.checkStock(fixture.home, { id: made.recipe.id }))?.missing).toEqual([chicken]);
+});
+
+/** A template of parts of one food each, and which of those foods it is missing. */
+async function template(fixture: Fixture, ...parts: (readonly [FoodId, number, { optional: boolean }?])[]) {
+  const sent = parts.map(([food_id, amount_each, options]): TemplatePartInput & { id: RecipeTemplatePartId } => ({ kind: "one_food", id: newId(RecipeTemplatePartId), food_id, amount_each, optional: options?.optional ?? false }));
+  const id = newId(RecipeTemplateId);
+  await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", parts: sent });
+  return async (): Promise<string[] | null> => {
+    const all = await fixture.recipes.cookableNow(fixture.home);
+    const row = all?.templates.find((found) => found.template_id === id) ?? expect.unreachable("the template isn't listed");
+    return row.missing?.map((part) => fixture.catalog.nameOf(parts[sent.findIndex((other) => other.id === part)]?.[0] ?? expect.unreachable("no such part"))) ?? null;
+  };
+}
+
+test("E12: a template is cookable when stock has one person's amount for each part that isn't optional", async () => {
+  const fixture = newFixture();
+  const [rice, soy, seeds] = [fixture.catalog.product("Test Rice"), fixture.catalog.product("Test Soy", "ml"), fixture.catalog.product("Test Seeds")];
+  const missing = await template(fixture, [rice, 80], [soy, 15], [seeds, 5, { optional: true }]);
+  expect(await missing()).toEqual(["Test Rice", "Test Soy"]);
+  fixture.stock.put(rice, 80);
+  fixture.stock.put(soy, 14);
+  expect(await missing()).toEqual(["Test Soy"]);
+  fixture.stock.put(soy, 15);
+  fixture.stock.asked = 0;
+  expect(await missing()).toEqual([]);
+  expect(fixture.stock.asked).toBe(1);
+  fixture.stock.put(rice, 80, 0, "overdue");
+  expect(await missing()).toEqual([]);
+  fixture.stock.put(rice, 80, 0, "expired");
+  expect(await missing()).toEqual(["Test Rice"]);
+  expect(await (await template(fixture, [seeds, 5, { optional: true }]))()).toEqual([]);
+});
+
+test("E12: a part of several foods uses each food's own amount", async () => {
+  const fixture = newFixture();
+  const [seeds, kimchi] = [fixture.catalog.product("Test Seeds"), fixture.catalog.product("Test Kimchi")];
+  fixture.stock.put(seeds, 10);
+  fixture.stock.put(kimchi, 10);
+  const part = { kind: "several_foods" as const, id: newId(RecipeTemplatePartId), name: "Garnish", choices: [{ food_id: seeds, amount_each: 5 }, { food_id: kimchi, amount_each: 40 }] };
+  const id = newId(RecipeTemplateId);
+  const made = await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", parts: [{ ...part, pick_count: 1 }] });
+  expect((await fixture.recipes.cookableNow(fixture.home))?.templates).toEqual([{ template_id: id, missing: [] }]);
+  await fixture.recipes.updateTemplate(fixture.home, { id, expected_updated_at: made.template.updated_at, name: "Test Bowl", parts: [{ ...part, pick_count: 2 }] });
+  expect((await fixture.recipes.cookableNow(fixture.home))?.templates).toEqual([{ template_id: id, missing: [part.id] }]);
+  await fixture.recipes.archiveTemplate(fixture.home, { id });
+  expect((await fixture.recipes.cookableNow(fixture.home))?.templates).toEqual([]);
+});
+
+test("E12: a recipe in a template counts through its ingredients, but one in a loop only through its own stock", async () => {
+  const fixture = newFixture();
+  const { carrots, dish } = await withBase(fixture);
+  const missing = await template(fixture, [dish, 100]);
+  expect(await missing()).toEqual(["Test Base"]);
+  fixture.stock.put(carrots, 20);
+  expect(await missing()).toEqual([]);
+
+  const sauces = fixture.catalog.category("Test Sauces", [carrots]);
+  const looped = (await make(fixture, "Test Looped", [[sauces, 10]])).recipe.output_food_id;
+  fixture.catalog.link(sauces, looped);
+  const using = await template(fixture, [looped, 10]);
+  expect(await using()).toEqual(["Test Looped"]);
+  fixture.stock.put(looped, 10);
+  expect(await using()).toEqual([]);
 });

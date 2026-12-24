@@ -15,7 +15,7 @@ import type {
   CreateTemplateInput,
   OutputFoodInput,
   PlanCookInput,
-  RecipeCookability,
+  CookableNow,
   RecipeIdInput,
   RecordCookInput,
   RecipeSummary,
@@ -45,8 +45,8 @@ export interface Recipes {
   listRecipes(context: RequestContext): Promise<RecipeSummary[]>;
   /** E7: the amounts for a batch of a target finished weight. */
   scaleRecipe(context: RequestContext, input: ScaleRecipeInput): Promise<ScaledRecipe>;
-  /** E8: which recipes can be cooked from stock, every one that isn't deleted. Null without the stock module. Needs `stock:read` too. */
-  cookableRecipes(context: RequestContext): Promise<RecipeCookability[] | null>;
+  /** E8, E12: which recipes and templates can be made from stock, every one that isn't deleted. Null without the stock module. Needs `stock:read` too. */
+  cookableNow(context: RequestContext): Promise<CookableNow | null>;
   /** E8: what stock has for each ingredient of a batch. Null without the stock module, or when it can't be said (a loop, no ingredients). Needs `stock:read` too. */
   checkStock(context: RequestContext, input: CheckStockInput): Promise<StockCheck | null>;
   /**

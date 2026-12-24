@@ -137,8 +137,8 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
           return Promise.resolve(options.old === undefined ? structuredClone(PLAN) : oldPlan(body["without"], options.old === "optional"));
         case "cookRecipe":
           return Promise.resolve({ id: body["id"], recipe_id: CHILI, cooked_at: VERSION, person_id: null, batch_g: body["made_g"], undone_at: null, created_at: VERSION, updated_at: VERSION });
-        case "cookableRecipes":
-          return Promise.resolve(options.stock === true ? COOKABLE : null);
+        case "cookableNow":
+          return Promise.resolve(options.stock === true ? { recipes: COOKABLE, templates: [] } : null);
         case "checkStock":
           return Promise.resolve(options.stock === true ? CHECK : null);
         case "scaleRecipe":

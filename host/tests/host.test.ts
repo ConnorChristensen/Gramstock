@@ -146,7 +146,7 @@ test("the registry lists the modules, at the contract version and migrations the
     { module: "catalog", contract_version: "0.6.0", schema_version: 3 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "planner", contract_version: "0.2.0", schema_version: 2 },
-    { module: "recipes", contract_version: "0.7.0", schema_version: 3 },
+    { module: "recipes", contract_version: "0.8.0", schema_version: 3 },
     { module: "stock", contract_version: "0.8.0", schema_version: 4 },
   ]);
 });
@@ -290,7 +290,7 @@ test("E8: what is in stock decides what can be cooked, over HTTP", async () => {
   await call(app, "PUT", `/stock/foods/${kidney}/shelf-life`, { expected_updated_at: null, date_type: "best_before" });
   expect((await call(app, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: kidney, date: "2030-01-01" })).status).toBe(200);
 
-  expect((await call(app, "GET", "/recipes/cookable")).json).toEqual([{ recipe_id: id, missing: [rice] }]);
+  expect((await call(app, "GET", "/recipes/cookable")).json).toEqual({ recipes: [{ recipe_id: id, missing: [rice] }], templates: [] });
   expect((await call(app, "GET", `/recipes/${id}/stock?target_g=1000`)).json).toMatchObject({
     missing: [rice, beans],
     lines: [

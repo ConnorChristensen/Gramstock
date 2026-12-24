@@ -29,10 +29,10 @@ export function RecipeList(props: { locale: Locale }) {
   const recipes = useQuery(api.recipes.listRecipes.queryOptions());
   const templates = useQuery(api.recipes.listTemplates.queryOptions());
   // Null without the stock module: then there is no Stock column and no filter.
-  const cookable = useQuery(api.recipes.cookableRecipes.queryOptions());
-  const stock = useMemo(() => (cookable.data ? new Map(cookable.data.map((row) => [row.recipe_id, row])) : null), [cookable.data]);
+  const cookable = useQuery(api.recipes.cookableNow.queryOptions());
+  const stock = useMemo(() => (cookable.data ? new Map(cookable.data.recipes.map((row) => [row.recipe_id, row])) : null), [cookable.data]);
   const ids = useMemo(
-    () => [...new Set([...(recipes.data ?? []).flatMap((summary) => summary.food_ids), ...(cookable.data ?? []).flatMap((row) => row.missing ?? [])])].sort(),
+    () => [...new Set([...(recipes.data ?? []).flatMap((summary) => summary.food_ids), ...(cookable.data?.recipes ?? []).flatMap((row) => row.missing ?? [])])].sort(),
     [recipes.data, cookable.data],
   );
   // The names of the ingredients and of what is missing, deleted ones too. The list doesn't wait for them.

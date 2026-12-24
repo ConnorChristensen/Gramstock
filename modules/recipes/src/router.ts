@@ -54,7 +54,7 @@ export function createRecipesRouter(recipes: Recipes, workflows: CookWorkflows) 
     getRecipe: os.getRecipe.handler(async ({ input, context }) => recipeViewToWire(await recipes.getRecipe(context.request, input))),
     listRecipes: os.listRecipes.handler(async ({ context }) => (await recipes.listRecipes(context.request)).map(summaryToWire)),
     scaleRecipe: os.scaleRecipe.handler(async ({ input, context }) => scaledToWire(await recipes.scaleRecipe(context.request, input))),
-    cookableRecipes: os.cookableRecipes.handler(({ context }) => recipes.cookableRecipes(context.request)),
+    cookableNow: os.cookableNow.handler(({ context }) => recipes.cookableNow(context.request)),
     checkStock: os.checkStock.handler(async ({ input, context }) => {
       const check = await recipes.checkStock(context.request, input);
       return check === null ? null : stockCheckToWire(check);

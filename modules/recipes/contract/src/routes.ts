@@ -7,11 +7,11 @@ import type { RecipesError } from "./errors.ts";
 import { RecipesError as RecipesErrorSchema } from "./errors.ts";
 import { RecipesEvent } from "./events.ts";
 import { refusalNameOf as stockRefusalNameOf } from "@gramstock/stock-contract/routes";
-import { CheckMealsInput, CheckStockInput, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, OutputFoodInput, PlanCookInput, RecipeCookability, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
+import { CheckMealsInput, CheckStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, OutputFoodInput, PlanCookInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
 import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.7.0";
+export const RECIPES_CONTRACT_VERSION = "0.8.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -81,9 +81,9 @@ export const recipesContract = {
     .route({ method: "GET", path: "/{id}/scaled", tags, summary: "The amounts for a batch of a target finished weight (E7)." })
     .input(ScaleRecipeInput)
     .output(ScaledRecipeWire),
-  cookableRecipes: procedure
-    .route({ method: "GET", path: "/cookable", tags, summary: "Which recipes can be cooked from stock, and what each is missing (E8). Null without the stock module." })
-    .output(z.array(RecipeCookability).nullable()),
+  cookableNow: procedure
+    .route({ method: "GET", path: "/cookable", tags, summary: "Which recipes and templates can be made from stock, and the foods or parts each is missing (E8, E12). Null without the stock module." })
+    .output(CookableNow.nullable()),
   checkStock: procedure
     .route({ method: "GET", path: "/{id}/stock", tags, summary: "What stock has for each ingredient of a batch (E8). Null without the stock module, for a loop, or with no ingredients." })
     .input(CheckStockInput)

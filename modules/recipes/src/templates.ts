@@ -8,10 +8,12 @@ import { CreateTemplateInput, TemplateIdInput, UpdateTemplateInput } from "@gram
 import type { TemplatePartCommand, TemplateView } from "@gramstock/recipes-contract/inputs";
 import type { TemplateChoiceRecord, TemplatePartRecord, TemplateRecord } from "@gramstock/recipes-contract/records";
 import type { RecipesStorage, RecipesTransaction } from "@gramstock/recipes-contract/storage";
+import { gram } from "@gramstock/shared/amounts/gram";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId, RecipeTemplateId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { foodsById } from "./catalog-access.ts";
+import type { PartToFill } from "./cookable-template.ts";
 import { publish } from "./events.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 
@@ -24,7 +26,7 @@ export interface TemplatesOptions {
 }
 
 /** A template with its parts by position and all their choices. */
-interface Contents {
+export interface Contents {
   readonly template: TemplateRecord;
   readonly parts: readonly TemplatePartRecord[];
   readonly choices: readonly TemplateChoiceRecord[];
@@ -116,6 +118,20 @@ function groupBy<Row, Key>(rows: readonly Row[], keyOf: (row: Row) => Key): Map<
   return groups;
 }
 
+/** Every template that isn't deleted. */
+export function standingTemplates(storage: RecipesStorage): Promise<Contents[]> {
+  return storage.transaction(async (tx) => {
+    const parts = groupBy(await tx.listTemplateParts(null), (part) => part.template_id);
+    const choices = groupBy(await tx.listTemplateChoices(null), (choice) => choice.part_id);
+    return (await tx.listTemplates())
+      .filter((template) => template.archived_at === null)
+      .map((template): Contents => {
+        const own = parts.get(template.id) ?? [];
+        return { template, parts: own, choices: own.flatMap((part) => choices.get(part.id) ?? []) };
+      });
+  });
+}
+
 function choiceKey(choice: TemplateChoiceRecord): string {
   return `${choice.part_id} ${choice.food_id}`;
 }
@@ -158,6 +174,22 @@ async function requireFreeIds(tx: RecipesTransaction, { template, parts }: Conte
       fail({ code: "id_in_use", id: part.id });
     }
   }
+}
+
+/** E8: the parts a bowl can't do without, with one person's amount of each food. */
+export function partsToFill({ parts, choices }: Contents): PartToFill[] {
+  const byPart = groupBy(choices, (choice) => choice.part_id);
+  return parts
+    .filter((part) => !part.optional)
+    .map((part) => ({
+      id: part.id,
+      picks: part.pick_count,
+      choices: (byPart.get(part.id) ?? []).flatMap((choice) => {
+        // A part of several foods has an amount on each, the others one for the part.
+        const each = choice.amount_each ?? part.amount_each;
+        return each === null ? [] : [{ food: choice.food_id, amount: gram.of(each) }];
+      }),
+    }));
 }
 
 export function createTemplates({ storage, catalog, now }: TemplatesOptions): Templates {
@@ -254,16 +286,7 @@ export function createTemplates({ storage, catalog, now }: TemplatesOptions): Te
 
     async listTemplates(context) {
       requirePermission(context, "recipes:read");
-      const stored = await storage.transaction(async (tx) => {
-        const parts = groupBy(await tx.listTemplateParts(null), (part) => part.template_id);
-        const choices = groupBy(await tx.listTemplateChoices(null), (choice) => choice.part_id);
-        return (await tx.listTemplates())
-          .filter((template) => template.archived_at === null)
-          .map((template): Contents => {
-            const own = parts.get(template.id) ?? [];
-            return { template, parts: own, choices: own.flatMap((part) => choices.get(part.id) ?? []) };
-          });
-      });
+      const stored = await standingTemplates(storage);
       const foods = await foodsById(catalog, context, stored.flatMap(foodsIn));
       const byName = new Intl.Collator(context.locale);
       return stored

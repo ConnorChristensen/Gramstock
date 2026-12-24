@@ -38,6 +38,7 @@ import { createSerializer } from "@gramstock/shared/serializer";
 import { foodsById, viaCatalog } from "./catalog-access.ts";
 import { cookStockPlan, leftoverPlan, reliesOnNothingOld } from "./cook-plan.ts";
 import { checkBatch } from "./cookable.ts";
+import { unfilledParts } from "./cookable-template.ts";
 import { checkInOrder } from "./meals.ts";
 import type { Meal } from "./meals.ts";
 import type { Batch, Dish } from "./cookable.ts";
@@ -45,7 +46,7 @@ import { eventOf, publish } from "./events.ts";
 import { loopFrom, loopThrough, usesOf } from "./loops.ts";
 import type { Uses } from "./loops.ts";
 import { viaStock } from "./stock-access.ts";
-import { createTemplates } from "./templates.ts";
+import { createTemplates, partsToFill, standingTemplates } from "./templates.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 import { finishedWeightOf, ingredientSum, scaled, scaledIngredient } from "./weight.ts";
 
@@ -520,18 +521,25 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       return { recipe_id: input.id, target_g: target, ingredients: scaledTo(view.ingredients, target, finished) };
     },
 
-    async cookableRecipes(context) {
+    async cookableNow(context) {
       requirePermission(context, "recipes:read");
       if (stock === undefined) {
         return null;
       }
       const stored = await standing();
       const uses = await graph(context);
-      const { dishes, stock: views } = await kitchen(context, stock, stored, COOKABLE);
-      return stored.map(({ recipe, ingredients }) => ({
-        recipe_id: recipe.id,
-        missing: ingredients.length === 0 || loopFrom(uses, recipe.id) !== null ? null : [...checkBatch(ingredients, dishes, views).missing],
-      }));
+      const templates = await standingTemplates(storage);
+      const { dishes, stock: views } = await kitchen(context, stock, stored, COOKABLE, templates.flatMap(({ choices }) => choices.map((choice) => choice.food_id)));
+      const looped = new Set(stored.filter(({ recipe }) => loopFrom(uses, recipe.id) !== null).map(({ recipe }) => recipe.output_food_id));
+      // A dish that can't be made counts for a template through its own stock only.
+      const makeable = new Map([...dishes].filter(([dish]) => !looped.has(dish)));
+      return {
+        recipes: stored.map(({ recipe, ingredients }) => ({
+          recipe_id: recipe.id,
+          missing: ingredients.length === 0 || looped.has(recipe.output_food_id) ? null : [...checkBatch(ingredients, dishes, views).missing],
+        })),
+        templates: templates.map((contents) => ({ template_id: contents.template.id, missing: unfilledParts(partsToFill(contents), makeable, views) })),
+      };
     },
 
     async checkStock(context, raw) {

@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "servers": [
     {
@@ -4037,8 +4037,8 @@
     },
     "/cookable": {
       "get": {
-        "operationId": "cookableRecipes",
-        "summary": "Which recipes can be cooked from stock, and what each is missing (E8). Null without the stock module.",
+        "operationId": "cookableNow",
+        "summary": "Which recipes and templates can be made from stock, and the foods or parts each is missing (E8, E12). Null without the stock module.",
         "tags": [
           "recipes"
         ],
@@ -4050,34 +4050,73 @@
                 "schema": {
                   "anyOf": [
                     {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "recipe_id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "missing": {
-                            "anyOf": [
-                              {
-                                "type": "array",
-                                "items": {
-                                  "type": "string",
-                                  "format": "uuid"
-                                }
+                      "type": "object",
+                      "properties": {
+                        "recipes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "recipe_id": {
+                                "type": "string",
+                                "format": "uuid"
                               },
-                              {
-                                "type": "null"
+                              "missing": {
+                                "anyOf": [
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    }
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
+                            },
+                            "required": [
+                              "recipe_id",
+                              "missing"
                             ]
                           }
                         },
-                        "required": [
-                          "recipe_id",
-                          "missing"
-                        ]
-                      }
+                        "templates": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "template_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "missing": {
+                                "anyOf": [
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    }
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "template_id",
+                              "missing"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "recipes",
+                        "templates"
+                      ]
                     },
                     {
                       "type": "null"
