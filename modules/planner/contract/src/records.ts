@@ -51,6 +51,8 @@ export const EntryRecord = z.object({
   food_id: FoodId.nullable(),
   /** A `from_batch` or `food` entry marked eaten; a `cook` entry says so on its dishes. */
   done_at: Timestamp.nullable(),
+  /** Set with `done_at`: what stock took the grams under, and puts them back under (F8a). */
+  eaten_id: CookId.nullable(),
   created_at: Timestamp,
   updated_at: Timestamp,
 });

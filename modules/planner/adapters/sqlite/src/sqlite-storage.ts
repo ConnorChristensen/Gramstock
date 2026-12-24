@@ -90,6 +90,11 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         return row === undefined ? null : DishRecord.parse(row);
       }),
     listDishes: (entries) => run(() => db.select().from(plannerDish).where(inArray(plannerDish.entry_id, [...entries])).orderBy(asc(plannerDish.id)).all().map((row) => DishRecord.parse(row))),
+    getDishByCook: (cook) =>
+      run(() => {
+        const row = db.select().from(plannerDish).where(eq(plannerDish.cook_id, cook)).get();
+        return row === undefined ? null : DishRecord.parse(row);
+      }),
     insertDish: (row) => write(() => db.insert(plannerDish).values(row).onConflictDoNothing().returning().all(), () => new StorageConflict("planner_dish")),
     updateDish: (row) => write(() => db.update(plannerDish).set(row).where(eq(plannerDish.id, row.id)).returning().all(), () => new StorageNotFound("planner_dish")),
 

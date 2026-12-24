@@ -41,6 +41,7 @@ export const plannerEntry = sqliteTable(
     batch_dish_id: text("batch_dish_id"),
     food_id: text("food_id"),
     done_at: text("done_at"),
+    eaten_id: text("eaten_id"),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
@@ -60,7 +61,7 @@ export const plannerDish = sqliteTable(
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
-  (table) => [index("planner_dish_by_entry").on(table.entry_id)],
+  (table) => [index("planner_dish_by_entry").on(table.entry_id), index("planner_dish_by_cook").on(table.cook_id)],
 );
 
 export const plannerPortion = sqliteTable(

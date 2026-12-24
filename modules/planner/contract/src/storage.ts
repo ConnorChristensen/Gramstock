@@ -6,7 +6,7 @@
 // lists come back ordered by ID, portions by entry then person.
 import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { EventId, PlanDishId, PlanEntryId } from "@gramstock/shared/ids";
+import type { CookId, EventId, PlanDishId, PlanEntryId } from "@gramstock/shared/ids";
 import type { DishRecord, EntryRecord, HouseholdSettingsRecord, PersonSettingsRecord, PortionRecord, SlotRecord } from "./records.ts";
 
 /** An insert would duplicate a key, or make a second settings row. */
@@ -57,6 +57,8 @@ export interface PlannerTransaction {
 
   getDish(id: PlanDishId): Promise<DishRecord | null>;
   listDishes(entries: readonly PlanEntryId[]): Promise<DishRecord[]>;
+  /** The dish cooked as this cook, or null. */
+  getDishByCook(cook: CookId): Promise<DishRecord | null>;
   insertDish(row: DishRecord): Promise<void>;
   updateDish(row: DishRecord): Promise<void>;
 

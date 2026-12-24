@@ -399,6 +399,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
           batch_dish_id: what.kind === "from_batch" ? what.batch_dish_id : null,
           food_id: what.kind === "food" ? what.food_id : null,
           done_at: null,
+          eaten_id: null,
           ...stamps,
         });
         let dish_id: PlanDishId | null = null;

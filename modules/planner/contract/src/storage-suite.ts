@@ -5,7 +5,7 @@
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { EventId, FoodId, MealSlotId, newId, PersonId, PlanDishId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
+import { CookId, EventId, FoodId, MealSlotId, newId, PersonId, PlanDishId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
 import { SlotName } from "./records.ts";
 import type { DishRecord, EntryRecord, PortionRecord, SlotRecord } from "./records.ts";
 import { StorageConflict, StorageNotFound } from "./storage.ts";
@@ -61,7 +61,7 @@ function slot(name: string): SlotRecord {
 }
 
 function entry(slot_id: SlotRecord["id"], date = MONDAY): EntryRecord {
-  return { id: newId(PlanEntryId), date, slot_id, position: 0, kind: "cook", batch_dish_id: null, food_id: null, done_at: null, ...stamps };
+  return { id: newId(PlanEntryId), date, slot_id, position: 0, kind: "cook", batch_dish_id: null, food_id: null, done_at: null, eaten_id: null, ...stamps };
 }
 
 function dish(of: EntryRecord): DishRecord {
@@ -135,6 +135,27 @@ export function storageTests(create: () => PlannerStorage): StorageTest[] {
       expectData(await tx.getDish(made.id), null, "its dish");
       expectData(await tx.listPortions([cooked.id]), [], "its portions");
       await tx.deleteEntry(cooked.id);
+    });
+  });
+
+  add("a dish is found by its cook, and a meal keeps what it was eaten as", async (storage) => {
+    const row = slot("Test Dinner");
+    const cooked = entry(row.id);
+    const made = dish(cooked);
+    const eaten: EntryRecord = { ...entry(row.id, TUESDAY), kind: "food", food_id: newId(FoodId) };
+    const cook = newId(CookId);
+    await storage.transaction(async (tx) => {
+      await tx.insertSlot(row);
+      await tx.insertEntry(cooked);
+      await tx.insertDish(made);
+      await tx.insertEntry(eaten);
+      expectData(await tx.getDishByCook(cook), null, "not cooked yet");
+      await tx.updateDish({ ...made, cook_id: cook });
+      await tx.updateEntry({ ...eaten, done_at: T2, eaten_id: cook });
+    });
+    await storage.transaction(async (tx) => {
+      expectData(await tx.getDishByCook(cook), { ...made, cook_id: cook }, "by its cook");
+      expectData(await tx.getEntry(eaten.id), { ...eaten, done_at: T2, eaten_id: cook }, "eaten");
     });
   });
 

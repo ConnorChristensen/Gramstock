@@ -90,6 +90,7 @@ function transactionOver(tables: Tables): PlannerTransaction {
 
     getDish: (id) => Promise.resolve(copyOrNull(tables.dishes.get(id))),
     listDishes: (entries) => Promise.resolve(sorted(tables.dishes).filter((row) => entries.includes(row.entry_id))),
+    getDishByCook: (cook) => Promise.resolve(sorted(tables.dishes).find((row) => row.cook_id === cook) ?? null),
     insertDish: (row) => insert(tables.dishes, row.id, row, "planner_dish"),
     updateDish: (row) => update(tables.dishes, row.id, row, "planner_dish"),
 
