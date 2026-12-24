@@ -151,6 +151,42 @@
         "react": "19.3.1",
       },
     },
+    "modules/identity": {
+      "name": "@gramstock/identity",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/identity-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@orpc/server": "1.17.4",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@gramstock/identity-memory": "workspace:*",
+        "@gramstock/identity-sqlite": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+      },
+    },
+    "modules/identity/adapters/memory": {
+      "name": "@gramstock/identity-memory",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/identity-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+      },
+    },
+    "modules/identity/adapters/sqlite": {
+      "name": "@gramstock/identity-sqlite",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/identity-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "drizzle-kit": "1.0.0-rc.6",
+      },
+    },
     "modules/identity/contract": {
       "name": "@gramstock/identity-contract",
       "version": "0.0.0",
@@ -488,7 +524,13 @@
 
     "@gramstock/host": ["@gramstock/host@workspace:host"],
 
+    "@gramstock/identity": ["@gramstock/identity@workspace:modules/identity"],
+
     "@gramstock/identity-contract": ["@gramstock/identity-contract@workspace:modules/identity/contract"],
+
+    "@gramstock/identity-memory": ["@gramstock/identity-memory@workspace:modules/identity/adapters/memory"],
+
+    "@gramstock/identity-sqlite": ["@gramstock/identity-sqlite@workspace:modules/identity/adapters/sqlite"],
 
     "@gramstock/open-food-facts": ["@gramstock/open-food-facts@workspace:sources/open-food-facts"],
 
