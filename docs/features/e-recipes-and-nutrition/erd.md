@@ -186,7 +186,12 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
   - A dish comes from its own stock first. What is short is made from its recipe's ingredients, scaled, level by level. A dish whose recipe is deleted or has no ingredients can't be made, so it is missing itself.
   - **One package is never counted twice.** A product and a category holding it draw on the same packages, so the foods are matched to products: exact products first, then categories, moving an earlier food to another of its products where that helps a later one. Matching them one after another without moving would call some cookable batches short. Stock's deductions use the same rule (`shareOut` in `shared/`), over packages.
   - **Food past its date** (E8a): the page, cook mode and the confirmation read the packages from the cook's dry run, so they say what cooking would do. The dry run is made first with only sub-recipe dishes still in date, and again with the others only if that relies on old food or is short.
-  - One read of stock (`available_many`) serves a whole recipe list.
+  - One read of stock (`available_many`) serves a whole recipe list, templates included.
+- **Cookable now for a template** (E8, E12), for one person's bowl; optional parts are left out:
+  - A choice that stock doesn't cover by itself is dropped. A choice is held against stock as a recipe's ingredient is, so sharing, categories and dishes follow the rules above. A dish whose recipe is in a loop counts only through its own stock.
+  - A part is filled when `pick_count` of its choices are covered at once, together with the parts already filled, no product serving two choices of the same part. Parts are taken in order and other combinations are tried before one is called missing, so the later part falls short. A part that is short of any of its foods is one missing part.
+  - Only parts that could draw on the same stock are tried together. Combinations are limited to 2,000 a template; beyond that the answer is null, not a guess.
+  - A template with only optional parts is cookable, as nothing in it is required.
 
 ## Open questions
 1. **How an amount is stored as it was typed,** once units other than the food's own are offered ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)). `spoon` and `spoon_count` can't hold "200 ml" of a food in grams; `entered_unit` and `entered_amount` would.

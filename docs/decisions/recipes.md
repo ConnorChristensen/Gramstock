@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: A part's foods come from different products
+- **Decision:** when a template's part asks for two foods, each must be covered by products the other doesn't use. With "Spinach" and "Leafy greens" both ticked and only spinach in the house, one place is filled, not two; with kale there too, both are. When two parts compete for one food, other combinations are tried before a part is called missing, and if one still falls short it is the later one in the template. If the combinations are too many to work out, the list says nothing about that template. Decided by the user.
+- **Alternatives:** count every ticked food with enough in stock, so spinach fills both places. Fill the parts one after another, first come first served. Guess when there are too many combinations.
+- **Why:** "two vegetables" means two different ones. Filling in order would call a bowl missing that can be made. A guess could be wrong without anyone seeing it.
+- **Given up:** a slower and more complex calculation, and a very large template may show "–".
+- **Affects:** E8, E12.
+
 ## 2026-12-24: A template is cookable now when every part can be filled
 - **Decision:** a template counts as "cookable now" when each part that isn't optional has enough different allowed foods in stock, each covering one person's grams. The same grams never serve two parts, and expired packages don't count. A recipe allowed in a part counts through its ingredients. A template that falls short names its parts ("Missing 1: Protein"). Decided by the user.
 - **Alternatives:** name the missing foods, as for a recipe.
