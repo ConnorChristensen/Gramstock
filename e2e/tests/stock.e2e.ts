@@ -58,7 +58,7 @@ test("adds packages by typing the date as printed", async ({ page, locale }) => 
   await expect(page.getByRole("button", { name: rowDetails(t, name) })).toBeVisible();
 });
 
-test("browses the food tree: a category opens to its members, which name their categories", async ({ page, locale }) => {
+test("browses the food tree: a category opens to its members, which name their categories", async ({ page, locale, isMobile }) => {
   const language = languageOf(locale);
   const t = catalogMessages(language);
   const name = uniqueName("Cheese");
@@ -67,6 +67,10 @@ test("browses the food tree: a category opens to its members, which name their c
   await seedCategory(categoryName, [food]);
 
   await page.goto("/stock");
+  // On a phone the food list is in the sheet behind More.
+  if (isMobile) {
+    await page.getByRole("button", { name: stockMessages(language)("nav_more"), exact: true }).click();
+  }
   await page.getByRole("link", { name: t("browse_title"), exact: true }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/foods$/u);
   await expect(page.getByText(name)).toHaveCount(0);

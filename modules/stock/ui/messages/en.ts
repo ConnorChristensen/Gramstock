@@ -67,6 +67,7 @@ export default {
   unit_g: "grams",
   unit_ml: "millilitres",
   settings_title: "Settings",
+  nav_more: "More",
   settings_back: "Back to stock",
   settings_date_order_title: "Date typed from a package",
   settings_date_order_description: "The order of the digits when you type a date printed on a package. A month and year alone are always typed month first, such as 0327.",

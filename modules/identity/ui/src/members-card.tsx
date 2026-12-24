@@ -20,7 +20,8 @@ import { identityMessages, type IdentityMessages, type Locale } from "./messages
 /** What is being asked in a dialog. The person is as they were when it opened, which a save is checked against. */
 type Asking = { readonly kind: "add"; readonly id: PersonId } | { readonly kind: "rename" | "remove"; readonly person: PersonRecord };
 
-export function MembersCard(props: { locale: Locale }) {
+/** `detail` is another module's line about a person, under their row. */
+export function MembersCard(props: { locale: Locale; detail?: (personId: PersonId, name: string) => ReactNode }) {
   const t = useMemo(() => identityMessages(props.locale), [props.locale]);
   const api = useIdentityApi();
   const people = useQuery(api.identity.listPeople.queryOptions({ input: {} }));
@@ -36,27 +37,30 @@ export function MembersCard(props: { locale: Locale }) {
       <h2 className="font-semibold">{t("members_title")}</h2>
       <ul className="flex flex-col divide-y rounded-lg border">
         {people.data.map((person) => (
-          <li key={person.id} className="flex min-h-14 items-center gap-3 px-3">
-            <PersonMark name={person.display_name} colour={person.colour} />
-            <span className="min-w-0 flex-1 truncate font-medium">
-              {person.id === self ? t("you", { name: person.display_name }) : <bdi>{person.display_name}</bdi>}
-            </span>
-            <span className="text-sm text-muted-foreground">{t(person.role === "owner" ? "role_owner" : "role_member")}</span>
-            {organiser ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={t("person_actions", { name: person.display_name })}>
-                    <Ellipsis aria-hidden="true" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-auto">
-                  <DropdownMenuItem className="min-h-11 px-3" onSelect={() => { setAsking({ kind: "rename", person }); }}>{t("rename")}</DropdownMenuItem>
-                  {person.id === self ? null : (
-                    <DropdownMenuItem className="min-h-11 px-3" variant="destructive" onSelect={() => { setAsking({ kind: "remove", person }); }}>{t("remove")}</DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
+          <li key={person.id}>
+            <div className="flex min-h-14 items-center gap-3 px-3">
+              <PersonMark name={person.display_name} colour={person.colour} />
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {person.id === self ? t("you", { name: person.display_name }) : <bdi>{person.display_name}</bdi>}
+              </span>
+              <span className="text-sm text-muted-foreground">{t(person.role === "owner" ? "role_owner" : "role_member")}</span>
+              {organiser ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={t("person_actions", { name: person.display_name })}>
+                      <Ellipsis aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-auto">
+                    <DropdownMenuItem className="min-h-11 px-3" onSelect={() => { setAsking({ kind: "rename", person }); }}>{t("rename")}</DropdownMenuItem>
+                    {person.id === self ? null : (
+                      <DropdownMenuItem className="min-h-11 px-3" variant="destructive" onSelect={() => { setAsking({ kind: "remove", person }); }}>{t("remove")}</DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
+            </div>
+            {props.detail?.(person.id, person.display_name)}
           </li>
         ))}
       </ul>

@@ -37,6 +37,8 @@ type FoodPanel = (foodId: FoodId) => ReactNode;
 interface Panels {
   readonly food: FoodPanel;
   readonly stock?: FoodPanel | undefined;
+  /** Another module's button beside the recipe's own, such as "Add to plan". */
+  readonly action?: ReactNode;
 }
 
 type PanelTab = "stock" | "food";
@@ -44,7 +46,7 @@ type PanelTab = "stock" | "food";
 export function RecipePage(props: { locale: Locale; recipeId: string } & Panels) {
   const t = useMemo(() => recipesMessages(props.locale), [props.locale]);
   const id = RecipeId.safeParse(props.recipeId);
-  return id.success ? <Loader t={t} locale={props.locale} id={id.data} food={props.food} stock={props.stock} /> : <Failed t={t} message={t("recipe_missing")} />;
+  return id.success ? <Loader t={t} locale={props.locale} id={id.data} food={props.food} stock={props.stock} action={props.action} /> : <Failed t={t} message={t("recipe_missing")} />;
 }
 
 function Failed(props: { t: RecipesMessages; message: string; retry?: () => void }) {
@@ -104,7 +106,7 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId } & Pa
       </section>
     );
   }
-  return <Recipe t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} food={props.food} stock={props.stock} />;
+  return <Recipe t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} food={props.food} stock={props.stock} action={props.action} />;
 }
 
 /** A line with its food's name and its amount as shown. */
@@ -208,6 +210,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
           <a href={`/foods/${view.recipe.output_food_id}`} className="w-fit py-1 text-sm underline">{t("dish_link", { name: view.recipe.name })}</a>
         </div>
         <div className="flex flex-wrap gap-2">
+          {props.action}
           <Button asChild variant="outline" className="h-11 px-4">
             <a href={`/recipes/${view.recipe.id}/edit`}>
               <Pencil className="size-4" aria-hidden="true" />

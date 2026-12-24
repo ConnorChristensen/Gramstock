@@ -6,6 +6,8 @@ import { OpenAPILink } from "@orpc/openapi-client/fetch";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { catalogMessages } from "@gramstock/catalog-ui/messages";
 import { identityMessages } from "@gramstock/identity-ui/messages";
+import { plannerContract } from "@gramstock/planner-contract/routes";
+import { plannerMessages } from "@gramstock/planner-ui/messages";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { recipesMessages } from "@gramstock/recipes-ui/messages";
 import { FoodId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
@@ -18,7 +20,14 @@ const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new O
 
 const recipes: ContractRouterClient<typeof recipesContract> = createORPCClient(new OpenAPILink(recipesContract, { url: `${HOST_URL}/recipes` }));
 
-export { catalogMessages, identityMessages, recipesMessages, stockMessages };
+const planner: ContractRouterClient<typeof plannerContract> = createORPCClient(new OpenAPILink(plannerContract, { url: `${HOST_URL}/planner` }));
+
+export { catalogMessages, identityMessages, plannerMessages, recipesMessages, stockMessages };
+
+/** The household's today, as the plan has it. */
+export async function planToday(): Promise<string> {
+  return (await planner.getWeek({})).today;
+}
 
 /** A name no other test uses, so a test finds its own food in a list that every test adds to. */
 export function uniqueName(what: string): string {

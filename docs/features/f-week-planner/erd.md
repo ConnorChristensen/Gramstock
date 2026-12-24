@@ -74,7 +74,7 @@ A `cook` entry has dishes; a `from_batch` entry has `batch_dish_id` and a `food`
 | dish_id | id → planner_dish, null | the dish of a `cook` entry; null for the other kinds |
 | grams | decimal | F3; the person's share as a weight (ml for a liquid food); never a portion count |
 | origin | enum(manual, auto, default) | `manual` = locked |
-| plate_weighed | bool | F11: weighed vs eyeballed |
+| plate_weighed | bool | F11: weighed vs eyeballed; not built |
 
 ### planner_household_settings
 | Field | Type | Notes |
@@ -86,9 +86,9 @@ A `cook` entry has dishes; a `from_batch` entry has `batch_dish_id` and a `food`
 | Field | Type | Notes |
 |---|---|---|
 | person_id | ref → identity.person | primary key |
-| default_portion_g | decimal | the usual portion of members without nutrition (F3); no row means none |
-| eats_by_default | bool | pre-ticks this person when a meal is added (F2) |
-| rounding_step_g | decimal | default 10 g (F3) |
+| default_portion_g | decimal | the usual portion (F3); no row, or empty, means none |
+| eats_by_default | bool | pre-ticks this person when a meal is added (F2); not built, everyone starts ticked |
+| rounding_step_g | decimal | default 10 g (F3); not built |
 
 ## nutrition tables
 Saved when a household's day ends (F10). Per dish: its nutrition per 100 g. Per person: grams eaten. A person's day = Σ grams ÷ 100 × the dish's values.

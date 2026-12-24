@@ -18,6 +18,7 @@ bun run test:e2e                                               # from the reposi
 | `tests/recipes.e2e.ts` | The recipe screens: type a recipe with a category made in place, scale it, open its dish and come back, find it by ingredient; move a step by buttons and by dragging; delete it; two people editing one recipe |
 | `tests/cooking.e2e.ts` | Cooking: confirm a cook and see stock change and the leftovers added, undo it; cook mode keeps its ticks over a reload and changes nothing until the cook is saved; a recipe that relies on food past its date warns, and asks before cooking starts |
 | `tests/household.e2e.ts` | The household in settings: add someone without a login, rename and remove them; choose your colour; rename the household and see it in the side bar. The five projects share the one household and person, so each saves the same values, which a repeat leaves unchanged |
+| `tests/plan.e2e.ts` | The week plan: plan a recipe from its page, see what stock is missing, change the amount and remove it; add a food from a day's cell and move between weeks; save the slot and week start settings; reach the plan from the navigation. The projects share one plan, so each finds its meals by name |
 | `tests/theme.e2e.ts` | The page turns dark and light with the device's setting |
 | `tests/stock.e2e.ts` | The flows: open, freeze and use up packages and read overdue from the date; add packages by typing the date as printed; the expiry list and the navigation; browsing the food tree; the page's language and direction |
 

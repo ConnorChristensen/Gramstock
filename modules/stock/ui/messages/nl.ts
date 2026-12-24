@@ -67,6 +67,7 @@ export default {
   unit_g: "gram",
   unit_ml: "milliliter",
   settings_title: "Instellingen",
+  nav_more: "Meer",
   settings_back: "Terug naar voorraad",
   settings_date_order_title: "Datum overtypen van een verpakking",
   settings_date_order_description: "De volgorde van de cijfers als je een datum van een verpakking typt. Maand en jaar alleen typ je altijd met de maand eerst, zoals 0327.",

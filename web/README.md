@@ -8,15 +8,16 @@ The reference web app: a Next.js shell (React, server-side rendering) that shows
 |---|---|
 | `src/app/stock/page.tsx` | Fetches what the stock view shows on the server, then hands it to TanStack Query in the browser |
 | `src/app/foods/page.tsx` | The food tree, read in the browser |
-| `src/app/nav.tsx` | The side bar (wide screens), the bottom bar (phones) and the not-live line on every screen, labelled with the screens' own titles |
+| `src/app/plan/page.tsx` | The week plan; `?add=<recipe id>` opens it to plan that recipe |
+| `src/app/nav.tsx` | The side bar (wide screens), the bottom bar with its More sheet (phones) and the not-live line on every screen, labelled with the screens' own titles |
 | `src/app/scan/page.tsx` | The scan screen; the camera and the lookups run in the browser |
 | `src/app/zxing-wasm/reader.wasm/route.ts` | Serves the barcode reader's `.wasm` from the installed `zxing-wasm` package, so scanning asks no CDN. It reads the file by path from `web/node_modules`, because the bundler would otherwise compile it into the app |
 | `src/app/foods/new/page.tsx` | The new-food form; `?barcode=` fills its first barcode box (an unknown scan comes here) |
-| `src/app/recipes/` | The recipe list, a recipe's page and the editor; `editor.tsx` says where the editor leads after a save or a delete, `recipe.tsx` puts the catalog's food form and stock's details in a recipe page's panel |
-| `src/app/settings/page.tsx` | The settings page, with the identity and catalog cards it takes |
+| `src/app/recipes/` | The recipe list, a recipe's page and the editor; `editor.tsx` says where the editor leads after a save or a delete, `recipe.tsx` puts the catalog's food form and stock's details in a recipe page's panel, and the planner's "Add to plan" beside its buttons |
+| `src/app/settings/page.tsx` | The settings page, with the identity, catalog and planner cards it takes; `members.tsx` puts each person's usual portion on the Members card |
 | `src/app/providers.tsx` | The query client, the API utilities the screens use, and the live connection |
 | `src/live/live-updates.tsx` | Live updates (J8): follows the host's stream through `/api/live`, marks every active query stale on an event (or on a connection that could not continue), and tells the navigation bar whether the screen is live |
-| `src/api/clients.ts` | Typed clients of the catalog, stock and recipes APIs, made from their contracts with oRPC |
+| `src/api/clients.ts` | Typed clients of the module APIs, made from their contracts with oRPC |
 | `src/locale.ts` | The language of a request |
 | `src/app/manifest.ts` | Makes the app installable ("add to home screen"); there is no service worker |
 | `postcss.config.mjs`, `src/app/globals.css` | Tailwind: the shared theme from `ui/` and the folders it scans for classes |
