@@ -47,6 +47,7 @@ export function createIdentityRouter(identity: Identity) {
   return os.router({
     getHousehold: os.getHousehold.handler(({ context }) => identity.getHousehold(context.request)),
     updateHousehold: os.updateHousehold.handler(({ input, context }) => identity.updateHousehold(context.request, input)),
+    getMe: os.getMe.handler(({ context }) => identity.getMe(context.request)),
     listPeople: os.listPeople.handler(({ input, context }) => identity.listPeople(context.request, input)),
     getPerson: os.getPerson.handler(({ input, context }) => identity.getPerson(context.request, input)),
     addPerson: os.addPerson.handler(({ input, context }) => identity.addPerson(context.request, input)),

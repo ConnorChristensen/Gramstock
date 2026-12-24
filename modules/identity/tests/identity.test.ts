@@ -117,3 +117,10 @@ test("nobody removes themselves or the last organiser, and a removed person stay
   const unknown = newId(PersonId);
   expect(await refusal(() => identity.getPerson(home, { id: unknown }))).toEqual({ code: "person_not_found", person_id: unknown });
 });
+
+test("each person is told who they are", async () => {
+  const { identity, home, add } = await newFixture();
+  const sam = await add("Test Sam");
+  expect((await identity.getMe(home)).id).toBe(ORGANISER);
+  expect((await identity.getMe(contextFor(sam.id, "member"))).id).toBe(sam.id);
+});

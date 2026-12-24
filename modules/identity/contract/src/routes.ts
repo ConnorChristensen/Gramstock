@@ -53,6 +53,7 @@ export const identityContract = {
     .route({ method: "PUT", path: "/household", tags, summary: "Change the household's name and time zone. Refused with changed_since_read if it changed after expected_updated_at." })
     .input(UpdateHouseholdInput)
     .output(HouseholdRecord),
+  getMe: procedure.route({ method: "GET", path: "/me", tags, summary: "The person asking." }).output(PersonRecord),
   listPeople: procedure
     .route({ method: "GET", path: "/people", tags, summary: "Everyone in the household, removed people only when asked." })
     .input(ListPeopleInput)

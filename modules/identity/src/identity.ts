@@ -132,6 +132,11 @@ export function createIdentity(options: IdentityOptions): IdentityModule {
       });
     },
 
+    async getMe(context) {
+      requirePermission(context, "identity:read");
+      return storage.transaction((tx) => personOf(tx, context.person));
+    },
+
     async listPeople(context, raw) {
       requirePermission(context, "identity:read");
       const input = parseInput(ListPeopleInput, raw);

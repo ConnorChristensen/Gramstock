@@ -8,12 +8,13 @@ The household and its people ([A](../../docs/features/a-accounts-and-households/
 | `contract/` | `@gramstock/identity-contract`: records, inputs, refusal codes, events, HTTP routes, the storage port and its test suite |
 | `adapters/memory/` | `@gramstock/identity-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/identity-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
+| `ui/` | `@gramstock/identity-ui`: the settings cards ([ui/README.md](ui/README.md)) |
 | `tests/` | the module's tests |
 
 ## What it does so far
 - **Set up:** `setUp` makes the household and its first person, an organiser, if they aren't there, and never changes what is. Only the host calls it, at every start.
 - **The household:** its name and time zone are read and changed. Its language and country are stored for the modules that will take defaults from them.
-- **People:** added (without a login, A5), listed, read, renamed, recoloured and removed. A removed person stays readable, so what they were part of still names them.
+- **People:** you (`getMe`), and everyone: added (without a login, A5), listed, read, renamed, recoloured and removed. A removed person stays readable, so what they were part of still names them.
 - **Who may:** reading needs `identity:read`, writing `identity:write`. Only an organiser changes the household or anyone else; a colour is changed by its person alone.
 - **Refused:** an empty or too long name, a name a current person has (capitals ignored), an unknown time zone, removing yourself or the last organiser, changing a removed person, and an edit of something changed since it was read.
 - **Colours:** a new person gets the first of the six that the fewest current people have.

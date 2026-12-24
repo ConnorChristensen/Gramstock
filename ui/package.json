@@ -16,6 +16,7 @@
     "#hooks/*": "./src/hooks/*.ts"
   },
   "dependencies": {
+    "@gramstock/shared": "workspace:*",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "lucide-react": "1.94.0",

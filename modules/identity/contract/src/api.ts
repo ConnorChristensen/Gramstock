@@ -12,6 +12,8 @@ export interface Identity {
   /** Its name and time zone. Refused with `changed_since_read` if it changed after `expected_updated_at`. */
   updateHousehold(context: RequestContext, input: UpdateHouseholdInput): Promise<HouseholdRecord>;
 
+  /** The person asking: who "you" are on a screen, and whether an organiser. */
+  getMe(context: RequestContext): Promise<PersonRecord>;
   /** Everyone in the household, the longest there first. Removed people only when asked. */
   listPeople(context: RequestContext, input: ListPeopleInput): Promise<PersonRecord[]>;
   /** One person, removed ones too. */
