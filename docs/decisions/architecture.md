@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-24: The web app leaves a trailing slash as sent
+- **Decision:** `skipTrailingSlashRedirect` is on in the web app.
+- **Alternatives:** give every route a path below the module's root; a custom `fetch` in the web app's API clients that drops the slash.
+- **Why:** a route at a module's root (recipes' create and list) is asked for as `/recipes/`. Next.js answers that with a redirect to the address without the slash, which the oRPC client doesn't follow, and the host takes both forms. The option leaves the published contract and the clients as they are.
+- **Given up:** a page's address typed with a trailing slash is no longer redirected to the one without.
+- **Affects:** J8; the web app's rewrite to the host.
+
 ## 2026-12-23: Varlock loads the development environment
 - **Decision:** the dev scripts run through [Varlock](https://varlock.dev) (`varlock` 1.26.0, MIT, a development dependency). `.env.schema` in the repository root, committed, declares every setting of the host and the web app's development server, with types; `.env.local` or the shell overrides them. The host's address is built from where the host listens. A setting the programs have their own default for is left empty there. Its telemetry is off for the repository (`.varlock/config.json`).
 - **Alternatives:** Bun's and Next.js's own `.env` loading; ports written into each script.
