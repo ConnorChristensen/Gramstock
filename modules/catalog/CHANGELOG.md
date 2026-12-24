@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- UI: the food form takes a link to the recipe from the shell, shown on a recipe's dish (E5a).
 - Contract version 0.6.0: a product says whether it is `prepared`, the dish of a recipe (E1). A new column, with a migration. `saveDish` and `archiveDish` make, rename and archive a dish for the recipes module, and `updateFood` and `archiveFood` refuse to rename or archive one (`food_is_dish`).
 - UI: the food form says when the food changed since it opened, keeps what was typed, and offers to reload (J8, rule 6.12).
 - Contract version 0.3.0: `listFoods` reads every food that is not archived, by name (B10, D1), for a screen that lets someone pick a food. Additive.

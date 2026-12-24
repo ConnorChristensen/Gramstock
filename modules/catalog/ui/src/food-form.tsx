@@ -58,7 +58,15 @@ interface Folds {
 }
 
 /** The form for a new food, or for the food with this ID. The ID is the route's text, so a wrong one is shown as not found. */
-export function FoodForm(props: { locale: Locale; foodId?: string; initialBarcode?: string | undefined; lookup?: BarcodeLookup | undefined; onBarcodeSaved?: (() => void) | undefined }) {
+export function FoodForm(props: {
+  locale: Locale;
+  foodId?: string;
+  initialBarcode?: string | undefined;
+  lookup?: BarcodeLookup | undefined;
+  onBarcodeSaved?: (() => void) | undefined;
+  /** Shown under a recipe's dish's name: the way to its recipe. The shell provides it, since the catalog knows nothing of recipes. */
+  recipeLink?: ReactNode;
+}) {
   const t = useMemo(() => catalogMessages(props.locale), [props.locale]);
   // A saved change, "add another" and "reload" start the form afresh: a new ID, or the food as it now is.
   const [generation, setGeneration] = useState(0);
@@ -92,6 +100,7 @@ export function FoodForm(props: { locale: Locale; foodId?: string; initialBarcod
         id={id.data}
         folds={folds}
         onFold={fold}
+        recipeLink={props.recipeLink}
         justSaved={saved !== null}
         onSaved={(name) => {
           setSaved(name);
@@ -228,6 +237,7 @@ interface FormProps {
   readonly locale: Locale;
   readonly folds: Folds;
   readonly onFold: (patch: Partial<Folds>) => void;
+  readonly recipeLink?: ReactNode;
   /** A change was saved a moment ago. */
   readonly justSaved: boolean;
   readonly onSaved: (name: string) => void;
@@ -497,6 +507,7 @@ function FoodFormBody(props: BodyProps) {
           <p className="text-sm font-medium">{t("name_label")}</p>
           <p className="text-base">{form.name}</p>
           <p className="text-sm text-muted-foreground">{t("name_dish_hint")}</p>
+          {props.recipeLink}
         </div>
       ) : (
         <Field required label={t("name_label")} hint={t(product ? "name_hint_product" : "name_hint_category")} error={fieldError(t, shown("name"))}>
