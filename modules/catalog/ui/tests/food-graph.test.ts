@@ -98,6 +98,18 @@ test("reading a card's parents twice changes nothing, and a line that was read a
   expect(changesOf(cut).removed).toEqual([{ category: id(4), member: id(2) }]);
 });
 
+test("a line taken out and put back is kept, and the card that comes back has its parents read again", () => {
+  const dairy = category(2, "Test Dairy");
+  const line = { category: id(2), member: id(1) };
+  const read = mergeParents(startGraph(main, [dairy]), id(2), [category(3, "Test Fridge")]);
+  const { graph, slot } = withSlotAbove(removeLink(read, line));
+  const back = chooseExisting(graph, slot.key, dairy);
+  expect(changesOf(back)).toMatchObject({ added: [], removed: [] });
+  const again = mergeParents(back, id(2), [category(3, "Test Fridge")]);
+  expect(parentsOf(again, id(2)).map((node) => node.name)).toEqual(["Test Fridge"]);
+  expect(changesOf(again)).toMatchObject({ added: [], removed: [] });
+});
+
 test("a product holds nothing: its children go", () => {
   const { graph } = withSlotAbove(addChildSlot(startGraph(main), id(1), "g") );
   const dropped = dropChildren(graph, id(1));

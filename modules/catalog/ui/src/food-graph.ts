@@ -104,7 +104,13 @@ function prune(graph: Graph): Graph {
       }
     }
   }
-  return { ...graph, nodes: graph.nodes.filter((node) => reached.has(node.key)), links: graph.links.filter((link) => reached.has(link.category) && reached.has(link.member)) };
+  return {
+    ...graph,
+    nodes: graph.nodes.filter((node) => reached.has(node.key)),
+    links: graph.links.filter((link) => reached.has(link.category) && reached.has(link.member)),
+    // A card that left the screen has its parents read again if it comes back, or they would not be shown.
+    loaded: graph.loaded.filter((key) => reached.has(key)),
+  };
 }
 
 function slot(measure: Measure, side: "parent" | "child"): GraphNode {
@@ -171,7 +177,8 @@ export function mergeParents(graph: Graph, key: FoodId, parents: readonly FoodVi
   const fresh = parents.map((view) => ({ category: view.food.id, member: key })).filter((link) => !has(graph.removed, link));
   const nodes = [...graph.nodes, ...parents.filter((view) => nodeOf(graph, view.food.id) === null).map(existingNode)];
   const links = [...graph.links, ...fresh.filter((link) => !has(graph.links, link))];
-  return { ...graph, nodes, links, original: [...graph.original, ...parents.map((view) => ({ category: view.food.id, member: key }))], loaded: [...graph.loaded, key] };
+  const read = parents.map((view) => ({ category: view.food.id, member: key })).filter((link) => !has(graph.original, link));
+  return { ...graph, nodes, links, original: [...graph.original, ...read], loaded: [...graph.loaded, key] };
 }
 
 /** What a save has to write, apart from the main food itself. */
@@ -187,7 +194,8 @@ export function changesOf(graph: Graph): Changes {
     created: graph.nodes.filter((node) => !node.existing && node.kind !== "slot" && node.key !== graph.main),
     renamed: graph.nodes.filter((node) => node.existing && node.key !== graph.main && cleanText(node.name) !== node.originalName),
     added: graph.links.filter((link) => !has(graph.original, link)),
-    removed: graph.removed,
+    // A line taken out and then put back stays.
+    removed: graph.removed.filter((link) => !has(graph.links, link)),
   };
 }
 
