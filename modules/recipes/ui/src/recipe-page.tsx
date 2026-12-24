@@ -12,6 +12,7 @@ import { Button } from "@gramstock/ui/components/button";
 import { Dialog, DialogContent, DialogTitle } from "@gramstock/ui/components/dialog";
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@gramstock/ui/components/tabs";
 import { useMediaQuery } from "@gramstock/ui/hooks/use-media-query";
 import { useRecipesApi } from "./api.tsx";
 import { recipesErrorOf } from "./errors.ts";
@@ -25,13 +26,21 @@ const CARD = "rounded-xl border";
 /** From this width a food opens beside the recipe; below it, over it. */
 const WIDE = "(min-width: 1024px)";
 
-/** A food's own screen, to show in the panel. The shell provides it, since this module can't import the catalog's screens. */
+/** What the panel shows of a food. The shell provides it, since this module can't import the catalog's or stock's screens. */
 type FoodPanel = (foodId: FoodId) => ReactNode;
 
-export function RecipePage(props: { locale: Locale; recipeId: string; food: FoodPanel }) {
+/** `stock` is left out without the stock module, and then the panel has no tabs. */
+interface Panels {
+  readonly food: FoodPanel;
+  readonly stock?: FoodPanel | undefined;
+}
+
+type PanelTab = "food" | "stock";
+
+export function RecipePage(props: { locale: Locale; recipeId: string } & Panels) {
   const t = useMemo(() => recipesMessages(props.locale), [props.locale]);
   const id = RecipeId.safeParse(props.recipeId);
-  return id.success ? <Loader t={t} locale={props.locale} id={id.data} food={props.food} /> : <Failed t={t} message={t("recipe_missing")} />;
+  return id.success ? <Loader t={t} locale={props.locale} id={id.data} food={props.food} stock={props.stock} /> : <Failed t={t} message={t("recipe_missing")} />;
 }
 
 function Failed(props: { t: RecipesMessages; message: string; retry?: () => void }) {
@@ -55,7 +64,7 @@ function BackToList(props: { t: RecipesMessages }) {
   );
 }
 
-function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId; food: FoodPanel }) {
+function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId } & Panels) {
   const { t } = props;
   const api = useRecipesApi();
   const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: { id: props.id } }));
@@ -91,7 +100,7 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId; food:
       </section>
     );
   }
-  return <Recipe t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} food={props.food} />;
+  return <Recipe t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} food={props.food} stock={props.stock} />;
 }
 
 /** A line with its food's name and its amount as shown. */
@@ -102,13 +111,15 @@ interface Shown {
   readonly amount: string;
 }
 
-function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWire; foods: readonly FoodViewWire[]; food: FoodPanel }) {
+function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWire; foods: readonly FoodViewWire[] } & Panels) {
   const { t, locale, view } = props;
   const api = useRecipesApi();
   const nameOf = useFoodName(locale);
   const boxId = useId();
   const wide = useMediaQuery(WIDE);
   const [chosen, setChosen] = useState<FoodId | null>(null);
+  // Kept from one ingredient to the next, so their stock can be looked through one after another.
+  const [tab, setTab] = useState<PanelTab>("food");
   // What opened the panel, so that closing it beside the recipe puts the focus back there (the modal does so itself).
   const opener = useRef<HTMLButtonElement | null>(null);
   const choose = (id: FoodId, button: HTMLButtonElement) => {
@@ -305,6 +316,9 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
     </section>
   );
 
+  // A form of its own for each food: what was typed for one never shows under another's name.
+  const panel = chosen === null ? null : <FoodPanels key={chosen} t={t} foodId={chosen} food={props.food} stock={props.stock} tab={tab} onTab={setTab} />;
+
   // One tree with the panel open or not, so the recipe (and what is typed in "Make about") stays as it is.
   return (
     <div className="flex flex-1 items-start">
@@ -317,8 +331,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
               <X aria-hidden="true" />
             </Button>
           </div>
-          {/* A form of its own for each food: what was typed for one never shows under another's name. */}
-          <div key={chosen}>{props.food(chosen)}</div>
+          {panel}
         </aside>
       ) : null}
       {!wide && chosen !== null ? (
@@ -326,11 +339,29 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
           {/* Focus goes to the sheet itself, so opening it doesn't bring up a phone's keyboard. */}
           <DialogContent aria-describedby={undefined} onOpenAutoFocus={focusItself} closeLabel={t("food_close")} className="top-0 start-auto end-0 flex h-dvh max-w-full translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none p-0 sm:max-w-full md:max-w-[25rem] rtl:translate-x-0">
             <DialogTitle className="border-b p-4 pe-12 break-words"><bdi>{chosenName}</bdi></DialogTitle>
-            <div key={chosen}>{props.food(chosen)}</div>
+            {panel}
           </DialogContent>
         </Dialog>
       ) : null}
     </div>
+  );
+}
+
+/** The food and its stock, one tab each. Both stay as they are while the other shows, so nothing typed is lost by looking. */
+function FoodPanels(props: { t: RecipesMessages; foodId: FoodId; tab: PanelTab; onTab: (tab: PanelTab) => void } & Panels) {
+  const { t, foodId, stock } = props;
+  if (stock === undefined) {
+    return <div>{props.food(foodId)}</div>;
+  }
+  return (
+    <Tabs value={props.tab} onValueChange={(value) => { props.onTab(value === "stock" ? "stock" : "food"); }} className="gap-0">
+      <TabsList className="mx-4 mt-3 w-auto self-stretch group-data-horizontal/tabs:h-9 max-md:group-data-horizontal/tabs:h-11">
+        <TabsTrigger value="food">{t("tab_food")}</TabsTrigger>
+        <TabsTrigger value="stock">{t("tab_stock")}</TabsTrigger>
+      </TabsList>
+      <TabsContent value="food" forceMount hidden={props.tab !== "food"}>{props.food(foodId)}</TabsContent>
+      <TabsContent value="stock" forceMount hidden={props.tab !== "stock"} className="pt-1">{stock(foodId)}</TabsContent>
+    </Tabs>
   );
 }
 

@@ -4,12 +4,12 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
-## 2026-12-24: An ingredient opens its food's form beside the recipe
-- **Decision:** on a recipe's page, choosing an ingredient shows the food form of its product or category in a side panel (a modal on a phone), where it is changed and saved without leaving the recipe. Decided by the user.
-- **Alternatives:** its stock details, as on the stock view; a short read-only summary with a link to the form.
-- **Why:** the food can be put right (its size, categories, shelf lives) at the moment it is noticed, and there is one form to learn. The recipe stays as it was, "Make about" included.
-- **Given up:** what is on the shelf isn't listed in the panel, only the recipe's In stock column says it. The form is tall and built for a page, so it scrolls in the panel.
-- **Affects:** B17, E1.
+## 2026-12-24: An ingredient opens its food and stock beside the recipe
+- **Decision:** on a recipe's page, choosing an ingredient opens a side panel (a modal on a phone) on its product or category, with two tabs: **Food**, the food's own form, changed and saved there, and **Stock**, the stock view's details of it with their actions. Decided by the user, as is building both from the screens that exist, not copies of them.
+- **Alternatives:** the form alone or the stock details alone; a short read-only summary with links.
+- **Why:** both questions come up at a recipe (is this food set up right, and what is there of it), and each is answered by a screen people already know. The recipe stays as it was, "Make about" included.
+- **Given up:** the food form is tall and built for a page, so it scrolls in the panel. A package can't be added from the Stock tab.
+- **Affects:** B17, D13, E1.
 
 ## 2026-12-24: A food that is never stocked reads "not stocked"
 - **Decision:** on a recipe's page, the In stock cell of a food marked never kept in stock (B9a) reads "not stocked", with a tick. Decided by the user.

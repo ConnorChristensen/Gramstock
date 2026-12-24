@@ -1,6 +1,6 @@
 // The recipe screens in every language of the run and at phone width: type a recipe, scale it, find it, change it, delete it.
 import { expect, test, type Browser, type Page, type Locator } from "@playwright/test";
-import { catalogMessages, dateIn, recipesMessages, seedPackage, seedProduct, seedRecipe, uniqueName } from "./support.ts";
+import { catalogMessages, dateIn, recipesMessages, seedPackage, seedProduct, seedRecipe, stockMessages, uniqueName } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
@@ -179,7 +179,10 @@ test("opens an ingredient's food in a panel and saves a change there, keeping th
   const t = recipesMessages(language);
   const c = catalogMessages(language);
   const food = uniqueName("Barley");
-  const recipe = await seedRecipe(uniqueName("Porridge"), await seedProduct(food, "g"));
+  const product = await seedProduct(food, "g");
+  await seedPackage(product, dateIn(30));
+  const recipe = await seedRecipe(uniqueName("Porridge"), product);
+  const s = stockMessages(language);
 
   await page.goto(`/recipes/${recipe}`);
   await page.getByRole("textbox", { name: t("make_label") }).fill("800");
@@ -194,6 +197,17 @@ test("opens an ingredient's food in a panel and saves a change there, keeping th
   await name.fill(`${food} pearled`);
   await panel.getByRole("button", { name: c("save_edit") }).click();
   await expect(panel).toHaveAccessibleName(new RegExp(`${food} pearled`));
+  await expect(name).toHaveValue(`${food} pearled`);
+
+  // Its stock, with the stock view's own actions, without leaving the recipe.
+  await panel.getByRole("tab", { name: t("tab_stock") }).click();
+  await expect(panel.getByRole("button", { name: s("action_label_freeze", { name: `${food} pearled` }) })).toBeVisible();
+  await fits(page);
+  await panel.getByRole("button", { name: s("action_label_used_up", { name: `${food} pearled` }) }).click();
+  await expect(panel.getByText(s("food_none_in_stock"))).toBeVisible();
+  // The recipe's own In stock column follows.
+  await expect(page.getByText(t("none_in_stock")).filter({ visible: !isMobile })).toHaveCount(1);
+  await panel.getByRole("tab", { name: t("tab_food") }).click();
   await expect(name).toHaveValue(`${food} pearled`);
 
   await panel.getByRole("button", { name: t("food_close") }).click();
