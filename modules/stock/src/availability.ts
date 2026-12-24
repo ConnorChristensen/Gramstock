@@ -4,7 +4,7 @@
 // totals are computed on read (ERD rule 6.9).
 // A product measured the other way from its category (ml in a category of g) can't be added without a
 // density, and an assumed one is never used for stock totals (B ERD): it is left out and named.
-import { AvailableManyInput, FoodIdInput, InStockProductsInput } from "@gramstock/stock-contract/inputs";
+import { AvailableManyInput, AvailableOnInput, FoodIdInput, InStockProductsInput } from "@gramstock/stock-contract/inputs";
 import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
@@ -16,7 +16,7 @@ import type { FoodId, PackageId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { sumIn } from "./amounts.ts";
 import { viaCatalog } from "./catalog-access.ts";
-import { isInStock, isProbablyEmpty } from "./order.ts";
+import { drawOrder, isInStock, isProbablyEmpty } from "./order.ts";
 import { countsWith, pastDates } from "./past-date.ts";
 import { fail, parseInput, requirePermission, todayFor } from "./support.ts";
 
@@ -26,7 +26,7 @@ export interface AvailabilityDeps {
   readonly now: () => Timestamp;
 }
 
-export type AvailabilityOperations = Pick<Stock, "available" | "availableMany" | "inStockProducts">;
+export type AvailabilityOperations = Pick<Stock, "available" | "availableMany" | "availableOn" | "inStockProducts">;
 
 /** A food asked about, and the products whose packages are its stock: itself, or every product inside it. */
 export interface Asked {
@@ -93,18 +93,22 @@ export async function askedOf(catalog: CatalogForStock, context: RequestContext,
 }
 
 export function availabilityOperations({ storage, catalog, now }: AvailabilityDeps): AvailabilityOperations {
-  /** The stock of these foods, all read in one transaction, so they describe the same moment. */
-  async function viewsOf(context: RequestContext, ids: readonly FoodId[], dates: "any" | "not_expired" | "in_date" = "any", without: readonly PackageId[] = []): Promise<AvailableView[]> {
+  /** These foods, their live packages and which are never stocked, read in one transaction, so they describe the same moment. */
+  async function read(context: RequestContext, ids: readonly FoodId[]) {
     const asked = await askedOf(catalog, context, ids);
-    const { rows, untracked } = await storage.transaction(async (tx) => {
-      const notStocked = new Set<FoodId>();
+    return storage.transaction(async (tx) => {
+      const untracked = new Set<FoodId>();
       for (const food of asked) {
         if ((await tx.getUntrackedFood(food.id)) !== null) {
-          notStocked.add(food.id);
+          untracked.add(food.id);
         }
       }
-      return { rows: await tx.listPackages({ productIds: [...new Set(asked.flatMap((food) => food.products.map((product) => product.id)))], liveOnly: true }), untracked: notStocked };
+      return { asked, untracked, rows: await tx.listPackages({ productIds: [...new Set(asked.flatMap((food) => food.products.map((product) => product.id)))], liveOnly: true }) };
     });
+  }
+
+  async function viewsOf(context: RequestContext, ids: readonly FoodId[], dates: "any" | "not_expired" | "in_date" = "any", without: readonly PackageId[] = []): Promise<AvailableView[]> {
+    const { asked, rows, untracked } = await read(context, ids);
     const past = dates === "any" ? new Map<PackageId, never>() : await pastDates({ storage, catalog }, context, rows, todayFor(context, now()));
     const counted = rows.filter((row) => countsWith(dates, past.get(row.id)) && !without.includes(row.id));
     return asked.map((food) => (untracked.has(food.id) ? { status: "not_stocked", food_id: food.id } : viewOf(food, counted)));
@@ -122,6 +126,19 @@ export function availabilityOperations({ storage, catalog, now }: AvailabilityDe
       requirePermission(context, "stock:read");
       const input = parseInput(AvailableManyInput, raw);
       return viewsOf(context, input.food_ids, input.dates, input.without);
+    },
+
+    async availableOn(context, raw) {
+      requirePermission(context, "stock:read");
+      const input = parseInput(AvailableOnInput, raw);
+      const { asked, rows, untracked } = await read(context, input.food_ids);
+      const foods = asked.map((food): AvailableView => (untracked.has(food.id) ? { status: "not_stocked", food_id: food.id } : viewOf(food, rows)));
+      const counted = new Set(foods.flatMap((view) => (view.status === "stocked" ? view.holdings.map((holding) => holding.product_id) : [])));
+      const inOrder = rows.filter((row) => isInStock(row) && counted.has(row.product_id)).sort(drawOrder);
+      const past = await pastDates({ storage, catalog }, context, inOrder, input.on);
+      // D7a: those past their date after all the others, frozen ones included, as a cook takes them.
+      const lots = [...inOrder.filter((row) => !past.has(row.id)), ...inOrder.filter((row) => past.has(row.id))];
+      return { foods, lots: lots.map((row) => ({ product_id: row.product_id, amount: row.remaining, date: row.date, frozen: row.frozen, past: past.get(row.id) ?? null })) };
     },
 
     async inStockProducts(context, raw) {

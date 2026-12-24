@@ -5,8 +5,8 @@
 // become numbers.
 import { z } from "zod";
 import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
-import { DeductionPlan, ExpiryItem, ExpiryList, NotStockedView, PlannedFood, RecentScan, RecentScans, StockedView } from "./inputs.ts";
-import type { AvailableView as Available, DeductionPlan as Plan, ExpiryList as Expiry, RecentScans as Recent } from "./inputs.ts";
+import { DeductionPlan, ExpiryItem, ExpiryList, Lot, NotStockedView, PlannedFood, RecentScan, RecentScans, StockedView, StockOn } from "./inputs.ts";
+import type { AvailableView as Available, DeductionPlan as Plan, ExpiryList as Expiry, RecentScans as Recent, StockOn as StockThen } from "./inputs.ts";
 import { MovementRecord, PackageRecord, ShortfallRecord } from "./records.ts";
 import type { MovementRecord as Movement, PackageRecord as Package, ShortfallRecord as Shortfall } from "./records.ts";
 
@@ -19,6 +19,9 @@ export type MovementWire = z.infer<typeof MovementWire>;
 const HoldingWire = StockedView.shape.holdings.element.extend({ amount: WireAmount, frozen: WireAmount });
 export const AvailableWire = z.discriminatedUnion("status", [NotStockedView, StockedView.extend({ amount: WireAmount, holdings: z.array(HoldingWire) })]);
 export type AvailableWire = z.infer<typeof AvailableWire>;
+
+export const StockOnWire = StockOn.extend({ foods: z.array(AvailableWire), lots: z.array(Lot.extend({ amount: WireAmount })) });
+export type StockOnWire = z.infer<typeof StockOnWire>;
 
 export const ExpiryItemWire = ExpiryItem.extend({ package: PackageWire });
 export const ExpiryListWire = ExpiryList.extend({ items: z.array(ExpiryItemWire) });
@@ -55,6 +58,10 @@ export function availableToWire(view: Available): AvailableWire {
   }
   const holdings = view.holdings.map((holding) => ({ ...holding, amount: toNumber(holding.amount), frozen: toNumber(holding.frozen) }));
   return { ...view, amount: toNumber(view.amount), holdings };
+}
+
+export function stockOnToWire(stock: StockThen): StockOnWire {
+  return { foods: stock.foods.map(availableToWire), lots: stock.lots.map((lot) => ({ ...lot, amount: toNumber(lot.amount) })) };
 }
 
 export function expiryListToWire(list: Expiry): ExpiryListWire {

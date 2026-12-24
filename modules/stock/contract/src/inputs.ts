@@ -282,6 +282,30 @@ export type PlanDeductionsInput = z.input<typeof PlanDeductionsInput>;
 export const PastDate = z.enum(["expired", "overdue", "unknown_type"]);
 export type PastDate = z.infer<typeof PastDate>;
 
+/** F14: several foods as they will stand on a day to come. */
+export const AvailableOnInput = z.object({ food_ids: z.array(FoodId).max(10_000), on: LocalDate });
+export type AvailableOnInput = z.input<typeof AvailableOnInput>;
+
+/** What one package holds, for a caller that needs to know which food is to be eaten first. */
+export const Lot = z.object({
+  product_id: FoodId,
+  /** In the product's own measure. */
+  amount: PackageAmount,
+  date: LocalDate.nullable(),
+  frozen: z.boolean(),
+  /** Set when its date has passed by the day asked about (D7a). */
+  past: PastDate.nullable(),
+});
+export type Lot = z.infer<typeof Lot>;
+
+export const StockOn = z.object({
+  /** As `availableMany` gives them, packages past their date included. */
+  foods: z.array(AvailableView),
+  /** Every package that `foods` counts, each once, in the order cooking takes them: those past their date last (D7, D7a). */
+  lots: z.array(Lot),
+});
+export type StockOn = z.infer<typeof StockOn>;
+
 /** What would be taken for one food. */
 export const PlannedFood = z.discriminatedUnion("status", [
   /** B9a: never deducted. */

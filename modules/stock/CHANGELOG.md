@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.9.0: `availableOn` says what there is of several foods package by package, in the order cooking takes them, and which are past their date by a day to come (D7a, F14).
 - Screens: the word "More", for the phone bar's last place.
 - Screens: `SettingsView` takes other modules' household cards (A2), and its own setting is drawn as a card.
 - Contract version 0.8.0: a cook's dry run takes packages past their date last, marks them (`past`, `optional`) and can leave packages out (`without`); `applyDeductions` refuses one not named in `past_date_ok` (`package_past_date`); `availableMany` can leave out expired packages, those past their date, or named ones (D7a, E8).

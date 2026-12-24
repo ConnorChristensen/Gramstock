@@ -8,7 +8,7 @@ import type { Stock } from "@gramstock/stock-contract/api";
 import { StockFailure } from "@gramstock/stock-contract/errors";
 import type { StockError } from "@gramstock/stock-contract/errors";
 import { refusalNameOf, stockContract, stockRefusals } from "@gramstock/stock-contract/routes";
-import { availableToWire, deductionPlanToWire, expiryListToWire, movementToWire, packageToWire, recentScansToWire, shortfallToWire } from "@gramstock/stock-contract/wire";
+import { availableToWire, deductionPlanToWire, expiryListToWire, movementToWire, packageToWire, recentScansToWire, shortfallToWire, stockOnToWire } from "@gramstock/stock-contract/wire";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
 
@@ -89,6 +89,7 @@ export function createStockRouter(stock: Stock) {
 
     available: os.available.handler(async ({ input, context }) => availableToWire(await stock.available(context.request, input))),
     availableMany: os.availableMany.handler(async ({ input, context }) => (await stock.availableMany(context.request, input)).map(availableToWire)),
+    availableOn: os.availableOn.handler(async ({ input, context }) => stockOnToWire(await stock.availableOn(context.request, input))),
     inStockProducts: os.inStockProducts.handler(({ input, context }) => stock.inStockProducts(context.request, input)),
     expiryList: os.expiryList.handler(async ({ input, context }) => expiryListToWire(await stock.expiryList(context.request, input))),
 

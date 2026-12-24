@@ -17,7 +17,7 @@ import { StockEvent } from "./events.ts";
 import {
   AddPackagesInput,
   ApplyDeductionsInput,
-  AvailableManyInput,
+  AvailableManyInput, AvailableOnInput,
   CookInput,
   ExpiryListInput,
   FoodIdInput,
@@ -38,10 +38,10 @@ import {
   UpdateHouseholdSettingsInput,
 } from "./inputs.ts";
 import { FoodShelfLifeRecord } from "./records.ts";
-import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire } from "./wire.ts";
+import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire, StockOnWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.8.0";
+export const STOCK_CONTRACT_VERSION = "0.9.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -190,6 +190,10 @@ export const stockContract = {
     .route({ method: "POST", path: "/availability", tags, summary: "The same for several foods at once, each once, in the order asked (D4, E8). A read, sent as POST because the list of IDs can be long." })
     .input(AvailableManyInput)
     .output(z.array(AvailableWire)),
+  availableOn: procedure
+    .route({ method: "POST", path: "/availability-on", tags, summary: "What there is of several foods, package by package in the order cooking takes them, judged against a day to come (F14). A read, sent as POST because the list of IDs can be long." })
+    .input(AvailableOnInput)
+    .output(StockOnWire),
   inStockProducts: procedure
     .route({ method: "POST", path: "/in-stock-products", tags, summary: "Which of the given products have a live, non-empty package. A read, sent as POST because the list of IDs can be long." })
     .input(InStockProductsInput)

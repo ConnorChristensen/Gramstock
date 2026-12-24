@@ -211,3 +211,28 @@ test("C1, E8: stock can be asked for without the expired packages, without any p
   expect(await grams({ dates: "in_date" })).toEqual([0, 400]);
   expect(await grams({ without: [ids[2]] })).toEqual([100, 400]);
 });
+
+test("F14: on a day to come, every package in the order cooking takes them, those past their date by then last", async () => {
+  const fixture = newFixture();
+  const greens = makeCategory(fixture, "Test Greens");
+  const kale = await makeProduct(fixture, "Test Kale", { size: 100, parents: [greens], dateType: "use_by" });
+  const peas = await makeProduct(fixture, "Test Peas", { size: 400, parents: [greens] });
+  const water = await makeProduct(fixture, "Test Water");
+  await fixture.stock.setNotStocked(fixture.home, { food_id: water, not_stocked: true });
+  await stocked(fixture, kale, "2026-03-05");
+  await stocked(fixture, kale, "2026-03-09");
+  await stocked(fixture, peas, "2026-03-07");
+  const frozen = await stocked(fixture, peas, "2026-03-20");
+  await fixture.stock.freezePackage(fixture.home, { ...act(), package_id: frozen });
+  const empty = await stocked(fixture, peas, "2026-03-08");
+  await setRemaining(fixture, empty, 0);
+
+  const on = async (date: string) => fixture.stock.availableOn(fixture.home, { food_ids: [greens, kale, water], on: day(date) });
+  const soon = await on("2026-03-07");
+  expect(soon.foods.map((view) => (view.status === "stocked" ? amountOf(view) / 1000 : view.status))).toEqual([1000, 200, "not_stocked"]);
+  const rows = (found: typeof soon) => found.lots.map((lot) => [lot.product_id, lot.frozen, lot.past]);
+  expect(rows(soon)).toEqual([[peas, false, null], [kale, false, null], [peas, true, null], [kale, false, "expired"]]);
+  expect(rows(await on("2026-03-08"))).toEqual([[kale, false, null], [peas, true, null], [kale, false, "expired"], [peas, false, "overdue"]]);
+  const noStock = { ...fixture.home, permissions: ["catalog:read"] } as const;
+  expect(await refusal(() => fixture.stock.availableOn(noStock, { food_ids: [kale], on: day("2026-03-07") }))).toEqual({ code: "permission_denied", permission: "stock:read" });
+});

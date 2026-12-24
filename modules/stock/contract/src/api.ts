@@ -10,6 +10,7 @@ import type {
   AddPackagesInput,
   ApplyDeductionsInput,
   AvailableManyInput,
+  AvailableOnInput,
   AvailableView,
   CookInput,
   DeductionPlan,
@@ -30,6 +31,7 @@ import type {
   SetFoodShelfLifeInput,
   SetNotStockedInput,
   ShelfLifeView,
+  StockOn,
   UndoAddInput,
   UpdateHouseholdSettingsInput,
 } from "./inputs.ts";
@@ -87,6 +89,8 @@ export interface Stock {
   available(context: RequestContext, input: FoodIdInput): Promise<AvailableView>;
   /** `available` for several foods, read at one moment: each once, in the order asked. */
   availableMany(context: RequestContext, input: AvailableManyInput): Promise<AvailableView[]>;
+  /** F14: what there is of several foods, package by package, judged against a day to come. */
+  availableOn(context: RequestContext, input: AvailableOnInput): Promise<StockOn>;
   /** Interface `in_stock_products` of the D ERD: those of `among` with a live, non-empty package. */
   inStockProducts(context: RequestContext, input: InStockProductsInput): Promise<FoodId[]>;
   /** C1, D14: what is overdue, expired or about to be, with the household's today. */
