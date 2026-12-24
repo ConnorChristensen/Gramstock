@@ -195,3 +195,19 @@ test("reading stock needs stock:read", async () => {
   expect(await refusal(() => fixture.stock.available(noStock, { food_id: rice }))).toEqual({ code: "permission_denied", permission: "stock:read" });
   expect(await refusal(() => fixture.stock.inStockProducts(noStock, { among: [rice] }))).toEqual({ code: "permission_denied", permission: "stock:read" });
 });
+
+test("C1, E8: stock can be asked for without the expired packages, without any past their date, or without named ones", async () => {
+  const fixture = newFixture();
+  const chicken = await makeProduct(fixture, "Test Chicken", { size: 100, dateType: "use_by" });
+  const beans = await makeProduct(fixture, "Test Beans", { size: 400 });
+  const food_ids = [chicken, beans];
+  const ids = [newId(PackageId), newId(PackageId), newId(PackageId)] as const;
+  await fixture.stock.addPackages(fixture.home, { ids: [ids[0]], product_id: chicken, date: day("2026-02-28") });
+  await fixture.stock.addPackages(fixture.home, { ids: [ids[1]], product_id: beans, date: day("2026-02-28") });
+  await fixture.stock.addPackages(fixture.home, { ids: [ids[2]], product_id: beans, date: day("2026-03-01") });
+  const grams = async (input: Omit<Parameters<typeof fixture.stock.availableMany>[1], "food_ids">) => (await fixture.stock.availableMany(fixture.home, { food_ids, ...input })).map((view) => amountOf(view) / 1000);
+  expect(await grams({})).toEqual([100, 800]);
+  expect(await grams({ dates: "not_expired" })).toEqual([0, 800]);
+  expect(await grams({ dates: "in_date" })).toEqual([0, 400]);
+  expect(await grams({ without: [ids[2]] })).toEqual([100, 400]);
+});

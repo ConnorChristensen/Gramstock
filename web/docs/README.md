@@ -40,7 +40,7 @@ The PRDs decide what Gramstock does; the designs decide how it looks. A design t
 13. **The recipe page's "Amount / in stock"** has no place for "not stocked" or for what a short sub-recipe is missing ([decision](../../docs/decisions/recipes.md#2026-12-24-a-short-sub-recipe-says-whether-the-rest-can-be-made)), and shows a short optional ingredient in red. The import screens still have the separate In stock column, which is what is built.
 14. **The panels of an ingredient and of stock** have "Open in Stock", which isn't built, and a Food tab in the stock view, where a link to the food's page is built.
 15. **"Sold loose"** on the food form says it hides barcodes; a loose product may have them (B4).
-16. **Dates:** the recipe page, cook mode and the cook confirmation have no warning about food past its date (E8a), and Start cooking doesn't ask whether to use it (D7a).
+16. **Dates:** the designs have no warning about food past its date (E8a) and no question whether to use it (D7a). Both are built without one: a bordered note above the ingredients, and a page of its own before cook mode or the confirmation.
 
 ## Other files
 | File | What it covers |

@@ -59,6 +59,11 @@ export async function leftoverPlan(context: RequestContext, stock: StockForRecip
   };
 }
 
+/** D7a: whether the batch can be made without a package past its date, leaving optional ingredients aside. */
+export function reliesOnNothingOld(plan: CookStockPlan): boolean {
+  return plan.shortfalls.length === 0 && !plan.packages.some((entry) => entry.past !== null && !entry.optional);
+}
+
 /** The dry run of a batch of these (already scaled) ingredients. Writes nothing. */
 export async function cookStockPlan(
   context: RequestContext,
@@ -66,11 +71,12 @@ export async function cookStockPlan(
   kitchen: Kitchen,
   recipe: RecipeRecord,
   ingredients: readonly IngredientRecord[],
+  without: readonly PackageId[],
   now: Timestamp,
 ): Promise<CookStockPlan> {
   const expansion = expand(ingredients, kitchen.dishes, kitchen.stock, true);
   const lines = linesOf(expansion);
-  const plan = await viaStock(() => stock.planDeductions(context, { lines }));
+  const plan = await viaStock(() => stock.planDeductions(context, { lines, without: [...without] }));
 
   const packages = new Map<PackageId, Omit<PlannedPackage, "date_type">>();
   const nothing: CookStockPlan["nothing"] = [];
@@ -88,6 +94,8 @@ export async function cookStockPlan(
       // A package two foods draw on (a product and a category holding it) is one entry with their sum.
       packages.set(entry.package.id, {
         package: entry.package,
+        past: entry.past,
+        optional: entry.optional && (earlier?.optional ?? true),
         amount: Millilitres.parse((earlier?.amount ?? 0) + entry.amount),
         for_food: earlier === undefined ? (entry.package.product_id === food.food_id ? null : food.food_id) : earlier.for_food,
         for_dish: earlier === undefined || earlier.for_dish === for_dish ? for_dish : null,

@@ -79,3 +79,46 @@ test("E11: cooks in cook mode, keeps the ticks over a reload and changes stock o
   await page.getByRole("link", { name: t("start_cooking") }).click();
   await expect(page.getByText(t("cooking_steps_next"))).toBeVisible();
 });
+
+test("D7a, E8a: a recipe that relies on food past its date warns, and asks before cooking starts", async ({ page, locale }) => {
+  const t = recipesMessages(languageOf(locale));
+  const rice = uniqueName("Rice");
+  const name = uniqueName("Porridge");
+  const product = await seedProduct(rice, "g");
+  await seedPackage(product, dateIn(-3));
+  const recipe = await seedRecipe(name, product);
+  await shelfLifeOfDish(recipe);
+
+  await page.goto(`/recipes/${recipe}`);
+  await expect(page.getByRole("region", { name: t("past_warning") })).toContainText(rice);
+  await fits(page);
+  await page.getByRole("link", { name: t("start_cooking") }).click();
+  await expect(page.getByRole("heading", { name: t("past_title", { name }) })).toBeVisible();
+  await fits(page);
+
+  // Not using it leaves nothing to cook with, and going back forgets the answer.
+  await page.getByRole("radio", { name: t("past_leave") }).check();
+  await page.getByRole("button", { name: t("past_continue") }).click();
+  await expect(page.getByText(t("past_short"))).toBeVisible();
+  await fits(page);
+  await page.getByRole("link", { name: t("past_back") }).click();
+  await page.getByRole("link", { name: t("start_cooking") }).click();
+  await page.getByRole("radio", { name: t("past_use"), exact: true }).check();
+  await page.getByRole("button", { name: t("past_continue") }).click();
+  await expect(page.getByRole("heading", { name: t("cooking_title", { name }) })).toBeVisible();
+  await fits(page);
+
+  await page.getByRole("link", { name: t("cooked"), exact: true }).click();
+  await page.getByRole("textbox", { name: t("cooked_eaten_label") }).fill("200");
+  await page.getByRole("button", { name: t("cooked_save") }).click();
+  await expect(page.getByText(t("last_cooked_today"))).toBeVisible();
+  expect(await packagesOf(product)).toEqual([{ remaining: 800, frozen: false }]);
+
+  // Once there is enough in date, nothing is said of the old package.
+  await seedPackage(product, dateIn(30));
+  await page.goto(`/recipes/${recipe}`);
+  await expect(page.getByText(t("all_in_stock"))).toBeVisible();
+  await expect(page.getByRole("region", { name: t("past_warning") })).toBeHidden();
+  await page.getByRole("link", { name: t("start_cooking") }).click();
+  await expect(page.getByRole("heading", { name: t("cooking_title", { name }) })).toBeVisible();
+});

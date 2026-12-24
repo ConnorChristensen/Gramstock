@@ -19,6 +19,7 @@ import { RecipePage } from "../src/recipe-page.tsx";
 
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -76,14 +77,29 @@ const PLAN = {
   target_g: 500,
   finished: { weight_g: 500, estimated: true },
   stock: {
-    packages: [{ package: PACKAGE, date_type: "best_before", amount: 200, for_food: null, for_dish: null }],
+    packages: [{ package: PACKAGE, date_type: "best_before", past: null, optional: false, amount: 200, for_food: null, for_dish: null }],
     nothing: [{ food_id: BEANS, for_dish: SAUCE_DISH }],
     shortfalls: [{ food_id: BEANS, amount: 100 }],
     leftovers: { not_stocked: false, date_type: "best_before", sealed_days: 3, frozen_days: 90, usually_frozen: false, today: "2026-03-01", date_order: "dmy" },
   },
 };
 
-function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean } = {}) {
+/** The same, with only an overdue bag of onions; once that is declined the onions are short. */
+function oldPlan(without: unknown, optional: boolean) {
+  const declined = Array.isArray(without) && without.includes(PACKAGE.id);
+  const [entry] = PLAN.stock.packages;
+  return {
+    ...PLAN,
+    stock: {
+      ...PLAN.stock,
+      packages: declined ? [] : [{ ...entry, package: { ...PACKAGE, date: "2026-02-28" }, past: "overdue", optional }],
+      nothing: [],
+      shortfalls: declined ? [{ food_id: ONIONS, amount: 200 }] : [],
+    },
+  };
+}
+
+function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional" } = {}) {
   const calls: Call[] = [];
   const chili = {
     recipe: recipe(CHILI, CHILI_DISH, "Test Chili"),
@@ -116,7 +132,7 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
             { recipe: { ...recipe(SAUCE, SAUCE_DISH, "Test Sauce"), finished_weight_g: 1500 }, finished: { weight_g: 1500, estimated: false }, loop: null, food_ids: [BEANS], last_cook: null },
           ]);
         case "planCook":
-          return Promise.resolve(structuredClone(PLAN));
+          return Promise.resolve(options.old === undefined ? structuredClone(PLAN) : oldPlan(body["without"], options.old === "optional"));
         case "cookRecipe":
           return Promise.resolve({ id: body["id"], recipe_id: CHILI, cooked_at: VERSION, person_id: null, batch_g: body["made_g"], undone_at: null, created_at: VERSION, updated_at: VERSION });
         case "cookableRecipes":
@@ -448,5 +464,68 @@ test("E11: cook mode shows the steps once everything is gathered, keeps its tick
   expect(await screen.findByText("1 of 2 done")).toBeTruthy();
   expect(screen.getByRole("checkbox", { name: "Got everything" })).toHaveProperty("checked", true);
   expect(screen.getByRole("link", { name: "Cooked" }).getAttribute("href")).toBe(`/recipes/${CHILI}/cooked?make=1000`);
-  expect(host.calls.filter((call) => !/^(get|list|scale|check|personSettings)/u.test(call.path))).toEqual([]);
+  expect(host.calls.filter((call) => !/^(get|list|scale|check|plan|personSettings)/u.test(call.path))).toEqual([]);
+});
+
+const WARNING = "This uses food past its date";
+
+test("E8a: the recipe's page warns only when it relies on food past its date", async () => {
+  show(fakeHost({ stock: true, old: "relied on" }).api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
+  const warning = await screen.findByRole("region", { name: WARNING });
+  await waitFor(() => { expect(warning.textContent).toContain("Test Onions – overdue, best before Feb 28, 2026: check it"); });
+  cleanup();
+  for (const old of ["optional", undefined] as const) {
+    const host = fakeHost(old === undefined ? { stock: true } : { stock: true, old });
+    show(host.api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
+    await screen.findByText("2 foods are missing or short.");
+    await waitFor(() => { expect(host.calls.some((call) => call.path === "planCook")).toBe(true); });
+    expect(screen.queryByRole("region", { name: WARNING })).toBeNull();
+    cleanup();
+  }
+});
+
+test("D7a: cook mode asks about food past its date first, with nothing picked, and the confirmation doesn't ask again", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ stock: true, old: "relied on" });
+  show(host.api, <CookMode locale="en" recipeId={CHILI} make={null} />);
+  const question = await screen.findByRole("group", { name: "Test Onions" });
+  expect(screen.queryByRole("heading", { name: "Cooking Test Chili" })).toBeNull();
+  expect(within(question).getAllByRole("radio").filter((radio) => radio instanceof HTMLInputElement && radio.checked)).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  expect(within(question).getByRole("alert").textContent).toBe("Choose whether to use it.");
+  await user.click(within(question).getByRole("radio", { name: "Use it" }));
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  expect(await screen.findByRole("heading", { name: "Cooking Test Chili" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: WARNING })).toBeTruthy();
+  cleanup();
+
+  const saved: string[] = [];
+  show(host.api, <CookConfirmation locale="en" recipeId={CHILI} make={null} onSaved={(id) => { saved.push(id); }} />);
+  await user.type(await screen.findByRole("textbox", { name: /Eaten now/u }), "500");
+  expect(screen.getByRole("region", { name: WARNING })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Save as cooked" }));
+  await waitFor(() => { expect(saved).toEqual([CHILI]); });
+  expect(host.calls.find((call) => call.path === "cookRecipe")?.input["past_date_ok"]).toEqual([PACKAGE.id]);
+  cleanup();
+
+  // Nothing is remembered for the next cook.
+  show(host.api, <CookConfirmation locale="en" recipeId={CHILI} make={null} onSaved={() => undefined} />);
+  expect(await screen.findByRole("group", { name: "Test Onions" })).toBeTruthy();
+});
+
+test("D7a: saying no shows what is then missing before cooking, and cooking anyway takes nothing from the old package", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ stock: true, old: "relied on" });
+  show(host.api, <CookMode locale="en" recipeId={CHILI} make={null} />);
+  await user.click(await screen.findByRole("radio", { name: "Don't use it" }));
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  expect(await screen.findByText(/Without it there isn't enough/u)).toBeTruthy();
+  await waitFor(() => { expect(screen.getByRole("listitem").textContent).toBe("Test Onions200 g"); });
+  expect(screen.getByRole("link", { name: "Back to the recipe" })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Cook anyway" }));
+  expect(await screen.findByRole("heading", { name: "Cooking Test Chili" })).toBeTruthy();
+  expect(screen.queryByRole("region", { name: WARNING })).toBeNull();
+  cleanup();
+  show(host.api, <CookConfirmation locale="en" recipeId={CHILI} make={null} onSaved={() => undefined} />);
+  expect(await screen.findByRole("heading", { name: "Test Chili is cooked" })).toBeTruthy();
 });

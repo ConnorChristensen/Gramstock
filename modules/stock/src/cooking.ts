@@ -3,6 +3,7 @@
 // Amounts are taken in the draw order (`order.ts`), over every product of a category, never from a package
 // waiting for a scan-out, and nothing from a food that is never stocked (B9a). A package is counted once
 // however many foods could use it, with the rule "cookable now" uses (`shareOut` in shared/).
+// A package past its date is taken only for what the others don't cover, and only once the person has said so (D7a).
 // A sealed package left with some in it is opened (D5). A cook is applied once; its movements and
 // shortfalls are what say so, so nothing else records it.
 import { StockFailure } from "@gramstock/stock-contract/errors";
@@ -28,7 +29,8 @@ import { planDate } from "./change-state.ts";
 import { publish } from "./events.ts";
 import { movementOf } from "./movements.ts";
 import { drawOrder, isInStock } from "./order.ts";
-import { resolveShelfLife } from "./shelf-life.ts";
+import { datePassed, pastDateOf, pastDates } from "./past-date.ts";
+import { resolveShelfLife, valueOf } from "./shelf-life.ts";
 import { resolveShortfalls } from "./shortfalls.ts";
 import { fail, nextVersion, parseInput, requirePermission, todayFor } from "./support.ts";
 
@@ -136,7 +138,7 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
         needed.set(line.food_id, (needed.get(line.food_id) ?? 0) + amountIn(measure, line.amount, `lines.${String(index)}.amount`));
       }
 
-      const { rows, untracked } = await storage.transaction(async (tx) => {
+      const { inOrder, untracked } = await storage.transaction(async (tx) => {
         const notStocked = new Set<FoodId>();
         for (const food of asked) {
           if ((await tx.getUntrackedFood(food.id)) !== null) {
@@ -144,8 +146,13 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
           }
         }
         const productIds = [...new Set(asked.flatMap((food) => food.products.map((product) => product.id)))];
-        return { rows: (await tx.listPackages({ productIds, liveOnly: true })).filter(isInStock).sort(drawOrder), untracked: notStocked };
+        const live = await tx.listPackages({ productIds, liveOnly: true });
+        return { inOrder: live.filter((row) => isInStock(row) && !input.without.includes(row.id)).sort(drawOrder), untracked: notStocked };
       });
+      const past = await pastDates({ storage, catalog }, context, inOrder, todayFor(context, now()));
+      // D7a: those past their date after all the others, frozen ones included.
+      const rows = [...inOrder.filter((row) => !past.has(row.id)), ...inOrder.filter((row) => past.has(row.id))];
+      const lastResort = new Set(past.keys());
 
       const demands = asked
         .filter((food) => !untracked.has(food.id))
@@ -159,7 +166,7 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
       // Every required amount has its share before any optional one.
       const holds = new Map<PackageId, number>(rows.map((row) => [row.id, row.remaining]));
       const shared = [required, optional].map((needed) => {
-        const taken = shareOut(demands.map((demand) => ({ ...demand, wanted: needed.get(demand.key) ?? 0 })), holds);
+        const taken = shareOut(demands.map((demand) => ({ ...demand, wanted: needed.get(demand.key) ?? 0 })), holds, lastResort);
         for (const from of taken.values()) {
           for (const [id, amount] of from) {
             holds.set(id, (holds.get(id) ?? 0) - amount);
@@ -167,7 +174,6 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
         }
         return taken;
       });
-      const byId = new Map(rows.map((row) => [row.id, row]));
 
       const foods = asked.map((food): PlannedFood => {
         if (untracked.has(food.id)) {
@@ -175,7 +181,14 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
         }
         const sum = (id: PackageId) => shared.reduce((total, taken) => total + (taken.get(food.id)?.get(id) ?? 0), 0);
         // In draw order, whichever part of the need took it.
-        const deductions = rows.filter((row) => sum(row.id) > 0).map((row) => ({ package: byId.get(row.id) ?? fail({ code: "package_not_found", package_id: row.id }), amount: sumIn(food.measure, sum(row.id)) }));
+        const deductions = rows
+          .filter((row) => sum(row.id) > 0)
+          .map((row) => ({
+            package: row,
+            amount: sumIn(food.measure, sum(row.id)),
+            past: past.get(row.id) ?? null,
+            optional: (shared[0]?.get(food.id)?.get(row.id) ?? 0) === 0,
+          }));
         const wanted = (required.get(food.id) ?? 0) + (optional.get(food.id) ?? 0);
         const covered = Array.from(shared[0]?.get(food.id)?.values() ?? []).reduce((total, amount) => total + amount, 0);
         const leftOut = new Map<FoodId, Measure>(
@@ -256,12 +269,16 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
           if (take.amount > row.remaining) {
             return fail({ code: "deduction_exceeds_package", package_id: row.id });
           }
+          const tree = trees.get(row.product_id) ?? fail({ code: "food_not_found", food_id: row.product_id });
+          const today = todayFor(context, stamp);
+          if (datePassed(row, today) && !input.past_date_ok.includes(row.id) && pastDateOf(valueOf((await resolveShelfLife(tx, tree)).date_type)) !== null) {
+            return fail({ code: "package_past_date", package_id: row.id, product_id: row.product_id });
+          }
           const remaining = PackageAmount.parse(row.remaining - take.amount);
           const movement = { package_id: row.id, cook_id: cook };
           // D7: to take some out of a sealed package it has been opened.
           if (row.opened_at === null && remaining > 0) {
-            const tree = trees.get(row.product_id) ?? fail({ code: "food_not_found", food_id: row.product_id });
-            const plan = planDate("open", row, await resolveShelfLife(tx, tree), todayFor(context, stamp));
+            const plan = planDate("open", row, await resolveShelfLife(tx, tree), today);
             await tx.insertMovement(movementOf(context, stamp, { ...movement, id: newId(MovementId), kind: "open", previous_date: row.date, previous_date_origin: row.date_origin }));
             row = { ...row, opened_at: stamp, date: plan.date, date_origin: plan.origin };
           }

@@ -225,8 +225,17 @@ export const StockedView = z.object({
 export const AvailableView = z.discriminatedUnion("status", [NotStockedView, StockedView]);
 export type AvailableView = z.infer<typeof AvailableView>;
 
+/** The most foods one cook deducts, and the most packages: a recipe has at most 500 ingredients. */
+const MAX_DEDUCTIONS = 2_000;
+
 /** Several foods at once. */
-export const AvailableManyInput = z.object({ food_ids: z.array(FoodId).max(10_000) });
+export const AvailableManyInput = z.object({
+  food_ids: z.array(FoodId).max(10_000),
+  /** Which packages count, by their date (C1, D7a, E8): all of them, all but the expired, or only those not past their date. */
+  dates: z.enum(["any", "not_expired", "in_date"]).default("any"),
+  /** Packages that don't count, whatever their date: those the person won't use (D7a). */
+  without: z.array(PackageId).max(MAX_DEDUCTIONS).default([]),
+});
 export type AvailableManyInput = z.input<typeof AvailableManyInput>;
 
 /** D14: how a package stands against its date. */
@@ -258,15 +267,20 @@ export type ExpiryListInput = z.input<typeof ExpiryListInput>;
 export const ExpiryList = z.object({ today: LocalDate, items: z.array(ExpiryItem) });
 export type ExpiryList = z.infer<typeof ExpiryList>;
 
-/** The most foods one cook deducts, and the most packages: a recipe has at most 500 ingredients. */
-const MAX_DEDUCTIONS = 2_000;
-
 /**
  * F8: what a batch needs. A food named twice is added up. An `optional` line is shared out after every required
  * one, and what stock can't cover of it is no shortfall (D11).
  */
-export const PlanDeductionsInput = z.object({ lines: z.array(z.object({ food_id: FoodId, amount: z.number(), optional: z.boolean().default(false) })).max(MAX_DEDUCTIONS) });
+export const PlanDeductionsInput = z.object({
+  lines: z.array(z.object({ food_id: FoodId, amount: z.number(), optional: z.boolean().default(false) })).max(MAX_DEDUCTIONS),
+  /** D7a: packages the person won't use, which nothing is taken from. */
+  without: z.array(PackageId).max(MAX_DEDUCTIONS).default([]),
+});
 export type PlanDeductionsInput = z.input<typeof PlanDeductionsInput>;
+
+/** C1: what the date a package is past means: use-by (bin it), best-before (check it), or not known, as the product has no date type. */
+export const PastDate = z.enum(["expired", "overdue", "unknown_type"]);
+export type PastDate = z.infer<typeof PastDate>;
 
 /** What would be taken for one food. */
 export const PlannedFood = z.discriminatedUnion("status", [
@@ -282,8 +296,11 @@ export const PlannedFood = z.discriminatedUnion("status", [
     short: PackageAmount,
     /** As in `available`: products of the other measure, which nothing is taken from. */
     left_out: StockedView.shape.left_out,
-    /** The packages to take from, in draw order (D7), each as it is now. */
-    deductions: z.array(z.object({ package: PackageRecord, amount: PackageAmount })),
+    /**
+     * The packages to take from, in draw order (D7), each as it is now, those past their date last (D7a). `past` is set on
+     * those: they are taken only for what the others don't cover. `optional` is true when only an optional line needs it.
+     */
+    deductions: z.array(z.object({ package: PackageRecord, amount: PackageAmount, past: PastDate.nullable(), optional: z.boolean() })),
   }),
 ]);
 export type PlannedFood = z.infer<typeof PlannedFood>;
@@ -307,6 +324,8 @@ export const ApplyDeductionsInput = z.object({
     .max(MAX_DEDUCTIONS)
     .refine((rows) => new Set(rows.map((row) => row.food_id)).size === rows.length, "duplicate_ids")
     .default([]),
+  /** D7a: the packages past their date that the person said to use. One taken from without being here is refused. */
+  past_date_ok: z.array(PackageId).max(MAX_DEDUCTIONS).default([]),
 });
 export type ApplyDeductionsInput = z.input<typeof ApplyDeductionsInput>;
 

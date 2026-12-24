@@ -77,6 +77,8 @@ export function refusalMessage(t: StockMessages, refusal: StockError): string {
       return t("error_settings_changed_since_read");
     case "package_changed_since_read":
       return t("error_package_changed_since_read");
+    case "package_past_date":
+      return t("error_package_past_date");
     case "deduction_exceeds_package":
       return t("error_deduction_exceeds_package");
     case "cook_applied_differently":

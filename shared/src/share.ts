@@ -20,8 +20,9 @@ export interface Demand<Key, Source> {
  * How much each demand gets from each source. `holds` says what each source has. Demands for an exact product
  * go first, then those with fewer products, else in the order given; so when there isn't enough, which demand
  * goes short doesn't depend on how the stock is split into sources.
+ * A source in `lastResort` is used only for what the others can't cover between them, however they are shared (D7a).
  */
-export function shareOut<Key, Source>(demands: readonly Demand<Key, Source>[], holds: ReadonlyMap<Source, number>): Map<Key, Map<Source, number>> {
+export function shareOut<Key, Source>(demands: readonly Demand<Key, Source>[], holds: ReadonlyMap<Source, number>, lastResort: ReadonlySet<Source> = new Set()): Map<Key, Map<Source, number>> {
   const left = new Map(holds);
   const sources = new Map(demands.map((demand) => [demand.key, demand.sources]));
   /** What each source has given to each demand. */
@@ -33,12 +34,12 @@ export function shareOut<Key, Source>(demands: readonly Demand<Key, Source>[], h
   };
 
   /** A way to get more to `start`: through sources held by others, to one with something left. */
-  const path = (start: Key): { key: Key; source: Source }[] | null => {
+  const path = (start: Key, usable: (source: Source) => boolean): { key: Key; source: Source }[] | null => {
     const paths = new Map<Key, { key: Key; source: Source }[]>([[start, []]]);
     const tried = new Set<Source>();
     for (const [key, steps] of paths) {
       for (const source of sources.get(key) ?? []) {
-        if (tried.has(source)) {
+        if (tried.has(source) || !usable(source)) {
           continue;
         }
         tried.add(source);
@@ -57,9 +58,10 @@ export function shareOut<Key, Source>(demands: readonly Demand<Key, Source>[], h
   };
 
   const order = [...demands].sort((a, b) => Number(b.exact) - Number(a.exact) || a.products - b.products);
-  for (const { key, wanted } of order) {
-    let got = 0;
-    for (let found = path(key); got < wanted && found !== null; found = path(key)) {
+  const covered = new Map<Key, number>();
+  const cover = ({ key, wanted }: Demand<Key, Source>, usable: (source: Source) => boolean): void => {
+    let got = covered.get(key) ?? 0;
+    for (let found = path(key, usable); got < wanted && found !== null; found = path(key, usable)) {
       const end = found.at(-1);
       if (end === undefined) {
         break;
@@ -81,6 +83,15 @@ export function shareOut<Key, Source>(demands: readonly Demand<Key, Source>[], h
         move(step.source, step.key, amount);
       }
       got += amount;
+    }
+    covered.set(key, got);
+  };
+  for (const demand of order) {
+    cover(demand, (source) => !lastResort.has(source));
+  }
+  if (lastResort.size > 0) {
+    for (const demand of order) {
+      cover(demand, () => true);
     }
   }
 

@@ -226,3 +226,23 @@ for (const at of points(["restore", "mark_undone"])) {
     expect(await seen(host, made)).toEqual(await seen(whole, reference));
   });
 }
+
+test("D7a: a package past its date is refused until it is confirmed, and can be left out of the plan", async () => {
+  const host = hostOn("past.sqlite");
+  const made = await kitchen(host);
+  const old = newId(PackageId);
+  await ok(host, "POST", "/stock/packages", { ids: [old], product_id: made.beans, date: "2020-01-01" });
+  const planOf = async (query: string) => Plan.parse(await ok(host, "GET", `/recipes/${made.recipe}/cook-plan?target_g=1000${query}`));
+  // 800 g of beans for a double batch: 500 in date, the rest from the old package.
+  const entry = (await planOf("")).stock.packages.find((row) => row.package.id === old);
+  expect(entry?.amount).toBe(300);
+  const declined = await planOf(`&without[]=${old}`);
+  expect(declined.stock.packages.some((row) => row.package.id === old)).toBe(false);
+  expect(declined.stock.shortfalls).toEqual([{ food_id: made.beans, amount: 300 }]);
+
+  const request = { ...made.request, deductions: [{ package_id: old, amount: 300, expected_updated_at: entry?.package.updated_at }] };
+  const refused = await call(host, "POST", "/recipes/cooks", request);
+  expect(Refused.parse(refused.json).data.refusal?.code).toBe("package_past_date");
+  await ok(host, "POST", "/recipes/cooks", { ...request, past_date_ok: [old] });
+  expect((await seen(host, made)).stock.some((row) => row.date === "2020-01-01" && row.remaining === 200)).toBe(true);
+});

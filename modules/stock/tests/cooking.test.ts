@@ -410,3 +410,77 @@ test("D12: leftovers keep the default date as a default, and adding them again a
   expect(again?.frozen).toBe(true);
   expect(await packages(fixture)).toHaveLength(1);
 });
+
+/** What a plan says of the dates of what it takes, as `[package, past, optional]`. */
+function dates(planned: DeductionPlan) {
+  return planned.foods.flatMap((food) => (food.status === "stocked" ? food.deductions.map((entry) => [entry.package.id, entry.past, entry.optional]) : []));
+}
+
+// The clock stands at 2026-03-01: a date before that has passed.
+test("D7a: a package past its date is left alone while the others cover the batch, a frozen one included", async () => {
+  const fixture = newFixture();
+  const tomatoes = await makeProduct(fixture, "Test Tomatoes", { size: 400 });
+  const old = await add(fixture, tomatoes, { date: "2026-02-28" });
+  const today = await add(fixture, tomatoes, { date: "2026-03-01" });
+  const frozen = await add(fixture, tomatoes, { date: "2026-05-01", frozen: true });
+
+  const covered = await plan(fixture, { food_id: tomatoes, amount: 700 });
+  expect(taken(covered)).toEqual([{ food: tomatoes, from: [[today, 400], [frozen, 300]], short: 0 }]);
+  expect(dates(covered)).toEqual([[today, null, false], [frozen, null, false]]);
+
+  const relying = await plan(fixture, { food_id: tomatoes, amount: 900 });
+  expect(taken(relying)).toEqual([{ food: tomatoes, from: [[today, 400], [frozen, 400], [old, 100]], short: 0 }]);
+  expect(dates(relying).at(-1)).toEqual([old, "overdue", false]);
+});
+
+test("D7a: another food's share is moved before a package past its date is used", async () => {
+  const fixture = newFixture();
+  const greens = makeCategory(fixture, "Test Greens");
+  const roots = makeCategory(fixture, "Test Roots");
+  const beet = await makeProduct(fixture, "Test Beet", { size: 100, parents: [greens, roots] });
+  const kale = await makeProduct(fixture, "Test Kale", { size: 100, parents: [greens] });
+  const carrot = await makeProduct(fixture, "Test Carrot", { size: 100, parents: [roots] });
+  const beets = await add(fixture, beet, { date: "2026-03-05" });
+  const kales = await add(fixture, kale, { date: "2026-04-01" });
+  await add(fixture, carrot, { date: "2026-02-01" });
+  // The greens would take the beet first; the roots then have only an old carrot, unless the greens take the kale.
+  expect(taken(await plan(fixture, { food_id: greens, amount: 100 }, { food_id: roots, amount: 100 }))).toEqual([
+    { food: greens, from: [[kales, 100]], short: 0 },
+    { food: roots, from: [[beets, 100]], short: 0 },
+  ]);
+});
+
+test("C1, D7a: what a passed date means follows the date type; a food that doesn't expire has none", async () => {
+  const fixture = newFixture();
+  const chicken = await makeProduct(fixture, "Test Chicken", { size: 100, dateType: "use_by" });
+  const salt = await makeProduct(fixture, "Test Salt", { size: 100 });
+  const flour = await makeProduct(fixture, "Test Flour", { size: 100 });
+  const [first, second, third] = [await add(fixture, chicken, { date: "2026-02-01" }), await add(fixture, salt, { date: "2026-02-01" }), await add(fixture, flour, { date: "2026-02-01" })];
+  await setShelfLife(fixture, salt, { date_type: "none" });
+  await setShelfLife(fixture, flour, { date_type: null });
+  const planned = await plan(fixture, { food_id: chicken, amount: 50 }, { food_id: salt, amount: 50 }, { food_id: flour, amount: 50, optional: true });
+  expect(dates(planned)).toEqual([[first, "expired", false], [second, null, false], [third, "unknown_type", true]]);
+});
+
+test("D7a: a package the person won't use is left out, and what is then missing is short", async () => {
+  const fixture = newFixture();
+  const tomatoes = await makeProduct(fixture, "Test Tomatoes", { size: 400 });
+  const older = await add(fixture, tomatoes, { date: "2026-01-01" });
+  const old = await add(fixture, tomatoes, { date: "2026-02-01" });
+  const lines = [{ food_id: tomatoes, amount: 300 }];
+  expect(taken(await fixture.stock.planDeductions(fixture.home, { lines, without: [older] }))).toEqual([{ food: tomatoes, from: [[old, 300]], short: 0 }]);
+  expect(taken(await fixture.stock.planDeductions(fixture.home, { lines, without: [older, old] }))).toEqual([{ food: tomatoes, from: [], short: 300 }]);
+});
+
+test("D7a: taking from a package past its date is refused until the person has said to use it", async () => {
+  const fixture = newFixture();
+  const tomatoes = await makeProduct(fixture, "Test Tomatoes", { size: 400 });
+  const old = await add(fixture, tomatoes, { date: "2026-02-01" });
+  const before = await asLeft(fixture);
+  const input = asPlanned(await plan(fixture, { food_id: tomatoes, amount: 100 }));
+  expect(await refusal(() => fixture.stock.applyDeductions(fixture.home, input))).toEqual({ code: "package_past_date", package_id: old, product_id: tomatoes });
+  expect(await asLeft(fixture)).toEqual(before);
+
+  await fixture.stock.applyDeductions(fixture.home, { ...input, past_date_ok: [old] });
+  expect((await packageOf(fixture, old)).remaining / 1000).toBe(300);
+});

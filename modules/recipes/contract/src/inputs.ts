@@ -8,6 +8,7 @@ import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { CookId, FoodId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import { DateOrder } from "@gramstock/shared/printed-date";
 import { StockError } from "@gramstock/stock-contract/errors";
+import { PastDate } from "@gramstock/stock-contract/inputs";
 import { DateType, PackageRecord, ShelfLifeDays } from "@gramstock/stock-contract/records";
 import { CookRecord, IngredientNote, IngredientRecord, RecipeName, RecipeRecord, StepRecord, StepText } from "./records.ts";
 
@@ -178,6 +179,8 @@ export const PlanCookInput = z.object({
   id: RecipeId,
   /** The finished weight to make, in grams, above 0; null for the recipe's own. */
   target_g: z.number().nullable().default(null),
+  /** D7a: packages the person won't use, as they are past their date. */
+  without: z.array(PackageId).max(2_000).default([]),
 });
 export type PlanCookInput = z.input<typeof PlanCookInput>;
 
@@ -186,6 +189,10 @@ export const PlannedPackage = z.object({
   package: PackageRecord,
   /** What its date means, read from the product now; null if unknown. */
   date_type: DateType.nullable(),
+  /** D7a: set when it is past its date, and needed because the other packages don't cover the batch: the person is asked whether to use it. */
+  past: PastDate.nullable(),
+  /** Only an optional ingredient needs it, so the recipe doesn't rely on it (E8a). */
+  optional: z.boolean(),
   amount,
   /** Set when the package is taken for a food that isn't its own product: a category holding it. */
   for_food: FoodId.nullable(),
@@ -247,6 +254,8 @@ export const CookRequest = z.object({
   save_finished_weight: z.boolean().default(false),
   /** One entry per package, as the person left the plan's; an amount of 0 takes nothing. */
   deductions: z.array(z.object({ package_id: PackageId, amount: z.number(), expected_updated_at: Timestamp })).max(2_000).default([]),
+  /** D7a: the packages past their date that the person said to use. */
+  past_date_ok: z.array(PackageId).max(2_000).default([]),
   /** The plan's. */
   shortfalls: z.array(z.object({ food_id: FoodId, amount: z.number() })).max(2_000).default([]),
   /** The package the leftovers become; null when there are none to keep. */

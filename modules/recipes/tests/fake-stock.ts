@@ -5,7 +5,7 @@
 import type { StockForRecipes } from "@gramstock/recipes-contract/stock-port";
 import { StockFailure } from "@gramstock/stock-contract/errors";
 import type { StockError } from "@gramstock/stock-contract/errors";
-import type { AvailableView, PlannedFood, ShelfLifeView } from "@gramstock/stock-contract/inputs";
+import type { AvailableManyInput, AvailableView, PastDate, PlannedFood, ShelfLifeView } from "@gramstock/stock-contract/inputs";
 import type { DateType, PackageRecord } from "@gramstock/stock-contract/records";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
@@ -23,8 +23,12 @@ export interface Shelf {
   usually_frozen?: boolean;
 }
 
+function counts(held: { readonly id: PackageId; readonly past: PastDate | null }, dates: AvailableManyInput["dates"], without: readonly string[]): boolean {
+  return !without.includes(held.id) && (dates === "in_date" ? held.past === null : dates === "not_expired" ? held.past !== "expired" : true);
+}
+
 export class FakeStock implements StockForRecipes {
-  private readonly held = new Map<FoodId, { id: PackageId; amount: number; frozen: number }>();
+  private readonly held = new Map<FoodId, { id: PackageId; amount: number; frozen: number; past: PastDate | null }>();
   private readonly untracked = new Set<FoodId>();
   private readonly shelves = new Map<FoodId, Shelf>();
   /** Why each of these cooks can't be undone. */
@@ -34,10 +38,10 @@ export class FakeStock implements StockForRecipes {
 
   constructor(private readonly catalog: FakeCatalog) {}
 
-  /** Sets what is in stock of a product, in g or ml, as one package. */
-  put(product: FoodId, amount: number, frozen = 0): PackageId {
+  /** Sets what is in stock of a product, in g or ml, as one package, past its date if said. */
+  put(product: FoodId, amount: number, frozen = 0, past: PastDate | null = null): PackageId {
     const id = this.held.get(product)?.id ?? newId(PackageId);
-    this.held.set(product, { id, amount: amount * 1000, frozen: frozen * 1000 });
+    this.held.set(product, { id, amount: amount * 1000, frozen: frozen * 1000, past });
     return id;
   }
 
@@ -60,7 +64,7 @@ export class FakeStock implements StockForRecipes {
     return kind === "category" ? (await this.catalog.descendants(context, { id: food })).map((view) => view.food.id) : [food];
   }
 
-  availableMany: StockForRecipes["availableMany"] = async (context, { food_ids }) => {
+  availableMany: StockForRecipes["availableMany"] = async (context, { food_ids, dates = "any", without = [] }) => {
     this.require(context);
     this.asked += 1;
     const views: AvailableView[] = [];
@@ -71,7 +75,7 @@ export class FakeStock implements StockForRecipes {
       }
       const holdings = (await this.productsOf(context, id)).flatMap((product) => {
         const held = this.held.get(product);
-        return held === undefined || held.amount === 0 ? [] : [{ product_id: product, amount: Grams.parse(held.amount), frozen: Grams.parse(held.frozen) }];
+        return held === undefined || held.amount === 0 || !counts(held, dates, without) ? [] : [{ product_id: product, amount: Grams.parse(held.amount), frozen: Grams.parse(held.frozen) }];
       });
       const amount = Grams.parse(holdings.reduce((sum, holding) => sum + holding.amount, 0));
       views.push({ status: "stocked", food_id: id, measure: "g", amount, packages: holdings.length, probably_empty: 0, left_out: [], holdings });
@@ -79,21 +83,25 @@ export class FakeStock implements StockForRecipes {
     return views;
   };
 
-  planDeductions: StockForRecipes["planDeductions"] = async (context, { lines }) => {
+  planDeductions: StockForRecipes["planDeductions"] = async (context, { lines, without = [] }) => {
     this.require(context);
-    const left = new Map([...this.held].map(([product, held]) => [product, held.amount]));
+    const left = new Map([...this.held].filter(([, held]) => counts(held, "any", without)).map(([product, held]) => [product, held.amount]));
     const foods = [...new Set(lines.map((line) => FoodId.parse(line.food_id)))];
     const taken = new Map<FoodId, Map<FoodId, number>>(foods.map((food) => [food, new Map()]));
     const short = new Map<FoodId, number>();
+    const required = new Set<string>();
     for (const optional of [false, true]) {
       for (const food of foods) {
         let wanted = lines.filter((line) => line.food_id === food && (line.optional ?? false) === optional).reduce((sum, line) => sum + Math.round(line.amount * 1000), 0);
-        for (const product of await this.productsOf(context, food)) {
+        for (const product of (await this.productsOf(context, food)).toSorted((a, b) => Number(this.isPast(a)) - Number(this.isPast(b)))) {
           const take = Math.min(wanted, left.get(product) ?? 0);
           if (take === 0) {
             continue;
           }
           wanted -= take;
+          if (!optional) {
+            required.add(`${food} ${product}`);
+          }
           left.set(product, (left.get(product) ?? 0) - take);
           const from = taken.get(food);
           from?.set(product, (from.get(product) ?? 0) + take);
@@ -109,11 +117,15 @@ export class FakeStock implements StockForRecipes {
           return { status: "not_stocked", food_id: food };
         }
         const needed = lines.filter((line) => line.food_id === food).reduce((sum, line) => sum + Math.round(line.amount * 1000), 0);
-        const deductions = [...(taken.get(food) ?? [])].map(([product, amount]) => ({ package: this.packageOf(product), amount: Grams.parse(amount) }));
+        const deductions = [...(taken.get(food) ?? [])].map(([product, amount]) => ({ package: this.packageOf(product), amount: Grams.parse(amount), past: this.held.get(product)?.past ?? null, optional: !required.has(`${food} ${product}`) }));
         return { status: "stocked", food_id: food, measure: "g", needed: Grams.parse(needed), short: Grams.parse(short.get(food) ?? 0), left_out: [], deductions };
       }),
     };
   };
+
+  private isPast(product: FoodId): boolean {
+    return (this.held.get(product)?.past ?? null) !== null;
+  }
 
   private packageOf(product: FoodId): PackageRecord {
     const held = this.held.get(product);

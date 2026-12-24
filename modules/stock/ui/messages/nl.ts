@@ -107,6 +107,7 @@ export default {
   error_shelf_life_changed_since_read: "De houdbaarheidsinstellingen zijn veranderd sinds je ze opende.",
   error_settings_changed_since_read: "De instellingen zijn veranderd sinds je ze opende.",
   error_package_changed_since_read: "Die verpakking is gewijzigd. Controleer wat eruit gaat en sla opnieuw op.",
+  error_package_past_date: "Een verpakking over datum is niet bevestigd. Bekijk die en geef aan of je die gebruikt.",
   error_deduction_exceeds_package: "Dat is meer dan er in de verpakking zit.",
   error_cook_applied_differently: "Deze bereiding is al met andere hoeveelheden opgeslagen.",
   error_cook_package_removed: "Ongedaan maken kan niet: een gebruikte verpakking is al uit de voorraad.",

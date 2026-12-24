@@ -63,6 +63,8 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("no_package_to_remove"), product_id: FoodId }),
   /** Rule 6.12: a package changed after the deductions were planned, so they are planned again. */
   z.object({ code: z.literal("package_changed_since_read"), package_id: PackageId, current_updated_at: Timestamp }),
+  /** D7a: the package is past its date, and the person wasn't asked whether to use it. */
+  z.object({ code: z.literal("package_past_date"), package_id: PackageId, product_id: FoodId }),
   /** D11: a cook can't take more than a package holds. */
   z.object({ code: z.literal("deduction_exceeds_package"), package_id: PackageId }),
   /** This cook's deductions were already applied, and they were not these. */

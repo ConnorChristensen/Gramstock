@@ -1,11 +1,11 @@
 "use client";
 // E11: cook mode. Gather the ingredients, then the steps in order, each with what goes into it. It changes nothing:
-// "Cooked" opens the confirmation, where stock changes once it is saved.
+// "Cooked" opens the confirmation, where stock changes once it is saved. Food past its date is asked about first (D7a).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, CookingPot, ListChecks, X } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
-import type { IngredientWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
+import type { IngredientWire, PlannedPackageWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { RecipeId, type FoodId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
@@ -17,6 +17,7 @@ import { useFoodName } from "./foods.ts";
 import { amountText, scaledText } from "./format.ts";
 import { ingredientNotes } from "./ingredient-notes.ts";
 import { loopChain } from "./loop.ts";
+import { PastDateQuestions, PastDateWarning, useAnsweredPlan } from "./past-dates.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
 
 const PAGE = "mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-6";
@@ -48,6 +49,16 @@ function Failed(props: { t: RecipesMessages; back: string; message: string; retr
   );
 }
 
+function Loading(props: { t: RecipesMessages }) {
+  return (
+    <section className={PAGE} role="status">
+      <span className="sr-only">{props.t("loading")}</span>
+      <Skeleton className="h-9 w-64" />
+      <Skeleton className="h-64 w-full" />
+    </section>
+  );
+}
+
 function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId; make: number | null }) {
   const { t, id, make } = props;
   const api = useRecipesApi();
@@ -59,20 +70,21 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId; make:
   // For "300 g in the freezer"; the screen doesn't wait for it, and does without.
   const check = useQuery({ ...api.recipes.checkStock.queryOptions({ input: { id, target_g: make } }), retry: false });
   const recipes = useQuery({ ...api.recipes.listRecipes.queryOptions(), enabled: recipe.data !== undefined && recipe.data.loop !== null });
+  const cookable = recipe.data !== undefined && recipe.data.loop === null && recipe.data.recipe.archived_at === null;
+  const gate = useAnsweredPlan(id, scalable ? make : null, cookable);
+  // Once cooking has started it isn't interrupted: what turns up later is asked in the confirmation.
+  const [begun, setBegun] = useState(false);
+  if (!begun && gate.plan.data !== undefined && gate.state === "ready") {
+    setBegun(true);
+  }
   const back = `/recipes/${id}`;
   // A failed refetch must not take the recipe away from someone cooking from it.
-  const failed = [recipe, foods, scaled].find((query) => query.isError && query.data === undefined);
+  const failed = [recipe, foods, scaled, ...(begun || gate.wentAhead ? [] : [gate.plan])].find((query) => query.isError && query.data === undefined);
   if (failed !== undefined) {
     return <Failed t={t} back={back} message={t("recipe_failed")} retry={() => { void failed.refetch(); }} />;
   }
   if (recipe.data === undefined || (ids.length > 0 && foods.data === undefined) || (scalable && make !== null && scaled.data === undefined)) {
-    return (
-      <section className={PAGE} role="status">
-        <span className="sr-only">{t("loading")}</span>
-        <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-64 w-full" />
-      </section>
-    );
+    return <Loading t={t} />;
   }
   if (recipe.data.recipe.archived_at !== null) {
     return <Failed t={t} back={back} message={t("recipe_deleted")} />;
@@ -81,9 +93,12 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId; make:
     const nameOf = (other: RecipeId) => (recipes.data ?? []).find((summary) => summary.recipe.id === other)?.recipe.name ?? "…";
     return <Failed t={t} back={back} message={t("loop_alert", { chain: loopChain(recipe.data.loop, nameOf) })} />;
   }
+  if (!begun && !gate.wentAhead) {
+    return gate.plan.data === undefined ? <Loading t={t} /> : <PastDateQuestions t={t} locale={props.locale} name={recipe.data.recipe.name} back={back} gate={gate} />;
+  }
   const frozen = new Map((check.data?.lines ?? []).flatMap((line) => (line.status === "stocked" && line.frozen > 0 ? [[line.ingredient_id, line.frozen] as const] : [])));
   const amounts = new Map((make === null ? [] : (scaled.data?.ingredients ?? [])).map((row) => [row.id, row.amount]));
-  return <Cooking {...props} view={recipe.data} foods={foods.data ?? []} frozen={frozen} amounts={amounts} />;
+  return <Cooking {...props} view={recipe.data} foods={foods.data ?? []} frozen={frozen} amounts={amounts} past={gate.past} onStop={gate.forget} />;
 }
 
 interface CookingProps {
@@ -96,6 +111,9 @@ interface CookingProps {
   readonly frozen: ReadonlyMap<string, number>;
   /** The scaled amounts, by ingredient; empty for the recipe's own batch. */
   readonly amounts: ReadonlyMap<string, number>;
+  /** The packages past their date that it takes from (E8a). */
+  readonly past: readonly PlannedPackageWire[];
+  readonly onStop: () => void;
 }
 
 /** An ingredient line as cook mode shows it. */
@@ -150,13 +168,14 @@ function Cooking(props: CookingProps) {
             {making === null ? null : <p className="text-sm text-muted-foreground">{t("cooking_making", { weight: amountText(making, "g", locale) })}</p>}
           </div>
           <Button asChild variant="outline" className="h-11 px-4">
-            <a href={back} onClick={() => { clearTicks(props.id); }}>
+            <a href={back} onClick={() => { clearTicks(props.id); props.onStop(); }}>
               <X className="size-4" aria-hidden="true" />
               {t("cooking_stop")}
             </a>
           </Button>
         </div>
 
+        <PastDateWarning t={t} locale={locale} entries={props.past} />
         {lines.length === 0 ? null : (
           <div className={CARD}>
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">

@@ -23,7 +23,7 @@ import type { CatalogForRecipes } from "@gramstock/recipes-contract/catalog-port
 import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
 import type { StockForRecipes } from "@gramstock/recipes-contract/stock-port";
 import type { RecipesStorage } from "@gramstock/recipes-contract/storage";
-import type { AvailableView } from "@gramstock/stock-contract/inputs";
+import type { AvailableManyInput, AvailableView } from "@gramstock/stock-contract/inputs";
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import { gram, Grams } from "@gramstock/shared/amounts/gram";
 import { millilitre, Millilitres } from "@gramstock/shared/amounts/millilitre";
@@ -36,7 +36,7 @@ import type { CookId, FoodId, RecipeId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { createSerializer } from "@gramstock/shared/serializer";
 import { viaCatalog } from "./catalog-access.ts";
-import { cookStockPlan, leftoverPlan } from "./cook-plan.ts";
+import { cookStockPlan, leftoverPlan, reliesOnNothingOld } from "./cook-plan.ts";
 import { checkBatch } from "./cookable.ts";
 import type { Batch, Dish } from "./cookable.ts";
 import { eventOf, publish } from "./events.ts";
@@ -147,6 +147,12 @@ function checkShape(input: Pick<CreateRecipeCommand, "steps" | "ingredients" | "
   return positiveGrams(input.finished_weight_g, "finished_weight_g");
 }
 
+/** Which packages stock counts: by their date, and without the ones the person won't use. */
+type Counting = Pick<AvailableManyInput, "dates" | "without">;
+
+/** E8: an expired package doesn't make a recipe cookable; an overdue one does. */
+const COOKABLE: Counting = { dates: "not_expired" };
+
 /** The amounts for a batch of `target`, refused if one is more than can be held. */
 function scaledTo(ingredients: readonly IngredientRecord[], target: Grams, finished: Grams): IngredientRecord[] {
   if (ingredients.some((ingredient) => scaled(ingredient.amount, target, finished) > MAX_AMOUNT * 1000)) {
@@ -220,7 +226,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   }
 
   /** E8: the dishes that can be made, by their food, and what stock has of every food any recipe uses. */
-  async function kitchen(context: RequestContext, source: StockForRecipes, recipes: Awaited<ReturnType<typeof standing>>) {
+  async function kitchen(context: RequestContext, source: StockForRecipes, recipes: Awaited<ReturnType<typeof standing>>, counting: Counting) {
     const dishes = new Map<FoodId, Dish>();
     for (const { recipe, ingredients } of recipes) {
       const finished = finishedWeightOf(recipe, ingredients).weight_g;
@@ -229,7 +235,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       }
     }
     const foods = [...new Set(recipes.flatMap((row) => row.ingredients.map((ingredient) => ingredient.food_id)))];
-    const views = await viaStock(() => source.availableMany(context, { food_ids: foods }));
+    const views = await viaStock(() => source.availableMany(context, { food_ids: foods, ...counting }));
     return { dishes, stock: new Map<FoodId, AvailableView>(views.map((view) => [view.food_id, view])) };
   }
 
@@ -288,9 +294,9 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   }
 
   /** The dishes and stock a batch of one recipe can draw on. */
-  async function kitchenFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: IngredientRecord[]) {
+  async function kitchenFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: IngredientRecord[], counting: Counting) {
     const others = (await standing()).filter((row) => row.recipe.id !== recipe.id);
-    return kitchen(context, source, [...others, { recipe, ingredients }]);
+    return kitchen(context, source, [...others, { recipe, ingredients }], counting);
   }
 
   /** The rows a save asks for. Every ingredient's food must exist and be in the food list. */
@@ -518,7 +524,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       }
       const stored = await standing();
       const uses = await graph(context);
-      const { dishes, stock: views } = await kitchen(context, stock, stored);
+      const { dishes, stock: views } = await kitchen(context, stock, stored, COOKABLE);
       return stored.map(({ recipe, ingredients }) => ({
         recipe_id: recipe.id,
         missing: ingredients.length === 0 || loopFrom(uses, recipe.id) !== null ? null : [...checkBatch(ingredients, dishes, views).missing],
@@ -538,7 +544,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         return null;
       }
       const ingredients = target === null ? view.ingredients : scaledTo(view.ingredients, target, finished);
-      const { dishes, stock: views } = await kitchenFor(context, stock, view.recipe, ingredients);
+      const { dishes, stock: views } = await kitchenFor(context, stock, view.recipe, ingredients, COOKABLE);
       const batch = checkBatch(ingredients, dishes, views);
       return { recipe_id: input.id, lines: ingredients.map((line) => lineStock(line, batch, views)), missing: [...batch.missing] };
     },
@@ -566,8 +572,13 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       if (stock === undefined) {
         return { ...plan, stock: null };
       }
-      const around = await kitchenFor(context, stock, view.recipe, ingredients);
-      return { ...plan, stock: await cookStockPlan(context, stock, around, view.recipe, ingredients, now()) };
+      const planned = async (dates: "in_date" | "any") => {
+        const around = await kitchenFor(context, stock, view.recipe, ingredients, { dates, without: input.without });
+        return cookStockPlan(context, stock, around, view.recipe, ingredients, input.without, now());
+      };
+      // D7a: a dish past its date is made afresh if it can be; it is used only when the batch can't do without.
+      const fresh = await planned("in_date");
+      return { ...plan, stock: reliesOnNothingOld(fresh) ? fresh : await planned("any") };
     },
 
     async checkCook(context, raw) {

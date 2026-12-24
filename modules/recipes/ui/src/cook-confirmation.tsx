@@ -2,7 +2,7 @@
 // F8: what a cooked batch takes out of stock, package by package and changeable, how much was made and eaten, and
 // the leftovers (D12). Nothing changes until "Save as cooked". The cook's ID and the leftovers' package ID are kept
 // while the screen is open, so sending it twice cooks once (ERD rule 6.8).
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
@@ -20,7 +20,8 @@ import { afterwards, amountFromZero, defaultDate, difference, printedDateText, t
 import { clearTicks } from "./cook-ticks.ts";
 import { errorMessage, recipesErrorOf } from "./errors.ts";
 import { useFoodName } from "./foods.ts";
-import { amountText, numberText } from "./format.ts";
+import { amountText, dateText, numberText } from "./format.ts";
+import { PastDateQuestions, PastDateWarning, useAnsweredPlan, type AnsweredPlan } from "./past-dates.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
 
 const PAGE = "mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6";
@@ -41,9 +42,9 @@ export function CookConfirmation(props: CookConfirmationProps) {
   return id.success ? <Loader {...props} t={t} id={id.data} target={make === 0 ? null : make} /> : <Failed t={t} back="/recipes" message={t("recipe_missing")} />;
 }
 
-function Back(props: { href: string; children: ReactNode }) {
+function Back(props: { href: string; onLeave?: () => void; children: ReactNode }) {
   return (
-    <a href={props.href} className="inline-flex min-h-8 w-fit items-center gap-1 text-sm text-muted-foreground">
+    <a href={props.href} onClick={props.onLeave} className="inline-flex min-h-8 w-fit items-center gap-1 text-sm text-muted-foreground">
       <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden="true" />
       {props.children}
     </a>
@@ -66,7 +67,15 @@ function Loader(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeI
   const { t } = props;
   const api = useRecipesApi();
   const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: { id: props.id } }));
-  const plan = useQuery({ ...api.recipes.planCook.queryOptions({ input: { id: props.id, target_g: props.target } }), retry: false });
+  const gate = useAnsweredPlan(props.id, props.target);
+  const { plan } = gate;
+  // Shown once, the form stays under a question that turns up later, so that nothing typed is lost.
+  const [opened, setOpened] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const asking = !saved && gate.state !== "ready";
+  if (!opened && plan.data !== undefined && !asking) {
+    setOpened(true);
+  }
   const stock = plan.data?.stock ?? null;
   const ids = [
     ...new Set<FoodId>([
@@ -74,7 +83,7 @@ function Loader(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeI
       ...(stock?.nothing ?? []).flatMap((entry) => [entry.food_id, ...(entry.for_dish === null ? [] : [entry.for_dish])]),
     ]),
   ].sort();
-  const foods = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids } }), enabled: ids.length > 0 });
+  const foods = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids } }), enabled: ids.length > 0, placeholderData: keepPreviousData });
   const back = `/recipes/${props.id}`;
   // Only a read that never succeeded takes the screen away: what was typed stays while a refetch fails.
   const failed = [recipe, plan, foods].find((query) => query.isError && query.data === undefined);
@@ -92,10 +101,19 @@ function Loader(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeI
       </section>
     );
   }
-  return <Form {...props} view={recipe.data} plan={plan.data} foods={foods.data ?? []} replan={() => { void plan.refetch(); }} />;
+  return (
+    <>
+      {asking ? <PastDateQuestions t={t} locale={props.locale} name={recipe.data.recipe.name} back={back} gate={gate} /> : null}
+      {opened ? (
+        <div hidden={asking} className={asking ? undefined : "contents"}>
+          <Form {...props} view={recipe.data} plan={plan.data} gate={gate} foods={foods.data ?? []} replan={() => { void plan.refetch(); }} onCooked={() => { setSaved(true); }} />
+        </div>
+      ) : null}
+    </>
+  );
 }
 
-function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId; view: RecipeViewWire; plan: CookPlanWire; foods: readonly FoodViewWire[]; replan: () => void }) {
+function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId; view: RecipeViewWire; plan: CookPlanWire; gate: AnsweredPlan; foods: readonly FoodViewWire[]; replan: () => void; onCooked: () => void }) {
   const { t, locale, view, plan } = props;
   const api = useRecipesApi();
   const queries = useQueryClient();
@@ -120,7 +138,9 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
   const cook = useMutation(
     api.recipes.cookRecipe.mutationOptions({
       onSuccess: async () => {
+        props.onCooked();
         clearTicks(props.id);
+        props.gate.forget();
         await queries.invalidateQueries();
         props.onSaved(props.id);
       },
@@ -203,6 +223,7 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
         eaten_g: leftovers === null ? 0 : (eatenValue ?? 0),
         save_finished_weight: canSaveWeight && saveWeight,
         deductions: rows.flatMap(({ entry, take }) => (take === null || take === 0 ? [] : [{ package_id: entry.package.id, amount: take, expected_updated_at: entry.package.updated_at }])),
+        past_date_ok: rows.flatMap(({ entry, take }) => (take !== null && take > 0 && props.gate.use.includes(entry.package.id) ? [entry.package.id] : [])),
         shortfalls: stock?.shortfalls ?? [],
         leftovers: keeps ? { package_id: packageId, frozen, date: dated ? read.date : null, date_is_default: dated && typedDate === null } : null,
       };
@@ -226,7 +247,7 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
       }}
     >
       <section className={`${PAGE} flex-1`}>
-        <Back href={`/recipes/${props.id}`}>{dish}</Back>
+        <Back href={`/recipes/${props.id}`} onLeave={props.gate.forget}>{dish}</Back>
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold break-words">{t("cooked_title", { name: dish })}</h1>
           <p className="text-sm text-muted-foreground">{t("cooked_required")}</p>
@@ -236,6 +257,7 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
             <AlertDescription>{errorMessage(t, failure, names)}</AlertDescription>
           </Alert>
         )}
+        <PastDateWarning t={t} locale={locale} entries={props.gate.past} />
         <div className="@container">
           <div className={`grid items-start gap-6 ${stock === null ? "" : "@min-[48rem]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"}`}>
             {stock === null ? null : (
@@ -356,7 +378,7 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
         <p className="text-sm text-muted-foreground">{t(stock === null ? "cooked_footer_no_stock" : "cooked_footer")}</p>
         <div className="ms-auto flex gap-2">
           <Button asChild variant="outline" className="h-11 px-4">
-            <a href={`/recipes/${props.id}`}>{t("cancel")}</a>
+            <a href={`/recipes/${props.id}`} onClick={props.gate.forget}>{t("cancel")}</a>
           </Button>
           <Button type="submit" className="h-11 px-4" disabled={cook.isPending || cook.isSuccess}>
             <Check className="size-4" aria-hidden="true" />
@@ -409,7 +431,7 @@ function fullDate(date: string, locale: string): string {
 /** "Sealed, best before 5 May 2028", "Opened, frozen", "For Test Sauce, loose". */
 function packageDetail(t: RecipesMessages, locale: string, entry: PlannedPackageWire, loose: boolean, foodName: (id: FoodId) => string): string {
   const { package: row, date_type, for_food, for_dish } = entry;
-  const date = row.date === null ? null : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${row.date}T00:00:00Z`));
+  const date = row.date === null ? null : dateText(row.date, locale);
   return sentence(
     [
       for_food === null ? null : t("cooked_for_food", { name: foodName(for_food) }),

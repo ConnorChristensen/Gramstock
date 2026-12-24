@@ -13,6 +13,7 @@ Stock's rules, one file per concern. `stock.ts` has `createStock`, which impleme
 | `cooking.ts` | a cook's dry run, deductions and undo |
 | `shortfalls.ts` | resolving shortfalls |
 | `expiry.ts` | the overdue, expired and expiring-soon list |
+| `past-date.ts` | which packages are past their date, and what that date means |
 | `read-packages.ts` | listing packages and movements |
 | `order.ts` | the order packages are drawn in, and what counts as stock |
 | `movements.ts` | building movements and recognising a repeated action |

@@ -108,9 +108,9 @@ export function createWorkflows({ db, serialize, recipes, stock, now = Date.now,
 
   async function runCook(run: Run): Promise<void> {
     const { context, request, cooked_at } = CookRunInput.parse(run.input);
-    const { id: cook_id, recipe_id, made_g, eaten_g, leftovers, save_finished_weight, deductions, shortfalls } = request;
+    const { id: cook_id, recipe_id, made_g, eaten_g, leftovers, save_finished_weight, deductions, past_date_ok, shortfalls } = request;
     await finish(run, [
-      ["deduct", async () => stock?.applyDeductions(context, { cook_id, deductions, shortfalls })],
+      ["deduct", async () => stock?.applyDeductions(context, { cook_id, deductions, past_date_ok, shortfalls })],
       ["record", () => recipes.recordCook(context, { id: cook_id, recipe_id, made_g, save_finished_weight, cooked_at })],
       [
         "leftovers",

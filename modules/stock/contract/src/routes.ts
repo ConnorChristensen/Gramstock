@@ -41,7 +41,7 @@ import { FoodShelfLifeRecord } from "./records.ts";
 import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.7.0";
+export const STOCK_CONTRACT_VERSION = "0.8.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -77,6 +77,7 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
     case "shelf_life_changed_since_read":
     case "settings_changed_since_read":
     case "package_changed_since_read":
+    case "package_past_date":
     case "cook_applied_differently":
     case "cook_package_removed":
     case "cook_leftovers_touched":

@@ -22,6 +22,7 @@ import { recipesErrorOf } from "./errors.ts";
 import { useFoodName } from "./foods.ts";
 import { amountText, namesText, scaledText } from "./format.ts";
 import { loopChain } from "./loop.ts";
+import { PastDateWarning, reliedOn } from "./past-dates.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
 
 const PAGE = "mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6";
@@ -153,6 +154,13 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
     placeholderData: keepPreviousData,
     retry: false,
   });
+  // E8a: what the batch would take, for the packages past their date it relies on.
+  const plan = useQuery({
+    ...api.recipes.planCook.queryOptions({ input: { id: view.recipe.id, target_g: target } }),
+    enabled: check.data !== undefined && check.data !== null,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
   const stock = check.data ? new Map(check.data.lines.map((line) => [line.ingredient_id, line])) : null;
   // What is missing inside a dish isn't among this recipe's own ingredients, so its names are read apart.
   const missingIds = [...new Set((check.data?.lines ?? []).flatMap((line) => (line.status === "stocked" ? (line.made_from?.missing ?? []) : [])))].sort();
@@ -230,6 +238,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
           <AlertDescription>{t("loop_alert", { chain: loopChain(view.loop, recipeName) })}</AlertDescription>
         </Alert>
       )}
+      {bad ? null : <PastDateWarning t={t} locale={locale} entries={reliedOn(plan.data)} />}
       {/* Two columns by the room the recipe has, not the window's width: the food's panel takes some of it. */}
       <div className="@container">
       <div className="grid items-start gap-4 @min-[44rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
@@ -304,10 +313,10 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
               </tbody>
             </table>
           )}
-          {check.isError ? (
+          {check.isError || plan.isError ? (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t p-4">
               <p role="alert" className="text-sm text-destructive">{t("stock_failed")}</p>
-              <Button type="button" variant="outline" className="h-11 px-4" onClick={() => { void check.refetch(); }}>{t("retry")}</Button>
+              <Button type="button" variant="outline" className="h-11 px-4" onClick={() => { void check.refetch(); if (plan.isError) { void plan.refetch(); } }}>{t("retry")}</Button>
             </div>
           ) : check.data && !bad ? (
             <p className="border-t p-4 text-sm">{check.data.missing.length === 0 ? t("all_in_stock") : t("foods_missing", { count: check.data.missing.length })}</p>

@@ -196,3 +196,14 @@ test("without the stock module there is nothing to say, and with it reading need
   expect(await refusal(() => fixture.recipes.cookableRecipes(noStock))).toEqual({ code: "permission_denied", permission: "stock:read" });
   expect(await refusal(() => fixture.recipes.checkStock(noStock, { id: recipe.recipe.id }))).toEqual({ code: "permission_denied", permission: "stock:read" });
 });
+
+test("E8: an expired package doesn't make a recipe cookable, an overdue one does", async () => {
+  const fixture = newFixture();
+  const chicken = fixture.catalog.product("Test Chicken");
+  const made = await make(fixture, "Test Roast", [[chicken, 300]]);
+  fixture.stock.put(chicken, 500, 0, "overdue");
+  expect(await fixture.recipes.cookableRecipes(fixture.home)).toEqual([{ recipe_id: made.recipe.id, missing: [] }]);
+  fixture.stock.put(chicken, 500, 0, "expired");
+  expect(await fixture.recipes.cookableRecipes(fixture.home)).toEqual([{ recipe_id: made.recipe.id, missing: [chicken] }]);
+  expect((await fixture.recipes.checkStock(fixture.home, { id: made.recipe.id }))?.missing).toEqual([chicken]);
+});

@@ -11,16 +11,19 @@ import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
 import type { PackageRecord } from "@gramstock/stock-contract/records";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
 import type { Measure } from "@gramstock/shared/amounts/shared";
-import type { FoodId } from "@gramstock/shared/ids";
+import type { Timestamp } from "@gramstock/shared/dates";
+import type { FoodId, PackageId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { sumIn } from "./amounts.ts";
 import { viaCatalog } from "./catalog-access.ts";
 import { isInStock, isProbablyEmpty } from "./order.ts";
-import { fail, parseInput, requirePermission } from "./support.ts";
+import { countsWith, pastDates } from "./past-date.ts";
+import { fail, parseInput, requirePermission, todayFor } from "./support.ts";
 
 export interface AvailabilityDeps {
   readonly storage: StockStorage;
   readonly catalog: CatalogForStock;
+  readonly now: () => Timestamp;
 }
 
 export type AvailabilityOperations = Pick<Stock, "available" | "availableMany" | "inStockProducts">;
@@ -89,18 +92,22 @@ export async function askedOf(catalog: CatalogForStock, context: RequestContext,
   return asked;
 }
 
-export function availabilityOperations({ storage, catalog }: AvailabilityDeps): AvailabilityOperations {
+export function availabilityOperations({ storage, catalog, now }: AvailabilityDeps): AvailabilityOperations {
   /** The stock of these foods, all read in one transaction, so they describe the same moment. */
-  async function viewsOf(context: RequestContext, ids: readonly FoodId[]): Promise<AvailableView[]> {
+  async function viewsOf(context: RequestContext, ids: readonly FoodId[], dates: "any" | "not_expired" | "in_date" = "any", without: readonly PackageId[] = []): Promise<AvailableView[]> {
     const asked = await askedOf(catalog, context, ids);
-    return storage.transaction(async (tx) => {
-      const rows = await tx.listPackages({ productIds: [...new Set(asked.flatMap((food) => food.products.map((product) => product.id)))], liveOnly: true });
-      const views: AvailableView[] = [];
+    const { rows, untracked } = await storage.transaction(async (tx) => {
+      const notStocked = new Set<FoodId>();
       for (const food of asked) {
-        views.push((await tx.getUntrackedFood(food.id)) === null ? viewOf(food, rows) : { status: "not_stocked", food_id: food.id });
+        if ((await tx.getUntrackedFood(food.id)) !== null) {
+          notStocked.add(food.id);
+        }
       }
-      return views;
+      return { rows: await tx.listPackages({ productIds: [...new Set(asked.flatMap((food) => food.products.map((product) => product.id)))], liveOnly: true }), untracked: notStocked };
     });
+    const past = dates === "any" ? new Map<PackageId, never>() : await pastDates({ storage, catalog }, context, rows, todayFor(context, now()));
+    const counted = rows.filter((row) => countsWith(dates, past.get(row.id)) && !without.includes(row.id));
+    return asked.map((food) => (untracked.has(food.id) ? { status: "not_stocked", food_id: food.id } : viewOf(food, counted)));
   }
 
   return {
@@ -114,7 +121,7 @@ export function availabilityOperations({ storage, catalog }: AvailabilityDeps): 
     async availableMany(context, raw) {
       requirePermission(context, "stock:read");
       const input = parseInput(AvailableManyInput, raw);
-      return viewsOf(context, input.food_ids);
+      return viewsOf(context, input.food_ids, input.dates, input.without);
     },
 
     async inStockProducts(context, raw) {

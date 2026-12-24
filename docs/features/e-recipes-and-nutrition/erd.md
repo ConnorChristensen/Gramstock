@@ -179,6 +179,7 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
   - The required amounts are added up per food over every line and level. Optional ingredients and foods never stocked (B9a) are left out, and so are expired packages (past their use by); overdue ones count.
   - A dish comes from its own stock first. What is short is made from its recipe's ingredients, scaled, level by level. A dish whose recipe is deleted or has no ingredients can't be made, so it is missing itself.
   - **One package is never counted twice.** A product and a category holding it draw on the same packages, so the foods are matched to products: exact products first, then categories, moving an earlier food to another of its products where that helps a later one. Matching them one after another without moving would call some cookable batches short. Stock's deductions use the same rule (`shareOut` in `shared/`), over packages.
+  - **Food past its date** (E8a): the page, cook mode and the confirmation read the packages from the cook's dry run, so they say what cooking would do. The dry run is made first with only sub-recipe dishes still in date, and again with the others only if that relies on old food or is short.
   - One read of stock (`available_many`) serves a whole recipe list.
 
 ## Open questions
@@ -201,8 +202,13 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
    - "300 g in the freezer" is shown under a food whenever some of its stock is frozen.
    - A recipe with no ingredients, or in a loop, says nothing about stock: it isn't "cookable now".
    - A product measured the other way from its category (ml in a category of g) isn't counted towards it, and unlike the stock view the recipe screens don't say so.
-6. **Look-alike names from the editor** (B15). A recipe's name, which becomes a food, is not checked against the foods there are, and a category typed on a line is matched by the letters typed, not by word order. The design shows no warning.
-7. **A dish without a recipe.** If a create fails after the dish was made and is never sent again, the dish stays in the food list and nothing can delete it.
+6. **Built for food past its date but not confirmed by the product owner** (D7a, E8a):
+   - An optional ingredient that only an old package covers gives no warning on the recipe's page, but is asked about before cooking.
+   - An old package of a sub-recipe's dish isn't used while the dish can be made from ingredients in date.
+   - The answers stay in the browser tab for that day, until the cook is saved, stopped or cancelled. Cook mode isn't interrupted once it has started: what turns up later is asked in the confirmation.
+   - After "Don't use it", a page lists what is still missing, with "Back to the recipe" and "Cook anyway".
+7. **Look-alike names from the editor** (B15). A recipe's name, which becomes a food, is not checked against the foods there are, and a category typed on a line is matched by the letters typed, not by word order. The design shows no warning.
+8. **A dish without a recipe.** If a create fails after the dish was made and is never sent again, the dish stays in the food list and nothing can delete it.
 
 ## Events
 - `recipes.recipe.changed`: nutrition drops cached values for the recipe and every recipe above it.

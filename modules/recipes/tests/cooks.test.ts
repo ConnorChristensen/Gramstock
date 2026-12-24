@@ -147,3 +147,37 @@ test("F8a: why a cook can't be undone is stock's reason", async () => {
   expect(await fixture.recipes.checkUndo(fixture.home, { cook_id: id })).toEqual({ blocked: why });
   expect((await fixture.recipes.getRecipe(fixture.home, { id: made.recipe.id })).recipe).toEqual(made.recipe);
 });
+
+test("D7a, E8a: a package past its date is planned only when the batch needs it, and left out once declined", async () => {
+  const fixture = newFixture();
+  const beans = fixture.catalog.product("Test Beans");
+  const herbs = fixture.catalog.product("Test Herbs");
+  const old = fixture.stock.put(beans, 500, 0, "overdue");
+  const oldHerbs = fixture.stock.put(herbs, 10, 0, "expired");
+  const input = draft("Test Stew", [[beans, 300], [herbs, 5]]);
+  const [first, second] = input.ingredients;
+  if (first === undefined || second === undefined) {
+    throw new Error("the draft has two lines");
+  }
+  const made = await fixture.recipes.createRecipe(fixture.home, { ...input, ingredients: [first, { ...second, optional: true }] });
+
+  const plan = await fixture.recipes.planCook(fixture.home, { id: made.recipe.id });
+  expect(plan.stock?.packages.map((entry) => [entry.package.id, entry.past, entry.optional])).toEqual([[old, "overdue", false], [oldHerbs, "expired", true]]);
+  const declined = await fixture.recipes.planCook(fixture.home, { id: made.recipe.id, without: [old, oldHerbs] });
+  expect([declined.stock?.packages, declined.stock?.shortfalls]).toEqual([[], [{ food_id: beans, amount: Grams.parse(300_000) }]]);
+});
+
+test("D7a, E5: a sub-recipe's dish past its date is made afresh if it can be, and else used", async () => {
+  const fixture = newFixture();
+  const { tomatoes, sauce, dish } = await sauceAndDish(fixture);
+  const sauceDish = sauce.recipe.output_food_id;
+  fixture.stock.put(sauceDish, 100, 0, "overdue");
+  fixture.stock.put(tomatoes, 500);
+  const pasts = async (without: PackageId[] = []) => ((await fixture.recipes.planCook(fixture.home, { id: dish.recipe.id, without })).stock?.packages ?? []).map((entry) => [entry.package.product_id, toNumber(entry.amount), entry.past]);
+  expect(await pasts()).toEqual([[tomatoes, 100, null]]);
+
+  fixture.stock.put(tomatoes, 60);
+  expect(await pasts()).toEqual([[sauceDish, 100, "overdue"]]);
+  const leftover = fixture.stock.put(sauceDish, 100, 0, "overdue");
+  expect(await pasts([leftover])).toEqual([[tomatoes, 60, null]]);
+});

@@ -16,6 +16,7 @@ import type { FoodId } from "@gramstock/shared/ids";
 import { treeOf } from "./catalog-access.ts";
 import type { FoodTree } from "./catalog-access.ts";
 import { isInStock, drawOrder } from "./order.ts";
+import { pastDateOf } from "./past-date.ts";
 import { resolveShelfLife, valueOf } from "./shelf-life.ts";
 import { parseInput, requirePermission, todayFor } from "./support.ts";
 
@@ -30,7 +31,7 @@ export type ExpiryOperations = Pick<Stock, "expiryList">;
 /** How a package with `daysLeft` days to its date stands, or null if it isn't listed. */
 function statusOf(dateType: DateType | null, daysLeft: number, withinDays: number): ExpiryStatus | null {
   if (daysLeft < 0) {
-    return dateType === "use_by" ? "expired" : dateType === "best_before" ? "overdue" : "unknown_type";
+    return pastDateOf(dateType);
   }
   return daysLeft <= withinDays ? "expiring_soon" : null;
 }

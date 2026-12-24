@@ -107,6 +107,7 @@ export default {
   error_shelf_life_changed_since_read: "The shelf-life settings changed since you opened them.",
   error_settings_changed_since_read: "The settings changed since you opened them.",
   error_package_changed_since_read: "That package changed. Check what is taken and save again.",
+  error_package_past_date: "A package past its date was not confirmed. Look at it and say whether to use it.",
   error_deduction_exceeds_package: "That is more than the package holds.",
   error_cook_applied_differently: "This cook was already saved with other amounts.",
   error_cook_package_removed: "Can't undo: a package this cook used has been taken out.",

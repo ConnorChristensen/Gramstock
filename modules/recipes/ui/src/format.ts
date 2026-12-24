@@ -11,6 +11,11 @@ export function scaledText(value: number, measure: Measure, locale: string): str
   return amountText(value, measure, locale, value >= 10 ? 0 : 1);
 }
 
+/** A package's date, "28 Feb 2026". A date has no time of day, so it is the same in every time zone. */
+export function dateText(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+}
+
 /** Foods named one after another, "Onions, Beef mince", as the language lists them. */
 export function namesText(names: readonly string[], locale: string): string {
   return new Intl.ListFormat(locale, { type: "unit", style: "short" }).format(names);

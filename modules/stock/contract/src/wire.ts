@@ -36,7 +36,7 @@ export type ShortfallWire = z.infer<typeof ShortfallWire>;
 const [PlannedNotStocked, PlannedStocked] = PlannedFood.options;
 const PlannedFoodWire = z.discriminatedUnion("status", [
   PlannedNotStocked,
-  PlannedStocked.extend({ needed: WireAmount, short: WireAmount, deductions: z.array(z.object({ package: PackageWire, amount: WireAmount })) }),
+  PlannedStocked.extend({ needed: WireAmount, short: WireAmount, deductions: z.array(PlannedStocked.shape.deductions.element.extend({ package: PackageWire, amount: WireAmount })) }),
 ]);
 export const DeductionPlanWire = DeductionPlan.extend({ foods: z.array(PlannedFoodWire) });
 export type DeductionPlanWire = z.infer<typeof DeductionPlanWire>;
@@ -78,7 +78,7 @@ export function deductionPlanToWire(plan: Plan): DeductionPlanWire {
             ...food,
             needed: toNumber(food.needed),
             short: toNumber(food.short),
-            deductions: food.deductions.map((entry) => ({ package: packageToWire(entry.package), amount: toNumber(entry.amount) })),
+            deductions: food.deductions.map((entry) => ({ ...entry, package: packageToWire(entry.package), amount: toNumber(entry.amount) })),
           },
     ),
   };

@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock stock",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "servers": [
     {
@@ -466,6 +466,27 @@
               "code",
               "package_id",
               "current_updated_at"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "package_past_date"
+              },
+              "package_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "product_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "package_id",
+              "product_id"
             ]
           },
           {
@@ -9652,6 +9673,24 @@
                       "type": "string",
                       "format": "uuid"
                     }
+                  },
+                  "dates": {
+                    "enum": [
+                      "any",
+                      "not_expired",
+                      "in_date"
+                    ],
+                    "type": "string",
+                    "default": "any"
+                  },
+                  "without": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "default": []
                   }
                 },
                 "required": [
@@ -10743,6 +10782,15 @@
                         "amount"
                       ]
                     }
+                  },
+                  "without": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "default": []
                   }
                 },
                 "required": [
@@ -10842,11 +10890,31 @@
                                       "type": "number",
                                       "minimum": 0,
                                       "maximum": 1000000000
+                                    },
+                                    "past": {
+                                      "anyOf": [
+                                        {
+                                          "enum": [
+                                            "expired",
+                                            "overdue",
+                                            "unknown_type"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "optional": {
+                                      "type": "boolean"
                                     }
                                   },
                                   "required": [
                                     "package",
-                                    "amount"
+                                    "amount",
+                                    "past",
+                                    "optional"
                                   ]
                                 }
                               }
@@ -11258,6 +11326,15 @@
                         "food_id",
                         "amount"
                       ]
+                    },
+                    "default": []
+                  },
+                  "past_date_ok": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
                     },
                     "default": []
                   }

@@ -29,6 +29,8 @@ export function stockRefusalMessage(t: RecipesMessages, refusal: StockError, nam
     case "package_removed":
     case "deduction_exceeds_package":
       return t("refused_package_changed");
+    case "package_past_date":
+      return t("refused_past_date", { name: names.food(refusal.product_id) });
     case "cook_package_removed":
       return t("refused_undo_removed", { name: names.food(refusal.product_id) });
     case "cook_leftovers_touched":

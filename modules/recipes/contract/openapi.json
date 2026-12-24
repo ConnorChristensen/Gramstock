@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "servers": [
     {
@@ -726,6 +726,27 @@
                       "code",
                       "package_id",
                       "current_updated_at"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "package_past_date"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "product_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id",
+                      "product_id"
                     ]
                   },
                   {
@@ -5159,6 +5180,23 @@
             },
             "allowEmptyValue": true,
             "allowReserved": true
+          },
+          {
+            "name": "without",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "maxItems": 2000,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "default": []
+            },
+            "style": "deepObject",
+            "explode": true,
+            "allowEmptyValue": true,
+            "allowReserved": true
           }
         ],
         "responses": {
@@ -5382,6 +5420,24 @@
                                       }
                                     ]
                                   },
+                                  "past": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "expired",
+                                          "overdue",
+                                          "unknown_type"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "optional": {
+                                    "type": "boolean"
+                                  },
                                   "amount": {
                                     "type": "number",
                                     "minimum": 0,
@@ -5413,6 +5469,8 @@
                                 "required": [
                                   "package",
                                   "date_type",
+                                  "past",
+                                  "optional",
                                   "amount",
                                   "for_food",
                                   "for_dish"
@@ -5935,6 +5993,15 @@
                         "amount",
                         "expected_updated_at"
                       ]
+                    },
+                    "default": []
+                  },
+                  "past_date_ok": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
                     },
                     "default": []
                   },
@@ -6880,6 +6947,27 @@
                                 "code",
                                 "package_id",
                                 "current_updated_at"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "package_past_date"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "product_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id",
+                                "product_id"
                               ]
                             },
                             {
