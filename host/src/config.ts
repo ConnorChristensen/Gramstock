@@ -1,6 +1,6 @@
 // The host's settings, read from the environment and checked when it starts (ERD section 11, validation
 // where data arrives): a bad setting stops the start and names the setting and why, instead of running
-// with a guess. Secrets never go in the repository; `host/.env.example` lists the settings.
+// with a guess. Secrets never go in the repository; the root `.env.schema` declares the settings.
 import { z } from "zod";
 import { TimeZone } from "@gramstock/shared/dates";
 import { Locale } from "@gramstock/shared/request-context";

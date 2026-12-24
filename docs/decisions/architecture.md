@@ -5,9 +5,9 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 ---
 
 ## 2026-12-23: Varlock loads the development environment
-- **Decision:** the dev scripts run through [Varlock](https://varlock.dev) (`varlock` 1.26.0, MIT, a development dependency). `.env.schema` in the repository root, committed, declares the ports and the host's address with their types and development defaults; `.env.local` or the shell overrides them. Its telemetry is off for the repository (`.varlock/config.json`).
+- **Decision:** the dev scripts run through [Varlock](https://varlock.dev) (`varlock` 1.26.0, MIT, a development dependency). `.env.schema` in the repository root, committed, declares every setting of the host and the web app's development server, with types; `.env.local` or the shell overrides them. The host's address is built from where the host listens. A setting the programs have their own default for is left empty there. Its telemetry is off for the repository (`.varlock/config.json`).
 - **Alternatives:** Bun's and Next.js's own `.env` loading; ports written into each script.
-- **Why:** decided by the user. One checked file gives both processes the same values: Bun runs the host from the root and Next.js runs from `web/`, and each reads `.env` files only where it starts.
+- **Why:** decided by the user. One file for settings: with the host's split over two, where the host listens and where the web app looks for it were easily confused. One checked file also gives both processes the same values: Bun runs the host from the root and Next.js runs from `web/`, and each reads `.env` files only where it starts.
 - **Given up:** one more tool, and the web app's dev script needs a `sh`, because `next dev` takes its port as an argument.
 - **Not done:** Varlock's Next.js integration (the dev scripts only need variables in the environment), and production builds and the end-to-end tests don't go through it.
 - **Affects:** [erd.md](../erd.md) section 11.

@@ -14,7 +14,7 @@ One Hono process on Bun that mounts the installed modules (catalog and stock so 
 | `tests/` | Config checks, and the whole flow over HTTP |
 
 ## Development mode
-There is no sign-in yet. The host starts only with `GRAMSTOCK_DEV_MODE=1` (`bun run dev` sets it), and then every request is made by one fixed person with every permission. It listens on `127.0.0.1` only by default. Don't expose it: anyone who can reach the port is the household. `bun run dev` takes the port from [`.env.schema`](../.env.schema); the other settings are in [`.env.example`](.env.example).
+There is no sign-in yet. The host starts only with `GRAMSTOCK_DEV_MODE=1` (`bun run dev` sets it), and then every request is made by one fixed person with every permission. It listens on `127.0.0.1` only by default. Don't expose it: anyone who can reach the port is the household. [Settings](#settings) lists what you can change.
 
 ## Try it
 ```sh
@@ -113,6 +113,8 @@ curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/j
 - The response says `Cache-Control: no-cache, no-transform`, so a proxy such as the web app's rewrite does not compress and hold the stream back.
 
 ## Settings
+`bun run dev` reads these through [`.env.schema`](../.env.schema), which declares each one. Change one in `.env.local` in the repository root or in the shell ([how](../README.md#running-in-development-mode)). Started another way, the host reads only the environment.
+
 | Variable | Default | |
 |---|---|---|
 | `GRAMSTOCK_DEV_MODE` | none | must be `1` |

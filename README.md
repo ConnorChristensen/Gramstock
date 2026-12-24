@@ -32,7 +32,7 @@ bun run dev            # http://127.0.0.1:3001
 ```
 Then open `http://localhost:3001/stock`. Both reload when you change code. Your data is kept in `gramstock.sqlite` in the repository root (ignored by git); delete it while the host is stopped to start empty.
 
-Both ports, and the address where the web app finds the host, come from [`.env.schema`](.env.schema), read by [Varlock](https://varlock.dev). To change one on your machine, put it in `.env.local` in the repository root (ignored by git), for example `GRAMSTOCK_PORT=4000`, or set it in the shell, which wins.
+The settings of the host and the web app's development server are declared in [`.env.schema`](.env.schema), read by [Varlock](https://varlock.dev). To change one on your machine, put it in `.env.local` in the repository root (ignored by git), for example `GRAMSTOCK_PORT=4000`, or set it in the shell, which wins.
 
 **The web app listens on `127.0.0.1` only by default.** It passes `/api/*` on to the host, so anyone who can reach the web app is the household.
 
@@ -55,7 +55,7 @@ To go back to this computer only, remove the line and restart the web app. If th
 - **Use the address itself, not `0.0.0.0`.** Next.js then blocks its development files for other devices, and the page loads but does not respond.
 - **Camera scanning does not work on this address:** browsers allow the camera only over HTTPS or on `localhost`.
 
-The host's other settings (database file, language) and `curl` commands to try the API are in [host/README.md](host/README.md); the web app's are in [web/README.md](web/README.md).
+The host's settings (address, database file, language) and `curl` commands to try the API are in [host/README.md](host/README.md); the web app's are in [web/README.md](web/README.md).
 
 ## Repository layout
 Code lives in `shared/` (what every module may use), `ui/` (the components every module's screens use) and, as the milestones need them, `modules/`, `host/` and `web/` ([ERD section 10](docs/erd.md#10-repository-one-repo-modules-you-can-take-out)). `checks/` tests the repository's own checks, and `docs/` holds the documentation. Each folder has a README saying what it is for.
