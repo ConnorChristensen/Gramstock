@@ -1,7 +1,7 @@
 // The catalog's tables as Zod schemas (docs/features/b-foods/erd.md): what a storage adapter keeps and
 // what the module reads back. Fields are snake_case as in the ERD, which is also how they travel as JSON.
-// Only the fields of the first slice exist so far (no density, named portions, images, merging or the
-// `prepared` flag); each arrives with the requirement that needs it. Every row has created_at / updated_at
+// Only the fields of the first slice exist so far (no density, named portions, images or merging);
+// each arrives with the requirement that needs it. Every row has created_at / updated_at
 // (ERD rule 6.4).
 import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
@@ -72,6 +72,8 @@ export const ProductRecord = z.object({
   package_size: z.union([Grams, Millilitres]).nullable(),
   /** B4: no barcode or brand. */
   loose: z.boolean(),
+  /** The finished output of a recipe (E1): the recipes module made it, and only it renames or archives it. */
+  prepared: z.boolean(),
   created_at: Timestamp,
   updated_at: Timestamp,
 });

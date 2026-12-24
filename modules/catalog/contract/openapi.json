@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock catalog",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "servers": [
     {
@@ -381,6 +381,9 @@
                   "loose": {
                     "type": "boolean"
                   },
+                  "prepared": {
+                    "type": "boolean"
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time"
@@ -395,6 +398,7 @@
                   "brand",
                   "package_size",
                   "loose",
+                  "prepared",
                   "created_at",
                   "updated_at"
                 ]

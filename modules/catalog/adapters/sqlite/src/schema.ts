@@ -26,6 +26,7 @@ export const catalogProduct = sqliteTable(
     brand: text("brand"),
     package_size: integer("package_size", { mode: "number" }),
     loose: integer("loose", { mode: "boolean" }).notNull(),
+    prepared: integer("prepared", { mode: "boolean" }).notNull().default(false),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },

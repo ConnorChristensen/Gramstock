@@ -191,7 +191,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         };
         const wantedProduct: ProductRecord | null =
           input.kind === "product"
-            ? { food_id: input.id, brand: input.brand, package_size: size, loose: input.loose, created_at: stamp, updated_at: stamp }
+            ? { food_id: input.id, brand: input.brand, package_size: size, loose: input.loose, prepared: false, created_at: stamp, updated_at: stamp }
             : null;
 
         const existing = await tx.getFood(input.id);
