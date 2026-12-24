@@ -57,15 +57,24 @@ export function portionsOf(plan: Plan, entry: EntryRecord, today: LocalDate, rem
   return plan.portions.filter((portion) => portion.entry_id === entry.id && !(upcoming && removed.has(portion.person_id)));
 }
 
-/** F4: the dish's portions, those of the meals eaten from it, and the extra. */
-export function batchOf(plan: Plan, dish: DishRecord, today: LocalDate, removed: ReadonlySet<PersonId>): Grams {
-  let total: number = dish.extra_g;
+/** The grams of the portions that are of a dish: the cook's own, and those of the meals eaten from it. */
+export function eatenOf(plan: Plan, dish: DishRecord, today: LocalDate, removed: ReadonlySet<PersonId>): { readonly own: Grams; readonly later: Grams } {
+  let own = 0;
+  let later = 0;
   for (const entry of plan.entries.values()) {
     for (const portion of portionsOf(plan, entry, today, removed)) {
-      if (portion.dish_id === dish.id || entry.batch_dish_id === dish.id) {
-        total += portion.grams;
+      if (portion.dish_id === dish.id) {
+        own += portion.grams;
+      } else if (entry.batch_dish_id === dish.id) {
+        later += portion.grams;
       }
     }
   }
-  return Grams.parse(total);
+  return { own: Grams.parse(own), later: Grams.parse(later) };
+}
+
+/** F4: the cook's own portions, and the extra, which later meals eat from first: more than it, and the batch grows. */
+export function batchOf(plan: Plan, dish: DishRecord, today: LocalDate, removed: ReadonlySet<PersonId>): Grams {
+  const { own, later } = eatenOf(plan, dish, today, removed);
+  return Grams.parse(own + Math.max(dish.extra_g, later));
 }

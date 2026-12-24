@@ -60,13 +60,17 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
   const editable = meal.date >= today && !meal.done;
 
   // What later meals eat from this one's batch.
-  const later = meal.batch_g === null ? 0 : sum([meal.batch_g, -(meal.extra_g ?? 0), ...meal.portions.map((row) => -row.grams)]);
-  const needed = sum([typedTotal(rows, locale), later]);
+  const later = meal.later_g ?? 0;
+  const own = typedTotal(rows, locale);
   const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: editable && meal.kind === "cook" && meal.recipe_id !== null && !meal.label.deleted ? { id: meal.recipe_id } : skipToken }));
   // Without a finished weight there is no multiplier to show, and what was kept beyond the meals stays as it was.
   const finished = recipe.data?.finished.weight_g ?? null;
-  const make = finished === null ? null : makeOf(t, locale, { finished, saved: meal.batch_g, needed, typed: typedMake });
+  const make = finished === null ? null : makeOf(t, locale, { finished, saved: meal.batch_g, own, later, typed: typedMake });
   const sent = portionsToSend(rows, locale);
+  // With neither the multiplier nor the portions touched, what was kept stays as it was; a batch that leftovers had
+  // made grow shrinks again when they are removed.
+  const untouched = make === null || (typedMake === null && own === sum(meal.portions.map((row) => row.grams)));
+  const extraToSave = () => (untouched ? (meal.extra_g ?? 0) : (make.extra ?? 0));
   const without = "without" in sent ? props.people.find((person) => person.id === sent.without) : undefined;
   const problem = !tried ? null : "nobody" in sent ? t("error_who") : without === undefined ? null : t("error_amount", { name: without.display_name });
 
@@ -97,7 +101,7 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
           if (!editable || !("portions" in sent) || (make !== null && make.extra === null)) {
             return;
           }
-          save.mutate({ id: meal.id, portions: sent.portions, extra_g: meal.kind === "cook" ? (make === null ? (meal.extra_g ?? 0) : (make.extra ?? 0)) : 0, expected_updated_at: meal.updated_at });
+          save.mutate({ id: meal.id, portions: sent.portions, extra_g: meal.kind === "cook" ? extraToSave() : 0, expected_updated_at: meal.updated_at });
         }}
       >
         <DialogHeader>

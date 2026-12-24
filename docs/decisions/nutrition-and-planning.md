@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-24: Leftovers come out of the extra first
+- **Decision:** a meal eaten from a batch takes from what is made beyond the cook's own portions; the batch grows only for what the leftovers need beyond that. Decided by the user.
+- **Alternatives:** every planned leftover makes the batch bigger, on top of the extra.
+- **Why:** someone who makes a recipe twice over to have leftovers expects the planned leftovers to be those, not to cook more.
+- **Given up:** extra meant for something else, such as the freezer beyond the planned leftovers, has to be added by raising the multiplier.
+- **Affects:** F4, F5.
+
 ## 2026-12-24: "Make about" is how many times the recipe is made
 - **Decision:** the meal's panels take a multiplier and show the grams it yields, in place of a box for grams. The recipe is picked from a searchable list of those with a finished weight, measured or estimated. Decided by the user. Chosen while building, not yet confirmed: it starts at 1 (also when the portions are few), a multiplier too small for the meals is refused and not raised by itself, the food is picked from the same kind of list, and opening a planned meal shows the same multiplier.
 - **Alternatives:** grams, starting at the sum of the portions.
@@ -34,7 +41,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 ## 2026-12-24: The batch is the sum of the portions, plus any extra
 - **Decision:** grams are filled in per person in the add panel, and what is made above their sum is extra to keep. Decided by the user.
 - **Alternatives:** the design's one finished weight with no portions shown.
-- **Why:** F4 makes the batch what will be eaten plus what is kept, and leftovers for a later meal then grow it by themselves.
+- **Why:** F4 makes the batch what will be eaten plus what is kept.
 - **Given up:** a little more to fill in than a recipe's own weight; the design needs the portion boxes.
 - **Affects:** F3, F4.
 

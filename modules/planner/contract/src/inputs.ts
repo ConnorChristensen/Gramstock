@@ -129,10 +129,12 @@ export const Meal = z.object({
   /** `from_batch`: the day the batch is cooked. */
   batch_date: LocalDate.nullable(),
   food_id: FoodId.nullable(),
-  /** `cook`: what is made beyond the portions. */
+  /** `cook`: what is made beyond its own portions, which later meals eat from first. */
   extra_g: Grams.nullable(),
-  /** `cook`, F4: the portions, those of later meals eaten from it, and the extra. */
+  /** `cook`, F4: its portions, and the extra or what later meals eat from it, whichever is more. */
   batch_g: Grams.nullable(),
+  /** `cook`: the portions of the later meals eaten from it. */
+  later_g: Grams.nullable(),
   /** Whether it was marked cooked or eaten. */
   done: z.boolean(),
   portions: z.array(PortionRecord.pick({ person_id: true, grams: true, origin: true })),

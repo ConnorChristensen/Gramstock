@@ -25,7 +25,7 @@ Choose who eats each meal.
 ### F4. The batch to cook
 **M** · For: [Organiser]
 
-The batch to cook for a meal = the sum of its portions, plus the portions of later meals eaten from it (F5), plus any extra planned to keep; ingredients scale to that (E7). On screen, "Make about" is how many times the recipe is made, with the grams that yields: it starts at once, and what the meals don't use is the extra. It must cover the meals. So only a recipe with a finished weight, measured or estimated (E3), can be picked. The recipe and the food are each picked from a list that typing narrows.
+The batch to cook for a meal = the sum of its portions, plus any extra planned to keep; ingredients scale to that (E7). Later meals eaten from it (F5) take from the extra first, and only what they need beyond it makes the batch bigger. On screen, "Make about" is how many times the recipe is made, with the grams that yields: it starts at once, and what this meal's portions don't use is the extra. It must cover this meal and those eaten from it. So only a recipe with a finished weight, measured or estimated (E3), can be picked. The recipe and the food are each picked from a list that typing narrows.
 
 ### F5. Planned from leftovers
 **M** · For: [Organiser]

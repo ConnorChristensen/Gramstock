@@ -478,6 +478,18 @@
                     }
                   ]
                 },
+                "later_g": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1000000000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "done": {
                   "type": "boolean"
                 },
@@ -554,6 +566,7 @@
                 "food_id",
                 "extra_g",
                 "batch_g",
+                "later_g",
                 "done",
                 "portions",
                 "missing",

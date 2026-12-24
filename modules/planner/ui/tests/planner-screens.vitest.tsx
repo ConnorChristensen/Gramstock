@@ -36,7 +36,7 @@ const SLOTS = [
   { id: DINNER, name: "Test Dinner", position: 1, archived_at: null },
 ];
 const label = { name: "Test Chili", brand: null, package_size: null, measure: "g", deleted: false };
-const meal = (date: string) => ({ id: MEAL, date, slot_id: DINNER, position: 0, kind: "cook", label, recipe_id: CHILI, dish_id: uuid(7), batch_date: null, food_id: null, extra_g: 100, batch_g: 900, done: false, portions: [{ person_id: ALEX, grams: 500, origin: "manual" }], missing: [{ food_id: uuid(8), name: "Test Beans" }], updated_at: VERSION });
+const meal = (date: string) => ({ id: MEAL, date, slot_id: DINNER, position: 0, kind: "cook", label, recipe_id: CHILI, dish_id: uuid(7), batch_date: null, food_id: null, extra_g: 100, batch_g: 900, later_g: 300, done: false, portions: [{ person_id: ALEX, grams: 500, origin: "manual" }], missing: [{ food_id: uuid(8), name: "Test Beans" }], updated_at: VERSION });
 
 function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string } = {}) {
   const writes: { path: string; input: unknown }[] = [];
@@ -182,7 +182,7 @@ test("changing a meal keeps what later meals eat from it, and a refused removal 
   await user.click(within(await cell("Thursday 5", "Test Dinner")).getByRole("button", { name: /Test Chili/u }));
   const panel = await screen.findByRole("dialog", { name: "Test Chili, Thursday 5" });
   expect(within(panel).getByText("Test Beans")).toBeTruthy();
-  // 900 g of a recipe that makes 600 g once: 500 g for Alex, 300 g for later meals and 100 g extra.
+  // 900 g of a recipe that makes 600 g once: 500 g for Alex, and leftovers that have outgrown the 100 g kept.
   await waitFor(() => { expect(within(panel).getByRole<HTMLInputElement>("textbox", { name: "Make about *" }).value).toBe("1.5"); });
   expect(within(panel).getByText("300 g of it is for later meals.")).toBeTruthy();
   await user.click(within(panel).getByRole("button", { name: "Remove from the plan" }));
@@ -197,7 +197,7 @@ test("changing a meal keeps what later meals eat from it, and a refused removal 
   await user.type(make, "2");
   await user.click(within(panel).getByRole("button", { name: "Save" }));
   await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
-  expect(writes.at(-1)).toEqual({ path: "updateEntry", input: { id: MEAL, portions: [{ person_id: ALEX, grams: 500, origin: "manual" }, { person_id: SAM, grams: 200, origin: "manual" }], extra_g: 200, expected_updated_at: VERSION } });
+  expect(writes.at(-1)).toEqual({ path: "updateEntry", input: { id: MEAL, portions: [{ person_id: ALEX, grams: 500, origin: "manual" }, { person_id: SAM, grams: 200, origin: "manual" }], extra_g: 500, expected_updated_at: VERSION } });
 });
 
 test("a meal on a past day is only shown", async () => {

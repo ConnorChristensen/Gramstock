@@ -12,6 +12,7 @@ export const MealWire = Meal.extend({
   label: MealLabelWire,
   extra_g: WireAmount.nullable(),
   batch_g: WireAmount.nullable(),
+  later_g: WireAmount.nullable(),
   portions: z.array(Meal.shape.portions.element.extend({ grams: WireAmount })),
 });
 export type MealWire = z.infer<typeof MealWire>;
@@ -41,6 +42,7 @@ export function weekToWire(week: WeekView): WeekViewWire {
       label: labelToWire(meal.label),
       extra_g: meal.extra_g === null ? null : toNumber(meal.extra_g),
       batch_g: meal.batch_g === null ? null : toNumber(meal.batch_g),
+      later_g: meal.later_g === null ? null : toNumber(meal.later_g),
       portions: meal.portions.map((portion) => ({ ...portion, grams: toNumber(portion.grams) })),
     })),
   };

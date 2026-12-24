@@ -4,7 +4,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 
 ## Design notes
 - **The planner works without nutrition.** Its own data is entries and gram portions. With the nutrition module installed, it asks nutrition for automatic portions (F3) and totals (F6), and hands each finished day to nutrition for a snapshot (F10). Nutrition never reads the planner.
-- **Three kinds of entry:** cook a recipe (a new batch), eat from an earlier planned batch (F5), or eat a food (a product, a category, or leftovers already in stock). A batch's size is computed: its portions plus the portions of later entries that eat from it, plus the extra (F4).
+- **Three kinds of entry:** cook a recipe (a new batch), eat from an earlier planned batch (F5), or eat a food (a product, a category, or leftovers already in stock). A batch's size is computed: its portions, plus the extra or the portions of the later entries that eat from it, whichever is more (F4).
 - **A meal's dishes are rows of their own.** A cook entry holds one dish, or one per different bowl when one person's swap makes a template meal two dishes (F14). Each dish has its recipe and its cook, and each portion says which dish it is of. Without this, one meal could record only one cook.
 - **Portions remember where they came from:** typed by hand (locked), automatic, or the person's default (members without nutrition). Automatic portions are rewritten whenever the day changes; locked ones never are.
 - **Snapshots belong to nutrition.** When a household's day ends (in its time zone), the planner sends each of that day's entries with who ate how many grams, and nutrition saves **each dish's nutrition per 100 g** plus **each person's grams**. Past days are read from snapshots, never recalculated.
@@ -63,7 +63,7 @@ A `cook` entry has dishes; a `from_batch` entry has `batch_dish_id` and a `food`
 | id | id | |
 | entry_id | id → planner_entry | a `cook` entry |
 | recipe_id | ref → recipes.recipe | |
-| extra_g | decimal, null | extra to make beyond planned portions (e.g. to freeze) |
+| extra_g | decimal, null | what to make beyond the dish's own portions; later entries eat from it first |
 | cook_id | ref → recipes.cook, null | set when marked cooked (F8) |
 
 ### planner_portion
@@ -149,7 +149,7 @@ Food-group content for guideline flags (F7: grams of fruit and veg).
 For past days, totals read the snapshots. For a week that spans past and future, the UI combines both.
 
 ## Computed, not stored
-- **Batch size** (F4): Σ portions of a dish + Σ portions of the `from_batch` entries eating it + `extra_g`.
+- **Batch size** (F4): Σ portions of a dish + the larger of `extra_g` and Σ portions of the `from_batch` entries eating it.
 - **Removed people** (A2): their portions of meals from today on that aren't done are left out when read.
 - **Week stock check** (F9): walk the week's entries in date and slot order, subtracting each one's needs from stock's `available` amounts. It is a read of the recipes module (`check_meals`), which already knows how a batch expands into foods, sub-recipes included (E5, E8).
 

@@ -32,7 +32,7 @@ export default {
   no_foods: "No food matches.",
   batch_option: "{name}, {day}",
   make_label: "Make about",
-  make_hint: "1 is the recipe as written. What the portions don’t use is kept.",
+  make_hint: "1 is the recipe as written. What the portions don’t use is kept for leftovers.",
   make_later: "{amount} of it is for later meals.",
   make_yield: "About {amount}",
   no_weight: "{name} can’t be planned yet: it has no finished weight. Type one on the recipe.",

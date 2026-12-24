@@ -1,5 +1,5 @@
 // "Make about" (F4): how many times the recipe is made, with what that yields. The finished weight of the recipe is
-// measured or estimated. What the meals don't use, this one's portions and those eaten from it later, is kept.
+// measured or estimated. What this meal's portions don't use is kept, and later meals eaten from it take it first.
 import { useId } from "react";
 import { Input } from "@gramstock/ui/components/input";
 import { amountText, numberText, REQUIRED, sum, TIMES, typedAmount } from "./format.ts";
@@ -10,7 +10,7 @@ export interface Make {
   readonly text: string;
   /** The grams that makes; null while what was typed isn't a number. */
   readonly yields: number | null;
-  /** What is made beyond what the meals need; null while it can't be saved. */
+  /** What is made beyond this meal's own portions; null while it can't be saved. */
   readonly extra: number | null;
   readonly error: string | null;
 }
@@ -19,10 +19,12 @@ const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 /**
  * `finished` is the recipe's finished weight, `saved` the batch saved before (null for a new meal, which starts at the
- * recipe once), `needed` what the meals take, `typed` what is in the box, null untouched.
+ * recipe once), `own` this meal's portions, `later` those of the meals eaten from it, `typed` what is in the box, null
+ * untouched.
  */
-export function makeOf(t: PlannerMessages, locale: string, input: { readonly finished: number; readonly saved: number | null; readonly needed: number; readonly typed: string | null }): Make {
-  const { finished, needed, typed } = input;
+export function makeOf(t: PlannerMessages, locale: string, input: { readonly finished: number; readonly saved: number | null; readonly own: number; readonly later: number; readonly typed: string | null }): Make {
+  const { finished, own, typed } = input;
+  const needed = sum([own, input.later]);
   const times = typed === null ? null : typedAmount(typed);
   const yields = typed === null ? (input.saved ?? finished) : times === null ? null : thousandths(times * finished);
   const text = typed ?? numberText(Math.round(((input.saved ?? finished) / finished) * 100) / 100, locale);
@@ -34,7 +36,7 @@ export function makeOf(t: PlannerMessages, locale: string, input: { readonly fin
     const least = Math.ceil((needed / finished) * 100) / 100;
     return { text, yields, extra: null, error: t("make_too_small", { times: numberText(least, locale), amount: amountText(needed, "g", locale) }) };
   }
-  return { text, yields, extra: sum([yields, -needed]), error: null };
+  return { text, yields, extra: sum([yields, -own]), error: null };
 }
 
 export function MakeAbout(props: { t: PlannerMessages; locale: string; make: Make; later: number; change: (text: string) => void }) {

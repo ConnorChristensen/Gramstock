@@ -34,7 +34,7 @@ const messages: Record<keyof typeof en, string> = {
   no_foods: "Niets gevonden.",
   batch_option: "{name}, {day}",
   make_label: "Maak ongeveer",
-  make_hint: "1 is het recept zoals het is. Wat de porties niet gebruiken, wordt bewaard.",
+  make_hint: "1 is het recept zoals het is. Wat de porties niet gebruiken, wordt bewaard als restjes.",
   make_later: "{amount} daarvan is voor latere maaltijden.",
   make_yield: "Ongeveer {amount}",
   no_weight: "{name} kan nog niet worden ingepland: het heeft geen eindgewicht. Vul er een in bij het recept.",

@@ -22,7 +22,7 @@ import type { RequestContext } from "@gramstock/shared/request-context";
 import { weekStartOf } from "./dates.ts";
 import { defaultSlotNames, usualWeekStart } from "./defaults.ts";
 import { eventOf, publish } from "./events.ts";
-import { batchOf, compareMeals, dishesOf, isDone, portionsOf, readPlan } from "./plan.ts";
+import { batchOf, eatenOf, compareMeals, dishesOf, isDone, portionsOf, readPlan } from "./plan.ts";
 import type { Plan } from "./plan.ts";
 import { amountOf, fail, nextVersion, parseInput, requireOwner, requirePermission } from "./support.ts";
 
@@ -295,6 +295,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
           food_id: entry.food_id,
           extra_g: cooks ? dish.extra_g : null,
           batch_g: cooks ? batchOf(plan, dish, today, removed) : null,
+          later_g: cooks ? eatenOf(plan, dish, today, removed).later : null,
           done: isDone(plan, entry),
           portions: portionsOf(plan, entry, today, removed).map(({ person_id, grams, origin }) => ({ person_id, grams, origin })),
           missing: missing.get(entry.id) ?? null,

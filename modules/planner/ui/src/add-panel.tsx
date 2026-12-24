@@ -103,9 +103,8 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const chosen = kind === "recipe" ? recipeChoices.find((row) => row.value === recipe) : kind === "food" ? foodChoices.find((row) => row.value === food) : batchChoices.find((row) => row.value === batch);
   const measure = kind === "food" ? (foods.data?.find((view) => view.food.id === food)?.food.measure ?? "g") : "g";
 
-  const needed = typedTotal(rows, locale);
   const finished = weighed.find((summary) => summary.recipe.id === recipe)?.finished.weight_g ?? null;
-  const make = finished === null ? null : makeOf(t, locale, { finished, saved: null, needed, typed: typedMake });
+  const make = finished === null ? null : makeOf(t, locale, { finished, saved: null, own: typedTotal(rows, locale), later: 0, typed: typedMake });
   const sent = portionsToSend(rows, locale);
   const without = "without" in sent ? props.people.find((person) => person.id === sent.without) : undefined;
   const problem = !tried
