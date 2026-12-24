@@ -119,7 +119,7 @@ curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/j
 |---|---|---|
 | `GRAMSTOCK_DEV_MODE` | none | must be `1` |
 | `DATABASE_URL` | `file:./gramstock.sqlite` | `file:<path>` or `file::memory:` |
-| `GRAMSTOCK_HOST`, `GRAMSTOCK_PORT` | `127.0.0.1`, `3000` | where to listen |
+| `GRAMSTOCK_BACKEND_HOST`, `GRAMSTOCK_BACKEND_PORT` | `127.0.0.1`, `3000` | where to listen |
 | `GRAMSTOCK_OPEN_FOOD_FACTS_URL` | `https://world.openfoodfacts.org` | where unknown barcodes are looked up; an `http` or `https` address |
 | `GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS` | `4000` | the wait between two lookups; 4000 keeps under Open Food Facts' 15 reads a minute per IP address, so lower it only for a server of your own or a test stand-in |
 | `GRAMSTOCK_DEV_LOCALE`, `GRAMSTOCK_DEV_TIME_ZONE` | `en-US`, the machine's | the development person's language and the household's time zone |

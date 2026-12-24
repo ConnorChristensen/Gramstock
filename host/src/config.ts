@@ -22,8 +22,8 @@ const Settings = z.object({
     .regex(/^file:.+$/u, "database_url_must_be_a_file")
     .default("file:./gramstock.sqlite"),
   /** The address to listen on. Loopback by default: in development mode anyone who can reach the host is the household. */
-  GRAMSTOCK_HOST: z.string().min(1).default("127.0.0.1"),
-  GRAMSTOCK_PORT: z.coerce.number().pipe(z.int().min(1).max(65_535)).default(3000),
+  GRAMSTOCK_BACKEND_HOST: z.string().min(1).default("127.0.0.1"),
+  GRAMSTOCK_BACKEND_PORT: z.coerce.number().pipe(z.int().min(1).max(65_535)).default(3000),
   /** The development person's language (L1) and the household's time zone. */
   GRAMSTOCK_DEV_LOCALE: Locale.default(Locale.parse("en-US")),
   GRAMSTOCK_DEV_TIME_ZONE: TimeZone.default(TimeZone.parse(machineTimeZone())),
@@ -80,8 +80,8 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): H
   const target = settings.DATABASE_URL.slice("file:".length);
   return {
     databasePath: target === ":memory:" ? ":memory:" : target,
-    host: settings.GRAMSTOCK_HOST,
-    port: settings.GRAMSTOCK_PORT,
+    host: settings.GRAMSTOCK_BACKEND_HOST,
+    port: settings.GRAMSTOCK_BACKEND_PORT,
     devLocale: settings.GRAMSTOCK_DEV_LOCALE,
     devTimeZone: settings.GRAMSTOCK_DEV_TIME_ZONE,
     openFoodFactsUrl: settings.GRAMSTOCK_OPEN_FOOD_FACTS_URL,

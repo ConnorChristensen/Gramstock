@@ -39,7 +39,7 @@ export default defineConfig({
       env: {
         GRAMSTOCK_DEV_MODE: "1",
         DATABASE_URL: "file::memory:",
-        GRAMSTOCK_PORT: String(HOST_PORT),
+        GRAMSTOCK_BACKEND_PORT: String(HOST_PORT),
         GRAMSTOCK_DEV_LOCALE: "en-US",
         GRAMSTOCK_OPEN_FOOD_FACTS_URL: `http://127.0.0.1:${String(STUB_PORT)}`,
         // The stand-in has no rate limit, and five projects look barcodes up at once.
@@ -52,7 +52,7 @@ export default defineConfig({
       // A production build, as a household runs it (and the development server blocks its own scripts when opened by IP address).
       command: `node node_modules/next/dist/bin/next build && node node_modules/next/dist/bin/next start -p ${String(WEB_PORT)}`,
       cwd: "../web",
-      env: { GRAMSTOCK_HOST_URL: HOST_URL, GRAMSTOCK_WEB_DIST: ".next-e2e" },
+      env: { GRAMSTOCK_BACKEND_URL: HOST_URL, GRAMSTOCK_WEB_DIST: ".next-e2e" },
       url: `http://127.0.0.1:${String(WEB_PORT)}/stock`,
       reuseExistingServer: false,
       timeout: 240_000,

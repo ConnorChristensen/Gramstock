@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const host = process.env["GRAMSTOCK_HOST_URL"] ?? "http://127.0.0.1:3000";
+const host = process.env["GRAMSTOCK_BACKEND_URL"] ?? "http://127.0.0.1:3000";
 
 const config: NextConfig = {
   // The end-to-end run builds elsewhere, so it can start while a development server of the same app is running.

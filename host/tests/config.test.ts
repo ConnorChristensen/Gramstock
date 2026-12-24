@@ -31,12 +31,12 @@ test("without GRAMSTOCK_DEV_MODE=1 the host doesn't start (there is no sign-in t
 test("a bad port, database URL, locale or time zone is refused, every one named", () => {
   const problems = problemsOf({
     ...GOOD,
-    GRAMSTOCK_PORT: "70000",
+    GRAMSTOCK_BACKEND_PORT: "70000",
     DATABASE_URL: "postgres://nope",
     GRAMSTOCK_DEV_LOCALE: "not a locale",
     GRAMSTOCK_DEV_TIME_ZONE: "Mars/Olympus",
   });
-  expect(problems.map((problem) => problem.setting).sort()).toEqual(["DATABASE_URL", "GRAMSTOCK_DEV_LOCALE", "GRAMSTOCK_DEV_TIME_ZONE", "GRAMSTOCK_PORT"]);
+  expect(problems.map((problem) => problem.setting).sort()).toEqual(["DATABASE_URL", "GRAMSTOCK_BACKEND_PORT", "GRAMSTOCK_DEV_LOCALE", "GRAMSTOCK_DEV_TIME_ZONE"]);
   expect(problems.find((problem) => problem.setting === "DATABASE_URL")?.reason).toBe("database_url_must_be_a_file");
 });
 

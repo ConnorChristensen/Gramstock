@@ -34,5 +34,5 @@ function scannerClient(baseUrl: () => string): StockApi["scanner"] {
 
 /** Where the Next.js server finds the host. */
 export function hostUrl(): string {
-  return process.env["GRAMSTOCK_HOST_URL"] ?? "http://127.0.0.1:3000";
+  return process.env["GRAMSTOCK_BACKEND_URL"] ?? "http://127.0.0.1:3000";
 }
