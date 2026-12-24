@@ -4,6 +4,13 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-24: Recipes are built before the shelf-life table and sign-in
+- **Decision:** after the pantry (catalog, stock, scanning), the next thing built is recipes and cooking from stock (E), without nutrition. The shelf-life table from FoodKeeper (C3, C4, C7, C8) and sign-in with the household (A) wait. Decided by the user.
+- **Alternatives:** the shelf-life table next, so that dates fill themselves; sign-in next, so that a second person can use the app under their own name; recipes with their nutrition.
+- **Why:** a change of the user's priorities. Recipe nutrition waits because the foods don't have the nutrient values it needs yet, and little has been done to make sure they will.
+- **Given up:** until the table exists, a food's date type and shelf lives are typed by hand. Until sign-in exists, Gramstock runs in development mode only and nothing can be recorded per person.
+- **Affects:** A, C, E; the order of the build, not what is required at launch.
+
 ## 2026-12-23: Light or dark follows the device's setting
 - **Decision:** the web app is shown light or dark according to the operating system's setting, and changes with it. There is no choice in the app. Decided by the user.
 - **Alternative:** a light, dark or automatic setting of each person's own.

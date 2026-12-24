@@ -81,3 +81,6 @@ A member of a household, with or without a login.
 ## Events
 - `identity.household.created`: modules set up their household data.
 - `identity.person.created`, `identity.person.archived`: planner and nutrition add or hide the person.
+
+## Open questions
+1. **Does Better Auth fit?** How well it maps to one household, roles and the request context is *unverified* ([reuse.md](../../reuse.md)). Try it on its own before building on it: create the first account at setup, sign in with a username and password, and turn the session into a `RequestContext`, with every other sign-in method switched off.

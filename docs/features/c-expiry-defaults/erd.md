@@ -75,6 +75,14 @@ For a food and a storage state (sealed, opened, frozen, thawed):
 3. Otherwise take the reference entry's min/max for that state and apply caution: cautious = min, typical = the middle rounded down, relaxed = max.
 4. Nothing found: the matched group default, marked "rough default". Until the reference table is built, nothing found means the date must be typed ([decisions/stock.md](../../decisions/stock.md)). A food with no date type can't get packages at all until it has one.
 
+## Open questions
+To settle when the shelf-life table is built, before its build script is written:
+1. **How FoodKeeper's fields map to `stock_shelf_life_reference`.** Its field structure hasn't been checked. Download the dataset, read its fields and agree the mapping first, including pantry vs fridge (above).
+2. **Which matching rules work** (`stock_shelf_life_match`). Judging Open Food Facts category codes and name keywords needs real products.
+3. **Where the group defaults (C7) come from.** They need a named source, as all reference data does. Without one, ask the product owner.
+
+Building the table also removes the interim `date_required` rule ([decision](../../decisions/stock.md#2026-12-21-until-the-shelf-life-table-exists-a-package-with-no-default-needs-a-typed-date)).
+
 ## Later
 - C9 (learn from use) needs no new table: it reads the scan-in history in `stock_movement` ([D](../d-stock/erd.md)), comparing typed dates with defaults.
 - C10 (contribute overrides back) exports household overrides in the reference-table format.
