@@ -15,7 +15,7 @@ Log in with a username and a password. The username is what the person signs in 
 ### A2. The household and its members
 **M** · For: [Organiser]
 
-The instance's household is created when the instance is set up; invite members by link, one link per person, on which they choose their own username and password; a member can leave or be removed. **Joining is only by invitation:** there are no open sign-ups and no sign-up setting.
+The instance's household is created when the instance is set up; invite members by link, one link per person, on which they choose their own username and password; a member can leave or be removed. **Joining is only by invitation:** there are no open sign-ups and no sign-up setting. An organiser can change the household's name and time zone in settings; the time zone decides what day it is.
 
 ### A3. What the household shares
 **M** · For: [Organiser], [Member]
@@ -30,7 +30,7 @@ Per person: nutrition on/off, targets. **Nutrition is shared among the people wh
 ### A5. Members without nutrition or a login
 **M** · For: [Organiser]
 
-Members can be added without nutrition tracking or a login of their own (e.g. a child who appears in the plan with a gram portion).
+Members can be added without nutrition tracking or a login of their own (e.g. a child who appears in the plan with a gram portion). No two people in the household have the same name, capitals ignored.
 
 ### A6. One household per instance
 **M** · For: [Host]
@@ -40,7 +40,7 @@ One instance holds one household. Another household runs its own instance.
 ### A11. Each person's colour
 **M** · For: [Organiser], [Member]
 
-Each person has a colour, which they choose in their settings. It is shown behind their initial wherever the app marks a person, so the others can tell at a glance whose it is.
+Each person has a colour, which they choose in their settings. Someone new gets a colour nobody has; someone without a login keeps it, having no settings of their own. It is shown behind their initial wherever the app marks a person, so the others can tell at a glance whose it is.
 
 ### A8. Private targets and totals
 **L** (re-check before building) · For: [Nutrition tracker]

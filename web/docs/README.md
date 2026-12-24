@@ -42,6 +42,7 @@ The PRDs decide what Gramstock does; the designs decide how it looks. A design t
 15. **"Sold loose"** on the food form says it hides barcodes; a loose product may have them (B4).
 16. **Dates:** the designs have no warning about food past its date (E8a) and no question whether to use it (D7a). Both are built without one: a bordered note above the ingredients, and a page of its own before cook mode or the confirmation.
 17. **Members** in household settings has only "Invite someone"; a person without a login (A5) gets a button of their own beside it ([decision](../../docs/decisions/product.md#2026-12-24-a-person-without-a-login-is-added-from-the-members-card)).
+18. **The household's name and time zone** have no place in settings. They get a "Household" card above Members ([decision](../../docs/decisions/product.md#2026-12-24-the-households-name-and-time-zone-have-a-card-in-household-settings)).
 
 **Left out until what it needs is built,** and not shown greyed: on the recipe screens "Import recipe", "New template", the Template badge, "Add to plan", "Add missing to shopping", and the name and time in "Sam saved this recipe at 14:52", as there are no people yet. Reasons: [what the first recipes build leaves out](../../docs/decisions/recipes.md#2026-12-24-what-the-first-recipes-build-leaves-out).
 

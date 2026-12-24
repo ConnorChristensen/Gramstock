@@ -4,6 +4,27 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-24: The household's name and time zone have a card in household settings
+- **Decision:** a "Household" card above Members holds the household's name and time zone, which an organiser changes. Decided by the user.
+- **Alternatives:** the name only, the time zone fixed at the first start; neither until a design shows them.
+- **Why:** the first-run design says everything can be changed in settings, and the time zone decides what "today" is for stock and the plan, so a wrong one must be fixable.
+- **Given up:** a card no design shows; a later design may move it.
+- **Affects:** A2; [web/docs](../../web/docs/README.md#when-a-design-and-the-requirements-disagree).
+
+## 2026-12-24: Nobody chooses the colour of a person without a login
+- **Decision:** someone new gets a colour nobody has, and only that person changes it, in their own settings. A person without a login keeps the one given. Decided by the user.
+- **Alternatives:** an organiser chooses it from the person's menu on the Members card.
+- **Why:** one rule, "your colour is yours", and one control fewer. The colour only has to tell people apart, which the automatic one does.
+- **Given up:** a child's colour can't be picked for them.
+- **Affects:** A11, `identity_person.colour`.
+
+## 2026-12-24: No two people in a household have the same name
+- **Decision:** a name is refused if a current person has it, capitals ignored, whether they have a login or not. Decided by the user.
+- **Alternatives:** unique usernames only (A1), so a person without a login could share one.
+- **Why:** the plan shows names and initials, and two "Sam"s can't be told apart there.
+- **Given up:** two people who are both called Sam need to be told apart in the name typed.
+- **Affects:** A1, A5, `identity_person.display_name`.
+
 ## 2026-12-24: The household and its people are built before sign-in, then the planner, then templates
 - **Decision:** the next things built are the household and the people in it (part of A), the week planner without nutrition (F), and then template recipes (E12, F14), in that order. Sign-in, invitations and passwords (A1, A2) wait, and development mode stays until they are built. Decided by the user.
 - **Alternatives:** all of A first, sign-in included; the template editor first, before a meal can be planned from a template.

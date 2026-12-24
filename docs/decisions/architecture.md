@@ -131,6 +131,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 - **Checked:** both adapters pass their module's storage suite on a real SQLite file under Bun, and the catalog's also on **Node.js 26.15.1 with better-sqlite3 13.2.0** (all 20 tests), run from `bun test` by `modules/catalog/tests/sqlite-on-node.test.ts`. Node strips types and runs the sources as they are, so source files use only strippable syntax (no parameter properties, enums or namespaces).
 - **Affects:** [erd.md](../erd.md) sections 6 (rules 6.2, 6.7, 6.11) and 11; every table.
 
+## 2026-12-24: Two settings name the household and its first person
+- **Decision:** `GRAMSTOCK_DEV_HOUSEHOLD_NAME` ("Household" by default) and `GRAMSTOCK_DEV_PERSON_NAME` ("Organiser") are read at the first start only, when the household and the development person are made. Both are then changed on screen. Decided by the user.
+- **Alternatives:** the two fixed names, renamed on screen.
+- **Why:** there is no first-run screen yet (J1) to ask, and a household should be able to start with its own names.
+- **Given up:** two settings that go when first run is built. English defaults, whatever the household's language, as no message is involved.
+- **Affects:** J1; `host/`.
+
 ## 2026-12-21: A development mode stands in for sign-in
 - **Decision:** until sign-in is built, the host runs only when `GRAMSTOCK_DEV_MODE=1`. Every request is then made by one fixed person and user (fixed UUIDv7s in `host/src/dev-context.ts`) with the owner role and read and write permission on every installed module, in the language `GRAMSTOCK_DEV_LOCALE` and the time zone `GRAMSTOCK_DEV_TIME_ZONE` (the machine's by default). The host listens on `127.0.0.1` unless told otherwise. Without the setting it refuses to start and names it.
 - **Alternatives:** no checks at all with a default household (an easy accident to ship); a fixed token the client sends (needs sign-in's machinery without its protection); building sign-in first.

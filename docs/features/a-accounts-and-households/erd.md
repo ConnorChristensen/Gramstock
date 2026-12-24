@@ -6,6 +6,8 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - A **user** is a login. A **person** is a member of a household: someone who appears in the plan. A person may have no user (A5: a child with a gram portion); a user has one person row, in the instance's one household (A6).
 - **Credentials are separate from users** so a different sign-in method could be added later without changing users. Passwords are the only one (A1). The host authenticates and passes a verified user, person and household to every module.
 - Nutrition on/off and targets (A4) belong to the **nutrition** module ([I](../i-targets-and-guidelines/erd.md)), not here. Identity knows nothing about food.
+- **A person's name is theirs alone:** no two current people have the same one, capitals ignored, since the plan shows names and initials. A removed person's name is free again. Names are stored as typed (NFC, surrounding space removed, any script, L13), 1 to 40 characters.
+- **A colour is one of six names**, not a colour code, so each theme can draw it readably: `blue`, `green`, `yellow`, `orange`, `pink`, `violet`. A new person gets the first that no current person has; when all six are taken, the one fewest have, the first on a tie (A11).
 - A household's **time zone** is stored here because several modules need "what day is it for this household" (planner days, day-end snapshots, expiry). The host puts it in every request context (`time_zone`), so modules never ask identity.
 - A household's **language and country** are stored here for the same reason: several modules take regional defaults from them (week start, energy unit, date-label wording, data sources). See [L](../l-languages-and-regions/erd.md).
 
@@ -62,8 +64,8 @@ A member of a household, with or without a login.
 |---|---|---|
 | id | id | |
 | user_id | id → identity_user, null | null for members without a login (A5); unique |
-| display_name | text | for a person with a login, their username |
-| colour | text | A11; shown behind the person's initial |
+| display_name | text | for a person with a login, their username; unique among current people, capitals ignored |
+| colour | enum(blue, green, yellow, orange, pink, violet) | A11; shown behind the person's initial |
 | role | enum(owner, member) | owners invite and remove members |
 | archived_at | timestamp, null | left or removed (A2); kept so past plans still name them |
 
@@ -80,7 +82,9 @@ A member of a household, with or without a login.
 
 ## Events
 - `identity.household.created`: modules set up their household data.
+- `identity.household.changed`: its name or time zone, so open screens update (ERD rule 6.11).
 - `identity.person.created`, `identity.person.archived`: planner and nutrition add or hide the person.
+- `identity.person.changed`: a name or colour.
 
 ## Open questions
 1. **Does Better Auth fit?** How well it maps to one household, roles and the request context is *unverified* ([reuse.md](../../reuse.md)). Try it on its own before building on it: create the first account at setup, sign in with a username and password, and turn the session into a `RequestContext`, with every other sign-in method switched off.
