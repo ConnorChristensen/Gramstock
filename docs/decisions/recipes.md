@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: An ingredient's food is typed before its amount
+- **Decision:** on each ingredient line of the recipe editor, the food box comes first, then the amount and its unit. On a phone the food has its own line, with the amount below it. Decided by the user, who found it more natural to name the item and then say how much.
+- **Alternatives:** the amount first, as the editor's designs have it and as a written recipe reads.
+- **Why:** it is the order a person thinks in while writing a recipe down, and the unit is the food's own, so it is known once the food is chosen.
+- **Given up:** the editor reads in the other order from the recipe page's steps ("200 g Onions") and differs from its design.
+- **Affects:** E1; the editor's designs.
+
 ## 2026-12-24: What a recipe needs to be saved, and deleting one in use
 - **Decision:** decided by the user:
   - Every step needs text, even one that holds ingredients.

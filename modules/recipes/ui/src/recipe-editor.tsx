@@ -558,22 +558,7 @@ function LineRow(props: Shared & { step: Step; line: Line; at: number }) {
             <ArrowDown className="size-4" aria-hidden="true" />
           </IconButton>
         </div>
-        <Input className="h-11 w-20 shrink-0 text-end md:h-9" inputMode="decimal" aria-label={t("amount_label", { name })} aria-invalid={bad("amount_required", "amount_invalid")} value={line.amount} onChange={(event) => { set({ amount: event.target.value }); }} />
-        {/* A food's own unit, since nothing is converted yet. A category made here is given one (B16). */}
-        {line.food?.kind === "new" && isNew ? (
-          <select
-            className={`${BOX} h-11 w-16 shrink-0 py-0 md:h-9`}
-            aria-label={t("unit_label", { name })}
-            value={line.food.measure}
-            onChange={(event) => { const id = line.food?.id; const measure = event.target.value === "ml" ? "ml" : "g"; if (id !== undefined) { change((current) => setNewMeasure(current, id, measure)); } }}
-          >
-            <option value="g">{"g"}</option>
-            <option value="ml">{"ml"}</option>
-          </select>
-        ) : (
-          <span className="w-8 shrink-0 text-sm text-muted-foreground">{view === undefined ? (line.food?.kind === "new" ? unitSymbol(line.food.measure) : "") : unitSymbol(view.food.measure)}</span>
-        )}
-        <div className="min-w-0 basis-full max-md:order-last md:flex-1 md:basis-0">
+        <div className="min-w-0 basis-full max-md:order-1 md:flex-1 md:basis-0">
           <FoodPicker
             t={t}
             chosen={chosen}
@@ -586,6 +571,21 @@ function LineRow(props: Shared & { step: Step; line: Line; at: number }) {
             onCreate={(typed) => { set({ food: newFood(typed) }); }}
           />
         </div>
+        <Input className="h-11 w-20 shrink-0 text-end max-md:order-2 md:h-9" inputMode="decimal" aria-label={t("amount_label", { name })} aria-invalid={bad("amount_required", "amount_invalid")} value={line.amount} onChange={(event) => { set({ amount: event.target.value }); }} />
+        {/* A food's own unit, since nothing is converted yet. A category made here is given one (B16). */}
+        {line.food?.kind === "new" && isNew ? (
+          <select
+            className={`${BOX} h-11 w-16 shrink-0 py-0 max-md:order-2 md:h-9`}
+            aria-label={t("unit_label", { name })}
+            value={line.food.measure}
+            onChange={(event) => { const id = line.food?.id; const measure = event.target.value === "ml" ? "ml" : "g"; if (id !== undefined) { change((current) => setNewMeasure(current, id, measure)); } }}
+          >
+            <option value="g">{"g"}</option>
+            <option value="ml">{"ml"}</option>
+          </select>
+        ) : (
+          <span className="w-8 shrink-0 text-sm text-muted-foreground max-md:order-2">{view === undefined ? (line.food?.kind === "new" ? unitSymbol(line.food.measure) : "") : unitSymbol(view.food.measure)}</span>
+        )}
         <div className="ms-auto">
           <IconButton label={t("line_remove", { name })} onClick={() => { change((current) => removeLine(current, line.id)); }}>
             <X className="size-4" aria-hidden="true" />
