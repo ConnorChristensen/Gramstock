@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-24: A template is filled with food past its date only as a last resort
+- **Decision:** when a meal from a template is filled, a food that will be past its date on that day is a last resort, and is marked as such. Whether to use it is asked before cooking, not when planning (D7a). Decided by the user.
+- **Alternatives:** strictly soonest date first, past dates included; never fill with such a food; ask when planning.
+- **Why:** it is [the rule cooking follows](stock.md#2026-12-24-food-past-its-date-is-a-last-resort-and-the-person-is-asked-before-cooking), so the plan and the cook agree. Whether old food is still good is judged when it is about to be used.
+- **Given up:** a bowl can be planned around a food that is then turned down just before cooking.
+- **Affects:** D7a, F14.
+
 ## 2026-12-24: The cook confirmation of a planned meal asks who ate
 - **Decision:** cooking a planned meal shows a box of grams for each person in the household, filled in from the plan; an empty box means they didn't eat. Saving makes these the meal's portions, and their sum is what was eaten: the rest of what was made is leftovers. A meal of a later day can be cooked too, and stays on its day. Decided by the user.
 - **Alternatives:** the one "Eaten now" amount used without a plan; cooking only today's and past meals.
