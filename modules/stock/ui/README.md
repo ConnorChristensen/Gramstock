@@ -4,6 +4,7 @@ The stock screens ([D](../../../docs/features/d-stock/prd.md)), as React compone
 
 | File | What it holds |
 |---|---|
+| `src/stock-data.ts` | What the screens read and do: the packages with the foods around them, and the package actions |
 | `src/stock-view.tsx` | **The stock view (D13):** the data, the level of grouping, the search box and status filters, and the details in a panel or over the list |
 | `src/stock-table.tsx` | The dense table: a row per category or product, coloured by its worst status; with one row per product it adds brand and package size (D13, D14) |
 | `src/stock-details.tsx` | A chosen category's products, or a product's packages with their marks, dates and actions (D4, D5, D6, D8, D9, D10) |

@@ -2,11 +2,9 @@
 // The stock view (D13): what the household has, as one dense table grouped by category at the level the person chooses, with a
 // search box and status filters. It reads and changes stock only through the API the shell provides (`StockApiProvider`), and
 // takes its language as a prop.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FoldVertical, PackageOpen, Plus, ScanBarcode, Search, SearchX, TriangleAlert, UnfoldVertical } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import type { FoodId, PackageId } from "@gramstock/shared/ids";
-import { MovementId, newId } from "@gramstock/shared/ids";
+import type { FoodId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@gramstock/ui/components/dialog";
@@ -15,13 +13,12 @@ import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { AddPackagesDialog } from "./add-packages.tsx";
 import { useMediaQuery } from "@gramstock/ui/hooks/use-media-query";
-import { useStockApi } from "./api.tsx";
-import { errorMessage } from "./errors.ts";
 import { stockMessages, type Locale, type StockMessages } from "./messages.ts";
 import { useProductName } from "./product-name.ts";
-import { buildItems, buildRows, passes, sortRows, topLevel, type Filter, type Product, type Row, type Sort, type SortBy, type Status, type Tree } from "./stock-model.ts";
+import { buildRows, passes, sortRows, topLevel, type Filter, type Product, type Row, type Sort, type SortBy, type Status } from "./stock-model.ts";
+import { useStockActions, useStockData } from "./stock-data.ts";
 import { DetailsBody, DetailsHeader, detailsSummary, detailsTitle, type DetailsProps } from "./stock-details.tsx";
-import { DOT, type Actions } from "./stock-display.ts";
+import { DOT } from "./stock-display.ts";
 import { StockTable } from "./stock-table.tsx";
 import { useStoredLevel } from "./use-stored-level.ts";
 
@@ -38,65 +35,19 @@ interface Selection {
 export function StockView(props: { locale: Locale }) {
   const { locale } = props;
   const t = useMemo(() => stockMessages(locale), [locale]);
-  const api = useStockApi();
-  const queryClient = useQueryClient();
-  const [actionError, setActionError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>({ by: "date", ascending: true });
   // 0 is a row per product, 1 the categories products are directly in, and each step above that their parents.
   const [chosenLevel, setLevel] = useStoredLevel();
   const [selection, setSelection] = useState<Selection | null>(null);
-  const [done, setDone] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const wide = useMediaQuery(WIDE);
 
-  const packages = useQuery(api.stock.listPackages.queryOptions({ input: {} }));
-  const expiry = useQuery(api.stock.expiryList.queryOptions({ input: { within_days: 7 } }));
-  // One call for every product's details, however many there are: it answers for archived ones too.
-  const productIds = useMemo(() => [...new Set((packages.data ?? []).map((row) => row.product_id))].sort(), [packages.data]);
-  const foods = useQuery(api.catalog.getFoods.queryOptions({ input: { ids: productIds }, enabled: productIds.length > 0 }));
-  const allFoods = useQuery(api.catalog.listFoods.queryOptions());
-  const memberships = useQuery(api.catalog.listMemberships.queryOptions());
-
-  const products = useMemo(() => {
-    const map = new Map<FoodId, Product>();
-    for (const view of foods.data ?? []) {
-      if (view.kind === "product") {
-        map.set(view.food.id, { name: view.food.name, measure: view.food.measure, brand: view.product.brand, size: view.product.package_size });
-      }
-    }
-    return map;
-  }, [foods.data]);
-
-  const tree = useMemo<Tree>(() => {
-    const names = new Map<FoodId, string>();
-    for (const view of allFoods.data ?? []) {
-      if (view.kind === "category") {
-        names.set(view.food.id, view.food.name);
-      }
-    }
-    const parents = new Map<FoodId, FoodId[]>();
-    for (const edge of memberships.data ?? []) {
-      if (names.has(edge.category_id) && names.has(edge.member_id)) {
-        parents.set(edge.member_id, [...(parents.get(edge.member_id) ?? []), edge.category_id]);
-      }
-    }
-    return { names, parents };
-  }, [allFoods.data, memberships.data]);
-
   const nameOf = useProductName(locale);
-
-  const statuses = useMemo(() => {
-    const map = new Map<PackageId, Status | null>();
-    for (const item of expiry.data?.items ?? []) {
-      map.set(item.package.id, item.status === "unknown_type" ? null : item.status);
-    }
-    return map;
-  }, [expiry.data]);
-
-  const items = useMemo(() => buildItems(packages.data ?? [], products, tree, memberships.data ?? []), [packages.data, products, tree, memberships.data]);
+  const { items, tree, statuses, today, loading, failed, empty: none } = useStockData();
+  const { actions, done, actionError, refresh, reset } = useStockActions(t);
   const top = useMemo(() => topLevel(items, tree), [items, tree]);
   const level = Math.min(chosenLevel, top);
   const byProduct = level === 0;
@@ -104,45 +55,15 @@ export function StockView(props: { locale: Locale }) {
   // Rows are sorted and searched by the name they show.
   const named = useMemo(() => rows.map((row) => (row.categoryId === null && !byProduct ? { ...row, name: productNameOf(row, nameOf) } : row)), [rows, byProduct, nameOf]);
 
-  const refresh = async () => {
-    setActionError(null);
-    await Promise.all([queryClient.invalidateQueries({ queryKey: api.stock.listPackages.key() }), queryClient.invalidateQueries({ queryKey: api.stock.expiryList.key() })]);
-  };
   const added = async (name: string, count: number) => {
     await refresh();
     setAdding(false);
     setNotice(t("added", { name, count }));
   };
-  const onError = (error: unknown) => {
-    setDone(null);
-    setActionError(errorMessage(t, error));
-  };
-  const after = (message: string) => async () => {
-    await refresh();
-    setDone(message);
-  };
-  const open = useMutation(api.stock.openPackage.mutationOptions({ onSuccess: after(t("done_opened")), onError }));
-  const freeze = useMutation(api.stock.freezePackage.mutationOptions({ onSuccess: after(t("done_frozen")), onError }));
-  const thaw = useMutation(api.stock.thawPackage.mutationOptions({ onSuccess: after(t("done_thawed")), onError }));
-  const remove = useMutation(api.stock.removePackage.mutationOptions({ onError }));
-  const busy = open.isPending || freeze.isPending || thaw.isPending || remove.isPending;
-  const take = (id: PackageId, removedAs: "used_up" | "binned") => {
-    remove.mutate({ movement_id: newId(MovementId), package_id: id, removed_as: removedAs }, { onSuccess: () => { void after(removedAs === "used_up" ? t("done_used_up") : t("done_binned"))(); } });
-  };
-  const actions: Actions = {
-    busy,
-    open: (id) => { open.mutate({ movement_id: newId(MovementId), package_id: id }); },
-    freeze: (id) => { freeze.mutate({ movement_id: newId(MovementId), package_id: id }); },
-    thaw: (id) => { thaw.mutate({ movement_id: newId(MovementId), package_id: id }); },
-    usedUp: (id) => { take(id, "used_up"); },
-    binned: (id) => { take(id, "binned"); },
-  };
-
   const select = (next: Selection | null) => {
     setSelection(next);
-    setDone(null);
     setNotice(null);
-    setActionError(null);
+    reset();
   };
   const startAdding = () => {
     setNotice(null);
@@ -159,9 +80,7 @@ export function StockView(props: { locale: Locale }) {
     </header>
   );
 
-  const failed = [packages, foods, allFoods, memberships].filter((query) => query.isError);
-  const loading = packages.data === undefined || allFoods.data === undefined || memberships.data === undefined || (productIds.length > 0 && foods.data === undefined);
-  const empty = !loading && failed.length === 0 && packages.data.length === 0;
+  const empty = !loading && failed.length === 0 && none;
   const listing = !loading && failed.length === 0 && !empty;
 
   const shown = sortRows(named.filter((row) => passes(row, search, filter)), sort, locale);
@@ -177,7 +96,7 @@ export function StockView(props: { locale: Locale }) {
   const details: DetailsProps = {
     t,
     locale,
-    today: expiry.data?.today ?? null,
+    today,
     statuses,
     categoryNames: tree.names,
     actions,
