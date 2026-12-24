@@ -184,3 +184,4 @@ A food listed here can have no packages, keep-stocked rule or shortfall: stock r
 
 ## Open questions
 - **Near-miss duplicates (B15).** "Cumin" and "Cumin ground" should be flagged, but the docs define no matching rule: one name containing all the words of the other would also match "Pasta" with "Pasta sauce", which is a different food. Until the rule is chosen, only names with the same words are matched. A candidate rule needs examples from the household's real food list to judge.
+- **Built but not confirmed by the product owner:** the limits on names and barcodes, and how archived categories behave (both in the design notes above).
