@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-24: A workflow run keeps what was asked
+- **Decision:** `host_workflow_run` stores the request of the run, with its request context, as JSON. A later step, or a retry after a restart, reads everything from it. A run whose first step refuses is deleted, so the same ID can be confirmed again. Chosen while building; not yet confirmed by the product owner.
+- **Alternatives:** have the caller send the request again (the screen may be gone); build each step's input from what the earlier steps wrote (the leftovers' date and amount are written by none).
+- **Why:** retrying forward only works if the run can finish with nothing but the database.
+- **Given up:** what a person confirmed, and who they are, stays in the table after the run is done. A retry acts with the permissions of the time it was asked.
+- **Affects:** F8, F8a; [ERD](../erd.md#12-running-across-processes-events-request-context-workflows) section 12; `host_workflow_run`.
+
 ## 2026-12-24: Every error is saved in the database for 30 days, by the host
 - **Decision:** every error in the application is saved in the database and kept for 30 days, so that an AI helper can later turn them into actions for the user (K5). An identical error is saved once, with the number of times it occurred, and no screen lists them for now. Decided by the user. How it is done is proposed with it, with details still to be worked out: one table, `host_error`, written by the host, with codes, typed parameters and IDs.
 - **Alternatives:** a row for every occurrence, with its time; only the server's log, as text; an error table in every module, like the event tables; saving bugs but not refusals; an outside error tracker such as Sentry.

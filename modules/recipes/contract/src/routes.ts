@@ -7,8 +7,8 @@ import type { RecipesError } from "./errors.ts";
 import { RecipesError as RecipesErrorSchema } from "./errors.ts";
 import { RecipesEvent } from "./events.ts";
 import { refusalNameOf as stockRefusalNameOf } from "@gramstock/stock-contract/routes";
-import { CheckStockInput, CookIdInput, CreateRecipeInput, OutputFoodInput, PlanCookInput, RecipeCookability, RecipeIdInput, ScaleRecipeInput, UndoCheck, UpdateRecipeInput } from "./inputs.ts";
-import { CookPlanWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire } from "./wire.ts";
+import { CheckStockInput, CookIdInput, CookRequest, CreateRecipeInput, OutputFoodInput, PlanCookInput, RecipeCookability, RecipeIdInput, ScaleRecipeInput, UndoCheck, UpdateRecipeInput } from "./inputs.ts";
+import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
 export const RECIPES_CONTRACT_VERSION = "0.3.0";
@@ -85,7 +85,12 @@ export const recipesContract = {
     .route({ method: "GET", path: "/{id}/cook-plan", tags, summary: "What cooking a batch would take from stock, for the person to confirm (F8, E5). Changes nothing." })
     .input(PlanCookInput)
     .output(CookPlanWire),
+  cookRecipe: procedure
+    .route({ method: "POST", path: "/cooks", tags, summary: "Take from stock, record the cook and keep the leftovers (F8, D11, D12). The host's workflow: repeat-safe by id." })
+    .input(CookRequest)
+    .output(CookWire),
   checkUndo: procedure.route({ method: "GET", path: "/cooks/{cook_id}/undo", tags, summary: "Why a cook can't be undone, if it can't (F8a)." }).input(CookIdInput).output(UndoCheck),
+  undoCook: procedure.route({ method: "POST", path: "/cooks/{cook_id}/undo", tags, summary: "Put stock back and mark the cook undone, or refuse with the reason (F8a). Repeat-safe." }).input(CookIdInput).output(CookWire),
   listEvents: procedure
     .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })
     .input(ListEventsInput)

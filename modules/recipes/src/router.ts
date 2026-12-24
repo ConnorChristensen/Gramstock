@@ -1,12 +1,14 @@
-// The recipes HTTP API: the contract's routes (`recipesContract`) implemented over a `Recipes`. The host mounts
+// The recipes HTTP API: the contract's routes (`recipesContract`) implemented over a `Recipes`, and the host's
+// cook workflows. The host mounts
 // the result under `/recipes`; each call carries the request context. A refusal (`RecipesFailure`) becomes the
 // contract's named error with its `RecipesError` as data; anything else is a bug and passes through as a 500.
 import { implement, ORPCError } from "@orpc/server";
 import type { Recipes } from "@gramstock/recipes-contract/api";
+import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import type { RecipesError } from "@gramstock/recipes-contract/errors";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
 import { recipesContract, recipesRefusals, refusalNameOf } from "@gramstock/recipes-contract/routes";
-import { cookPlanToWire, recipeToWire, recipeViewToWire, scaledToWire, stockCheckToWire, summaryToWire } from "@gramstock/recipes-contract/wire";
+import { cookPlanToWire, cookToWire, recipeToWire, recipeViewToWire, scaledToWire, stockCheckToWire, summaryToWire } from "@gramstock/recipes-contract/wire";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
 
@@ -30,7 +32,7 @@ export async function refuseInvalidInput<Result>(options: { next: () => Promise<
   }
 }
 
-export function createRecipesRouter(recipes: Recipes) {
+export function createRecipesRouter(recipes: Recipes, workflows: CookWorkflows) {
   const os = implement(recipesContract)
     .$context<RecipesCallContext>()
     .use(async ({ next }) => {
@@ -62,7 +64,9 @@ export function createRecipesRouter(recipes: Recipes) {
       return recipe === null ? null : recipeToWire(recipe);
     }),
     planCook: os.planCook.handler(async ({ input, context }) => cookPlanToWire(await recipes.planCook(context.request, input))),
+    cookRecipe: os.cookRecipe.handler(async ({ input, context }) => cookToWire(await workflows.cook(context.request, input))),
     checkUndo: os.checkUndo.handler(({ input, context }) => recipes.checkUndo(context.request, input)),
+    undoCook: os.undoCook.handler(async ({ input, context }) => cookToWire(await workflows.undo(context.request, input))),
     listEvents: os.listEvents.handler(({ input, context }) => recipes.listEvents(context.request, input)),
   });
 }

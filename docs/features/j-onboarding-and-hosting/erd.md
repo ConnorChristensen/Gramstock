@@ -28,11 +28,13 @@ One row per run of a multi-module workflow (cook, undo cook, put shopping away, 
 | id | id | |
 | kind | enum(cook, undo_cook, put_away, change_measure, day_end_snapshot) | |
 | subject_id | text | the cook, household or date the run is about; unique with `kind` |
+| input | json | what was asked and by whom: all a retry after a restart has to go on ([decision](../../decisions/architecture.md#2026-12-24-a-workflow-run-keeps-what-was-asked)) |
 | steps_done | json | names of the steps finished |
 | status | enum(running, done) | runs are retried forward until `done` |
 | attempts | int | |
 | last_error | text, null | shown to the admin when a run keeps failing |
 | next_attempt_at | timestamp, null | retries back off |
+| created_at, updated_at | timestamp | |
 
 ### host_error
 Every error of the last 30 days (J11). One row per identical error, with a count: a repeat raises `count` and adds no row, so a bug in a loop can't fill the table.

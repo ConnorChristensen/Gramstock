@@ -1,0 +1,210 @@
+// The host's workflows (ERD section 12): actions that span modules, as repeat-safe steps retried forward. All
+// workflow code lives here. So far: cooking (F8) and undoing a cook (F8a).
+//
+// Each run is a row of `host_workflow_run` holding what was asked, so that a run cut short is finished at the
+// next start with nothing but the database. A step may run again after it succeeded: every step is repeat-safe by
+// the cook's ID. Only a workflow's first step may refuse, and then nothing is written and the row is dropped.
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
+import { RecipesFailure } from "@gramstock/recipes-contract/errors";
+import { CookRequest } from "@gramstock/recipes-contract/inputs";
+import type { CookCommand } from "@gramstock/recipes-contract/inputs";
+import type { RecipesModule } from "@gramstock/recipes/recipes";
+import { StockFailure } from "@gramstock/stock-contract/errors";
+import type { StockModule } from "@gramstock/stock/stock";
+import { Timestamp, timestampFromMillis } from "@gramstock/shared/dates";
+import { CookId } from "@gramstock/shared/ids";
+import { hasPermission, RequestContext } from "@gramstock/shared/request-context";
+import { createSerializer } from "@gramstock/shared/serializer";
+import type { Serializer } from "@gramstock/shared/serializer";
+import { uuidv7 } from "@gramstock/shared/uuid";
+import type { HostDatabase } from "./database.ts";
+import { hostWorkflowRun } from "./schema.ts";
+
+/** The longest wait between two tries of a run that keeps failing. */
+const MAX_BACKOFF_MS = 3_600_000;
+
+const CookRunInput = z.object({ context: RequestContext, request: CookRequest, cooked_at: Timestamp });
+const UndoRunInput = z.object({ context: RequestContext });
+
+type Kind = "cook" | "undo_cook";
+type Step = "deduct" | "record" | "leftovers" | "restore" | "mark_undone";
+type Run = typeof hostWorkflowRun.$inferSelect;
+
+export interface WorkflowDependencies {
+  readonly db: HostDatabase;
+  /** The connection's: a module's transaction awaits between statements, so the host's writes queue behind it. */
+  readonly serialize: Serializer;
+  readonly recipes: RecipesModule;
+  /** Left out without the stock module: a cook is then only recorded. */
+  readonly stock?: StockModule | undefined;
+  readonly now?: () => number;
+  /** Tests stop the host here: after a run is saved, after a step's work, and after the step is noted as done. */
+  readonly checkpoint?: ((at: string) => void) | undefined;
+}
+
+export interface Workflows extends CookWorkflows {
+  /** Finishes unfinished runs: all of them at start, later only those whose wait is over. */
+  resume(which: "all" | "due"): Promise<void>;
+}
+
+export function createWorkflows({ db, serialize, recipes, stock, now = Date.now, checkpoint = () => undefined }: WorkflowDependencies): Workflows {
+  /** One run at a time: two of them can't both find no run for a cook. */
+  const oneRun = createSerializer();
+
+  /** One statement on the host's table, in its turn. */
+  const query = <Result>(statement: () => Result): Promise<Result> => serialize(() => Promise.resolve(statement()));
+
+  const find = (kind: Kind, subject: CookId) =>
+    query(() => db.select().from(hostWorkflowRun).where(and(eq(hostWorkflowRun.kind, kind), eq(hostWorkflowRun.subject_id, subject))).get());
+
+  async function start(kind: Kind, subject: CookId, input: unknown): Promise<Run> {
+    const stamp = timestampFromMillis(now());
+    const run: Run = { id: uuidv7(), kind, subject_id: subject, input, steps_done: [], status: "running", attempts: 0, last_error: null, next_attempt_at: null, created_at: stamp, updated_at: stamp };
+    await query(() => db.insert(hostWorkflowRun).values(run).run());
+    checkpoint("saved");
+    return run;
+  }
+
+  async function save(id: string, changes: Partial<Run>): Promise<void> {
+    await query(() => db.update(hostWorkflowRun).set({ ...changes, updated_at: timestampFromMillis(now()) }).where(eq(hostWorkflowRun.id, id)).run());
+  }
+
+  /**
+   * Runs the steps not yet noted as done. The first may refuse: it has then written nothing, so the run is
+   * dropped and the caller told why. Any other failure leaves the run to be tried again.
+   */
+  async function finish(run: Run, steps: readonly (readonly [Step, () => Promise<unknown>])[]): Promise<void> {
+    const done = [...run.steps_done];
+    try {
+      for (const [index, [name, work]] of steps.entries()) {
+        if (done.includes(name)) {
+          continue;
+        }
+        try {
+          await work();
+        } catch (error) {
+          if (index === 0 && error instanceof StockFailure) {
+            await query(() => db.delete(hostWorkflowRun).where(eq(hostWorkflowRun.id, run.id)).run());
+            throw new RecipesFailure({ code: "stock_refused", refusal: error.error });
+          }
+          throw error;
+        }
+        checkpoint(`${name}: worked`);
+        done.push(name);
+        await save(run.id, { steps_done: done });
+        checkpoint(`${name}: noted`);
+      }
+      await save(run.id, { status: "done", last_error: null, next_attempt_at: null });
+    } catch (error) {
+      // A dropped run has no row left, and this changes nothing.
+      const attempts = run.attempts + 1;
+      const wait = Math.min(2 ** attempts * 1000, MAX_BACKOFF_MS);
+      await save(run.id, { attempts, last_error: String(error), next_attempt_at: timestampFromMillis(now() + wait) });
+      throw error;
+    }
+  }
+
+  async function runCook(run: Run): Promise<void> {
+    const { context, request, cooked_at } = CookRunInput.parse(run.input);
+    const { id: cook_id, recipe_id, made_g, eaten_g, leftovers, save_finished_weight, deductions, shortfalls } = request;
+    await finish(run, [
+      ["deduct", async () => stock?.applyDeductions(context, { cook_id, deductions, shortfalls })],
+      ["record", () => recipes.recordCook(context, { id: cook_id, recipe_id, made_g, save_finished_weight, cooked_at })],
+      [
+        "leftovers",
+        async () => {
+          if (stock === undefined || leftovers === null) {
+            return;
+          }
+          const { recipe } = await recipes.getRecipe(context, { id: recipe_id });
+          // In thousandths, so that 1000.3 less 0.1 is exactly 1000.2.
+          const amount = (Math.round(made_g * 1000) - Math.round(eaten_g * 1000)) / 1000;
+          await stock.addPackages(context, {
+            ids: [leftovers.package_id],
+            product_id: recipe.output_food_id,
+            amount,
+            date: leftovers.date,
+            frozen: leftovers.frozen,
+            added_via: "cook",
+            cook_id,
+            date_is_default: leftovers.date_is_default,
+          });
+        },
+      ],
+    ]);
+  }
+
+  async function runUndo(run: Run): Promise<void> {
+    const { context } = UndoRunInput.parse(run.input);
+    const cook_id = CookId.parse(run.subject_id);
+    await finish(run, [
+      ["restore", async () => stock?.undoCook(context, { cook_id })],
+      ["mark_undone", () => recipes.markCookUndone(context, { cook_id })],
+    ]);
+  }
+
+  /** The same request again, whatever it was sent with: the same cook. */
+  function isSame(run: Run, request: CookCommand): boolean {
+    return JSON.stringify(CookRunInput.parse(run.input).request) === JSON.stringify(request);
+  }
+
+  return {
+    cook: (context, input) =>
+      oneRun(async () => {
+        const request = CookRequest.parse(input);
+        let run = await find("cook", request.id);
+        if (run === undefined) {
+          await recipes.checkCook(context, request);
+          run = await start("cook", request.id, CookRunInput.parse({ context, request, cooked_at: timestampFromMillis(now()) }));
+        } else if (!isSame(run, request)) {
+          throw new RecipesFailure({ code: "id_in_use", id: request.id });
+        }
+        if (run.status !== "done") {
+          await runCook(run);
+        }
+        return recipes.getCook(context, { cook_id: request.id });
+      }),
+
+    undo: (context, { cook_id: raw }) =>
+      oneRun(async () => {
+        // The last step needs it, and by then stock would already be put back.
+        if (!hasPermission(context, "recipes:write")) {
+          throw new RecipesFailure({ code: "permission_denied", permission: "recipes:write" });
+        }
+        const cook_id = CookId.parse(raw);
+        const cooking = await find("cook", cook_id);
+        const cook = await recipes.getCook(context, { cook_id });
+        if (cooking !== undefined && cooking.status !== "done") {
+          throw new RecipesFailure({ code: "cook_unfinished", cook_id });
+        }
+        const undoing = await find("undo_cook", cook_id);
+        if (undoing === undefined && cook.undone_at !== null) {
+          return cook;
+        }
+        const run = undoing ?? (await start("undo_cook", cook_id, { context }));
+        if (run.status !== "done") {
+          await runUndo(run);
+        }
+        return recipes.getCook(context, { cook_id });
+      }),
+
+    resume: (which) =>
+      oneRun(async () => {
+        const running = await query(() => db.select().from(hostWorkflowRun).where(eq(hostWorkflowRun.status, "running")).all());
+        const at = timestampFromMillis(now());
+        for (const run of running.toSorted((a, b) => (a.id < b.id ? -1 : 1))) {
+          if (which === "due" && run.next_attempt_at !== null && run.next_attempt_at > at) {
+            continue;
+          }
+          try {
+            await (run.kind === "cook" ? runCook(run) : runUndo(run));
+          } catch (error) {
+            // The row has the error and when to try again; the other runs go on.
+            console.error(`${run.kind} of ${run.subject_id} is not finished:`, error);
+          }
+        }
+      }),
+  };
+}

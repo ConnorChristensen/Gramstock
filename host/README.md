@@ -8,9 +8,10 @@ One Hono process on Bun that mounts the installed modules (catalog, stock and re
 | `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
 | `src/dev-context.ts` | The request context of development mode |
 | `src/app.ts` | The routes: `/catalog/*`, `/stock/*`, `/recipes/*`, `/lookup/barcode/{barcode}`, `/events`, `/live`, `/modules` |
+| `src/workflows.ts` | Cooking and undo, as repeat-safe steps saved in `host_workflow_run`; unfinished runs are retried at start and then once a minute, backing off |
 | `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
 | `src/main.ts` | Wires the real catalog into stock and recipes, and stock into recipes, on one connection and one serializer, and starts the server |
-| `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`) and their migration |
+| `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`, `host_workflow_run`) and their migrations |
 | `tests/` | Config checks, and the whole flow over HTTP |
 
 ## Development mode
@@ -69,6 +70,8 @@ c "$B/recipes/$RECIPE/scaled?target_g=1000"
 c $B/recipes/cookable                              # what each recipe is missing from stock
 c "$B/recipes/$RECIPE/stock?target_g=1000"          # what stock has for each ingredient
 ```
+`GET $B/recipes/$RECIPE/cook-plan` says what cooking it would take, and `POST $B/recipes/cooks` cooks it, with `POST $B/recipes/cooks/<cook id>/undo` to undo; the body is in `modules/recipes/contract/openapi.json`.
+
 To save a change, `PUT $B/recipes/$RECIPE` sends the whole recipe without `output_food_id` and with `expected_updated_at`, the `recipe.updated_at` last read. `POST $B/recipes/$RECIPE/archive` deletes it.
 
 Stop and start the host: the data is still there. Every route, with its inputs and refusals, is in each module's generated `contract/openapi.json`.

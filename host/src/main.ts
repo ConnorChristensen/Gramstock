@@ -16,6 +16,7 @@ import type { HostConfig } from "./config.ts";
 import { migrateAll, openDatabase } from "./database.ts";
 import type { HostDatabase } from "./database.ts";
 import { devContext } from "./dev-context.ts";
+import { createWorkflows } from "./workflows.ts";
 import { version } from "../package.json" with { type: "json" };
 
 /** Everything the host runs on: the database, the modules wired together, and the HTTP app. */
@@ -24,6 +25,8 @@ export function createHost(
   db: HostDatabase = openDatabase(config.databasePath),
   /** Tests pass a fake; otherwise unknown barcodes go to Open Food Facts. */
   lookup: BarcodeLookupPort = createOpenFoodFacts({ baseUrl: config.openFoodFactsUrl, minGapMs: config.openFoodFactsGapMs, version, fetch: (url, init) => fetch(url, init), sleep: (milliseconds) => Bun.sleep(milliseconds) }),
+  /** Tests stop a workflow partway with this. */
+  checkpoint?: (at: string) => void,
 ) {
   migrateAll(db);
   // One connection, so one serializer: transactions of different modules wait for each other.
@@ -32,8 +35,9 @@ export function createHost(
   const stock = createStock({ storage: createStockStorage(db, { serialize }), catalog });
   const recipes = createRecipes({ storage: createRecipesStorage(db, { serialize }), catalog, stock });
   const context = devContext(config.devLocale, config.devTimeZone);
-  const app = createApp({ db, catalog, stock, recipes, lookup, contextOf: () => Promise.resolve(context) });
-  return { app, catalog, stock, recipes, lookup, db };
+  const workflows = createWorkflows({ db, serialize, recipes, stock, checkpoint });
+  const app = createApp({ db, catalog, stock, recipes, workflows, lookup, contextOf: () => Promise.resolve(context) });
+  return { app, catalog, stock, recipes, workflows, lookup, db };
 }
 
 /** What the previous run of this file left to end, when `bun --hot` ran it again in the same process. */
@@ -45,7 +49,12 @@ const previousRun = (globalThis.__gramstockRun ??= {});
 if (import.meta.main) {
   try {
     const config = loadConfig(Bun.env);
-    const { app, catalog, stock, recipes, db } = createHost(config);
+    const { app, catalog, stock, recipes, workflows, db } = createHost(config);
+    // Runs cut short by the last stop are finished before anything is served (ERD section 12); one that fails
+    // again is retried once a minute, backing off.
+    await workflows.resume("all");
+    const resumeTimer = setInterval(() => void workflows.resume("due").catch(console.error), 60_000);
+    resumeTimer.unref();
     // Events older than 30 days are deleted (ERD section 12): at start, then once a day.
     const prune = async () => {
       const deleted = (await catalog.pruneEvents()) + (await stock.pruneEvents()) + (await recipes.pruneEvents());
@@ -61,6 +70,7 @@ if (import.meta.main) {
     previousRun.end?.();
     previousRun.end = () => {
       clearInterval(pruneTimer);
+      clearInterval(resumeTimer);
       db.$client.close();
     };
     const server = Bun.serve({ hostname: config.host, port: config.port, fetch: app.fetch });

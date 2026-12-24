@@ -3,7 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
-- Contract version 0.3.0: plan, check and record a cook, mark it undone and say whether it can be (E2, E5, F8, F8a); recipes carry their last cook. The stock port grows to match.
+- Contract version 0.3.0: plan, check and record a cook, mark it undone and say whether it can be (E2, E5, F8, F8a); recipes carry their last cook. The stock port grows to match, and `createRecipesRouter` takes the host's cook workflows for `POST /cooks` and the undo.
 - Screens: an ingredient on a recipe's page opens its food and its stock beside the recipe, in two tabs (E1). `RecipePage` takes a `food` and an optional `stock` prop that draw them.
 - Screens: a Stock column and a "Cookable now" filter on the list, and an In stock column on a recipe's page (E8).
 - Contract version 0.2.0: `cookableRecipes` and `checkStock` say what can be cooked from stock, with an optional stock port (E5, E8, B9a).

@@ -2,13 +2,17 @@
 // schemas. Paths and statuses over HTTP are tested in the host.
 import { expect, test } from "bun:test";
 import { createRouterClient, ORPCError } from "@orpc/server";
+import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import { RecipesError } from "@gramstock/recipes-contract/errors";
 import { createRecipesRouter, refuseInvalidInput } from "../src/router.ts";
 import { draft, newFixture } from "./support.ts";
 
+/** Cooking is the host's: its routes are tested there. */
+const noWorkflows: CookWorkflows = { cook: () => Promise.reject(new Error("not here")), undo: () => Promise.reject(new Error("not here")) };
+
 test("amounts are plain numbers in g or ml on the wire", async () => {
   const fixture = newFixture();
-  const client = createRouterClient(createRecipesRouter(fixture.recipes), { context: { request: fixture.home } });
+  const client = createRouterClient(createRecipesRouter(fixture.recipes, noWorkflows), { context: { request: fixture.home } });
   const input = { ...draft("Test Chili", [[fixture.catalog.product("Test Rice"), 100.5]]), finished_weight_g: 1500 };
   const made = await client.createRecipe(input);
   expect(made.ingredients.map((row) => row.amount)).toEqual([100.5]);
@@ -22,7 +26,7 @@ test("amounts are plain numbers in g or ml on the wire", async () => {
 
 test("a refusal carries its status and the module's code", async () => {
   const fixture = newFixture();
-  const client = createRouterClient(createRecipesRouter(fixture.recipes), { context: { request: fixture.home }, interceptors: [refuseInvalidInput] });
+  const client = createRouterClient(createRecipesRouter(fixture.recipes, noWorkflows), { context: { request: fixture.home }, interceptors: [refuseInvalidInput] });
   const refused = async (work: () => Promise<unknown>) => {
     try {
       await work();

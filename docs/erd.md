@@ -363,7 +363,7 @@ Six actions span several modules: **cooking** (F8), **undoing a cook** (F8a), **
 
 | Workflow | Steps (each repeat-safe) |
 |---|---|
-| Cook | stock applies deductions and shortfalls (else refuses, and nothing is written) → recipes records the cook → stock adds leftovers → planner marks the entry cooked |
+| Cook | recipes checks that the whole cook can be done (else refuses) → stock applies deductions and shortfalls (else refuses, and nothing is written) → recipes records the cook → stock adds leftovers → planner marks the entry cooked |
 | Undo cook | stock checks undo is allowed (else refuses with the reason) → stock reverses deductions and removes leftovers → planner returns the entry to planned → recipes marks the cook undone |
 | Put shopping away | for each checked entry: stock adds the package → shopping marks it put away |
 | Change measure | every installed module reports whether it refers to the food (any reference refuses, with the list) → nutrition converts the food's values with its density (none: refuse) → catalog changes `measure` |

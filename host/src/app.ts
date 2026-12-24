@@ -15,6 +15,7 @@ import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import { catalogRefusals, refusalNameOf as catalogRefusalName } from "@gramstock/catalog-contract/routes";
 import type { CatalogModule } from "@gramstock/catalog/catalog";
 import { createCatalogRouter, refuseInvalidInput as refuseInvalidCatalogInput } from "@gramstock/catalog/router";
+import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
 import { recipesRefusals, refusalNameOf as recipesRefusalName } from "@gramstock/recipes-contract/routes";
 import type { RecipesModule } from "@gramstock/recipes/recipes";
@@ -41,6 +42,8 @@ export interface AppDependencies {
   readonly catalog: CatalogModule;
   readonly stock: StockModule;
   readonly recipes: RecipesModule;
+  /** Cooking and undo, which span stock and recipes (ERD section 12). */
+  readonly workflows: CookWorkflows;
   /** Where a barcode the catalog doesn't know is looked up (D3). */
   readonly lookup: BarcodeLookupPort;
   /** Who is making this request (ERD section 12). Development mode answers with one fixed person. */
@@ -85,7 +88,7 @@ function refusalOf(error: unknown): { name: string; status: 400 | 403 | 404 | 40
 }
 
 export function createApp(deps: AppDependencies): Hono {
-  const { db, catalog, stock, recipes, lookup, contextOf } = deps;
+  const { db, catalog, stock, recipes, workflows, lookup, contextOf } = deps;
   const liveTiming = deps.liveTiming ?? DEFAULT_LIVE_TIMING;
   const now = deps.now ?? Date.now;
   // A query string holds only text: the plugin reads "7" as the number and "true" as the boolean where the schema says so.
@@ -97,7 +100,7 @@ export function createApp(deps: AppDependencies): Hono {
     plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
     clientInterceptors: [refuseInvalidStockInput],
   });
-  const recipesHandler = new OpenAPIHandler(createRecipesRouter(recipes), {
+  const recipesHandler = new OpenAPIHandler(createRecipesRouter(recipes, workflows), {
     plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
     clientInterceptors: [refuseInvalidRecipesInput],
   });

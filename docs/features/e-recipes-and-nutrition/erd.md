@@ -141,7 +141,9 @@ The cook's deductions are the `stock_movement` rows with its `cook_id`; its left
 3. On confirm: stock applies the deductions and records shortfalls, recipes writes the `recipes_cook`, and stock adds the leftovers package (batch minus the portions served). Optional ingredients are deducted, but a missing one is no shortfall ([decision](../../decisions/recipes.md#2026-12-24-optional-ingredients-are-deducted-and-a-missing-one-is-no-shortfall)). If stock refuses because a package changed, nothing is written and it is planned again ([decision](../../decisions/recipes.md#2026-12-24-a-cook-takes-from-stock-before-it-is-recorded)).
 4. Without the stock module, steps 1–3 skip stock: the cook is recorded and nothing is deducted.
 
-Step 3 runs as the host's **cook workflow** ([overview](../../erd.md#12-running-across-processes-events-request-context-workflows)): the cook's ID is created first, every step carries it, and a step repeated after a crash changes nothing. Stock applies a cook's deductions only once per `cook_id`.
+Before step 3 writes anything, recipes checks what a later step could refuse (the recipe, the amounts, the dish's date type and the leftovers' date), as a workflow can't refuse halfway.
+
+Step 3 runs as the host's **cook workflow** ([overview](../../erd.md#12-running-across-processes-events-request-context-workflows)): the cook's ID is created first, every step carries it, and a step repeated after a crash changes nothing. Stock applies a cook's deductions only once per `cook_id`. Undoing (F8a) is a workflow too: stock puts back and takes the leftovers, or refuses; then recipes marks the cook undone. A cook still being saved can't be undone yet.
 
 ## nutrition tables
 
