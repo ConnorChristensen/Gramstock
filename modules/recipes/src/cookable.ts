@@ -9,6 +9,7 @@ import type { IngredientRecord } from "@gramstock/recipes-contract/records";
 import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import type { FoodId } from "@gramstock/shared/ids";
+import { shareOut } from "@gramstock/shared/share";
 import { scaled } from "./weight.ts";
 
 /** A dish that can be made: its recipe's ingredients and what they make. */
@@ -61,86 +62,20 @@ function dishesInOrder(ingredients: readonly IngredientRecord[], dishes: Readonl
   return after.reverse();
 }
 
-/**
- * Gives each food as much as it can of the products it may draw on, earlier foods first. A later food may
- * move an earlier one to another of its products, but never takes away from its total, so overlapping
- * categories are matched as well as they can be.
- */
+/** How much of each food's need stock covers, one package counted once however many foods could use it. */
 function share(need: ReadonlyMap<FoodId, number>, stock: Stock): Map<FoodId, number> {
-  const left = new Map<FoodId, number>();
-  const sources = new Map<FoodId, FoodId[]>();
-  for (const food of need.keys()) {
+  const holds = new Map<FoodId, number>();
+  const demands = Array.from(need, ([food, wanted]) => {
     const view = stock.get(food);
     const holdings = view?.status === "stocked" ? view.holdings : [];
-    sources.set(food, holdings.map((holding) => holding.product_id));
     for (const holding of holdings) {
-      left.set(holding.product_id, holding.amount);
+      holds.set(holding.product_id, holding.amount);
     }
-  }
-  /** What each product has given to each food. */
-  const given = new Map<FoodId, Map<FoodId, number>>();
-  const have = new Map<FoodId, number>();
-  const move = (product: FoodId, food: FoodId, amount: number): void => {
-    const to = given.get(product) ?? new Map<FoodId, number>();
-    to.set(food, (to.get(food) ?? 0) + amount);
-    given.set(product, to);
-  };
-
-  /** A way to get more to `start`: through products held by others, to one with something left. */
-  const path = (start: FoodId): { food: FoodId; product: FoodId }[] | null => {
-    const paths = new Map<FoodId, { food: FoodId; product: FoodId }[]>([[start, []]]);
-    const tried = new Set<FoodId>();
-    for (const [food, steps] of paths) {
-      for (const product of sources.get(food) ?? []) {
-        if (tried.has(product)) {
-          continue;
-        }
-        tried.add(product);
-        const next = [...steps, { food, product }];
-        if ((left.get(product) ?? 0) > 0) {
-          return next;
-        }
-        for (const [holder, amount] of given.get(product) ?? []) {
-          if (amount > 0 && !paths.has(holder)) {
-            paths.set(holder, next);
-          }
-        }
-      }
-    }
-    return null;
-  };
-
-  const exact = (food: FoodId) => (sources.get(food) ?? []).every((product) => product === food);
-  const order = [...need.keys()].sort((a, b) => Number(exact(b)) - Number(exact(a)) || (sources.get(a)?.length ?? 0) - (sources.get(b)?.length ?? 0));
-  for (const food of order) {
-    const wanted = need.get(food) ?? 0;
-    let got = 0;
-    for (let found = path(food); got < wanted && found !== null; found = path(food)) {
-      const end = found.at(-1);
-      if (end === undefined) {
-        break;
-      }
-      // What can travel the whole way: what is wanted, what is left at the end, and what each holder along it has to give up.
-      let amount = Math.min(wanted - got, left.get(end.product) ?? 0);
-      for (const [index, step] of found.entries()) {
-        const previous = found[index - 1];
-        if (previous !== undefined) {
-          amount = Math.min(amount, given.get(previous.product)?.get(step.food) ?? 0);
-        }
-      }
-      left.set(end.product, (left.get(end.product) ?? 0) - amount);
-      for (const [index, step] of found.entries()) {
-        const previous = found[index - 1];
-        if (previous !== undefined) {
-          move(previous.product, step.food, -amount);
-        }
-        move(step.product, step.food, amount);
-      }
-      got += amount;
-    }
-    have.set(food, got);
-  }
-  return have;
+    const sources = holdings.map((holding) => holding.product_id);
+    return { key: food, wanted, sources, products: sources.length, exact: sources.every((product) => product === food) };
+  });
+  const taken = shareOut(demands, holds);
+  return new Map(Array.from(taken, ([food, from]) => [food, [...from.values()].reduce((sum, amount) => sum + amount, 0)]));
 }
 
 export function checkBatch(ingredients: readonly IngredientRecord[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): Batch {
