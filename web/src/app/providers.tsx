@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { CatalogApiProvider } from "@gramstock/catalog-ui/api";
+import { IdentityApiProvider } from "@gramstock/identity-ui/api";
 import { RecipesApiProvider } from "@gramstock/recipes-ui/api";
 import { StockApiProvider } from "@gramstock/stock-ui/api";
 import { createApi } from "../api/clients.ts";
@@ -15,7 +16,9 @@ export function Providers(props: { children: ReactNode }) {
       <StockApiProvider api={api}>
         <CatalogApiProvider api={api}>
           <RecipesApiProvider api={api}>
-            <LiveUpdates address="/api">{props.children}</LiveUpdates>
+            <IdentityApiProvider api={api}>
+              <LiveUpdates address="/api">{props.children}</LiveUpdates>
+            </IdentityApiProvider>
           </RecipesApiProvider>
         </CatalogApiProvider>
       </StockApiProvider>

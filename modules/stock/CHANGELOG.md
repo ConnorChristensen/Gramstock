@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: `SettingsView` takes other modules' household cards (A2), and its own setting is drawn as a card.
 - Contract version 0.8.0: a cook's dry run takes packages past their date last, marks them (`past`, `optional`) and can leave packages out (`without`); `applyDeductions` refuses one not named in `past_date_ok` (`package_past_date`); `availableMany` can leave out expired packages, those past their date, or named ones (D7a, E8).
 - Contract version 0.7.0: a line of a cook's dry run can be `optional` (shared out after the required ones, never a shortfall), leftovers can carry their default date as a default (`date_is_default`), and `checkUndoCook` says why a cook can't be undone (D11, D12, F8a).
 - Contract version 0.6.0: a cook's deductions (`planDeductions`, `applyDeductions`), shortfalls (`listShortfalls`), leftovers (`addPackages` with `cook_id`) and `undoCook` (D7, D11, D12, F8a). Packages and movements carry `cook_id`, movements also `previous_date_origin`; new table `stock_shortfall`. The storage port lists by cook and keeps shortfalls.

@@ -1,5 +1,5 @@
 "use client";
-// The household's stock settings page. For now one setting: the order the digits of a date printed on a package are typed in
+// The settings page. Stock's own household setting is for now one: the order the digits of a date printed on a package are typed in
 // (C6). Caution and the reminder time (C4, D14) are kept by stock too but have nothing to act on yet, so the page does not offer them.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
@@ -15,8 +15,11 @@ const ORDERS = ["dmy", "mdy"] as const;
 
 const TABS = ["household", "personal"] as const;
 
-/** `personal` is the asking person's own cards, from whichever modules have them: without any, the page is the household's alone. */
-export function SettingsView(props: { locale: Locale; personal?: ReactNode }) {
+/**
+ * `household` and `personal` are other modules' cards: the household's come before stock's, the asking person's are on
+ * their own tab. Without any personal ones the page is the household's alone.
+ */
+export function SettingsView(props: { locale: Locale; household?: ReactNode; personal?: ReactNode }) {
   const t = useMemo(() => stockMessages(props.locale), [props.locale]);
   const api = useStockApi();
   const queryClient = useQueryClient();
@@ -53,8 +56,14 @@ export function SettingsView(props: { locale: Locale; personal?: ReactNode }) {
       <a href="/stock" className="text-sm underline">{t("settings_back")}</a>
     </div>
   );
-  const tabbed = (household: ReactNode) =>
-    props.personal === undefined ? (
+  const tabbed = (own: ReactNode) => {
+    const household = (
+      <>
+        {props.household}
+        {own}
+      </>
+    );
+    return props.personal === undefined ? (
       household
     ) : (
       <>
@@ -70,6 +79,7 @@ export function SettingsView(props: { locale: Locale; personal?: ReactNode }) {
         <div role="tabpanel" className="flex flex-col gap-4" hidden={tab !== "personal"}>{props.personal}</div>
       </>
     );
+  };
   // A failed refetch (the connection dropped) must not take the form away: only a read that never succeeded is a failure.
   if (settings.isError && opened === undefined) {
     return (
@@ -120,7 +130,7 @@ export function SettingsView(props: { locale: Locale; personal?: ReactNode }) {
             </Alert>
           ) : null}
           <form
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-4 rounded-xl border p-4"
             onSubmit={(event) => {
               event.preventDefault();
               setSaved(false);

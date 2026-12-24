@@ -16,7 +16,7 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 | `/recipes/<id>/cooked` | Cook confirmation (F8); `?make=` is the batch in grams | recipes | Yes, without who ate | [Cook confirmation](<design/Desktop/Cook confirmation.png>) |
 | `/plan` | The week planner | planner | No | [Week planner](<design/Desktop/Week planner (nutrition on).png>) |
 | `/shopping` | The shopping list | shopping | No | [Shopping list](<design/Desktop/Shopping list, filling from the plan.png>) |
-| `/settings` | Household and personal settings | each module adds its section | Household: date order only. Personal: product names only | [Settings](<design/Desktop/Settings.png>) |
+| `/settings` | Household and personal settings | each module adds its section | Household: name and time zone, members, date order. Personal: colour, product names | [Settings](<design/Desktop/Settings.png>) |
 | `/setup`, `/sign-in`, `/welcome` | Certificate setup, sign-in, first run | host, identity | No | [Certificate setup](<design/Desktop/Certificate setup.png>), [sign-in](<design/Desktop/Sign in.png>), [first run](<design/Desktop/First run, 2 of 6.png>) |
 
 A screen whose module isn't installed is not in the navigation and its address is not found. A pantry install (catalog + stock) shows Scan, Stock, Foods and Settings ([design](<design/Desktop/Stock, pantry-only install.png>)).
@@ -37,7 +37,7 @@ Rejected: a hamburger menu for everything (hides the daily jobs behind a tap); a
 - **A floating button for the screen's main action** where the screen has one: Save on a form, Add on a list. It sits at the bottom end, above the phone's bottom bar.
 
 ## Before the other modules and sign-in are built
-The side bar shows the app's name without the household's name and has no signed-in person at its foot, since neither exists until identity is built. With the pantry's screens and recipes, the phone's bar shows all five (Scan, Stock, Recipes, Foods, Settings) and needs no More sheet. **Proposed:** the five places above, with the sheet, arrive with the next screen, since a bar holds no more than five.
+The side bar has no signed-in person at its foot, since nobody is signed in until sign-in is built. With the pantry's screens and recipes, the phone's bar shows all five (Scan, Stock, Recipes, Foods, Settings) and needs no More sheet. **Proposed:** the five places above, with the sheet, arrive with the next screen, since a bar holds no more than five.
 
 ## Gaps between the designs and the code
 - The food form still has "Back to stock" in its header and after saving (principle 1).
