@@ -3,6 +3,11 @@
 import type { z } from "zod";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
 import type { RecipesError } from "@gramstock/recipes-contract/errors";
+import type { IngredientRecord } from "@gramstock/recipes-contract/records";
+import { gram, Grams } from "@gramstock/shared/amounts/gram";
+import { millilitre } from "@gramstock/shared/amounts/millilitre";
+import { AmountError } from "@gramstock/shared/amounts/shared";
+import type { Measure } from "@gramstock/shared/amounts/shared";
 import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { hasPermission } from "@gramstock/shared/request-context";
@@ -41,4 +46,23 @@ export function requirePermission(context: RequestContext, permission: Permissio
 export function nextVersion(now: Timestamp, previous: Timestamp): Timestamp {
   const later = timestampToMillis(previous) + 1;
   return timestampToMillis(now) >= later ? now : timestampFromMillis(later);
+}
+
+/** An amount that has to be above 0, in the unit of `measure`. */
+export function positiveAmount(measure: Measure, value: number, field: string): IngredientRecord["amount"] {
+  if (value === 0) {
+    return fail({ code: "invalid_input", field, reason: "too_small" });
+  }
+  try {
+    return measure === "g" ? gram.of(value) : millilitre.of(value);
+  } catch (error) {
+    if (error instanceof AmountError) {
+      return fail({ code: "invalid_amount", field, reason: error.code });
+    }
+    throw error;
+  }
+}
+
+export function positiveGrams(value: number, field: string): Grams {
+  return Grams.parse(positiveAmount("g", value, field));
 }

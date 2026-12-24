@@ -193,6 +193,17 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
   - Only parts that could draw on the same stock are tried together. Combinations are limited to 2,000 a template; beyond that the answer is null, not a guess.
   - A template with only optional parts is cookable, as nothing in it is required.
 
+## Made by recipes for the planner (F14)
+A meal from a template cooks a recipe of its own, a **bowl**: `from_template_id` is set, and the recipe and its dish live and die with the meal.
+- **Filling** (`fill_template`): for a day, a number of people and the meals before, each part's foods in the order they are offered, and those it takes.
+  - The meals before take their share first, as in the plan's own check (F9), from the packages that go off first. What they leave is judged against the meal's day (`available_on`, D).
+  - A food is offered as in date, needing frozen packages, needing ones past their date, or short, in that order; within each, soonest date first, and among short ones the one that gets furthest. A deleted food, or a dish whose recipe is in a loop, isn't offered.
+  - Parts that aren't optional are filled first, by the same search as "cookable now", so an optional one never takes what they need.
+- **Its recipe:** one step for each part that has a food, holding everyone's amounts. The step is the part's instructions, or the names of its foods when it has none. `no_cooking` is set, because a portion is the sum of its amounts, so the batch always weighs what went in.
+- **Two names:** the recipe has the template's, which the plan shows; the dish has the date as well, in the language of whoever planned it. It is the one recipe whose dish isn't named after it.
+- **Made in two calls.** The first checks the bowl and works out the whole recipe, IDs included; the second writes it. The host saves the first one's answer, so a retry doesn't depend on a template or food that changed meanwhile.
+- `create_recipe`'s counterparts `update_recipe` and `archive_recipe` refuse a bowl: it changes only with its meal.
+
 ## Open questions
 1. **How an amount is stored as it was typed,** once units other than the food's own are offered ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)). `spoon` and `spoon_count` can't hold "200 ml" of a food in grams; `entered_unit` and `entered_amount` would.
 2. **Built but not confirmed by the product owner:**

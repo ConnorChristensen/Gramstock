@@ -105,6 +105,8 @@ export function errorMessage(t: RecipesMessages, error: unknown, names: Names): 
     case "leftovers_mismatch":
     case "finished_weight_known":
       return t("refused_cook_stale");
+    case "recipe_of_meal":
+      return t("refused_recipe_of_meal");
     case "meal_refused":
       return t("refused_meal");
     case "no_steps":

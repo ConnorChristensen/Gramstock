@@ -51,7 +51,7 @@ function food(id: string, name: string, options: { dish?: boolean; archived?: bo
 const FOODS = [food(ONIONS, "Test Onions"), food(BEANS, "Test Beans"), food(SAUCE_DISH, "Test Sauce", { dish: true }), food(CHILI_DISH, "Test Chili", { dish: true }), food(GONE, "Test Gone", { archived: true })];
 
 function recipe(id: string, dish: string, name: string) {
-  return { id, output_food_id: dish, name, no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, archived_at: null, created_at: VERSION, updated_at: VERSION };
+  return { id, output_food_id: dish, from_template_id: null, name, no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, archived_at: null, created_at: VERSION, updated_at: VERSION };
 }
 const step = (id: number, position: number, text: string) => ({ id: uuid(id), recipe_id: CHILI, position, text, created_at: VERSION, updated_at: VERSION });
 const line = (id: number, stepId: number, position: number, foodId: string, amount: number) => ({ id: uuid(id), recipe_id: CHILI, step_id: uuid(stepId), position, food_id: foodId, amount, optional: false, note: null, created_at: VERSION, updated_at: VERSION });
@@ -107,10 +107,10 @@ function oldPlan(without: unknown, optional: boolean) {
   };
 }
 
-function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null } = {}) {
+function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean } = {}) {
   const calls: Call[] = [];
   const chili = {
-    recipe: recipe(CHILI, CHILI_DISH, "Test Chili"),
+    recipe: { ...recipe(CHILI, CHILI_DISH, "Test Chili"), from_template_id: options.ofMeal === true ? uuid(50) : null },
     steps: [step(20, 0, "Fry the onions."), step(21, 1, "Simmer.")],
     ingredients: [line(30, 20, 0, options.ingredient ?? ONIONS, 200), line(31, 21, 0, SAUCE_DISH, 300)],
     finished: { weight_g: 500, estimated: true },
@@ -135,7 +135,7 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
         case "getRecipe":
           return Promise.resolve(structuredClone(options.open === "sauce" ? { ...chili, recipe: recipe(SAUCE, SAUCE_DISH, "Test Sauce"), steps: [], ingredients: [] } : chili));
         case "listTemplates":
-          return Promise.resolve(options.templates === true ? [{ template: { id: uuid(50), name: "Test Bowl", archived_at: null, created_at: VERSION, updated_at: VERSION }, parts: BOWL_PARTS, deleted_food_ids: [] }] : []);
+          return Promise.resolve(options.templates === true ? [{ template: { id: uuid(50), name: "Test Bowl", archived_at: null, created_at: VERSION, updated_at: VERSION }, parts: BOWL_PARTS, deleted_food_ids: [], last_cooked_at: options.cooked ?? null }] : []);
         case "listRecipes":
           return Promise.resolve([
             { recipe: chili.recipe, finished: chili.finished, loop: null, food_ids: [ONIONS, SAUCE_DISH], last_cook: null },
@@ -219,6 +219,19 @@ test("E12: templates are listed with the recipes by name, marked, and open their
   await user.type(screen.getByRole("searchbox"), "bowl");
   await waitFor(() => { expect(screen.queryByRole("link", { name: "Test Chili" })).toBeNull(); });
   expect(screen.getByRole("link", { name: /Test Bowl/u })).toBeTruthy();
+});
+
+test("F14: a template says when a meal made from it was last cooked", async () => {
+  show(fakeHost({ templates: true, cooked: "2026-01-01T10:00:00.000Z" }).api, <RecipeList locale="en" />);
+  const row = await screen.findByRole("row", { name: /Test Bowl/u });
+  expect(row.textContent).not.toContain("Never");
+  expect(row.textContent).toMatch(/Jan/u);
+});
+
+test("F14: the recipe of a planned meal can be cooked but not edited", async () => {
+  show(fakeHost({ ofMeal: true }).api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
+  expect(await screen.findByRole("link", { name: "Start cooking" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Edit" })).toBeNull();
 });
 
 test("E12: a template is found by its parts and the foods it allows", async () => {

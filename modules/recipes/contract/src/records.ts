@@ -36,6 +36,8 @@ export const RecipeRecord = z.object({
   id: RecipeId,
   /** The dish: a `prepared` product of the catalog, one per recipe. */
   output_food_id: FoodId,
+  /** F14: set on the recipe made for one meal from a template. It isn't listed, and is deleted with its meal. */
+  from_template_id: RecipeTemplateId.nullable(),
   name: RecipeName,
   /** E3: the finished weight is always the sum of the ingredients. */
   no_cooking: z.boolean(),

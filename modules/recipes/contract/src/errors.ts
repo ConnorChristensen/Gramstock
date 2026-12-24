@@ -20,6 +20,8 @@ export const RecipesError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("recipe_not_found"), recipe_id: RecipeId }),
   /** The recipe was deleted: it can be read but not changed. */
   z.object({ code: z.literal("recipe_archived"), recipe_id: RecipeId }),
+  /** F14: the recipe belongs to one planned meal, so it is not changed or deleted by itself. */
+  z.object({ code: z.literal("recipe_of_meal"), recipe_id: RecipeId }),
   /** The ID already belongs to something else (a repeat of the same request is fine). */
   z.object({ code: z.literal("id_in_use"), id: z.union([RecipeId, FoodId, RecipeStepId, RecipeIngredientId, CookId, RecipeTemplateId, RecipeTemplatePartId]) }),
   z.object({ code: z.literal("food_not_found"), food_id: FoodId }),

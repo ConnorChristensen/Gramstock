@@ -135,10 +135,11 @@ export function availabilityOperations({ storage, catalog, now }: AvailabilityDe
       const foods = asked.map((food): AvailableView => (untracked.has(food.id) ? { status: "not_stocked", food_id: food.id } : viewOf(food, rows)));
       const counted = new Set(foods.flatMap((view) => (view.status === "stocked" ? view.holdings.map((holding) => holding.product_id) : [])));
       const inOrder = rows.filter((row) => isInStock(row) && counted.has(row.product_id)).sort(drawOrder);
+      const pastToday = await pastDates({ storage, catalog }, context, inOrder, todayFor(context, now()));
       const past = await pastDates({ storage, catalog }, context, inOrder, input.on);
       // D7a: those past their date after all the others, frozen ones included, as a cook takes them.
-      const lots = [...inOrder.filter((row) => !past.has(row.id)), ...inOrder.filter((row) => past.has(row.id))];
-      return { foods, lots: lots.map((row) => ({ product_id: row.product_id, amount: row.remaining, date: row.date, frozen: row.frozen, past: past.get(row.id) ?? null })) };
+      const lots = [...inOrder.filter((row) => !pastToday.has(row.id)), ...inOrder.filter((row) => pastToday.has(row.id))];
+      return { foods, lots: lots.map((row) => ({ product_id: row.product_id, amount: row.remaining, date: row.date, frozen: row.frozen, past_today: pastToday.get(row.id) ?? null, past: past.get(row.id) ?? null })) };
     },
 
     async inStockProducts(context, raw) {

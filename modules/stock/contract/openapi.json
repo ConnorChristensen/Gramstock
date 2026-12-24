@@ -10109,6 +10109,21 @@
                           "frozen": {
                             "type": "boolean"
                           },
+                          "past_today": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "expired",
+                                  "overdue",
+                                  "unknown_type"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "past": {
                             "anyOf": [
                               {
@@ -10130,6 +10145,7 @@
                           "amount",
                           "date",
                           "frozen",
+                          "past_today",
                           "past"
                         ]
                       }

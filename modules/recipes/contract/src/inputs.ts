@@ -10,6 +10,7 @@ import { DateOrder } from "@gramstock/shared/printed-date";
 import { StockError } from "@gramstock/stock-contract/errors";
 import { PastDate } from "@gramstock/stock-contract/inputs";
 import { DateType, PackageRecord, ShelfLifeDays } from "@gramstock/stock-contract/records";
+import { FoodName } from "@gramstock/catalog-contract/records";
 import { AmountEach, CookRecord, IngredientNote, IngredientRecord, RecipeName, RecipeRecord, StepRecord, StepText, TemplateChoiceRecord, TemplateName, TemplatePartName, TemplatePartRecord, TemplateRecord } from "./records.ts";
 
 /** One step as sent. Its position is its place in the list. */
@@ -401,5 +402,86 @@ export const TemplateView = z.object({
   parts: z.array(TemplatePartRecord.extend({ choices: z.array(TemplateChoiceRecord) })),
   /** Its foods and categories deleted from the food list since it was saved: it can't be saved again with them. */
   deleted_food_ids: z.array(FoodId),
+  /** The newest cook of a meal made from it that hasn't been undone, or null if there is none (F14). */
+  last_cooked_at: Timestamp.nullable(),
 });
 export type TemplateView = z.infer<typeof TemplateView>;
+
+/** F14: the meal a template is filled for. */
+export const FillTemplateInput = z.object({
+  template_id: RecipeTemplateId,
+  /** The day it is eaten. */
+  on: LocalDate,
+  /** How many people eat it. */
+  people: z.int().min(1).max(100),
+  /** The meals that take their share first, in order (F9). */
+  before: z.array(MealToCheck).max(500),
+});
+export type FillTemplateInput = z.input<typeof FillTemplateInput>;
+
+/** One food a part may use. Amounts are in the food's measure. */
+export const BowlChoice = z.object({
+  food_id: FoodId,
+  /** One person's amount. */
+  each: AmountEach,
+  /** Everyone's. */
+  need: amount,
+  /** What there is now; null for a food never kept in stock (B9a). */
+  in_stock: amount.nullable(),
+  /** What the meals before this one leave of it. */
+  left: amount.nullable(),
+  /** What covering everyone takes: packages in date, frozen ones, or ones past their date by then (D7a). Null when there isn't enough. */
+  relies_on: z.enum(["fresh", "frozen", "past_date"]).nullable(),
+  /** The first date among the packages it would take. */
+  date: LocalDate.nullable(),
+  /** What there isn't enough of: the food itself, or what its recipe lacks. */
+  missing: z.array(FoodId),
+});
+export type BowlChoice = z.infer<typeof BowlChoice>;
+
+export const BowlPartView = TemplatePartRecord.pick({ id: true, kind: true, category_id: true, name: true, pick_count: true, optional: true }).extend({
+  /** The foods it was filled with, best first: fewer than `pick_count` for an optional part, or when too few of its foods are left in the food list. */
+  picks: z.array(FoodId),
+  /** Everything it may use, best first. */
+  choices: z.array(BowlChoice),
+});
+export type BowlPartView = z.infer<typeof BowlPartView>;
+
+/** F14: a template filled for one meal. */
+export const FilledTemplate = z.object({ template: TemplateRecord, parts: z.array(BowlPartView) });
+export type FilledTemplate = z.infer<typeof FilledTemplate>;
+
+/** F14: the bowl a person settled on. */
+export const PrepareBowlInput = z.object({
+  recipe_id: RecipeId,
+  /** The ID the bowl's dish gets in the catalog. */
+  output_food_id: FoodId,
+  template_id: RecipeTemplateId,
+  /** The template's `updated_at` as read: a bowl of parts that changed since is refused with `template_changed_since_read`. */
+  template_updated_at: Timestamp,
+  date: LocalDate,
+  people: z.int().min(1).max(100),
+  /** The foods of each part; one left out has none. */
+  parts: z.array(z.object({ part_id: RecipeTemplatePartId, food_ids: z.array(FoodId).max(200) })).max(50),
+});
+export type PrepareBowlInput = z.input<typeof PrepareBowlInput>;
+
+/** F14: everything a bowl's recipe is made from, so that making it depends on nothing that may change meanwhile. */
+export const BowlRecipe = z.object({
+  recipe_id: RecipeId,
+  output_food_id: FoodId,
+  template_id: RecipeTemplateId,
+  /** The template's name, which the plan shows. */
+  name: RecipeName,
+  /** The same with the date, so that leftovers can be told apart. */
+  dish_name: FoodName,
+  steps: z.array(StepInput),
+  /** For everyone together. */
+  ingredients: z.array(IngredientInput),
+  /** What one person gets, in grams, a millilitre counting as a gram. */
+  portion_g: z.number(),
+  /** The newest dish of the same template with a date type, whose shelf life this one starts with. */
+  dates_from: FoodId.nullable(),
+});
+export type BowlRecipe = z.infer<typeof BowlRecipe>;
+export type CreateBowlInput = z.input<typeof BowlRecipe>;

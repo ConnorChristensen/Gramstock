@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "servers": [
     {
@@ -94,6 +94,22 @@
             "properties": {
               "code": {
                 "const": "recipe_archived"
+              },
+              "recipe_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "recipe_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "recipe_of_meal"
               },
               "recipe_id": {
                 "type": "string",
@@ -1147,6 +1163,17 @@
                 "type": "string",
                 "format": "uuid"
               },
+              "from_template_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "name": {
                 "type": "string",
                 "minLength": 1,
@@ -1201,6 +1228,7 @@
             "required": [
               "id",
               "output_food_id",
+              "from_template_id",
               "name",
               "no_cooking",
               "finished_weight_g",
@@ -1927,6 +1955,17 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "from_template_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "name": {
                             "type": "string",
                             "minLength": 1,
@@ -1981,6 +2020,7 @@
                         "required": [
                           "id",
                           "output_food_id",
+                          "from_template_id",
                           "name",
                           "no_cooking",
                           "finished_weight_g",
@@ -5401,6 +5441,17 @@
                           "type": "string",
                           "format": "uuid"
                         },
+                        "from_template_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "name": {
                           "type": "string",
                           "minLength": 1,
@@ -5455,6 +5506,7 @@
                       "required": [
                         "id",
                         "output_food_id",
+                        "from_template_id",
                         "name",
                         "no_cooking",
                         "finished_weight_g",
@@ -6209,12 +6261,24 @@
                         "type": "string",
                         "format": "uuid"
                       }
+                    },
+                    "last_cooked_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "template",
                     "parts",
-                    "deleted_food_ids"
+                    "deleted_food_ids",
+                    "last_cooked_at"
                   ]
                 }
               }
@@ -6749,12 +6813,24 @@
                           "type": "string",
                           "format": "uuid"
                         }
+                      },
+                      "last_cooked_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
                       "template",
                       "parts",
-                      "deleted_food_ids"
+                      "deleted_food_ids",
+                      "last_cooked_at"
                     ]
                   }
                 }
@@ -7509,12 +7585,24 @@
                         "type": "string",
                         "format": "uuid"
                       }
+                    },
+                    "last_cooked_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "template",
                     "parts",
-                    "deleted_food_ids"
+                    "deleted_food_ids",
+                    "last_cooked_at"
                   ]
                 }
               }
@@ -8058,12 +8146,24 @@
                         "type": "string",
                         "format": "uuid"
                       }
+                    },
+                    "last_cooked_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "template",
                     "parts",
-                    "deleted_food_ids"
+                    "deleted_food_ids",
+                    "last_cooked_at"
                   ]
                 }
               }
@@ -8609,12 +8709,24 @@
                         "type": "string",
                         "format": "uuid"
                       }
+                    },
+                    "last_cooked_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "template",
                     "parts",
-                    "deleted_food_ids"
+                    "deleted_food_ids",
+                    "last_cooked_at"
                   ]
                 }
               }

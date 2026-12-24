@@ -57,6 +57,7 @@ function recipe(name: string): RecipeRecord {
   return {
     id: newId(RecipeId),
     output_food_id: newId(FoodId),
+    from_template_id: null,
     name: RecipeName.parse(name),
     no_cooking: false,
     finished_weight_g: null,
@@ -121,6 +122,16 @@ export function storageTests(create: () => RecipesStorage): StorageTest[] {
     const changed = { ...row, no_cooking: true, finished_weight_g: gram.of(1500.5), finished_weight_set_at: T2, archived_at: T2, updated_at: T2 };
     await storage.transaction((tx) => tx.updateRecipe(changed));
     expectData(await storage.transaction((tx) => tx.listRecipes()), [changed], "listRecipes after update");
+  });
+
+  add("a recipe made from a template says which (F14)", async (storage) => {
+    const bowl = template("Test Rice Bowl");
+    const row = { ...recipe("Test Rice Bowl"), from_template_id: bowl.id };
+    await storage.transaction(async (tx) => {
+      await tx.insertTemplate(bowl);
+      await tx.insertRecipe(row);
+    });
+    expectData(await storage.transaction((tx) => tx.listRecipes()), [row], "the recipe with its template");
   });
 
   add("a second recipe with the same ID or dish is a conflict, and an update of a missing one is refused", async (storage) => {

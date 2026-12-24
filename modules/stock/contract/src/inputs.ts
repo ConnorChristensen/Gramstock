@@ -293,7 +293,9 @@ export const Lot = z.object({
   amount: PackageAmount,
   date: LocalDate.nullable(),
   frozen: z.boolean(),
-  /** Set when its date has passed by the day asked about (D7a). */
+  /** Set when its date has passed today (D7a). */
+  past_today: PastDate.nullable(),
+  /** Set when its date has passed by the day asked about. */
   past: PastDate.nullable(),
 });
 export type Lot = z.infer<typeof Lot>;
@@ -301,7 +303,7 @@ export type Lot = z.infer<typeof Lot>;
 export const StockOn = z.object({
   /** As `availableMany` gives them, packages past their date included. */
   foods: z.array(AvailableView),
-  /** Every package that `foods` counts, each once, in the order cooking takes them: those past their date last (D7, D7a). */
+  /** Every package that `foods` counts, each once, in the order cooking takes them today: those past their date last (D7, D7a). */
   lots: z.array(Lot),
 });
 export type StockOn = z.infer<typeof StockOn>;

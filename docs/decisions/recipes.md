@@ -5,7 +5,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 ---
 
 ## 2026-12-24: A bowl's dish takes its dates from the last bowl of its template
-- **Decision:** the dish made for a meal from a template starts with the date type and shelf lives of the newest dish made from the same template, if there is one. On the plan the meal is called what the template is; its dish carries the date too ("Korean rice bowl, 26 December"). Decided by the user.
+- **Decision:** the dish made for a meal from a template starts with the date type and shelf lives of the newest dish made from the same template that has a date type, if there is one. On the plan the meal is called what the template is; its dish carries the date too ("Korean rice bowl, 26 December"). Decided by the user.
 - **Alternatives:** set them on every bowl's dish, as on a new recipe's; keep them on the template.
 - **Why:** leftovers can't be saved without a date type, and every bowl is a new dish, so the household would be asked each time. A template has no food to hold them.
 - **Given up:** the first bowl still has to be set by hand, and a bowl of quite different foods starts with the last one's dates.

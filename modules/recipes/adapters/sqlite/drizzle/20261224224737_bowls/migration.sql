@@ -1,0 +1,1 @@
+ALTER TABLE `recipes_recipe` ADD `from_template_id` text REFERENCES recipes_template(id);

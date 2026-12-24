@@ -178,7 +178,7 @@ function partName(part: Part, names: ReadonlyMap<FoodId, string>): string {
   return part.name ?? (food === undefined ? "" : (names.get(food) ?? ""));
 }
 
-/** A template's name opens its editor: there is no page to read one. No meal is made from one yet, so none was ever cooked. */
+/** A template's name opens its editor: there is no page to read one. It was last cooked when a meal made from it was (F14). */
 function TemplateRow(props: { t: RecipesMessages; locale: Locale; view: TemplateView; stock: { readonly missing: readonly RecipeTemplatePartId[] | null } | null; names: ReadonlyMap<FoodId, string> }) {
   const { parts } = props.view;
   const missing = props.stock?.missing ?? null;
@@ -191,7 +191,7 @@ function TemplateRow(props: { t: RecipesMessages; locale: Locale; view: Template
         </a>
       </td>
       <td className="border-b px-2 py-1 text-end sm:px-4">{props.t("per_person")}</td>
-      <td className="hidden border-b px-2 py-1 whitespace-nowrap text-muted-foreground sm:table-cell sm:px-4">{lastCookedCell(props.t, null, props.locale)}</td>
+      <td className="hidden border-b px-2 py-1 whitespace-nowrap text-muted-foreground sm:table-cell sm:px-4">{lastCookedCell(props.t, props.view.last_cooked_at, props.locale)}</td>
       {props.stock === null ? null : (
         <td className="border-b px-2 py-1 sm:px-4">
           <Cookability t={props.t} locale={props.locale} missing={missing === null ? null : parts.filter((part) => missing.includes(part.id)).map((part) => partName(part, props.names))} />

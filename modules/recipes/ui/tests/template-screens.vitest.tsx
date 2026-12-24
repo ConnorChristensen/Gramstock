@@ -57,6 +57,7 @@ const stored = (choice: string) => ({
     { id: partId, template_id: BOWL, position: 0, kind: "category", category_id: RICE, name: null, pick_count: 1, amount_each: 80, optional: false, instructions: "Cook it.", ...made, choices: [{ part_id: partId, food_id: choice, amount_each: null, ...made }] },
   ],
   deleted_food_ids: choice === GONE ? [GONE] : [],
+  last_cooked_at: null,
 });
 
 function fakeHost(options: { choice?: string; refuse?: string; riceDeleted?: boolean } = {}) {

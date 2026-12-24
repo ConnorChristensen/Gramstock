@@ -161,7 +161,7 @@ export function createSearch(dishes: ReadonlyMap<FoodId, Dish>, stock: Stock, tr
 }
 
 /** Whether stock covers one choice with nothing else taken. */
-export function coversAlone(choice: Choice, part: RecipeTemplatePartId, dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): boolean {
+function coversAlone(choice: Choice, part: RecipeTemplatePartId, dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): boolean {
   return covers([{ part, choice, leaves: new Set() }], dishes, stock);
 }
 

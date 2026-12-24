@@ -143,6 +143,7 @@ test("a stored template opens as it was saved", () => {
       },
     ],
     deleted_food_ids: [],
+    last_cooked_at: null,
   });
   expect(draftOfTemplate(view)).toEqual(draft(part));
 });

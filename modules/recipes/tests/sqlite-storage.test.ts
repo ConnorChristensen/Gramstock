@@ -1,6 +1,7 @@
 // The SQLite adapter against the recipes storage test suite on a real file, plus what only a SQL database promises.
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import { storageTests } from "@gramstock/recipes-contract/storage-suite";
 import { createSqliteStorage } from "@gramstock/recipes-sqlite/sqlite-storage";
@@ -29,12 +30,11 @@ test("a database from before templates migrates with its recipes intact, and can
   const old = createSqliteStorage(db);
   const stamp = Timestamp.parse("2026-01-01T10:00:00.000Z");
   const times = { created_at: stamp, updated_at: stamp };
-  const recipe = { id: newId(RecipeId), output_food_id: newId(FoodId), name: RecipeName.parse("Test Chili"), no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, archived_at: null, ...times };
+  const recipe = { id: newId(RecipeId), output_food_id: newId(FoodId), from_template_id: null, name: RecipeName.parse("Test Chili"), no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, archived_at: null, ...times };
   const step = { id: newId(RecipeStepId), recipe_id: recipe.id, position: 0, text: StepText.parse("Test"), ...times };
-  await old.transaction(async (tx) => {
-    await tx.insertRecipe(recipe);
-    await tx.replaceContents(recipe.id, [step], []);
-  });
+  // In SQL, as the adapter writes columns this database doesn't have yet.
+  db.run(sql`INSERT INTO recipes_recipe (id, output_food_id, name, no_cooking, created_at, updated_at) VALUES (${recipe.id}, ${recipe.output_food_id}, ${recipe.name}, 0, ${stamp}, ${stamp})`);
+  db.run(sql`INSERT INTO recipes_step (id, recipe_id, position, text, created_at, updated_at) VALUES (${step.id}, ${recipe.id}, 0, ${step.text}, ${stamp}, ${stamp})`);
   await expect(old.transaction((tx) => tx.listTemplates())).rejects.toThrow();
 
   migrateAll();

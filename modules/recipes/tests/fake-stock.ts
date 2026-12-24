@@ -29,6 +29,7 @@ function counts(held: { readonly id: PackageId; readonly past: PastDate | null }
 
 export class FakeStock implements StockForRecipes {
   private readonly held = new Map<FoodId, { id: PackageId; amount: number; frozen: number; past: PastDate | null }>();
+  private readonly dates = new Map<FoodId, LocalDate>();
   private readonly untracked = new Set<FoodId>();
   private readonly shelves = new Map<FoodId, Shelf>();
   /** Why each of these cooks can't be undone. */
@@ -81,6 +82,22 @@ export class FakeStock implements StockForRecipes {
       views.push({ status: "stocked", food_id: id, measure: "g", amount, packages: holdings.length, probably_empty: 0, left_out: [], holdings });
     }
     return views;
+  };
+
+  /** Gives a product's package a date, which decides whether it has passed by a day to come. */
+  dated(product: FoodId, date: string): void {
+    this.dates.set(product, LocalDate.parse(date));
+  }
+
+  availableOn: StockForRecipes["availableOn"] = async (context, { food_ids, on }) => {
+    const foods = await this.availableMany(context, { food_ids });
+    const products = new Set(foods.flatMap((view) => (view.status === "stocked" ? view.holdings.map((holding) => holding.product_id) : [])));
+    const lots = [...products].flatMap((product_id) => {
+      const held = this.held.get(product_id);
+      const date = this.dates.get(product_id) ?? null;
+      return held === undefined ? [] : [{ product_id, amount: Grams.parse(held.amount), date, frozen: held.frozen > 0, past_today: held.past, past: held.past ?? (date !== null && date < LocalDate.parse(on) ? ("overdue" as const) : null) }];
+    });
+    return { foods, lots };
   };
 
   planDeductions: StockForRecipes["planDeductions"] = async (context, { lines, without = [] }) => {

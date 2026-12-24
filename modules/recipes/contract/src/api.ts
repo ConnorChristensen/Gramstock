@@ -5,16 +5,21 @@ import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { RecipesEvent } from "./events.ts";
 import type {
+  BowlRecipe,
   CheckMealsInput,
   CheckStockInput,
   CookIdInput,
   CookPlan,
   MealCheck,
   CookRequest,
+  CreateBowlInput,
   CreateRecipeInput,
   CreateTemplateInput,
+  FilledTemplate,
+  FillTemplateInput,
   OutputFoodInput,
   PlanCookInput,
+  PrepareBowlInput,
   CookableNow,
   RecipeIdInput,
   RecordCookInput,
@@ -67,6 +72,16 @@ export interface Recipes {
   getTemplate(context: RequestContext, input: TemplateIdInput): Promise<TemplateView>;
   /** Every template that isn't deleted, by name. */
   listTemplates(context: RequestContext): Promise<TemplateView[]>;
+
+  /** F14: the foods that fill a template for a meal, from what stock has left on its day. Writes nothing. Without the stock module every food counts as there. Needs `stock:read` too. */
+  fillTemplate(context: RequestContext, input: FillTemplateInput): Promise<FilledTemplate>;
+  // A bowl is made and deleted with its meal, so only the host's workflows call these three (ERD section 12); they are not HTTP routes.
+  /** F14: checks a bowl and works out its recipe. Writes nothing. */
+  prepareBowl(context: RequestContext, input: PrepareBowlInput): Promise<BowlRecipe>;
+  /** F14: makes the bowl's recipe, and its dish outside the food list. Repeating it changes nothing. */
+  createBowl(context: RequestContext, input: CreateBowlInput): Promise<void>;
+  /** F14: deletes a bowl's recipe and dish. Repeating it changes nothing. */
+  archiveBowl(context: RequestContext, input: RecipeIdInput): Promise<void>;
 
   /** F8: what cooking a batch would take from stock, for the person to confirm. Changes nothing. Needs `stock:read` too. */
   planCook(context: RequestContext, input: PlanCookInput): Promise<CookPlan>;

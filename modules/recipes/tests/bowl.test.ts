@@ -28,7 +28,7 @@ class Kitchen {
     const id = newId(FoodId);
     this.members.set(id, [id]);
     for (const [grams, pack = {}] of packs) {
-      this.lots.push({ product_id: id, amount: gram.of(grams), date: pack.date === undefined ? null : date(pack.date), frozen: pack.frozen === true, past: pack.past === true ? "overdue" : null });
+      this.lots.push({ product_id: id, amount: gram.of(grams), date: pack.date === undefined ? null : date(pack.date), frozen: pack.frozen === true, past_today: null, past: pack.past === true ? "overdue" : null });
     }
     return id;
   }
@@ -73,12 +73,13 @@ class Kitchen {
     return [...stocked, ...Array.from(this.free, (food_id): AvailableView => ({ status: "not_stocked", food_id }))];
   }
 
-  fill(parts: readonly BowlPart[], left: ReadonlyMap<FoodId, number> = new Map(), tries?: number): FilledPart[] {
-    return fillBowl(parts, this.dishes, this.foods(), lotsLeft(this.inOrder(), left), tries);
+  /** `used` is what earlier meals take of each product. */
+  fill(parts: readonly BowlPart[], used: ReadonlyMap<FoodId, number> = new Map(), tries?: number): FilledPart[] {
+    return fillBowl(parts, this.dishes, this.foods(), lotsLeft(this.inOrder(), used), tries);
   }
 
-  picks(parts: readonly BowlPart[], left?: ReadonlyMap<FoodId, number>): (readonly FoodId[])[] {
-    return this.fill(parts, left).map((part) => part.picks);
+  picks(parts: readonly BowlPart[], used?: ReadonlyMap<FoodId, number>): (readonly FoodId[])[] {
+    return this.fill(parts, used).map((part) => part.picks);
   }
 
   stock(): Map<FoodId, AvailableView> {
@@ -165,7 +166,7 @@ test("what earlier meals take is gone, and it is the packages cooked first that 
   expect(kitchen.picks([protein])).toEqual([[salmon]]);
   expect(kitchen.picks([protein], new Map([[salmon, gram.of(200)]]))).toEqual([[tofu]]);
   expect(kitchen.fill([protein], new Map([[salmon, gram.of(200)]]))[0]?.choices[1]).toMatchObject({ food: salmon, left: gram.of(200), date: date("2026-03-12") });
-  expect(kitchen.picks([protein], new Map([[salmon, 0], [tofu, 0]]))).toEqual([[salmon]]);
+  expect(kitchen.picks([protein], new Map([[salmon, gram.of(400)], [tofu, gram.of(500)]]))).toEqual([[salmon]]);
 });
 
 test("a food never stocked is always there, and a dish counts when its ingredients do", () => {
@@ -176,7 +177,7 @@ test("a food never stocked is always there, and a dish counts when its ingredien
   const filled = kitchen.fill([part(1, [water, 100]), part(1, [sauce, 50], [other, 50])]);
   expect(filled.map((row) => row.picks)).toEqual([[water], [other]]);
   expect(filled[0]?.choices[0]).toMatchObject({ left: null, relies_on: "fresh" });
-  expect(filled[1]?.choices.map((choice) => choice.relies_on)).toEqual(["fresh", null]);
+  expect(filled[1]?.choices.map((choice) => [choice.relies_on, choice.missing])).toEqual([["fresh", []], [null, [sesame]]]);
 });
 
 test("two foods of one part don't come from the same product", () => {

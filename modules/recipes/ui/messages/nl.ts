@@ -141,6 +141,7 @@ export default {
   refused_cook_missing: "Deze keer koken bestaat niet meer. Laad de pagina opnieuw.",
   refused_cook_unfinished: "Dit wordt nog opgeslagen. Probeer het zo opnieuw.",
   refused_cook_stale: "Het recept of het gerecht is veranderd tijdens het bevestigen. Laad opnieuw en probeer het nog eens.",
+  refused_recipe_of_meal: "Dit recept is voor één maaltijd in de planning gemaakt en kan niet worden gewijzigd. Verwijder de maaltijd en voeg hem opnieuw toe.",
   refused_meal: "De planning is veranderd: deze maaltijd kan niet zo als gekookt worden afgevinkt. Open hem opnieuw vanuit de planning.",
   refused_eaten: "Er is meer gegeten dan gemaakt.",
   refused_package_changed: "Een verpakking is veranderd tijdens het bevestigen. Controleer de hoeveelheden en sla opnieuw op.",

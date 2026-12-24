@@ -10,7 +10,7 @@ import type { TemplateChoiceRecord, TemplatePartRecord, TemplateRecord } from "@
 import type { RecipesStorage, RecipesTransaction } from "@gramstock/recipes-contract/storage";
 import { gram } from "@gramstock/shared/amounts/gram";
 import type { Timestamp } from "@gramstock/shared/dates";
-import type { FoodId, RecipeTemplateId } from "@gramstock/shared/ids";
+import type { FoodId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { foodsById } from "./catalog-access.ts";
 import type { PartToFill } from "./cookable-template.ts";
@@ -118,6 +118,10 @@ function groupBy<Row, Key>(rows: readonly Row[], keyOf: (row: Row) => Key): Map<
   return groups;
 }
 
+export function choicesByPart(choices: readonly TemplateChoiceRecord[]): ReadonlyMap<RecipeTemplatePartId, readonly TemplateChoiceRecord[]> {
+  return groupBy(choices, (choice) => choice.part_id);
+}
+
 /** Every template that isn't deleted. */
 export function standingTemplates(storage: RecipesStorage): Promise<Contents[]> {
   return storage.transaction(async (tx) => {
@@ -149,12 +153,27 @@ function foodsIn({ parts, choices }: Pick<Contents, "parts" | "choices">): FoodI
   return [...new Set([...parts.flatMap((part) => part.category_id ?? []), ...choices.map((choice) => choice.food_id)])];
 }
 
-function viewOf(contents: Contents, foods: ReadonlyMap<FoodId, FoodView>): TemplateView {
+function viewOf(contents: Contents, foods: ReadonlyMap<FoodId, FoodView>, cooked: ReadonlyMap<RecipeTemplateId, Timestamp>): TemplateView {
   return {
     template: contents.template,
     parts: contents.parts.map((part) => ({ ...part, choices: contents.choices.filter((choice) => choice.part_id === part.id) })),
     deleted_food_ids: foodsIn(contents).filter((id) => foods.get(id)?.food.archived_at !== null),
+    last_cooked_at: cooked.get(contents.template.id) ?? null,
   };
+}
+
+/** F14: when a meal made from each template was last cooked, those undone left out. */
+async function lastCookedIn(tx: RecipesTransaction): Promise<Map<RecipeTemplateId, Timestamp>> {
+  const from = new Map((await tx.listRecipes()).map((recipe) => [recipe.id, recipe.from_template_id]));
+  const last = new Map<RecipeTemplateId, Timestamp>();
+  for (const cook of await tx.listCooks(null)) {
+    const template = from.get(cook.recipe_id) ?? null;
+    const before = template === null ? undefined : last.get(template);
+    if (template !== null && cook.undone_at === null && (before === undefined || cook.cooked_at > before)) {
+      last.set(template, cook.cooked_at);
+    }
+  }
+  return last;
 }
 
 async function contentsIn(tx: RecipesTransaction, id: RecipeTemplateId): Promise<Contents | null> {
@@ -162,7 +181,7 @@ async function contentsIn(tx: RecipesTransaction, id: RecipeTemplateId): Promise
   return template === null ? null : { template, parts: await tx.listTemplateParts(id), choices: await tx.listTemplateChoices(id) };
 }
 
-async function requireIn(tx: RecipesTransaction, id: RecipeTemplateId): Promise<Contents> {
+export async function requireIn(tx: RecipesTransaction, id: RecipeTemplateId): Promise<Contents> {
   return (await contentsIn(tx, id)) ?? fail({ code: "template_not_found", template_id: id });
 }
 
@@ -178,7 +197,7 @@ async function requireFreeIds(tx: RecipesTransaction, { template, parts }: Conte
 
 /** E8: the parts a bowl can't do without, with one person's amount of each food. */
 export function partsToFill({ parts, choices }: Contents): PartToFill[] {
-  const byPart = groupBy(choices, (choice) => choice.part_id);
+  const byPart = choicesByPart(choices);
   return parts
     .filter((part) => !part.optional)
     .map((part) => ({
@@ -194,8 +213,8 @@ export function partsToFill({ parts, choices }: Contents): PartToFill[] {
 
 export function createTemplates({ storage, catalog, now }: TemplatesOptions): Templates {
   async function read(context: RequestContext, id: RecipeTemplateId): Promise<TemplateView> {
-    const contents = await storage.transaction((tx) => requireIn(tx, id));
-    return viewOf(contents, await foodsById(catalog, context, foodsIn(contents)));
+    const { contents, cooked } = await storage.transaction(async (tx) => ({ contents: await requireIn(tx, id), cooked: await lastCookedIn(tx) }));
+    return viewOf(contents, await foodsById(catalog, context, foodsIn(contents)), cooked);
   }
 
   /** Refuses parts that can't be saved, by themselves or because of their foods. */
@@ -288,10 +307,11 @@ export function createTemplates({ storage, catalog, now }: TemplatesOptions): Te
       requirePermission(context, "recipes:read");
       const stored = await standingTemplates(storage);
       const foods = await foodsById(catalog, context, stored.flatMap(foodsIn));
+      const cooked = await storage.transaction(lastCookedIn);
       const byName = new Intl.Collator(context.locale);
       return stored
         .sort((a, b) => byName.compare(a.template.name, b.template.name) || (a.template.id < b.template.id ? -1 : 1))
-        .map((contents) => viewOf(contents, foods));
+        .map((contents) => viewOf(contents, foods, cooked));
     },
   };
 }

@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
 import { PackageWire } from "@gramstock/stock-contract/wire";
-import { CookPlan, CookStockPlan, FinishedWeight, LineStock, PlannedPackage, RecipeSummary, RecipeView, ScaledRecipe, StockCheck } from "./inputs.ts";
+import { BowlPartView, CookPlan, CookStockPlan, FilledTemplate, FinishedWeight, LineStock, PlannedPackage, RecipeSummary, RecipeView, ScaledRecipe, StockCheck } from "./inputs.ts";
 import { CookRecord, IngredientRecord, RecipeRecord } from "./records.ts";
 
 export const RecipeWire = RecipeRecord.extend({ finished_weight_g: WireAmount.nullable() });
@@ -98,5 +98,19 @@ export function cookPlanToWire(plan: CookPlan): CookPlanWire {
             packages: stock.packages.map((entry) => ({ ...entry, package: { ...entry.package, size: toNumber(entry.package.size), remaining: toNumber(entry.package.remaining) }, amount: toNumber(entry.amount) })),
             shortfalls: stock.shortfalls.map((short) => ({ ...short, amount: toNumber(short.amount) })),
           },
+  };
+}
+
+const BowlChoiceWire = BowlPartView.shape.choices.element.extend({ need: WireAmount, in_stock: WireAmount.nullable(), left: WireAmount.nullable() });
+export const FilledTemplateWire = FilledTemplate.extend({ parts: z.array(BowlPartView.extend({ choices: z.array(BowlChoiceWire) })) });
+export type FilledTemplateWire = z.infer<typeof FilledTemplateWire>;
+
+export function filledTemplateToWire(filled: FilledTemplate): FilledTemplateWire {
+  return {
+    ...filled,
+    parts: filled.parts.map((part) => ({
+      ...part,
+      choices: part.choices.map((choice) => ({ ...choice, need: toNumber(choice.need), in_stock: choice.in_stock === null ? null : toNumber(choice.in_stock), left: choice.left === null ? null : toNumber(choice.left) })),
+    })),
   };
 }

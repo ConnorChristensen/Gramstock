@@ -211,12 +211,15 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
         </div>
         <div className="flex flex-wrap gap-2">
           {props.action}
-          <Button asChild variant="outline" className="h-11 px-4">
-            <a href={`/recipes/${view.recipe.id}/edit`}>
-              <Pencil className="size-4" aria-hidden="true" />
-              {t("edit")}
-            </a>
-          </Button>
+          {/* The recipe of one planned meal is changed by planning the meal again (F14). */}
+          {view.recipe.from_template_id !== null ? null : (
+            <Button asChild variant="outline" className="h-11 px-4">
+              <a href={`/recipes/${view.recipe.id}/edit`}>
+                <Pencil className="size-4" aria-hidden="true" />
+                {t("edit")}
+              </a>
+            </Button>
+          )}
           {/* A recipe in a loop can't be cooked (E5). */}
           {view.loop !== null ? null : (
             <>

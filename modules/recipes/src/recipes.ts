@@ -25,10 +25,9 @@ import type { StockForRecipes } from "@gramstock/recipes-contract/stock-port";
 import type { RecipesStorage } from "@gramstock/recipes-contract/storage";
 import type { AvailableManyInput, AvailableView } from "@gramstock/stock-contract/inputs";
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
-import { gram, Grams } from "@gramstock/shared/amounts/gram";
-import { millilitre, Millilitres } from "@gramstock/shared/amounts/millilitre";
+import type { Grams } from "@gramstock/shared/amounts/gram";
+import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { AmountError, MAX_AMOUNT } from "@gramstock/shared/amounts/shared";
-import type { Measure } from "@gramstock/shared/amounts/shared";
 import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
@@ -39,16 +38,18 @@ import { foodsById, viaCatalog } from "./catalog-access.ts";
 import { cookStockPlan, leftoverPlan, reliesOnNothingOld } from "./cook-plan.ts";
 import { checkBatch } from "./cookable.ts";
 import { unfilledParts } from "./cookable-template.ts";
+import type { Batch } from "./cookable.ts";
+import { createBowls } from "./bowls.ts";
+import { dishesOf, isBowl, mealsOf, recipesFor, scaledTo, wantedMeals } from "./dishes.ts";
+import type { StandingRecipe } from "./dishes.ts";
 import { checkInOrder } from "./meals.ts";
-import type { Meal } from "./meals.ts";
-import type { Batch, Dish } from "./cookable.ts";
 import { eventOf, publish } from "./events.ts";
 import { loopFrom, loopThrough, usesOf } from "./loops.ts";
 import type { Uses } from "./loops.ts";
 import { viaStock } from "./stock-access.ts";
 import { createTemplates, partsToFill, standingTemplates } from "./templates.ts";
-import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
-import { finishedWeightOf, ingredientSum, scaled, scaledIngredient } from "./weight.ts";
+import { fail, nextVersion, parseInput, positiveAmount, positiveGrams, requirePermission } from "./support.ts";
+import { finishedWeightOf, ingredientSum } from "./weight.ts";
 
 export interface RecipesOptions {
   readonly storage: RecipesStorage;
@@ -85,25 +86,6 @@ function systemNow(): Timestamp {
 function inStepOrder(steps: readonly StepRecord[], ingredients: readonly IngredientRecord[]): IngredientRecord[] {
   const place = new Map(steps.map((step) => [step.id, step.position]));
   return [...ingredients].sort((a, b) => (place.get(a.step_id) ?? 0) - (place.get(b.step_id) ?? 0) || a.position - b.position);
-}
-
-/** An amount that has to be above 0, in the unit of `measure`. */
-function positiveAmount(measure: Measure, value: number, field: string): IngredientRecord["amount"] {
-  if (value === 0) {
-    return fail({ code: "invalid_input", field, reason: "too_small" });
-  }
-  try {
-    return measure === "g" ? gram.of(value) : millilitre.of(value);
-  } catch (error) {
-    if (error instanceof AmountError) {
-      return fail({ code: "invalid_amount", field, reason: error.code });
-    }
-    throw error;
-  }
-}
-
-function positiveGrams(value: number, field: string): Grams {
-  return Grams.parse(positiveAmount("g", value, field));
 }
 
 function gramsFromZero(value: number, field: string): number {
@@ -157,14 +139,6 @@ type Counting = Pick<AvailableManyInput, "dates" | "without">;
 /** E8: an expired package doesn't make a recipe cookable; an overdue one does. */
 const COOKABLE: Counting = { dates: "not_expired" };
 
-/** The amounts for a batch of `target`, refused if one is more than can be held. */
-function scaledTo(ingredients: readonly IngredientRecord[], target: Grams, finished: Grams): IngredientRecord[] {
-  if (ingredients.some((ingredient) => scaled(ingredient.amount, target, finished) > MAX_AMOUNT * 1000)) {
-    return fail({ code: "invalid_amount", field: "target_g", reason: "amount_too_large" });
-  }
-  return ingredients.map((ingredient) => scaledIngredient(ingredient, target, finished));
-}
-
 export function createRecipes(options: RecipesOptions): RecipesModule {
   const { storage, catalog, stock } = options;
   const now = options.now ?? systemNow;
@@ -214,7 +188,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   }
 
   /** Every recipe that isn't deleted, with its ingredients in step order. */
-  function standing(): Promise<{ recipe: RecipeRecord; ingredients: IngredientRecord[] }[]> {
+  function standing(): Promise<StandingRecipe[]> {
     return storage.transaction(async (tx) => {
       const rows = [];
       for (const recipe of await tx.listRecipes()) {
@@ -228,17 +202,10 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   }
 
   /** E8: the dishes that can be made, by their food, and what stock has of every food any recipe uses (and of `also`). */
-  async function kitchen(context: RequestContext, source: StockForRecipes, recipes: Awaited<ReturnType<typeof standing>>, counting: Counting, also: readonly FoodId[] = []) {
-    const dishes = new Map<FoodId, Dish>();
-    for (const { recipe, ingredients } of recipes) {
-      const finished = finishedWeightOf(recipe, ingredients).weight_g;
-      if (finished !== null && ingredients.length > 0) {
-        dishes.set(recipe.output_food_id, { ingredients, finished });
-      }
-    }
+  async function kitchen(context: RequestContext, source: StockForRecipes, recipes: readonly StandingRecipe[], counting: Counting, also: readonly FoodId[] = []) {
     const foods = [...new Set([...recipes.flatMap((row) => row.ingredients.map((ingredient) => ingredient.food_id)), ...also])];
     const views = await viaStock(() => source.availableMany(context, { food_ids: foods, ...counting }));
-    return { dishes, stock: new Map<FoodId, AvailableView>(views.map((view) => [view.food_id, view])) };
+    return { dishes: dishesOf(recipes), stock: new Map<FoodId, AvailableView>(views.map((view) => [view.food_id, view])) };
   }
 
   /** What one ingredient line says about stock. */
@@ -297,7 +264,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
 
   /** The dishes and stock a batch of one recipe can draw on. */
   async function kitchenFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: IngredientRecord[], counting: Counting) {
-    const others = (await standing()).filter((row) => row.recipe.id !== recipe.id);
+    const others = (await standing()).filter((row) => row.recipe.id !== recipe.id && !isBowl(row.recipe));
     return kitchen(context, source, [...others, { recipe, ingredients }], counting);
   }
 
@@ -377,8 +344,22 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     await viaCatalog(() => catalog.saveDish(context, { id: contents.recipe.output_food_id, name: contents.recipe.name }));
   }
 
+  /** Deletes a recipe and its dish. Repeating it changes nothing. */
+  async function archive(context: RequestContext, recipe: RecipeRecord): Promise<void> {
+    // The dish first, as in a save.
+    await viaCatalog(() => catalog.archiveDish(context, { id: recipe.output_food_id }));
+    if (recipe.archived_at === null) {
+      const stamp = nextVersion(now(), recipe.updated_at);
+      await storage.transaction(async (tx) => {
+        await tx.updateRecipe({ ...recipe, archived_at: stamp, updated_at: stamp });
+        await publish(tx, stamp, { type: "recipes.recipe.changed", subject: recipe.id, data: {} });
+      });
+    }
+  }
+
   return {
     ...createTemplates({ storage, catalog, now }),
+    ...createBowls({ storage, catalog, stock, now, oneSave, standing, graph, archive }),
 
     async createRecipe(context, raw) {
       requirePermission(context, "recipes:write");
@@ -391,6 +372,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         const recipe: RecipeRecord = {
           id: input.id,
           output_food_id: input.output_food_id,
+          from_template_id: null,
           name: input.name,
           no_cooking: input.no_cooking,
           finished_weight_g: weight,
@@ -427,6 +409,9 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       return oneSave(async () => {
         const existing = await requireContents(input.id);
         const before = existing.recipe;
+        if (isBowl(before)) {
+          return fail({ code: "recipe_of_meal", recipe_id: input.id });
+        }
         if (before.archived_at !== null) {
           return fail({ code: "recipe_archived", recipe_id: input.id });
         }
@@ -470,15 +455,10 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       const { id } = parseInput(RecipeIdInput, raw);
       return oneSave(async () => {
         const { recipe } = await requireContents(id);
-        // The dish first, as in a save. Repeating it changes nothing.
-        await viaCatalog(() => catalog.archiveDish(context, { id: recipe.output_food_id }));
-        if (recipe.archived_at === null) {
-          const stamp = nextVersion(now(), recipe.updated_at);
-          await storage.transaction(async (tx) => {
-            await tx.updateRecipe({ ...recipe, archived_at: stamp, updated_at: stamp });
-            await publish(tx, stamp, { type: "recipes.recipe.changed", subject: id, data: {} });
-          });
+        if (isBowl(recipe)) {
+          return fail({ code: "recipe_of_meal", recipe_id: id });
         }
+        await archive(context, recipe);
         return read(context, id);
       });
     },
@@ -491,7 +471,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
 
     async listRecipes(context) {
       requirePermission(context, "recipes:read");
-      const stored = await standing();
+      const stored = (await standing()).filter(({ recipe }) => !isBowl(recipe));
       const uses = await graph(context);
       const cooks = await storage.transaction((tx) => tx.listCooks(null));
       const byName = new Intl.Collator(context.locale);
@@ -526,7 +506,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       if (stock === undefined) {
         return null;
       }
-      const stored = await standing();
+      const stored = (await standing()).filter(({ recipe }) => !isBowl(recipe));
       const uses = await graph(context);
       const templates = await standingTemplates(storage);
       const { dishes, stock: views } = await kitchen(context, stock, stored, COOKABLE, templates.flatMap(({ choices }) => choices.map((choice) => choice.food_id)));
@@ -563,29 +543,14 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     async checkMeals(context, raw) {
       requirePermission(context, "recipes:read");
       const input = parseInput(CheckMealsInput, raw);
-      const wanted = input.meals.map(({ id, what }) =>
-        what.kind === "recipe"
-          ? { id, kind: what.kind, recipe_id: what.recipe_id, target: positiveGrams(what.target_g, "target_g") }
-          : { id, kind: what.kind, food_id: what.food_id, amount: positiveGrams(what.amount, "amount") },
-      );
+      const wanted = wantedMeals(input.meals);
       if (stock === undefined) {
         return null;
       }
-      const stored = await standing();
-      const uses = await graph(context);
+      const stored = recipesFor(wanted, await standing());
       const eaten = wanted.flatMap((meal) => (meal.kind === "food" ? [meal.food_id] : []));
       const { dishes, stock: views } = await kitchen(context, stock, stored, COOKABLE, eaten);
-      const meals = wanted.map((meal): Meal => {
-        if (meal.kind === "food") {
-          return { id: meal.id, ingredients: null, food_id: meal.food_id, amount: meal.amount };
-        }
-        const found = stored.find((row) => row.recipe.id === meal.recipe_id);
-        const finished = found === undefined ? null : finishedWeightOf(found.recipe, found.ingredients).weight_g;
-        if (found === undefined || finished === null || found.ingredients.length === 0 || loopFrom(uses, meal.recipe_id) !== null) {
-          return { id: meal.id, unknown: true };
-        }
-        return { id: meal.id, ingredients: scaledTo(found.ingredients, meal.target, finished) };
-      });
+      const meals = mealsOf(wanted, stored, await graph(context));
       return checkInOrder(meals, dishes, views);
     },
 

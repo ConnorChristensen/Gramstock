@@ -10,8 +10,9 @@ import { Grams } from "@gramstock/shared/amounts/gram";
 import { compareDates } from "@gramstock/shared/dates";
 import type { LocalDate } from "@gramstock/shared/dates";
 import type { FoodId, RecipeTemplatePartId } from "@gramstock/shared/ids";
+import { checkBatch } from "./cookable.ts";
 import type { Dish } from "./cookable.ts";
-import { coversAlone, createSearch, groupsOf } from "./cookable-template.ts";
+import { createSearch, groupsOf } from "./cookable-template.ts";
 import type { Choice, PartToFill } from "./cookable-template.ts";
 
 export interface BowlPart extends PartToFill {
@@ -31,6 +32,8 @@ export interface ChoiceView {
   readonly relies_on: Reliance | null;
   /** The first date among the packages it would take. */
   readonly date: LocalDate | null;
+  /** What there isn't enough of: the food itself, or what its recipe lacks. */
+  readonly missing: readonly FoodId[];
 }
 
 export interface FilledPart {
@@ -49,15 +52,9 @@ function relianceOf(lot: Lot): Reliance {
   return lot.past !== null ? "past_date" : lot.frozen ? "frozen" : "fresh";
 }
 
-/** The packages that remain when only `left` of each product does. Cooking takes them in order, so the first go first. */
-export function lotsLeft(lots: readonly Lot[], left: ReadonlyMap<FoodId, number>): Lot[] {
-  const used = new Map<FoodId, number>();
-  for (const lot of lots) {
-    used.set(lot.product_id, (used.get(lot.product_id) ?? 0) + lot.amount);
-  }
-  for (const [product, total] of used) {
-    used.set(product, total - (left.get(product) ?? total));
-  }
+/** The packages that remain once this much of each product is used. Cooking takes them in order, so the first go first. */
+export function lotsLeft(lots: readonly Lot[], taken: ReadonlyMap<FoodId, number>): Lot[] {
+  const used = new Map(taken);
   return lots.flatMap((lot) => {
     const gone = Math.min(lot.amount, used.get(lot.product_id) ?? 0);
     used.set(lot.product_id, (used.get(lot.product_id) ?? 0) - gone);
@@ -87,11 +84,13 @@ export function stockOf(foods: StockOn["foods"], lots: readonly Lot[]): Map<Food
 }
 
 /** What there is of a choice, and what it has to rely on to cover everyone. */
-function viewChoice(choice: Choice, part: RecipeTemplatePartId, dishes: ReadonlyMap<FoodId, Dish>, stocks: Readonly<Record<Reliance, Stock>>, lots: readonly Lot[]): ChoiceView {
-  const relies_on = RELIANCES.find((reliance) => coversAlone(choice, part, dishes, stocks[reliance])) ?? null;
+function viewChoice(choice: Choice, dishes: ReadonlyMap<FoodId, Dish>, stocks: Readonly<Record<Reliance, Stock>>, lots: readonly Lot[]): ChoiceView {
+  const missingFrom = (stock: Stock): readonly FoodId[] => checkBatch([{ food_id: choice.food, amount: choice.amount, optional: false }], dishes, stock).missing;
+  const relies_on = RELIANCES.find((reliance) => missingFrom(stocks[reliance]).length === 0) ?? null;
+  const missing = relies_on === null ? missingFrom(stocks.past_date) : [];
   const view = stocks.past_date.get(choice.food);
   if (view?.status !== "stocked") {
-    return { food: choice.food, need: choice.amount, left: view === undefined ? Grams.parse(0) : null, relies_on, date: null };
+    return { food: choice.food, need: choice.amount, left: view === undefined ? Grams.parse(0) : null, relies_on, date: null, missing };
   }
   const products = new Set(view.holdings.map((holding) => holding.product_id));
   const dates: LocalDate[] = [];
@@ -105,7 +104,7 @@ function viewChoice(choice: Choice, part: RecipeTemplatePartId, dishes: Readonly
     }
   }
   const date = dates.toSorted(compareDates)[0] ?? null;
-  return { food: choice.food, need: choice.amount, left: Grams.parse(view.amount), relies_on, date };
+  return { food: choice.food, need: choice.amount, left: Grams.parse(view.amount), relies_on, date, missing };
 }
 
 function compare(a: ChoiceView, b: ChoiceView): number {
@@ -125,12 +124,14 @@ function compare(a: ChoiceView, b: ChoiceView): number {
  * ones there isn't enough of if need be; an optional one only those that cover everyone.
  */
 export function fillBowl(parts: readonly BowlPart[], dishes: ReadonlyMap<FoodId, Dish>, foods: StockOn["foods"], lots: readonly Lot[], tries?: number): FilledPart[] {
+  // By then, what is past its date is taken last (D7a).
+  const inOrder = [...lots.filter((lot) => lot.past === null), ...lots.filter((lot) => lot.past !== null)];
   const stocks = {
     fresh: stockOf(foods, lots.filter((lot) => relianceOf(lot) === "fresh")),
     frozen: stockOf(foods, lots.filter((lot) => relianceOf(lot) !== "past_date")),
     past_date: stockOf(foods, lots),
   };
-  const views = new Map(parts.map((part) => [part.id, part.choices.map((choice) => viewChoice(choice, part.id, dishes, stocks, lots)).toSorted(compare)]));
+  const views = new Map(parts.map((part) => [part.id, part.choices.map((choice) => viewChoice(choice, dishes, stocks, inOrder)).toSorted(compare)]));
   const viewsOf = (id: RecipeTemplatePartId): readonly ChoiceView[] => views.get(id) ?? [];
 
   const covered = parts
