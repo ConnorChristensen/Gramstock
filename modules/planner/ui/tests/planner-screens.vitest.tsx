@@ -55,8 +55,9 @@ function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string } =
         case "listRecipes":
           return Promise.resolve([{ recipe: { id: CHILI, name: "Test Chili" } }]);
         case "listFoods":
-        case "listBatches":
           return Promise.resolve([]);
+        case "listBatches":
+          return Promise.resolve([{ dish_id: uuid(7), date: "2026-03-04", slot_id: DINNER, recipe_id: CHILI, label }]);
         case "personSettings":
           return Promise.resolve({ product_name_format: "{name}" });
         case "getSlots":
@@ -127,6 +128,20 @@ test("adding a recipe starts each person at their usual portion and makes what t
       input: { date: "2026-03-05", slot_id: DINNER, what: { kind: "cook", recipe_id: CHILI, extra_g: 299.5 }, portions: [{ person_id: ALEX, grams: 400, origin: "default" }, { person_id: SAM, grams: 300.5, origin: "manual" }] },
     },
   ]);
+});
+
+test("leftovers are added from a batch planned earlier, with nothing to make", async () => {
+  const user = userEvent.setup();
+  const { api, writes } = fakeHost();
+  show(api, <PlanView locale="en" />);
+  await user.click(within(await cell("Thursday 5", "Test Lunch")).getByRole("button", { name: "Add to Thursday 5, Test Lunch" }));
+  await user.click(await screen.findByRole("tab", { name: "Leftovers" }));
+  await user.click(await screen.findByRole("radio", { name: "Test Chili, Wednesday 4" }));
+  expect(screen.queryByRole("textbox", { name: "Make about *" })).toBeNull();
+  await user.click(screen.getByRole("checkbox", { name: "Test Sam" }));
+  await user.click(screen.getByRole("button", { name: "Add Test Chili, Wednesday 4 to Thursday 5" }));
+  await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+  expect(writes).toMatchObject([{ path: "addEntry", input: { what: { kind: "from_batch", batch_dish_id: uuid(7) }, portions: [{ person_id: ALEX, grams: 400 }] } }]);
 });
 
 test("a recipe opened from its page asks which day and meal", async () => {
