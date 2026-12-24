@@ -34,3 +34,9 @@ Open `http://localhost:3001/stock`. The web app finds the host through `GRAMSTOC
 
 ## Language
 Until sign-in exists the web app does not know the person's language, so it follows the browser's `Accept-Language` header, and `GRAMSTOCK_WEB_LOCALE` (`en`, `nl`, or the pseudo-locales `en-XA` and `en-XB`) overrides it. Only languages with messages are offered; anything else is English.
+
+## Known gaps
+- **Not tried on a real phone:** camera scanning over HTTPS ([by hand](../host/README.md#scanning-with-a-phone-by-hand)) and live updates. Phone widths are checked in Playwright's Pixel 7 emulation only.
+- **Firefox and WebKit are not run** by the end-to-end tests, only Chromium.
+- **The "changed since you opened it" notice** is tested on the food form; the settings page's is not.
+- **Long lists are drawn whole.** Built for hundreds of foods; thousands would need paging or a virtual list.
