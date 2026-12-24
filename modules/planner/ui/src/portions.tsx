@@ -1,4 +1,4 @@
-// "Who eats" (F2, F3): a tick and an amount for each person of the household.
+// "Who eats" (F2, F3): a tick and an amount for each person of the household, or for a template (F14) only the tick.
 import { useId } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
 import type { PersonId } from "@gramstock/shared/ids";
@@ -66,6 +66,26 @@ export function Portions(props: { t: PlannerMessages; locale: string; people: re
         );
       })}
       <p className="text-sm text-muted-foreground">{t("who_hint")}</p>
+    </fieldset>
+  );
+}
+
+/** For a meal from a template: the bowl says how much everyone gets. */
+export function Eaters(props: { t: PlannerMessages; people: readonly PersonRecord[]; rows: PortionRows; change: (rows: PortionRows) => void }) {
+  return (
+    <fieldset>
+      <legend className="mb-1 text-sm font-medium">{props.t("who_label")}{REQUIRED}</legend>
+      <div className="flex flex-wrap gap-x-5">
+        {props.people.map((person) => {
+          const row = props.rows.get(person.id);
+          return row === undefined ? null : (
+            <label key={person.id} className="flex min-h-11 min-w-0 items-center gap-2">
+              <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={row.ticked} onChange={(event) => { props.change(new Map(props.rows).set(person.id, { ...row, ticked: event.target.checked })); }} />
+              <bdi className="min-w-0 truncate">{person.display_name}</bdi>
+            </label>
+          );
+        })}
+      </div>
     </fieldset>
   );
 }

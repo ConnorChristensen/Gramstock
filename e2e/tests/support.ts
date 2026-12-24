@@ -12,7 +12,7 @@ import { plannerMessages } from "@gramstock/planner-ui/messages";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { recipesMessages } from "@gramstock/recipes-ui/messages";
 import { LocalDate } from "@gramstock/shared/dates";
-import { FoodId, newId, PackageId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
+import { FoodId, newId, PackageId, PersonId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { stockMessages } from "@gramstock/stock-ui/messages";
 import { HOST_URL } from "../playwright.config.ts";
@@ -108,10 +108,40 @@ export async function seedTemplate(name: string, foods: readonly FoodId[]): Prom
   await recipes.createTemplate({ id: newId(RecipeTemplateId), name, parts: foods.map((food_id) => ({ kind: "one_food", id: newId(RecipeTemplatePartId), food_id, amount_each: 80 })) });
 }
 
+/** A template with rice, 90 g each, and a "Protein" of one of these foods, 100 g each. */
+export async function seedBowlTemplate(name: string, rice: FoodId, proteins: readonly FoodId[]): Promise<void> {
+  await recipes.createTemplate({
+    id: newId(RecipeTemplateId),
+    name,
+    parts: [
+      { kind: "one_food", id: newId(RecipeTemplatePartId), food_id: rice, amount_each: 90 },
+      { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Protein", pick_count: 1, choices: proteins.map((food_id) => ({ food_id, amount_each: 100 })) },
+    ],
+  });
+}
+
+/** Someone without a login in the household, and how to remove them again. */
+export async function seedPerson(name: string): Promise<() => Promise<void>> {
+  const person = await identity.addPerson({ id: newId(PersonId), display_name: name });
+  return async () => {
+    await identity.archivePerson({ id: person.id });
+  };
+}
+
+/** Whether the food list has a food of this name. */
+export async function isListed(name: string): Promise<boolean> {
+  return (await catalog.listFoods()).some((view) => view.food.name.startsWith(name));
+}
+
+/** Lets a dish's leftovers be kept, in the freezer for 90 days. */
+export async function setDishDates(dish: FoodId): Promise<void> {
+  await stock.setFoodShelfLife({ food_id: dish, expected_updated_at: null, date_type: "best_before", frozen_days: 90 });
+}
+
 /** Gives a recipe's dish a date that means "best before", so its leftovers can be kept, and returns the dish. */
 export async function shelfLifeOfDish(recipe: RecipeId): Promise<FoodId> {
   const dish = (await recipes.getRecipe({ id: recipe })).recipe.output_food_id;
-  await stock.setFoodShelfLife({ food_id: dish, expected_updated_at: null, date_type: "best_before", frozen_days: 90 });
+  await setDishDates(dish);
   return dish;
 }
 

@@ -1,17 +1,19 @@
 "use client";
-// Adding a meal (F1, F2, F5): a recipe to cook, leftovers of a batch planned earlier, or a food eaten as it is.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+// Adding a meal (F1, F2, F5, F14): a recipe to cook, or a template filled from what is in the house, leftovers of a batch planned earlier, or a food eaten as it is.
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
 import type { SlotRecord } from "@gramstock/planner-contract/records";
 import type { UsualPortionWire } from "@gramstock/planner-contract/wire";
 import { LocalDate } from "@gramstock/shared/dates";
-import { FoodId, newId, PlanDishId, PlanEntryId, RecipeId, type MealSlotId } from "@gramstock/shared/ids";
+import { FoodId, newId, PlanDishId, PlanEntryId, RecipeId, RecipeTemplateId, type MealSlotId } from "@gramstock/shared/ids";
 import { Button } from "@gramstock/ui/components/button";
 import { DialogFooter, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
 import { Input } from "@gramstock/ui/components/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@gramstock/ui/components/tabs";
 import { usePlannerApi } from "./api.tsx";
+import { BowlFields } from "./bowl-fields.tsx";
+import { partsToSend, placesOf, type Swaps } from "./bowl.ts";
 import { Failure } from "./card.tsx";
 import { errorMessage } from "./errors.ts";
 import { useNames } from "./food-name.ts";
@@ -19,7 +21,7 @@ import { amountText, longDay, REQUIRED } from "./format.ts";
 import { MakeAbout, makeOf } from "./make-about.tsx";
 import type { PlannerMessages } from "./messages.ts";
 import { Panel } from "./panel.tsx";
-import { Portions, portionsToSend, typedTotal, type PortionRows } from "./portions.tsx";
+import { Eaters, Portions, portionsToSend, typedTotal, type PortionRows } from "./portions.tsx";
 import { SearchSelect, type Choice } from "./search-select.tsx";
 
 type Kind = "recipe" | "leftovers" | "food";
@@ -74,10 +76,14 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const id = useId();
   // One ID for the panel: saving again is the same meal.
   const [entry] = useState(() => newId(PlanEntryId));
+  // The same for the recipe and the dish a template makes.
+  const [made] = useState(() => ({ recipe_id: newId(RecipeId), output_food_id: newId(FoodId) }));
   const [date, setDate] = useState<string>(adding.date);
   const [slot, setSlot] = useState<MealSlotId>(adding.slot);
   const [kind, setKind] = useState<Kind>("recipe");
+  /** A recipe or a template: they are found in one list, and their IDs never collide. */
   const [recipe, setRecipe] = useState<string | null>(adding.recipe);
+  const [swaps, setSwaps] = useState<Swaps>(new Map());
   const [batch, setBatch] = useState<string | null>(null);
   const [food, setFood] = useState<string | null>(null);
   const [typedMake, setTypedMake] = useState<string | null>(null);
@@ -90,12 +96,16 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const day = LocalDate.safeParse(date);
   const validDay = day.success && day.data >= props.today ? day.data : null;
   const recipes = useQuery({ ...api.recipes.listRecipes.queryOptions(), enabled: kind === "recipe" });
+  const templates = useQuery({ ...api.recipes.listTemplates.queryOptions(), enabled: kind === "recipe" });
   const foods = useQuery({ ...api.catalog.listFoods.queryOptions(), enabled: kind === "food" });
   const batches = useQuery({ ...api.planner.listBatches.queryOptions({ input: { date: validDay ?? adding.date, slot_id: slot } }), enabled: kind === "leftovers" && validDay !== null });
 
   // Only a recipe with a finished weight, measured or estimated, can say what making it so many times yields (F4).
   const weighed = (recipes.data ?? []).filter((summary) => summary.finished.weight_g !== null);
-  const recipeChoices = weighed.map((summary) => ({ value: summary.recipe.id, label: summary.recipe.name }));
+  const recipeChoices: Choice[] = [
+    ...weighed.map((summary) => ({ value: summary.recipe.id, label: summary.recipe.name })),
+    ...(templates.data ?? []).map((view) => ({ value: view.template.id, label: view.template.name, badge: t("template") })),
+  ].toSorted((a, b) => a.label.localeCompare(b.label, locale));
   const unweighed = (recipes.data?.length ?? 0) - weighed.length;
   // The recipe the panel was opened for, if it is one that can't be planned yet.
   const refused = recipes.data?.find((summary) => summary.recipe.id === recipe && summary.finished.weight_g === null);
@@ -103,6 +113,20 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const batchChoices = (batches.data ?? []).map((option) => ({ value: option.dish_id, label: t("batch_option", { name: names.meal(option.label), day: longDay(option.date, locale) }), left: t("batch_left", { amount: amountText(Math.round(option.left_g), "g", locale) }) }));
   const chosen = kind === "recipe" ? recipeChoices.find((row) => row.value === recipe) : kind === "food" ? foodChoices.find((row) => row.value === food) : batchChoices.find((row) => row.value === batch);
   const measure = kind === "food" ? (foods.data?.find((view) => view.food.id === food)?.food.measure ?? "g") : "g";
+
+  const template = kind === "recipe" ? templates.data?.find((view) => view.template.id === recipe)?.template : undefined;
+  const eaters = props.people.filter((person) => rows.get(person.id)?.ticked === true);
+  // The bowl stays on screen while it is filled again for others.
+  const suggestion = useQuery(
+    api.planner.suggestBowl.queryOptions({
+      input: template === undefined || validDay === null || eaters.length === 0 ? skipToken : { template_id: RecipeTemplateId.parse(template.id), date: validDay, slot_id: slot, people: eaters.map((person) => person.id) },
+      placeholderData: (previous) => previous,
+    }),
+  );
+  const filled = template !== undefined && suggestion.data?.template.id === template.id ? suggestion.data : undefined;
+  const bowl = filled === undefined ? null : placesOf(filled, swaps);
+  const bowlParts = partsToSend(bowl ?? []);
+  const emptyBowl = bowl !== null && bowlParts.every((part) => part.food_ids.length === 0);
 
   const finished = weighed.find((summary) => summary.recipe.id === recipe)?.finished.weight_g ?? null;
   const make = finished === null ? null : makeOf(t, locale, { finished, saved: null, own: typedTotal(rows, locale), later: 0, typed: typedMake });
@@ -112,24 +136,30 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
     ? null
     : chosen === undefined
       ? t("error_what")
-      : "nobody" in sent
+      : eaters.length === 0
         ? t("error_who")
-        : without === undefined
-          ? null
-          : t("error_amount", { name: without.display_name });
+        : template !== undefined
+          ? emptyBowl
+            ? t("error_bowl_empty")
+            : null
+          : without === undefined
+            ? null
+            : t("error_amount", { name: without.display_name });
 
-  const add = useMutation(
-    api.planner.addEntry.mutationOptions({
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: api.planner.key() });
-        props.added(validDay ?? adding.date);
-      },
-      onError: async (error) => {
-        setFailure(errorMessage(t, error));
-        await queryClient.invalidateQueries({ queryKey: api.planner.key() });
-      },
-    }),
-  );
+  const settled = {
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: api.planner.key() });
+      props.added(validDay ?? adding.date);
+    },
+    onError: async (error: unknown) => {
+      setFailure(errorMessage(t, error));
+      await queryClient.invalidateQueries({ queryKey: api.planner.key() });
+    },
+  };
+  const add = useMutation(api.planner.addEntry.mutationOptions(settled));
+  const addBowl = useMutation(api.planner.addBowl.mutationOptions(settled));
+  // What is on screen has to be the bowl for these people on this day before it can be added.
+  const filling = template !== undefined && eaters.length > 0 && (filled === undefined || suggestion.isPlaceholderData);
 
   const slotName = props.slots.find((row) => row.id === adding.slot)?.name ?? "";
   const dayName = validDay === null ? "" : longDay(validDay, locale);
@@ -142,6 +172,12 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
           event.preventDefault();
           setTried(true);
           setFailure(null);
+          if (template !== undefined) {
+            if (filled !== undefined && validDay !== null && eaters.length > 0 && !emptyBowl) {
+              addBowl.mutate({ id: entry, ...made, template_id: filled.template.id, template_updated_at: filled.template.updated_at, date: validDay, slot_id: slot, people: eaters.map((person) => person.id), parts: bowlParts });
+            }
+            return;
+          }
           if (chosen === undefined || validDay === null || !("portions" in sent) || (kind === "recipe" && (make?.extra ?? null) === null)) {
             return;
           }
@@ -187,10 +223,10 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
             <TabsTrigger value="food">{t("food")}</TabsTrigger>
           </TabsList>
           <TabsContent value="recipe" className="flex flex-col gap-1.5">
-            {recipes.isError ? <Failure>{t("load_failed")}</Failure> : recipes.data === undefined ? <p role="status">{t("loading")}</p> : <SearchSelect label={t("recipe")} placeholder={t("search_recipe")} empty={t("no_recipes")} choices={recipeChoices} chosen={recipe} choose={(value) => { setRecipe(value); setTypedMake(null); }} />}
+            {recipes.isError || templates.isError ? <Failure>{t("load_failed")}</Failure> : recipes.data === undefined || templates.data === undefined ? <p role="status">{t("loading")}</p> : <SearchSelect label={t("recipe")} placeholder={t("search_recipe")} empty={t("no_recipes")} choices={recipeChoices} chosen={recipe} choose={(value) => { setRecipe(value); setTypedMake(null); setSwaps(new Map()); }} />}
             {refused === undefined ? null : <Failure>{t("no_weight", { name: refused.recipe.name })}</Failure>}
-            <p className="text-sm text-muted-foreground">{t("recipe_hint")}</p>
-            {unweighed === 0 ? null : <p className="text-sm text-muted-foreground">{t("unweighed_hidden")}</p>}
+            <p className="text-sm text-muted-foreground">{t(template === undefined ? "recipe_hint" : "template_hint")}</p>
+            {unweighed === 0 || template !== undefined ? null : <p className="text-sm text-muted-foreground">{t("unweighed_hidden")}</p>}
           </TabsContent>
           <TabsContent value="leftovers" className="flex flex-col gap-1.5">
             {batches.isError ? <Failure>{t("load_failed")}</Failure> : batches.data === undefined ? <p role="status">{t("loading")}</p> : <Batches name={`${id}-batch`} legend={t("leftovers")} choices={batchChoices} empty={t("no_batches")} chosen={batch} choose={setBatch} />}
@@ -202,12 +238,19 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
           </TabsContent>
         </Tabs>
         {kind === "recipe" && make !== null ? <MakeAbout t={t} locale={locale} make={make} later={0} change={setTypedMake} /> : null}
-        <Portions t={t} locale={locale} people={props.people} rows={rows} measure={measure} change={setRows} />
+        {template === undefined ? <Portions t={t} locale={locale} people={props.people} rows={rows} measure={measure} change={setRows} /> : <Eaters t={t} people={props.people} rows={rows} change={setRows} />}
+        {template === undefined || eaters.length === 0 || validDay === null ? null : suggestion.isError ? (
+          <Failure>{errorMessage(t, suggestion.error)}</Failure>
+        ) : bowl === null ? (
+          <p role="status">{t("loading")}</p>
+        ) : (
+          <BowlFields t={t} locale={locale} bowl={bowl} eaters={eaters} swaps={swaps} change={setSwaps} />
+        )}
         {problem === null ? null : <Failure>{problem}</Failure>}
         {failure === null ? null : <Failure>{failure}</Failure>}
         <DialogFooter className="sm:flex-col-reverse">
           <Button type="button" variant="outline" className="h-11 px-4" onClick={props.close}>{t("cancel")}</Button>
-          <Button type="submit" className="h-auto min-h-11 px-4 whitespace-normal" disabled={add.isPending || validDay === null}>
+          <Button type="submit" className="h-auto min-h-11 px-4 whitespace-normal" disabled={add.isPending || addBowl.isPending || filling || validDay === null}>
             {chosen === undefined ? t("add_action", { day: dayName }) : t("add_named", { name: chosen.label, day: dayName })}
           </Button>
         </DialogFooter>

@@ -2,11 +2,14 @@
 import { ChevronsUpDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { foldText, normalizeText } from "@gramstock/shared/text";
+import { Badge } from "@gramstock/ui/components/badge";
 import { Input } from "@gramstock/ui/components/input";
 
 export interface Choice {
   readonly value: string;
   readonly label: string;
+  /** What kind of thing it is, where the list mixes them. */
+  readonly badge?: string;
 }
 
 export function SearchSelect(props: { label: string; placeholder: string; empty: string; choices: readonly Choice[]; chosen: string | null; choose: (value: string | null) => void }) {
@@ -17,6 +20,8 @@ export function SearchSelect(props: { label: string; placeholder: string; empty:
   const [active, setActive] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   const picked = props.choices.find((choice) => choice.value === props.chosen);
+  // Only while the box shows the choice, not what is typed.
+  const badge = text === null ? picked?.badge : undefined;
   const wanted = foldText(normalizeText(text ?? "").trim());
   const matches = props.choices.filter((choice) => foldText(choice.label).includes(wanted));
   const current = Math.min(active, matches.length - 1);
@@ -58,7 +63,8 @@ export function SearchSelect(props: { label: string; placeholder: string; empty:
           aria-activedescendant={open && current >= 0 ? optionId(current) : undefined}
           autoComplete="off"
           dir="auto"
-          className="pe-8 max-md:h-11"
+          aria-describedby={badge === undefined ? undefined : `${id}-badge`}
+          className={`max-md:h-11 ${badge === undefined ? "pe-8" : "pe-28"}`}
           placeholder={props.placeholder}
           value={text ?? picked?.label ?? ""}
           onClick={show}
@@ -86,6 +92,7 @@ export function SearchSelect(props: { label: string; placeholder: string; empty:
             }
           }}
         />
+        {badge === undefined ? null : <Badge id={`${id}-badge`} variant="outline" className="pointer-events-none absolute end-8 top-1/2 max-w-20 -translate-y-1/2">{badge}</Badge>}
         <ChevronsUpDown className="pointer-events-none absolute end-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
       </div>
       {open ? (
@@ -100,10 +107,11 @@ export function SearchSelect(props: { label: string; placeholder: string; empty:
                 role="option"
                 tabIndex={-1}
                 aria-selected={choice.value === props.chosen}
-                className={`flex min-h-11 shrink-0 items-center rounded-md px-2.5 py-1.5 text-start md:min-h-9 ${index === current ? "bg-muted" : ""} ${choice.value === props.chosen ? "font-medium" : ""}`}
+                className={`flex min-h-11 shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-start md:min-h-9 ${index === current ? "bg-muted" : ""} ${choice.value === props.chosen ? "font-medium" : ""}`}
                 onClick={() => { choose(index); }}
               >
-                <bdi className="min-w-0 break-words">{choice.label}</bdi>
+                <bdi className="min-w-0 flex-1 break-words">{choice.label}</bdi>{" "}
+                {choice.badge === undefined ? null : <Badge variant="outline">{choice.badge}</Badge>}
               </button>
             ))}
           </div>

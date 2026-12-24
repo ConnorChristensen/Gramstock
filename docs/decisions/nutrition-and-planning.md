@@ -32,6 +32,20 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Given up:** a bowl can be planned around a food that is then turned down just before cooking.
 - **Affects:** D7a, F14.
 
+## 2026-12-24: Choices made while building a meal from a template, not yet confirmed
+- **Decision:** chosen by the builder where no requirement or design said, for the user to confirm or change:
+  - The bowl shows a food's first date as "Date 26 Dec". The design says "use by" for any food, but a date may also mean "best before", and the two aren't the same (D7a).
+  - When who eats or the day changes, the bowl is filled again and the swaps stay.
+  - A food in one place of a part isn't offered in its other places. Swapped into two parts, it is checked for each part by itself; the plan's own check (F9) then counts both.
+  - A part without instructions becomes a step that names its foods.
+  - The meal's recipe can be read and cooked, but not edited.
+  - A food that was deleted, or whose recipe contains itself, isn't offered.
+  - The dish takes its dates from the template's newest dish that has a date type.
+- **Alternatives:** "use by" on every date; dropping the swaps when the bowl is filled again; adding up a food over all parts while choosing.
+- **Why:** each is the smallest choice that doesn't mislead or lose what the person did.
+- **Given up:** a food swapped into two parts can look sufficient in the panel and then be short on the plan.
+- **Affects:** D7a, E12, F9, F14.
+
 ## 2026-12-24: The cook confirmation of a planned meal asks who ate
 - **Decision:** cooking a planned meal shows a box of grams for each person in the household, filled in from the plan; an empty box means they didn't eat. Saving makes these the meal's portions, and their sum is what was eaten: the rest of what was made is leftovers. A meal of a later day can be cooked too, and stays on its day. Decided by the user.
 - **Alternatives:** the one "Eaten now" amount used without a plan; cooking only today's and past meals.

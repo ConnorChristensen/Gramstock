@@ -38,8 +38,25 @@ const SLOTS = [
 const label = { name: "Test Chili", brand: null, package_size: null, measure: "g", deleted: false };
 const meal = (date: string) => ({ id: MEAL, date, slot_id: DINNER, position: 0, kind: "cook", label, recipe_id: CHILI, dish_id: uuid(7), batch_date: null, food_id: null, extra_g: 100, batch_g: 900, later_g: 300, done: false, portions: [{ person_id: ALEX, grams: 500, origin: "manual" }], missing: [{ food_id: uuid(8), name: "Test Beans" }], updated_at: VERSION });
 
+const BOWL = uuid(30);
+const BOWL_RICE = uuid(31);
+const BOWL_FOODS = [["Test Rice", 31], ["Test Tofu", 32], ["Test Fish", 33], ["Test Sauce", 34], ["Test Oil", 35], ["Test Egg", 36], ["Test Beans", 37]].map(([name, id]) => ({ kind: "category", food: { id: uuid(Number(id)), name, measure: "g" } }));
+const bowlChoice = (id: number, each: number, changes: object) => ({ food_id: uuid(id), each, need: each * 2, in_stock: 1700, left: 1700, relies_on: "fresh", date: null, missing: [], ...changes });
+const bowlPart = (id: number, picks: number[], choices: object[], changes: object = {}) => ({ id: uuid(id), kind: "several_foods", category_id: null, name: null, pick_count: 1, optional: false, picks: picks.map(uuid), choices, ...changes });
+/** Rice; tofu, or fish past its date, or beans used up before; a sauce that lacks oil; and no egg in the house. */
+const filledBowl = {
+  template: { id: BOWL, name: "Test Bowl", archived_at: null, created_at: VERSION, updated_at: VERSION },
+  parts: [
+    bowlPart(41, [31], [bowlChoice(31, 90, {})], { kind: "one_food" }),
+    bowlPart(42, [32], [bowlChoice(32, 100, { date: "2026-03-07" }), bowlChoice(33, 80, { left: 300, relies_on: "past_date", date: "2026-03-01" }), bowlChoice(37, 70, { left: 0, relies_on: null, missing: [uuid(37)] })], { name: "Test Protein" }),
+    bowlPart(43, [34], [bowlChoice(34, 30, { in_stock: 0, left: 0, relies_on: null, missing: [uuid(35)] })], { name: "Test Sauces" }),
+    bowlPart(44, [], [bowlChoice(36, 50, { in_stock: 0, left: 0, relies_on: null, missing: [uuid(36)] })], { optional: true, name: "Test Eggs" }),
+  ],
+};
+
 function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string } = {}) {
   const writes: { path: string; input: unknown }[] = [];
+  const filledFor: unknown[] = [];
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
       const name = path.join(".");
@@ -64,8 +81,13 @@ function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string } =
           return Promise.resolve([]);
         case "listBatches":
           return Promise.resolve([{ dish_id: uuid(7), date: "2026-03-04", slot_id: DINNER, recipe_id: CHILI, label, left_g: 350 }]);
+        case "listTemplates":
+          return Promise.resolve([{ template: { id: BOWL, name: "Test Bowl", updated_at: VERSION } }]);
+        case "suggestBowl":
+          filledFor.push(input);
+          return Promise.resolve(filledBowl);
         case "getFoods":
-          return Promise.resolve([{ kind: "product", food: { id: uuid(11), name: "Test Bar", measure: "g" }, product: { brand: null, package_size: null } }]);
+          return JSON.stringify(input).includes(BOWL_RICE) ? Promise.resolve(BOWL_FOODS) : Promise.resolve([{ kind: "product", food: { id: uuid(11), name: "Test Bar", measure: "g" }, product: { brand: null, package_size: null } }]);
         case "planEat": {
           // One package of the food is past its date, unless it is left out.
           const left = JSON.stringify(input).includes(uuid(12)) && !JSON.stringify(input).includes('"without":[]');
@@ -93,7 +115,7 @@ function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string } =
     catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link), { path: ["catalog"] }),
     recipes: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof recipesContract>>(link), { path: ["recipes"] }),
   };
-  return { api, writes };
+  return { api, writes, filledFor };
 }
 
 function show(api: PlannerApi, child: ReactNode) {
@@ -123,7 +145,7 @@ test("adding a recipe starts each person at their usual portion and makes the re
   const panel = screen.getByRole("dialog", { name: "Add to Thursday 5, Test Dinner" });
   // Escape closes the list, not the panel; typing narrows it, and only recipes with a weight are in it.
   await user.click(picker);
-  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Test Chili"]);
+  expect(screen.getAllByRole("option").map((option) => option.textContent.trim())).toEqual(["Test Bowl Template", "Test Chili"]);
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("listbox")).toBeNull();
   expect(screen.getByRole("dialog")).toBeTruthy();
@@ -272,4 +294,69 @@ test("eating a food past its date asks first, and eats it with the answer", asyn
   await user.click(eaten);
   await waitFor(() => { expect(writes).toHaveLength(1); });
   expect(writes[0]).toMatchObject({ path: "eat", input: { id: MEAL, without: [], past_date_ok: [uuid(12)] } });
+});
+
+test("a template is found like a recipe, fills a bowl that can be swapped, and is added for the ticked people", async () => {
+  const user = userEvent.setup();
+  const { api, writes, filledFor } = fakeHost();
+  show(api, <PlanView locale="en" />);
+  await user.click(within(await cell("Thursday 5", "Test Dinner")).getByRole("button", { name: "Add to Thursday 5, Test Dinner" }));
+  await user.click(await screen.findByRole("combobox", { name: "Recipe" }));
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Test Bowl Template", "Test Chili "]);
+  await user.click(screen.getByRole("option", { name: "Test Bowl Template" }));
+
+  const place = (name: string) => screen.getByRole<HTMLSelectElement>("combobox", { name });
+  const says = (name: string) => document.getElementById(place(name).getAttribute("aria-describedby") ?? "")?.textContent;
+  await screen.findByRole("combobox", { name: "Test Protein" });
+  expect(place("Test Rice").selectedOptions[0]?.textContent).toBe("Test Rice, 1.7 kg");
+  expect(says("Test Rice")).toBe("Test Alex 90 g, Test Sam 90 g");
+  expect(within(place("Test Protein")).getAllByRole("option").map((option) => option.textContent)).toEqual(["Test Tofu, 1.7 kg", "Test Fish, 300 g", "Test Beans, used up by earlier meals"]);
+  expect(says("Test Protein")).toBe("Test Alex 100 g, Test Sam 100 gDate Mar 7");
+  expect(place("Test Sauces").selectedOptions[0]?.textContent).toBe("Test Sauce, missing Test Oil");
+  expect(place("Test Eggs").selectedOptions[0]?.textContent).toBe("Leave out");
+  expect(says("Test Eggs")).toBe("None in the house");
+  expect(screen.getByRole("note").textContent).toBe("1 food isn’t in the houseTest Oil");
+  // No grams to type and nothing to multiply: the bowl says how much everyone gets.
+  expect(screen.queryByRole("textbox")).toBeNull();
+
+  const undoAll = screen.getByRole<HTMLButtonElement>("button", { name: "Undo all swaps" });
+  expect(undoAll.disabled).toBe(true);
+  await user.selectOptions(place("Test Eggs"), "Test Egg, none in the house");
+  expect(screen.getByRole("note").textContent).toBe("2 foods aren’t in the houseTest Oil and Test Egg");
+  await user.selectOptions(place("Test Protein"), "Test Fish, 300 g");
+  expect(says("Test Protein")).toBe("Test Alex 80 g, Test Sam 80 gPast its date: Mar 1.");
+  await user.click(screen.getByRole("button", { name: "Undo the swap: Test Eggs" }));
+  expect(place("Test Eggs").value).toBe("");
+  await user.click(undoAll);
+  expect(place("Test Protein").value).toBe(uuid(32));
+  await user.selectOptions(place("Test Protein"), "Test Fish, 300 g");
+
+  // Sam doesn't eat: the bowl is filled again for one, and the swap stays.
+  await user.click(screen.getByRole("checkbox", { name: "Test Sam" }));
+  await waitFor(() => { expect(filledFor.at(-1)).toEqual({ template_id: BOWL, date: "2026-03-05", slot_id: DINNER, people: [ALEX] }); });
+  expect(says("Test Protein")).toBe("Test Alex 80 gPast its date: Mar 1.");
+  const add = screen.getByRole<HTMLButtonElement>("button", { name: "Add Test Bowl to Thursday 5" });
+  await waitFor(() => { expect(add.disabled).toBe(false); });
+  await user.click(add);
+  await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+  expect(writes).toMatchObject([
+    {
+      path: "addBowl",
+      input: { template_id: BOWL, template_updated_at: VERSION, date: "2026-03-05", slot_id: DINNER, people: [ALEX], parts: [{ part_id: uuid(41), food_ids: [BOWL_RICE] }, { part_id: uuid(42), food_ids: [uuid(33)] }, { part_id: uuid(43), food_ids: [uuid(34)] }, { part_id: uuid(44), food_ids: [] }] },
+    },
+  ]);
+});
+
+test("a template with nobody ticked can't be added, and says why", async () => {
+  const user = userEvent.setup();
+  const { api, writes } = fakeHost();
+  show(api, <PlanView locale="en" />);
+  await user.click(within(await cell("Thursday 5", "Test Dinner")).getByRole("button", { name: "Add to Thursday 5, Test Dinner" }));
+  await user.type(await screen.findByRole("combobox", { name: "Recipe" }), "bowl{Enter}");
+  await user.click(await screen.findByRole("checkbox", { name: "Test Alex" }));
+  await user.click(screen.getByRole("checkbox", { name: "Test Sam" }));
+  expect(screen.queryByRole("heading", { name: "The bowl" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Add Test Bowl to Thursday 5" }));
+  expect(screen.getByRole("alert").textContent).toBe("Tick at least one person.");
+  expect(writes).toEqual([]);
 });

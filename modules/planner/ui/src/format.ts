@@ -26,6 +26,11 @@ export function longDay(date: string, locale: string): string {
   return namedDay(date, locale, "long");
 }
 
+/** "26 Dec", in the language's own order. */
+export function shortDate(date: string, locale: string): string {
+  return format(locale, { day: "numeric", month: "short" }).format(dated(date));
+}
+
 /** "2–8 March". */
 export function weekRange(start: string, end: string, locale: string): string {
   return format(locale, { day: "numeric", month: "long" }).formatRange(dated(start), dated(end));
