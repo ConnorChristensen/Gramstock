@@ -128,7 +128,7 @@ Several modules store per-food settings that inherit from categories: shelf life
 Resolution, the same for every setting:
 1. The food's own value, if set.
 2. Otherwise the nearest category that sets it (fewest steps up the tree).
-3. If two or more categories at that distance disagree, the one the household picked for this food and this setting (`catalog_inheritance_choice`).
+3. If two or more categories at that distance disagree, the one the household picked for this food and this setting (`catalog_inheritance_choice`). Density has no pick: categories that disagree give none, and the food uses the assumed density until one is typed on it (B8, B8a).
 4. If they disagree and nobody has picked, the setting is shown as a conflict for the household to resolve (B11 lists it as a data gap). Until then the setting has no value.
 
 Catalog provides `ancestors(food) → [(category id, distance)]` and owns the tie-break choices; the owning module applies the rule to its own values. The rule lives in a small shared library so every module applies it the same way.

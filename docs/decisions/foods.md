@@ -11,6 +11,13 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** "2 eggs" can't be typed: the person works out or weighs the grams. Sizes of one food can't be told apart, except as foods of their own.
 - **Affects:** B6, B7, B7a, B17, E1, E9a, F1, L6, `catalog_food.unit_weight`; supersedes the piece weights in "Piece weights pre-filled" below.
 
+## 2026-12-24: Categories that disagree on density give none; the household types it on the food
+- **Decision:** when two categories at the same distance have different densities, the food has none until one is typed on it, and the form names both values. Until then the assumed density applies (B8a). A density always comes from a food database where one matches; typing or weighing is for foods none recognises. Decided by the user, following the design.
+- **Alternatives:** pick the category that wins, as for every other inherited setting (B6).
+- **Why:** density is a fact about the food, so its own value is a better answer than choosing between two others.
+- **Given up:** one setting behaves differently from the rest, and the food no longer follows either category.
+- **Affects:** B6, B8, B8a, [ERD](../erd.md) section 7.
+
 
 ## 2026-12-24: A product name pattern leaves out what a product lacks
 - **Decision:** in a name pattern (B19), a placeholder the product has no value for disappears with the brackets or quotes around it and the text that separates it from the part before (after, when it would have come first). Text at the very start and end of the pattern stays. With the default pattern a loose product shows as its name alone. Decided by the user.

@@ -40,7 +40,7 @@ Products carry nutrition per 100 g / 100 ml (kcal, protein, carbs, fat, fibre, s
 ### B6. Settings flow down the tree
 **M** · For: [Organiser]
 
-Shelf-life defaults, date type, food group, named portions, density and "usually frozen" set on a category apply to everything inside it, unless set closer to the food. The food's own value wins first, then the nearest category; when two categories at the same distance disagree, the household picks which one wins for that food.
+Shelf-life defaults, date type, food group, average unit weight, density and "usually frozen" set on a category apply to everything inside it, unless set closer to the food. The food's own value wins first, then the nearest category; when two categories at the same distance disagree, the household picks which one wins for that food. **Density is the exception:** categories that disagree give the food no density, the form names them and their values, and the household types one on the food itself (B8).
 
 ### B7. Average unit weight
 **M** · For: [Organiser], [Nutrition tracker]
@@ -55,7 +55,7 @@ Teaspoon = 5 ml and tablespoon = 15 ml are built in, so no food needs its own sp
 ### B8. Density
 **M** · For: [Organiser], [Nutrition tracker]
 
-**Density** (g per ml), so a recipe can use ml of something measured in g, or the reverse. **Pre-filled automatically** from food databases (USDA FoodData Central portion weights, and the FAO/INFOODS density table if its licence allows), never left to the user to find; shown with its source and editable. Only a food no database matches is listed as a data gap (B11), and uses the assumed density (B8a) until it has one.
+**Density** (g per ml), so a recipe can use ml of something measured in g, or the reverse. **Pre-filled automatically** from food databases (USDA FoodData Central portion weights, and the FAO/INFOODS density table if its licence allows), always tried first, and shown with its source and editable. **For a food no database recognises,** the household can type a density, or weigh the food while converting a pasted recipe (E9a), which fills it in. Until it has one, the food is listed as a data gap (B11) and uses the assumed density (B8a). So does a food whose categories disagree (B6).
 
 ### B8a. Assumed density when none is known
 **M** · For: [Organiser], [Nutrition tracker]
@@ -80,7 +80,7 @@ Browse the food list as a tree from any category, and see every category a food 
 ### B11. Data gaps
 **M** · For: [Organiser], [Nutrition tracker]
 
-Show data gaps: foods missing nutrition, package sizes, portions, food group or shelf-life defaults, and the recipes affected.
+Show data gaps: foods missing nutrition, package sizes, density, food group or shelf-life defaults, and the recipes affected.
 
 ### B14. Changing a food's measure
 **M** · For: [Organiser]
