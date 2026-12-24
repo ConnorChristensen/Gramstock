@@ -193,11 +193,12 @@ function LoadParents(props: { nodeKey: FoodId; update: TreeProps["update"] }) {
   const parents = useQuery(catalog.parents.queryOptions({ input: { id: props.nodeKey } }));
   const { update, nodeKey } = props;
   useEffect(() => {
-    if (parents.data !== undefined) {
+    // A card takes its parents once, so not the cached answer while it is being read again.
+    if (parents.data !== undefined && !parents.isFetching) {
       const views = parents.data;
       update((current) => mergeParents(current, nodeKey, views));
     }
-  }, [parents.data, update, nodeKey]);
+  }, [parents.data, parents.isFetching, update, nodeKey]);
   return null;
 }
 

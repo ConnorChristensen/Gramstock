@@ -33,6 +33,8 @@ interface Options {
   /** A call that is refused once, by its name, with this code. */
   readonly refuseOnce?: { readonly path: string; readonly code: string };
   readonly stock?: boolean;
+  /** A category above "Test Dairy". */
+  readonly aboveDairy?: string;
 }
 
 function bodyOf(input: unknown): Record<string, unknown> {
@@ -69,6 +71,9 @@ function fakeHost(options: Options = {}) {
         case "updateFood":
           return Promise.resolve({ ...milk, food: { ...milk.food, name: body["name"], updated_at: "2026-12-21T09:30:00.000Z" } });
         case "parents":
+          if (body["id"] === DAIRY && options.aboveDairy !== undefined) {
+            return Promise.resolve([{ kind: "category", food: { id: OTHER_MILK, name: options.aboveDairy, measure: "ml", updated_at: VERSION } }]);
+          }
           return Promise.resolve(body["id"] === MILK ? [{ kind: "category", food: { id: DAIRY, name: "Test Dairy", measure: "ml", updated_at: VERSION } }] : []);
         case "browse":
           return Promise.resolve([]);
@@ -96,8 +101,7 @@ function fakeHost(options: Options = {}) {
   return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "getFoodShelfLife", "available"].includes(path)) };
 }
 
-function show(api: CatalogApi, locale: Locale, foodId?: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function show(api: CatalogApi, locale: Locale, foodId?: string, queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   render(
     <QueryClientProvider client={queryClient}>
       <CatalogApiProvider api={api}>{foodId === undefined ? <FoodForm locale={locale} /> : <FoodForm locale={locale} foodId={foodId} />}</CatalogApiProvider>
@@ -403,6 +407,30 @@ test("a category above can be renamed from the food's form, and keeps growing up
   expect(await screen.findByText("Changes to Test Milk 1 L were saved.")).toBeTruthy();
   expect(names()).toEqual(["updateFood"]);
   expect(calls.find((call) => call.path === "updateFood")?.input).toMatchObject({ id: DAIRY, name: "Test Dairy Foods", expected_updated_at: VERSION });
+});
+
+// What an earlier visit read stays cached after a save or a live update marks it out of date.
+test("a category added above a category since it was last read is shown, not the cached answer from before", async () => {
+  const { api } = fakeHost({ aboveDairy: "Test Fridge food" });
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queryClient.setQueryData(api.catalog.parents.queryKey({ input: { id: DAIRY } }), []);
+  await queryClient.invalidateQueries();
+  show(api, "en", MILK, queryClient);
+  expect(await screen.findByDisplayValue("Test Fridge food")).toBeTruthy();
+});
+
+test("an edit opens with the food as it is now, not as it was cached from an earlier visit", async () => {
+  const { api, changeElsewhere } = fakeHost({ stock: false });
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // Everything the form waits for is cached, so nothing else holds it back while the food is read again.
+  await queryClient.query(api.catalog.getFood.queryOptions({ input: { id: MILK } }));
+  await queryClient.query(api.catalog.parents.queryOptions({ input: { id: MILK } }));
+  await queryClient.query(api.catalog.listBarcodes.queryOptions({ input: { id: MILK } }));
+  changeElsewhere();
+  await queryClient.invalidateQueries();
+  show(api, "en", MILK, queryClient);
+  expect(await screen.findByDisplayValue("Test Milk 1 L Organic")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Reload" })).toBeNull();
 });
 
 test("a food whose address is not an ID is not found", async () => {

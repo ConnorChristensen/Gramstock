@@ -139,6 +139,19 @@ function Failed(props: { t: CatalogMessages; retry?: () => void }) {
   );
 }
 
+/**
+ * True from the first time `settled` is, and from then on. The form copies what was read when it opens, so it must not open with a
+ * cached answer that is being read again (right after a save it may: the save has just read everything again). Once open, a later
+ * read must not take it away.
+ */
+function useOnceSettled(settled: boolean): boolean {
+  const [was, setWas] = useState(settled);
+  if (settled && !was) {
+    setWas(true);
+  }
+  return was || settled;
+}
+
 /** Reads the food, its categories, barcodes and stock settings, then shows the form with them filled in. */
 function EditLoader(props: FormProps & { id: FoodId }) {
   const { t } = props;
@@ -148,6 +161,7 @@ function EditLoader(props: FormProps & { id: FoodId }) {
   const barcodes = useQuery(catalog.listBarcodes.queryOptions({ input: { id: props.id } }));
   // What a category holds is read too, so the cards below it can be shown (a product holds nothing).
   const members = useQuery({ ...catalog.browse.queryOptions({ input: { category_id: props.id } }), enabled: food.data?.kind === "category" });
+  const read = useOnceSettled(props.justSaved || (!food.isFetching && !parents.isFetching && !barcodes.isFetching && !members.isFetching));
   // A failed refetch (the connection dropped) must not take the form away from someone typing in it: only a read that never succeeded is a failure.
   if ((food.isError && food.data === undefined) || (parents.isError && parents.data === undefined) || (barcodes.isError && barcodes.data === undefined) || (members.isError && members.data === undefined)) {
     return (
@@ -162,7 +176,7 @@ function EditLoader(props: FormProps & { id: FoodId }) {
       />
     );
   }
-  if (food.data === undefined || parents.data === undefined || barcodes.data === undefined || (food.data.kind === "category" && members.data === undefined)) {
+  if (!read || food.data === undefined || parents.data === undefined || barcodes.data === undefined || (food.data.kind === "category" && members.data === undefined)) {
     return <Loading t={t} />;
   }
   const original = { view: food.data, barcodes: barcodes.data, shelfLife: null, notStocked: false };
@@ -178,6 +192,7 @@ function WithStockSettings(props: FormProps & { id: FoodId; stock: NonNullable<C
   const { t, stock } = props;
   const shelfLife = useQuery(stock.getFoodShelfLife.queryOptions({ input: { food_id: props.id } }));
   const available = useQuery(stock.available.queryOptions({ input: { food_id: props.id } }));
+  const read = useOnceSettled(props.justSaved || (!shelfLife.isFetching && !available.isFetching));
   if ((shelfLife.isError && shelfLife.data === undefined) || (available.isError && available.data === undefined)) {
     return (
       <Failed
@@ -189,7 +204,7 @@ function WithStockSettings(props: FormProps & { id: FoodId; stock: NonNullable<C
       />
     );
   }
-  if (shelfLife.data === undefined || available.data === undefined) {
+  if (!read || shelfLife.data === undefined || available.data === undefined) {
     return <Loading t={t} />;
   }
   const original = { ...props.original, shelfLife: shelfLife.data, notStocked: available.data.status === "not_stocked" };
