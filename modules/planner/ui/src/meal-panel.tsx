@@ -1,0 +1,152 @@
+"use client";
+// A planned meal (F1, F2, F4, F9): who eats it and how much, what stock can't cover, and taking it off the plan.
+// What it is doesn't change: it is removed and added again. A past or cooked meal is only shown.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import type { PersonRecord } from "@gramstock/identity-contract/records";
+import type { MealWire } from "@gramstock/planner-contract/wire";
+import type { LocalDate } from "@gramstock/shared/dates";
+import { Button } from "@gramstock/ui/components/button";
+import { DialogFooter, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
+import { usePlannerApi } from "./api.tsx";
+import { Failure } from "./card.tsx";
+import { errorMessage } from "./errors.ts";
+import { useNames } from "./food-name.ts";
+import { amountText, longDay, sum } from "./format.ts";
+import { MakeAbout, makeOf } from "./make-about.tsx";
+import type { PlannerMessages } from "./messages.ts";
+import { Panel } from "./panel.tsx";
+import { Portions, portionsToSend, typedTotal, type PortionRows } from "./portions.tsx";
+
+export function MealPanel(props: { t: PlannerMessages; locale: string; meal: MealWire; today: LocalDate; close: () => void }) {
+  const { t } = props;
+  const api = usePlannerApi();
+  const names = useNames(props.locale);
+  const people = useQuery(api.identity.listPeople.queryOptions({ input: {} }));
+  if (people.data === undefined) {
+    return (
+      <Panel closeLabel={t("close")} close={props.close}>
+        <DialogHeader>
+          <DialogTitle>{names.meal(props.meal.label)}</DialogTitle>
+        </DialogHeader>
+        {people.isError ? <Failure>{t("load_failed")}</Failure> : <p role="status">{t("loading")}</p>}
+      </Panel>
+    );
+  }
+  return <Form {...props} people={people.data} />;
+}
+
+function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly PersonRecord[] }) {
+  const { t, locale, today } = props;
+  const api = usePlannerApi();
+  const queryClient = useQueryClient();
+  const names = useNames(locale);
+  // The meal as it was opened, which a save is checked against.
+  const [meal] = useState(props.meal);
+  const [rows, setRows] = useState<PortionRows>(
+    () =>
+      new Map(
+        props.people.map((person) => {
+          const portion = meal.portions.find((row) => row.person_id === person.id);
+          return [person.id, { ticked: portion !== undefined, typed: null, start: portion?.grams ?? null, origin: portion?.origin ?? "manual" }];
+        }),
+      ),
+  );
+  const [typedMake, setTypedMake] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const measure = meal.label.measure;
+  const name = names.meal(meal.label);
+  const editable = meal.date >= today && !meal.done;
+
+  // What later meals eat from this one's batch.
+  const later = meal.batch_g === null ? 0 : sum([meal.batch_g, -(meal.extra_g ?? 0), ...meal.portions.map((row) => -row.grams)]);
+  const needed = sum([typedTotal(rows, locale), later]);
+  const make = makeOf(t, locale, { needed, extra: meal.extra_g ?? 0, typed: typedMake });
+  const sent = portionsToSend(rows, locale);
+  const without = "without" in sent ? props.people.find((person) => person.id === sent.without) : undefined;
+  const problem = !tried ? null : "nobody" in sent ? t("error_who") : without === undefined ? null : t("error_amount", { name: without.display_name });
+
+  const settled = {
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: api.planner.key() });
+      props.close();
+    },
+    onError: async (error: unknown) => {
+      setFailure(errorMessage(t, error));
+      await queryClient.invalidateQueries({ queryKey: api.planner.key() });
+    },
+  };
+  const save = useMutation(api.planner.updateEntry.mutationOptions(settled));
+  const remove = useMutation(api.planner.removeEntry.mutationOptions(settled));
+  const busy = save.isPending || remove.isPending;
+  const kindName = meal.kind === "cook" ? t("kind_cook") : meal.kind === "from_batch" ? t("kind_from_batch") : t("kind_food");
+
+  return (
+    <Panel closeLabel={t("close")} close={props.close}>
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          setTried(true);
+          setFailure(null);
+          if (!editable || !("portions" in sent) || (meal.kind === "cook" && make.extra === null)) {
+            return;
+          }
+          save.mutate({ id: meal.id, portions: sent.portions, extra_g: meal.kind === "cook" ? (make.extra ?? 0) : 0, expected_updated_at: meal.updated_at });
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle className="leading-snug break-words">{t("meal_title", { name, day: longDay(meal.date, locale) })}</DialogTitle>
+          <p className="text-sm text-muted-foreground">
+            {kindName}
+            {meal.label.deleted ? ` · ${t("deleted")}` : ""}
+          </p>
+          {meal.recipe_id === null || meal.label.deleted ? null : (
+            <a href={`/recipes/${meal.recipe_id}`} className="w-fit py-1 text-sm underline">{t("open_recipe")}</a>
+          )}
+        </DialogHeader>
+        {meal.missing === null || meal.missing.length === 0 ? null : (
+          <div className="flex flex-col gap-1">
+            <h3 className="text-sm font-medium">{t("missing_title")}</h3>
+            <ul className="list-inside list-disc text-sm">
+              {meal.missing.map((food) => (
+                <li key={food.food_id}><bdi>{food.name}</bdi></li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {editable ? (
+          <>
+            {meal.kind === "cook" ? <MakeAbout t={t} locale={locale} make={make} later={later} change={setTypedMake} /> : null}
+            <Portions t={t} locale={locale} people={props.people} rows={rows} measure={measure} change={setRows} />
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">{meal.done ? t("meal_done") : t("past_day")}</p>
+            <ul className="flex flex-col gap-1">
+              {meal.portions.map((portion) => (
+                <li key={portion.person_id} className="flex justify-between gap-3">
+                  <bdi>{props.people.find((person) => person.id === portion.person_id)?.display_name ?? "…"}</bdi>
+                  <span>{amountText(portion.grams, measure, locale)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {problem === null ? null : <Failure>{problem}</Failure>}
+        {failure === null ? null : <Failure>{failure}</Failure>}
+        {editable ? (
+          <DialogFooter className="sm:justify-between">
+            <Button type="button" variant="ghost" className="h-11 px-4 text-destructive" disabled={busy} onClick={() => { setFailure(null); remove.mutate({ id: meal.id }); }}>{t("remove")}</Button>
+            <span className="flex flex-col-reverse gap-2 sm:flex-row">
+              <Button type="button" variant="outline" className="h-11 px-4" onClick={props.close}>{t("cancel")}</Button>
+              <Button type="submit" className="h-11 px-4" disabled={busy}>{t("save")}</Button>
+            </span>
+          </DialogFooter>
+        ) : null}
+      </form>
+    </Panel>
+  );
+}

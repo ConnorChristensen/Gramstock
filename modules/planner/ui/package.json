@@ -1,0 +1,43 @@
+{
+  "name": "@gramstock/planner-ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./api": "./src/api.tsx",
+    "./plan-view": "./src/plan-view.tsx",
+    "./slots-card": "./src/slots-card.tsx",
+    "./week-start-card": "./src/week-start-card.tsx",
+    "./usual-portion": "./src/usual-portion.tsx",
+    "./add-to-plan-link": "./src/add-to-plan-link.tsx",
+    "./messages": "./src/messages.ts"
+  },
+  "dependencies": {
+    "@gramstock/catalog-contract": "workspace:*",
+    "@gramstock/identity-contract": "workspace:*",
+    "@gramstock/planner-contract": "workspace:*",
+    "@gramstock/recipes-contract": "workspace:*",
+    "@gramstock/shared": "workspace:*",
+    "@gramstock/ui": "workspace:*",
+    "@orpc/client": "1.17.4",
+    "@orpc/contract": "1.17.4",
+    "@orpc/tanstack-query": "1.17.4",
+    "@tanstack/react-query": "5.108.9",
+    "i18next": "27.2.16",
+    "i18next-icu": "2.7.1",
+    "lucide-react": "1.94.0"
+  },
+  "devDependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/react": "19.3.4",
+    "react-dom": "19.3.1",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  }
+}
