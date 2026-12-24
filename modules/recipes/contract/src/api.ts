@@ -1,0 +1,38 @@
+// The recipes operations as other code sees them (ERD section 3). The module implements it (`createRecipes` in
+// `src/`). Every operation takes the request context; reads need `recipes:read` and `catalog:read`, writes
+// `recipes:write` and `catalog:write`.
+import type { ListEventsInput } from "@gramstock/shared/events";
+import type { RequestContext } from "@gramstock/shared/request-context";
+import type { RecipesEvent } from "./events.ts";
+import type {
+  CreateRecipeInput,
+  OutputFoodInput,
+  RecipeIdInput,
+  RecipeSummary,
+  RecipeView,
+  ScaledRecipe,
+  ScaleRecipeInput,
+  UpdateRecipeInput,
+} from "./inputs.ts";
+import type { RecipeRecord } from "./records.ts";
+
+export interface Recipes {
+  /** E1: makes a recipe and its dish in the food list. Sending it again changes nothing, and finishes one that failed halfway. */
+  createRecipe(context: RequestContext, input: CreateRecipeInput): Promise<RecipeView>;
+  /** Saves a recipe whole. A new name renames the dish. Refused with `changed_since_read` if it changed after `expected_updated_at`. */
+  updateRecipe(context: RequestContext, input: UpdateRecipeInput): Promise<RecipeView>;
+  /** Deletes a recipe and its dish from the lists (ERD rule 6.3). Repeating it changes nothing. */
+  archiveRecipe(context: RequestContext, input: RecipeIdInput): Promise<RecipeView>;
+
+  /** One recipe, deleted ones too. */
+  getRecipe(context: RequestContext, input: RecipeIdInput): Promise<RecipeView>;
+  /** Every recipe that isn't deleted, by name. */
+  listRecipes(context: RequestContext): Promise<RecipeSummary[]>;
+  /** E7: the amounts for a batch of a target finished weight. */
+  scaleRecipe(context: RequestContext, input: ScaleRecipeInput): Promise<ScaledRecipe>;
+  /** The recipe whose dish a food is, or null. */
+  recipeOfFood(context: RequestContext, input: OutputFoodInput): Promise<RecipeRecord | null>;
+
+  /** ERD section 12: the events after `after`, oldest first. */
+  listEvents(context: RequestContext, input: ListEventsInput): Promise<RecipesEvent[]>;
+}

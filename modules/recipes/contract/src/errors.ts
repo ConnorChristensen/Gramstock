@@ -1,0 +1,50 @@
+// The recipes module's refusals as codes with typed parameters (ERD section 13, rule 1): a Zod discriminated
+// union, so a UI `switch` that misses a new code fails to compile. No English sentences cross the contract.
+import { z } from "zod";
+import { Timestamp } from "@gramstock/shared/dates";
+import { FoodId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { Permission } from "@gramstock/shared/request-context";
+import { LoopPath } from "./inputs.ts";
+
+/** Why an amount was refused; the same codes as `AmountErrorCode` in shared/. */
+export const AmountReason = z.enum(["not_a_number", "negative_amount", "too_many_decimals", "amount_too_large"]);
+
+export const RecipesError = z.discriminatedUnion("code", [
+  /** The caller's context lacks the permission. */
+  z.object({ code: z.literal("permission_denied"), permission: Permission }),
+  /** An input failed its schema or a rule about one field: `field` is its path ("name", "ingredients.0.amount"). */
+  z.object({ code: z.literal("invalid_input"), field: z.string(), reason: z.string() }),
+  /** An amount field was refused. */
+  z.object({ code: z.literal("invalid_amount"), field: z.string(), reason: AmountReason }),
+  z.object({ code: z.literal("recipe_not_found"), recipe_id: RecipeId }),
+  /** The recipe was deleted: it can be read but not changed. */
+  z.object({ code: z.literal("recipe_archived"), recipe_id: RecipeId }),
+  /** The ID already belongs to something else (a repeat of the same request is fine). */
+  z.object({ code: z.literal("id_in_use"), id: z.union([RecipeId, FoodId, RecipeStepId, RecipeIngredientId]) }),
+  z.object({ code: z.literal("food_not_found"), food_id: FoodId }),
+  /** An ingredient, or the dish, was deleted from the food list. */
+  z.object({ code: z.literal("food_archived"), food_id: FoodId }),
+  /** A recipe has at least one step. */
+  z.object({ code: z.literal("no_steps") }),
+  /** An ingredient names a step that wasn't sent. */
+  z.object({ code: z.literal("unknown_step"), ingredient_id: RecipeIngredientId, step_id: RecipeStepId }),
+  /** E5: the recipe would use itself, through other recipes or categories. */
+  z.object({ code: z.literal("recipe_loop"), path: LoopPath }),
+  /** E3: a "no cooking" recipe's finished weight is the ingredient sum, so none can be saved on it. */
+  z.object({ code: z.literal("no_cooking_has_no_finished_weight") }),
+  /** E7: there is no finished weight to scale from. */
+  z.object({ code: z.literal("no_finished_weight"), recipe_id: RecipeId }),
+  /** Rule 6.12: the recipe changed after the caller read it; `current_updated_at` is its version now. */
+  z.object({ code: z.literal("changed_since_read"), recipe_id: RecipeId, current_updated_at: Timestamp }),
+]);
+export type RecipesError = z.infer<typeof RecipesError>;
+
+/** What the recipes module throws: one `RecipesError`. */
+export class RecipesFailure extends Error {
+  readonly error: RecipesError;
+  constructor(error: RecipesError) {
+    super(error.code);
+    this.name = "RecipesFailure";
+    this.error = error;
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@gramstock/recipes-memory",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": { "./*": "./src/*.ts" },
+  "dependencies": {
+    "@gramstock/recipes-contract": "workspace:*",
+    "@gramstock/shared": "workspace:*"
+  }
+}

@@ -1,0 +1,7 @@
+// Compiler settings for the in-memory adapter: no Bun or Node types.
+
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": { "types": [] },
+  "include": ["src"]
+}

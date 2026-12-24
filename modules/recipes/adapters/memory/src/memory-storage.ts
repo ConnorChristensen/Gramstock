@@ -1,0 +1,145 @@
+// The in-memory storage adapter: the recipes storage port kept in Maps. Nothing survives the process.
+// Transactions run one at a time; one that throws changes nothing, since it works on a copy.
+import { StorageConflict, StorageNotFound } from "@gramstock/recipes-contract/storage";
+import type { RecipesStorage, RecipesTransaction } from "@gramstock/recipes-contract/storage";
+import type { IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
+import { timestampToMillis } from "@gramstock/shared/dates";
+import type { EventRecord } from "@gramstock/shared/events";
+
+/** Every table, a Map from the row's ID to the row. Rows are flat (an event's data aside), so `{ ...row }` copies one. */
+interface Tables {
+  recipes: Map<string, RecipeRecord>;
+  steps: Map<string, StepRecord>;
+  ingredients: Map<string, IngredientRecord>;
+  events: Map<string, EventRecord>;
+}
+
+function copyTable<Row extends object>(table: Map<string, Row>): Map<string, Row> {
+  return new Map(Array.from(table, ([key, row]) => [key, { ...row }]));
+}
+
+function copyEvent(row: EventRecord): EventRecord {
+  return { ...row, data: { ...row.data } };
+}
+
+function copyOrNull<Row extends object>(row: Row | undefined): Row | null {
+  return row === undefined ? null : { ...row };
+}
+
+function rowsOf<Row extends object>(table: Map<string, Row>, matches: (row: Row) => boolean = () => true): Row[] {
+  return Array.from(table.values())
+    .filter(matches)
+    .map((row) => ({ ...row }));
+}
+
+/** Runs a change; a refusal thrown inside arrives as a rejection, as the port promises. */
+function done(change: () => void): Promise<void> {
+  return Promise.resolve().then(change);
+}
+
+function transactionOver(tables: Tables): RecipesTransaction {
+  /** A dish belongs to one recipe. */
+  const otherRecipeOf = (row: RecipeRecord): boolean => Array.from(tables.recipes.values()).some((other) => other.output_food_id === row.output_food_id && other.id !== row.id);
+  return {
+    getRecipe: (id) => Promise.resolve(copyOrNull(tables.recipes.get(id))),
+    getRecipeByOutput: (foodId) => Promise.resolve(copyOrNull(Array.from(tables.recipes.values()).find((row) => row.output_food_id === foodId))),
+    listRecipes: () => Promise.resolve(rowsOf(tables.recipes)),
+    insertRecipe: (row) =>
+      done(() => {
+        if (tables.recipes.has(row.id) || otherRecipeOf(row)) {
+          throw new StorageConflict("recipes_recipe");
+        }
+        tables.recipes.set(row.id, { ...row });
+      }),
+    updateRecipe: (row) =>
+      done(() => {
+        if (!tables.recipes.has(row.id)) {
+          throw new StorageNotFound("recipes_recipe");
+        }
+        if (otherRecipeOf(row)) {
+          throw new StorageConflict("recipes_recipe");
+        }
+        tables.recipes.set(row.id, { ...row });
+      }),
+
+    getStep: (id) => Promise.resolve(copyOrNull(tables.steps.get(id))),
+    getIngredient: (id) => Promise.resolve(copyOrNull(tables.ingredients.get(id))),
+    listSteps: (recipeId) => Promise.resolve(rowsOf(tables.steps, (row) => row.recipe_id === recipeId).sort((a, b) => a.position - b.position)),
+    listIngredients: (recipeId) => Promise.resolve(rowsOf(tables.ingredients, (row) => row.recipe_id === recipeId)),
+    listAllIngredients: () => Promise.resolve(rowsOf(tables.ingredients)),
+    replaceContents: (recipeId, steps, ingredients) =>
+      done(() => {
+        for (const table of [tables.ingredients, tables.steps]) {
+          for (const [key, row] of table) {
+            if (row.recipe_id === recipeId) {
+              table.delete(key);
+            }
+          }
+        }
+        for (const row of steps) {
+          if (tables.steps.has(row.id)) {
+            throw new StorageConflict("recipes_step");
+          }
+          tables.steps.set(row.id, { ...row });
+        }
+        for (const row of ingredients) {
+          if (tables.ingredients.has(row.id)) {
+            throw new StorageConflict("recipes_ingredient");
+          }
+          tables.ingredients.set(row.id, { ...row });
+        }
+      }),
+
+    insertEvent: (row) =>
+      done(() => {
+        if (tables.events.has(row.id)) {
+          throw new StorageConflict("recipes_event");
+        }
+        tables.events.set(row.id, copyEvent(row));
+      }),
+    listEvents: (after, limit) =>
+      Promise.resolve(
+        Array.from(tables.events.values())
+          .filter((row) => after === null || row.id > after)
+          .sort((a, b) => (a.id < b.id ? -1 : 1))
+          .slice(0, limit)
+          .map(copyEvent),
+      ),
+    deleteEventsBefore: (cutoff) => {
+      let deleted = 0;
+      for (const [key, row] of tables.events) {
+        if (timestampToMillis(row.occurred_at) < timestampToMillis(cutoff)) {
+          tables.events.delete(key);
+          deleted += 1;
+        }
+      }
+      return Promise.resolve(deleted);
+    },
+  };
+}
+
+/** A new, empty in-memory storage. */
+export function createMemoryStorage(): RecipesStorage {
+  let tables: Tables = { recipes: new Map(), steps: new Map(), ingredients: new Map(), events: new Map() };
+  // Transactions queue up, so two calls never interleave their reads and writes.
+  let queue: Promise<unknown> = Promise.resolve();
+
+  return {
+    transaction<Result>(work: (tx: RecipesTransaction) => Promise<Result>): Promise<Result> {
+      const run = async (): Promise<Result> => {
+        const working: Tables = {
+          recipes: copyTable(tables.recipes),
+          steps: copyTable(tables.steps),
+          ingredients: copyTable(tables.ingredients),
+          events: new Map(Array.from(tables.events, ([key, row]) => [key, copyEvent(row)])),
+        };
+        const result = await work(transactionOver(working));
+        tables = working; // only reached if `work` didn't throw
+        return result;
+      };
+      const result = queue.then(run, run);
+      queue = result.catch(() => undefined);
+      return result;
+    },
+  };
+}

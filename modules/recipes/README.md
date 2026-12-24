@@ -1,0 +1,35 @@
+# recipes
+
+Recipes ([E](../../docs/features/e-recipes-and-nutrition/prd.md)): steps that hold their ingredients, each recipe's dish in the food list, nesting without loops, the finished weight and scaling. No nutrition: that is the nutrition module's.
+
+It needs the catalog. The logic runs on a storage port, so it works with any adapter that passes the storage suite.
+
+| Folder | What it holds |
+|---|---|
+| `contract/` | `@gramstock/recipes-contract`: records, inputs, refusal codes, events, HTTP routes, the catalog port, the storage port and its test suite |
+| `src/` | `@gramstock/recipes`: the rules, `createRecipes({ storage, catalog })` |
+| `adapters/memory/` | `@gramstock/recipes-memory`: the storage port kept in memory |
+| `adapters/sqlite/` | `@gramstock/recipes-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
+| `tests/` | the module's tests |
+
+## What it does so far
+E1, E2, E3, E5 (refusing and finding loops) and E7, over HTTP only: there are no screens yet.
+
+- **Saving:** `createRecipe` and `updateRecipe` save a recipe whole. The caller chooses every ID, a step's and an ingredient's too. An ingredient names its step, and its place in the step follows the order sent. An update carries `expected_updated_at`.
+- **The dish:** the recipe's output is a `prepared` product (loose, in grams) that the catalog makes or renames first; then the recipe is written. Both are repeat-safe, so **sending the save again finishes one that failed in between.** `archiveRecipe` archives both; nothing is erased.
+- **Refused:** no steps, an unknown or deleted food, an amount that isn't above 0, a finished weight on a "no cooking" recipe, and a loop, with its path.
+- **Finished weight:** the weighed one, else the sum of the ingredients (1 ml counting as 1 g, B8a), marked estimated. A "no cooking" recipe always uses the sum and isn't marked, as there is nothing to weigh.
+- **Loops** are never stored: each read looks for them ([decision](../../docs/decisions/recipes.md#2026-12-24-recipe-loops-are-looked-for-when-a-recipe-is-read)). A recipe that is in one, or uses one, carries it in `loop` and can't be scaled. A deleted recipe is in none.
+- **Scaling:** `scaleRecipe` gives each amount × target ÷ finished weight, rounded to the nearest thousandth.
+- **Events:** `recipes.recipe.changed` for every create, save and delete, kept 30 days. A module that missed them reads `listRecipes`.
+- **HTTP:** the host mounts `createRecipesRouter(recipes)` at `/recipes` ([host](../../host/README.md)); every route is in `contract/openapi.json`.
+
+## Not built yet
+Cooking and undo (F8, F8a), cookable now (E8), cook mode (E11), screens, images, times, tags, templates, "to taste", spoons and named portions.
+
+## Using it
+```ts
+const recipes = createRecipes({ storage: createMemoryStorage(), catalog });
+await recipes.createRecipe(context, { id, output_food_id, name: "Test Chili", steps: [{ id: step, text: "Fry" }], ingredients: [{ id: line, step_id: step, food_id: onions, amount: 200 }] });
+```
+Failures throw `RecipesFailure`, whose `error` is a code with typed parameters. After a change to the contract's routes or events, run `bun run contracts`.

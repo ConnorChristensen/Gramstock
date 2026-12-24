@@ -9,6 +9,10 @@ import { CatalogError } from "@gramstock/catalog-contract/errors";
 import { CatalogEvent } from "@gramstock/catalog-contract/events";
 import { CATALOG_CONTRACT_VERSION, catalogContract } from "@gramstock/catalog-contract/routes";
 import { BarcodeMatchWire, FoodViewWire } from "@gramstock/catalog-contract/wire";
+import { RecipesError } from "@gramstock/recipes-contract/errors";
+import { RecipesEvent } from "@gramstock/recipes-contract/events";
+import { RECIPES_CONTRACT_VERSION, recipesContract } from "@gramstock/recipes-contract/routes";
+import { RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { StockError } from "@gramstock/stock-contract/errors";
 import { StockEvent } from "@gramstock/stock-contract/events";
 import { STOCK_CONTRACT_VERSION, stockContract } from "@gramstock/stock-contract/routes";
@@ -48,11 +52,21 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
       ExpiryList: { schema: ExpiryListWire, strategy: "output" },
     },
   });
+  const recipes = await generator.generate(recipesContract, {
+    info: { title: "Gramstock recipes", version: RECIPES_CONTRACT_VERSION },
+    servers: [{ url: "/recipes" }],
+    commonSchemas: {
+      RecipesError: { schema: RecipesError, strategy: "output" },
+      RecipeView: { schema: RecipeViewWire, strategy: "output" },
+    },
+  });
   return [
     { path: "modules/catalog/contract/openapi.json", content: json(catalog) },
     { path: "modules/catalog/contract/events.schema.json", content: json(z.toJSONSchema(CatalogEvent, { io: "output" })) },
     { path: "modules/stock/contract/openapi.json", content: json(stock) },
     { path: "modules/stock/contract/events.schema.json", content: json(z.toJSONSchema(StockEvent, { io: "output" })) },
+    { path: "modules/recipes/contract/openapi.json", content: json(recipes) },
+    { path: "modules/recipes/contract/events.schema.json", content: json(z.toJSONSchema(RecipesEvent, { io: "output" })) },
   ];
 }
 

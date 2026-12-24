@@ -18,6 +18,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/recipes-contract": "workspace:*",
         "@gramstock/shared": "workspace:*",
         "@gramstock/stock-contract": "workspace:*",
         "@orpc/contract": "1.17.4",
@@ -142,6 +143,53 @@
       },
       "peerDependencies": {
         "react": "19.3.1",
+      },
+    },
+    "modules/recipes": {
+      "name": "@gramstock/recipes",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/recipes-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@orpc/server": "1.17.4",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@gramstock/recipes-memory": "workspace:*",
+        "@gramstock/recipes-sqlite": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+      },
+    },
+    "modules/recipes/adapters/memory": {
+      "name": "@gramstock/recipes-memory",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/recipes-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+      },
+    },
+    "modules/recipes/adapters/sqlite": {
+      "name": "@gramstock/recipes-sqlite",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/recipes-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "drizzle-kit": "1.0.0-rc.6",
+      },
+    },
+    "modules/recipes/contract": {
+      "name": "@gramstock/recipes-contract",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@orpc/contract": "1.17.4",
+        "zod": "4.6.7",
       },
     },
     "modules/stock": {
@@ -392,6 +440,14 @@
     "@gramstock/host": ["@gramstock/host@workspace:host"],
 
     "@gramstock/open-food-facts": ["@gramstock/open-food-facts@workspace:sources/open-food-facts"],
+
+    "@gramstock/recipes": ["@gramstock/recipes@workspace:modules/recipes"],
+
+    "@gramstock/recipes-contract": ["@gramstock/recipes-contract@workspace:modules/recipes/contract"],
+
+    "@gramstock/recipes-memory": ["@gramstock/recipes-memory@workspace:modules/recipes/adapters/memory"],
+
+    "@gramstock/recipes-sqlite": ["@gramstock/recipes-sqlite@workspace:modules/recipes/adapters/sqlite"],
 
     "@gramstock/shared": ["@gramstock/shared@workspace:shared"],
 

@@ -23,6 +23,15 @@ export type MovementId = z.infer<typeof MovementId>;
 export const UnknownScanId = z.uuidv7().brand<"UnknownScanId">();
 export type UnknownScanId = z.infer<typeof UnknownScanId>;
 
+export const RecipeId = z.uuidv7().brand<"RecipeId">();
+export type RecipeId = z.infer<typeof RecipeId>;
+
+export const RecipeStepId = z.uuidv7().brand<"RecipeStepId">();
+export type RecipeStepId = z.infer<typeof RecipeStepId>;
+
+export const RecipeIngredientId = z.uuidv7().brand<"RecipeIngredientId">();
+export type RecipeIngredientId = z.infer<typeof RecipeIngredientId>;
+
 export const EventId = z.uuidv7().brand<"EventId">();
 export type EventId = z.infer<typeof EventId>;
 
