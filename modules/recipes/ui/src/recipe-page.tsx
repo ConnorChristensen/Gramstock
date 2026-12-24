@@ -2,7 +2,7 @@
 // One recipe to read and scale (E1, E7): its ingredients in step order, the steps beside them, each with its own.
 // With stock, each ingredient says what there is of it (E8). Choosing an ingredient opens its food beside the recipe (E1).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, CookingPot, CircleAlert, Pencil, RotateCcw, X } from "lucide-react";
+import { Check, ChevronLeft, ChefHat, CookingPot, CircleAlert, Pencil, RotateCcw, X } from "lucide-react";
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { IngredientWire, LineStockWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
@@ -17,8 +17,9 @@ import { useMediaQuery } from "@gramstock/ui/hooks/use-media-query";
 import { useRecipesApi } from "./api.tsx";
 import { lastCookedSentence } from "./last-cooked.ts";
 import { UndoCook } from "./undo-cook.tsx";
+import { ingredientNotes } from "./ingredient-notes.ts";
 import { recipesErrorOf } from "./errors.ts";
-import { isDish, useFoodName } from "./foods.ts";
+import { useFoodName } from "./foods.ts";
 import { amountText, namesText, scaledText } from "./format.ts";
 import { loopChain } from "./loop.ts";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
@@ -138,6 +139,8 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   const bad = typed !== null && !(/^\d{1,9}$/u.test(typed.trim()) && Number(typed) > 0);
   const target = typed === null || bad ? null : Number(typed);
   const scalable = view.loop === null && finished !== null;
+  // Carried to cooking, so that it starts with the batch being looked at.
+  const batch = target === null ? "" : `?make=${String(target)}`;
   const scaled = useQuery({
     ...api.recipes.scaleRecipe.queryOptions({ input: { id: view.recipe.id, target_g: target ?? 1 } }),
     enabled: scalable && target !== null,
@@ -205,12 +208,20 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
           </Button>
           {/* A recipe in a loop can't be cooked (E5). */}
           {view.loop !== null ? null : (
-            <Button asChild variant="outline" className="h-11 px-4">
-              <a href={`/recipes/${view.recipe.id}/cooked${target === null ? "" : `?make=${String(target)}`}`}>
-                <CookingPot className="size-4" aria-hidden="true" />
-                {t("cooked")}
-              </a>
-            </Button>
+            <>
+              <Button asChild variant="outline" className="h-11 px-4">
+                <a href={`/recipes/${view.recipe.id}/cooked${batch}`}>
+                  <CookingPot className="size-4" aria-hidden="true" />
+                  {t("cooked")}
+                </a>
+              </Button>
+              <Button asChild className="h-11 px-4">
+                <a href={`/recipes/${view.recipe.id}/cook${batch}`}>
+                  <ChefHat className="size-4" aria-hidden="true" />
+                  {t("start_cooking")}
+                </a>
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -277,7 +288,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
                     <tr key={line.row.id} className={line.row.food_id === chosen ? "bg-muted" : undefined}>
                       <td className="border-b px-4 py-2.5">
                         <FoodName line={line} chosen={chosen} onChoose={choose} className="flex font-medium" />
-                        {[...notes(t, line), ...(found?.status === "stocked" && found.frozen > 0 ? [t("in_freezer", { amount: amountText(found.frozen, measure, locale) })] : [])].map((note) => (
+                        {[...ingredientNotes(t, line.row, line.view), ...(found?.status === "stocked" && found.frozen > 0 ? [t("in_freezer", { amount: amountText(found.frozen, measure, locale) })] : [])].map((note) => (
                           <span key={note} className="block text-muted-foreground break-words">{note}</span>
                         ))}
                       </td>
@@ -439,15 +450,4 @@ function Said(props: { ok: boolean; optional?: boolean; children: ReactNode }) {
       <span className="min-w-0 break-words">{props.children}</span>
     </span>
   );
-}
-
-/** What is said under a food's name: the line's note, the recipe it comes from, whether it is optional or gone. */
-function notes(t: RecipesMessages, line: Shown): string[] {
-  const food = line.view;
-  return [
-    line.row.note,
-    food !== undefined && isDish(food) ? t("from_recipe", { name: food.food.name }) : null,
-    line.row.optional ? t("optional") : null,
-    food !== undefined && food.food.archived_at !== null ? t("food_deleted") : null,
-  ].filter((note) => note !== null);
 }

@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: cook mode (`CookMode`), started with "Start cooking" on a recipe's page (E11).
 - Screens: the cook confirmation (`CookConfirmation`), "Cooked" and "Last cooked" with undo on a recipe's page, and a "Last cooked" column on the list (E2, F8, F8a).
 - Contract version 0.3.0: plan, check and record a cook, mark it undone and say whether it can be (E2, E5, F8, F8a); recipes carry their last cook. The stock port grows to match, and `createRecipesRouter` takes the host's cook workflows for `POST /cooks` and the undo.
 - Screens: an ingredient on a recipe's page opens its food and its stock beside the recipe, in two tabs (E1). `RecipePage` takes a `food` and an optional `stock` prop that draw them.

@@ -17,6 +17,7 @@ import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { afterwards, amountFromZero, defaultDate, difference, printedDateText, type Afterwards, type Leftovers } from "./cook-model.ts";
+import { clearTicks } from "./cook-ticks.ts";
 import { errorMessage, recipesErrorOf } from "./errors.ts";
 import { useFoodName } from "./foods.ts";
 import { amountText, numberText } from "./format.ts";
@@ -119,6 +120,7 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
   const cook = useMutation(
     api.recipes.cookRecipe.mutationOptions({
       onSuccess: async () => {
+        clearTicks(props.id);
         await queries.invalidateQueries();
         props.onSaved(props.id);
       },

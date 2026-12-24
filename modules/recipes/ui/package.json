@@ -10,6 +10,7 @@
     "./recipe-list": "./src/recipe-list.tsx",
     "./recipe-page": "./src/recipe-page.tsx",
     "./cook-confirmation": "./src/cook-confirmation.tsx",
+    "./cook-mode": "./src/cook-mode.tsx",
     "./recipe-editor": "./src/recipe-editor.tsx",
     "./recipe-of-food-link": "./src/recipe-of-food-link.tsx"
   },

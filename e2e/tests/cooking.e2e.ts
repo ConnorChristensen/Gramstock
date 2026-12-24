@@ -44,3 +44,38 @@ test("cooks a recipe: stock gives the ingredients and takes the leftovers, and u
   expect(await packagesOf(product)).toEqual([{ remaining: 1000, frozen: false }]);
   expect(await packagesOf(dish)).toEqual([]);
 });
+
+test("E11: cooks in cook mode, keeps the ticks over a reload and changes stock only when the cook is saved", async ({ page, locale }) => {
+  const t = recipesMessages(languageOf(locale));
+  const rice = uniqueName("Rice");
+  const name = uniqueName("Porridge");
+  const product = await seedProduct(rice, "g");
+  await seedPackage(product, dateIn(30));
+  const recipe = await seedRecipe(name, product);
+  await shelfLifeOfDish(recipe);
+
+  await page.goto(`/recipes/${recipe}`);
+  await page.getByRole("link", { name: t("start_cooking") }).click();
+  await expect(page.getByRole("heading", { name: t("cooking_title", { name }) })).toBeVisible();
+  await expect(page.getByText(t("cooking_steps_next"))).toBeVisible();
+  await fits(page);
+  await page.getByRole("checkbox", { name: t("cooking_got") }).check();
+  await page.getByRole("checkbox", { name: t("cooking_done") }).first().check();
+  const count = t("cooking_done_count", { done: "1", total: "2" });
+  await expect(page.getByText(count)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(count)).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: t("cooking_got") })).toBeChecked();
+  await fits(page);
+  expect(await packagesOf(product)).toEqual([{ remaining: 1000, frozen: false }]);
+
+  await page.getByRole("link", { name: t("cooked"), exact: true }).click();
+  await page.getByRole("textbox", { name: t("cooked_eaten_label") }).fill("200");
+  await page.getByRole("button", { name: t("cooked_save") }).click();
+  await expect(page.getByText(t("last_cooked_today"))).toBeVisible();
+  expect(await packagesOf(product)).toEqual([{ remaining: 800, frozen: false }]);
+
+  // The next time starts with nothing ticked.
+  await page.getByRole("link", { name: t("start_cooking") }).click();
+  await expect(page.getByText(t("cooking_steps_next"))).toBeVisible();
+});

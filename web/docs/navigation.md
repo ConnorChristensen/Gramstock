@@ -12,6 +12,7 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 | `/foods` | The food list | catalog | Yes | [Foods list](<design/Desktop/Foods list.png>) |
 | `/foods/new`, `/foods/<id>` | The food form; `?barcode=` fills the first barcode | catalog | Yes | [Food form](<design/Desktop/Food form, product from an unknown barcode.png>) |
 | `/recipes`, `/recipes/<id>`, `/recipes/new`, `/recipes/<id>/edit` | Recipe list, view, editor | recipes | Yes | [Recipes](<design/Desktop/Recipes.png>) |
+| `/recipes/<id>/cook` | Cook mode (E11); `?make=` as above | recipes | Yes | [Gathering](<design/Desktop/Cook mode, gather the ingredients.png>), [the steps](<design/Desktop/Cook mode, cooking the steps.png>) |
 | `/recipes/<id>/cooked` | Cook confirmation (F8); `?make=` is the batch in grams | recipes | Yes, without who ate | [Cook confirmation](<design/Desktop/Cook confirmation.png>) |
 | `/plan` | The week planner | planner | No | [Week planner](<design/Desktop/Week planner (nutrition on).png>) |
 | `/shopping` | The shopping list | shopping | No | [Shopping list](<design/Desktop/Shopping list, filling from the plan.png>) |

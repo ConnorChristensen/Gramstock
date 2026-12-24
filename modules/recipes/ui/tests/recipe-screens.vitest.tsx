@@ -12,6 +12,7 @@ import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { RecipesApiProvider, type RecipesApi } from "../src/api.tsx";
 import { CookConfirmation } from "../src/cook-confirmation.tsx";
+import { CookMode } from "../src/cook-mode.tsx";
 import { RecipeEditor } from "../src/recipe-editor.tsx";
 import { RecipeList } from "../src/recipe-list.tsx";
 import { RecipePage } from "../src/recipe-page.tsx";
@@ -413,4 +414,35 @@ test("F8: the confirmation shows what each package keeps, and saves what was cha
     shortfalls: PLAN.stock.shortfalls,
     leftovers: { frozen: true, date: "2026-05-30", date_is_default: true },
   });
+});
+
+test("E11: cook mode shows the steps once everything is gathered, keeps its ticks over a reload and writes nothing", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost();
+  show(host.api, <CookMode locale="en" recipeId={CHILI} make="1000" />);
+  expect(await screen.findByRole("heading", { name: "Cooking Test Chili" })).toBeTruthy();
+  expect(screen.getByText("Making about 1,000 g.")).toBeTruthy();
+  expect(screen.getByText("0 of 2 gathered")).toBeTruthy();
+  expect(screen.getByText("The steps come next")).toBeTruthy();
+  // Ticked one by one, the last one brings the steps as "Got everything" does.
+  await user.click(screen.getByRole("checkbox", { name: /400 g\s*Test Onions/u }));
+  expect(screen.getByText("1 of 2 gathered")).toBeTruthy();
+  await user.click(screen.getByRole("checkbox", { name: /600 g\s*Test Sauce/u }));
+  expect(screen.getByText("All gathered")).toBeTruthy();
+  expect(screen.getByText("0 of 2 done")).toBeTruthy();
+  await user.click(screen.getByRole("checkbox", { name: "Got everything" }));
+  expect(screen.getByRole("button", { name: "Show or hide the ingredients" }).getAttribute("aria-expanded")).toBe("false");
+  const [done] = screen.getAllByRole("checkbox", { name: "Done" });
+  if (done === undefined) {
+    throw new Error("no step");
+  }
+  await user.click(done);
+  expect(screen.getByText("1 of 2 done")).toBeTruthy();
+
+  cleanup();
+  show(host.api, <CookMode locale="en" recipeId={CHILI} make="1000" />);
+  expect(await screen.findByText("1 of 2 done")).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: "Got everything" })).toHaveProperty("checked", true);
+  expect(screen.getByRole("link", { name: "Cooked" }).getAttribute("href")).toBe(`/recipes/${CHILI}/cooked?make=1000`);
+  expect(host.calls.filter((call) => !/^(get|list|scale|check|personSettings)/u.test(call.path))).toEqual([]);
 });

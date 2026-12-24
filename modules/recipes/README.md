@@ -14,7 +14,7 @@ It needs the catalog, and uses stock when there is one (without it there is no "
 | `tests/` | the module's tests |
 
 ## What it does so far
-E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a for a recipe cooked directly, over HTTP and on [screens](ui/README.md).
+E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a for a recipe cooked directly, E11's cook mode, over HTTP and on [screens](ui/README.md).
 
 - **Saving:** `createRecipe` and `updateRecipe` save a recipe whole. The caller chooses every ID, a step's and an ingredient's too. An ingredient names its step, and its place in the step follows the order sent. An update carries `expected_updated_at`.
 - **The dish:** the recipe's output is a `prepared` product (loose, in grams) that the catalog makes or renames first; then the recipe is written. Both are repeat-safe, so **sending the save again finishes one that failed in between.** `archiveRecipe` archives both; nothing is erased.
@@ -28,7 +28,7 @@ E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a
 - **HTTP:** the host mounts `createRecipesRouter(recipes, workflows)` at `/recipes` ([host](../../host/README.md)); every route is in `contract/openapi.json`.
 
 ## Not built yet
-Cooking from the plan (F8), "missing 1" and "missing 2" filters (E8), cook mode (E11), images, times, tags, templates, "to taste", spoons and named portions.
+Cooking from the plan (F8), "missing 1" and "missing 2" filters (E8), images, times, tags, templates, "to taste", spoons and named portions.
 
 ## Using it
 ```ts

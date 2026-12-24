@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: Cook mode's ticks stay in the browser tab
+- **Decision:** what is ticked in cook mode is kept by the browser tab, for one recipe and batch size. It survives a reload, and is cleared by "Stop cooking" and by saving the cook. Ticking every ingredient one by one brings the steps as "Got everything" does. Chosen while building; not yet confirmed by the product owner.
+- **Alternatives:** save the ticks in the host, so another device carries on; keep them only while the page is open.
+- **Why:** the plan was for ticks that a reload doesn't lose, and saving them in the host would add a table, routes and events for something worth nothing once dinner is made.
+- **Given up:** cooking can't be moved from the laptop to the phone, and closing the tab loses the ticks.
+- **Affects:** E11.
+
 ## 2026-12-24: A cook can save the finished weight with a tick
 - **Decision:** the cook confirmation asks how much was made, filled in from the recipe. While the recipe's finished weight is still estimated, a tick under the box, "Save as the recipe's finished weight", saves it. Decided by the user. The tick is off until ticked, and isn't offered for a scaled batch (chosen while building, not yet confirmed).
 - **Alternatives:** save the typed amount as the weight on the first cook without asking; only the editor sets it.
