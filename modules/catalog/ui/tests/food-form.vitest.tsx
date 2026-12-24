@@ -33,6 +33,8 @@ interface Options {
   /** A call that is refused once, by its name, with this code. */
   readonly refuseOnce?: { readonly path: string; readonly code: string };
   readonly stock?: boolean;
+  /** The food is a recipe's dish. */
+  readonly dish?: boolean;
   /** A category above "Test Dairy". */
   readonly aboveDairy?: string;
 }
@@ -44,7 +46,7 @@ function bodyOf(input: unknown): Record<string, unknown> {
 function fakeHost(options: Options = {}) {
   const calls: Call[] = [];
   let refused = false;
-  const milk = { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml", archived_at: null, created_at: VERSION, updated_at: VERSION }, product: { food_id: MILK, brand: "Test Dairy Co", package_size: 1000, loose: false, created_at: VERSION, updated_at: VERSION } };
+  const milk = { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml", archived_at: null, created_at: VERSION, updated_at: VERSION }, product: { food_id: MILK, brand: "Test Dairy Co", package_size: 1000, loose: false, prepared: options.dish === true, created_at: VERSION, updated_at: VERSION } };
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
       const name = path.join(".");
@@ -437,6 +439,15 @@ test("a food whose address is not an ID is not found", async () => {
   const { api } = fakeHost();
   show(api, "en", "not-an-id");
   expect(await screen.findByText("The food could not be loaded.")).toBeTruthy();
+});
+
+test("a recipe's dish shows its name as text and offers no delete", async () => {
+  const { api } = fakeHost({ dish: true });
+  show(api, "en", MILK);
+  expect(await screen.findByText("A recipe's dish. It is renamed and deleted from its recipe.")).toBeTruthy();
+  expect(screen.getByText("Test Milk 1 L")).toBeTruthy();
+  expect(screen.queryByDisplayValue("Test Milk 1 L")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Delete food" })).toBeNull();
 });
 
 test("speaks Dutch", async () => {

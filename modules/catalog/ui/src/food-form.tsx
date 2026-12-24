@@ -294,7 +294,7 @@ function mainNodeOf(original: Original | null, id: FoodId): GraphNode {
   if (original !== null) {
     return existingNode(original.view);
   }
-  return { key: id, kind: "product", existing: false, name: "", originalName: "", version: null, measure: "g", packageSize: "", side: null };
+  return { key: id, kind: "product", existing: false, name: "", originalName: "", dish: false, version: null, measure: "g", packageSize: "", side: null };
 }
 
 function FoodFormBody(props: BodyProps) {
@@ -428,6 +428,8 @@ function FoodFormBody(props: BodyProps) {
 
   const product = form.kind === "product";
   const packaged = product && !form.loose;
+  // A recipe's dish (E1): its recipe renames and deletes it, so the form does neither.
+  const dish = original?.view.kind === "product" && original.view.product.prepared;
   const unit = form.measure === "g" ? t("unit_g") : t("unit_ml");
   const stock = api.stock !== null;
   const send = () => {
@@ -490,9 +492,17 @@ function FoodFormBody(props: BodyProps) {
         </fieldset>
       )}
 
-      <Field required label={t("name_label")} hint={t(product ? "name_hint_product" : "name_hint_category")} error={fieldError(t, shown("name"))}>
-        <Input value={form.name} autoFocus={!editing} aria-required="true" aria-invalid={shown("name") !== null} onChange={(event) => { change({ name: event.target.value }); }} />
-      </Field>
+      {dish ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-medium">{t("name_label")}</p>
+          <p className="text-base">{form.name}</p>
+          <p className="text-sm text-muted-foreground">{t("name_dish_hint")}</p>
+        </div>
+      ) : (
+        <Field required label={t("name_label")} hint={t(product ? "name_hint_product" : "name_hint_category")} error={fieldError(t, shown("name"))}>
+          <Input value={form.name} autoFocus={!editing} aria-required="true" aria-invalid={shown("name") !== null} onChange={(event) => { change({ name: event.target.value }); }} />
+        </Field>
+      )}
 
       {matches.length === 0 ? null : (
         <Alert>
@@ -645,7 +655,7 @@ function FoodFormBody(props: BodyProps) {
       <p className="text-sm text-muted-foreground">{t("required_note")}</p>
       {alerts}
       <FoodTree t={t} locale={locale} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={submitted ? graphErrors : {}} />
-      {editing ? (
+      {editing && !dish ? (
         confirmingDelete ? (
           <div role="alertdialog" aria-labelledby="delete-title" className="flex flex-col gap-2 rounded-md border border-destructive p-3">
             <p id="delete-title" className="font-medium">{t("delete_confirm_title", { name: nameOf(original.view) })}</p>

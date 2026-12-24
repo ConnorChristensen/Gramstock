@@ -219,14 +219,18 @@ function FoodCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
           {props.remove}
         </div>
       </div>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        <span>
-          {t("name_label")}
-          <RequiredMark />
-        </span>
-        <Input className="h-11" aria-required="true" value={node.name} aria-invalid={error !== null} onChange={(event) => { props.update((current) => renameNode(current, node.key, event.target.value)); }} />
-        {error === null ? null : <span role="alert" className="text-sm font-normal text-destructive">{cardError(t, error)}</span>}
-      </label>
+      {node.dish ? (
+        <p className="font-medium">{node.name}</p>
+      ) : (
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          <span>
+            {t("name_label")}
+            <RequiredMark />
+          </span>
+          <Input className="h-11" aria-required="true" value={node.name} aria-invalid={error !== null} onChange={(event) => { props.update((current) => renameNode(current, node.key, event.target.value)); }} />
+          {error === null ? null : <span role="alert" className="text-sm font-normal text-destructive">{cardError(t, error)}</span>}
+        </label>
+      )}
       {node.existing || !product ? null : (
         <>
           <fieldset className="flex gap-4">

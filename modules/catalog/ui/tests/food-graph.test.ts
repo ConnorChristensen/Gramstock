@@ -32,7 +32,7 @@ function category(n: number, name: string): FoodViewWire {
   return { kind: "category", food: { id: id(n), kind: "category", name: FoodName.parse(name), measure: "g", archived_at: null, created_at: VERSION, updated_at: VERSION } };
 }
 
-const main: GraphNode = { key: id(1), kind: "category", existing: false, name: "", originalName: "", version: null, measure: "g", packageSize: "", side: null };
+const main: GraphNode = { key: id(1), kind: "category", existing: false, name: "", originalName: "", dish: false, version: null, measure: "g", packageSize: "", side: null };
 
 /** The main food with one empty card above it. */
 function withSlotAbove(graph: Graph): { graph: Graph; slot: GraphNode } {

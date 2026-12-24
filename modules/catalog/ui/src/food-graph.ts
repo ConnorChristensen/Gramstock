@@ -18,6 +18,8 @@ export interface GraphNode {
   /** True for a food the server already has. */
   readonly existing: boolean;
   readonly name: string;
+  /** A recipe's dish: its name is shown, not typed, since only the recipe changes it. */
+  readonly dish: boolean;
   /** The name when read from the server, to see whether it was renamed. */
   readonly originalName: string;
   /** The `updated_at` read, which a rename sends back (ERD rule 6.12); null for a new food. */
@@ -58,6 +60,7 @@ export function existingNode(view: FoodViewWire): GraphNode {
     kind: view.kind,
     existing: true,
     name: view.food.name,
+    dish: view.kind === "product" && view.product.prepared,
     originalName: view.food.name,
     version: view.food.updated_at,
     measure: view.food.measure,
@@ -105,7 +108,7 @@ function prune(graph: Graph): Graph {
 }
 
 function slot(measure: Measure, side: "parent" | "child"): GraphNode {
-  return { key: newId(FoodIdSchema), kind: "slot", existing: false, name: "", originalName: "", version: null, measure, packageSize: "", side };
+  return { key: newId(FoodIdSchema), kind: "slot", existing: false, name: "", dish: false, originalName: "", version: null, measure, packageSize: "", side };
 }
 
 /** The plus on top of a card: an empty card above it. */
