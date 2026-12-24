@@ -42,15 +42,15 @@ Products carry nutrition per 100 g / 100 ml (kcal, protein, carbs, fat, fibre, s
 
 Shelf-life defaults, date type, food group, named portions, density and "usually frozen" set on a category apply to everything inside it, unless set closer to the food. The food's own value wins first, then the nearest category; when two categories at the same distance disagree, the household picks which one wins for that food.
 
-### B7. Named portions
+### B7. Average unit weight
 **M** · For: [Organiser], [Nutrition tracker]
 
-Named portions with a fixed weight or volume (1 large egg = 50 g, 1 clove = 5 g, 1 medium onion = 110 g) for recipes and the plan. **Pre-filled automatically** from USDA FoodData Central's portion weights when a food is created or matched, shown with their source and editable; the household adds its own only where no database has one. A recipe line counted in pieces ("2 onions") with no portion weight is a data gap (B11) that names the food.
+A food that comes in natural units of varying size (eggs, bananas, onions) can be marked as a **unit item**, with the weight of an average unit (1 egg = 50 g). One weight per food; set on a category, it applies to everything inside (B6). **Amounts are still typed and stored in g or ml.** The weight only lets a recipe say about how many that is, as a comment beside the amount ("150 g, about 3"), and suggests the weight when a pasted recipe counts in pieces (E9a). Pre-filled from USDA FoodData Central where it has one, shown with its source and editable ([decision](../../decisions/foods.md#2026-12-24-a-food-has-one-average-unit-weight-and-nothing-is-typed-in-pieces)).
 
 ### B7a. Spoon measures for every food
 **M** · For: [Organiser]
 
-Teaspoon = 5 ml and tablespoon = 15 ml are built in, so no food needs its own spoon portions. For a food measured in grams they convert through its density (B8); with no density, through the assumed density (B8a). Cups, ounces and pinches are not measures (metric only, J5): a recipe asks for grams, millilitres, spoons or a named portion.
+Teaspoon = 5 ml and tablespoon = 15 ml are built in, so no food needs its own spoon portions. For a food measured in grams they convert through its density (B8); with no density, through the assumed density (B8a). Cups, ounces, pieces and pinches are not measures (metric only, J5): a recipe asks for grams, millilitres or spoons. A pasted recipe may hold them until it is converted (E9a).
 
 ### B8. Density
 **M** · For: [Organiser], [Nutrition tracker]
@@ -100,7 +100,7 @@ A product needs no category. A category is created **in place**, by typing its n
 ### B17. One screen creates a food
 **M** · For: [Organiser]
 
-**One screen creates a food with everything it needs:** measure, package size, barcodes, categories, nutrition, named portions, density, date type and shelf lives, keep-stocked and "not stocked", with the pre-filled values shown there to confirm. **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step.
+**One screen creates a food with everything it needs:** measure, package size, barcodes, categories, nutrition, average unit weight, density, date type and shelf lives, keep-stocked and "not stocked", with the pre-filled values shown there to confirm. **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step.
 
 ### B18. Delete a food
 **M** · For: [Organiser]

@@ -7,7 +7,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Three kinds of entry:** cook a recipe (a new batch), eat from an earlier planned batch (F5), or eat a food (a product, a category, or leftovers already in stock). A batch's size is computed: its portions plus the portions of later entries that eat from it (F4).
 - **Portions remember where they came from:** typed by hand (locked), automatic, or the person's default (members without nutrition). Automatic portions are rewritten whenever the day changes; locked ones never are.
 - **Snapshots belong to nutrition.** When a household's day ends (in its time zone), the planner sends each of that day's entries with who ate how many grams, and nutrition saves **each dish's nutrition per 100 g** plus **each person's grams**. Past days are read from snapshots, never recalculated.
-- **Weights only.** Everything the plan and its snapshots store is a weight in grams (or ml for a liquid food). There are no portion counts anywhere; named portions (B7) are only a way of typing an amount and are stored as grams.
+- **Weights only.** Everything the plan and its snapshots store is a weight in grams (or ml for a liquid food). There are no portion counts anywhere.
 - **Past days can be corrected** (F10a): grams and who ate can change, and entries can be added or removed. A dish's saved per-100 g values never change; totals are its grams × those values.
 
 ```mermaid

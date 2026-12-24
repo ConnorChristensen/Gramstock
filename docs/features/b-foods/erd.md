@@ -9,8 +9,8 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Category ranges are computed, not stored** (B5). Nutrition walks the category down to its products, asks stock which of them are in stock (if stock is installed), and takes the min, max and average per nutrient. Fallbacks follow B5a.
 - **Recipe outputs are products.** Each recipe owns one product in the catalog (its "finished dish"), so it can sit in categories (E5a), be an ingredient of other recipes (E5), and be a package in stock (D12). The catalog marks it as `prepared`, without knowing about recipes. See [E](../e-recipes-and-nutrition/erd.md).
 - **A dish has operations of its own.** `save_dish` makes it (a loose product in grams) or renames it, and `archive_dish` archives it; only recipes calls them. The ordinary edit and delete refuse to rename or archive a `prepared` product (`food_is_dish`), so a recipe and its dish can't drift apart ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)). Its categories, barcodes and shelf life stay editable as any product's.
-- **Inherited settings (B6)** follow the rule in the [overview](../../erd.md#7-settings-that-flow-down-the-food-tree-b6). Density and named portions are catalog settings; shelf life is stock's ([C](../c-expiry-defaults/erd.md)); food group is nutrition's ([I](../i-targets-and-guidelines/erd.md)).
-- **Named portions are pre-filled too** (B7). The same USDA lookup reads the food's portion list ("1 large", "1 clove", "1 medium") and offers them as named portions with `source = usda_fdc`. In the author's current system, 26 of 45 recipes couldn't be calculated, mostly because of 82 ingredient lines in spoons, cups or pieces without a gram weight; this is what pre-filling fixes.
+- **Inherited settings (B6)** follow the rule in the [overview](../../erd.md#7-settings-that-flow-down-the-food-tree-b6). Density and average unit weight are catalog settings; shelf life is stock's ([C](../c-expiry-defaults/erd.md)); food group is nutrition's ([I](../i-targets-and-guidelines/erd.md)).
+- **The average unit weight is never an amount** (B7). It is one number on the food. Recipes divide by it to show "about 3", and conversion multiplies by it to suggest a weight (E9a). USDA lists several sizes for some foods ("1 medium", "1 large"); the household can change the one filled in.
 - **Spoons are units, not portions** (B7a): `tsp` (5 ml) and `tbsp` (15 ml) are defined once in `shared/` and convert through density, so there are no per-food spoon rows.
 - **Densities are pre-filled, not asked for** (B8). When a food is created or matched, the density lookup in `sources/` fills `density_g_per_ml` from USDA FoodData Central portion weights (e.g. 1 cup = 244 g → 1.03 g/ml) or, if its licence allows, the FAO/INFOODS density table. A density set on a category flows down to its products (B6).
 - **Assumed density (B8a)** is `{min: 1 − margin, avg: 1.00, max: 1 + margin}` g/ml, with the margin from `catalog_household_settings` (default 15 %, the default defined once in `shared/` next to the spoon units). Catalog provides `assumed_density(household)`; nutrition is the only module that needs the ends, since everything that needs one number uses `avg`, which is always 1 g/ml. Nothing is stored on the food: `density_g_per_ml` stays null, which is what keeps it a data gap. Converting with it returns a range typed as assumed (`AssumedDensity`), so code can't mistake it for a real density, and callers that need one number take `avg` explicitly.
@@ -32,7 +32,6 @@ erDiagram
   catalog_food ||--o{ catalog_membership : "parent (category)"
   catalog_food ||--o{ catalog_membership : "child"
   catalog_product ||--o{ catalog_barcode : has
-  catalog_food ||--o{ catalog_named_portion : has
   catalog_food ||--o{ catalog_external_ref : "came from"
   catalog_food ||--o{ catalog_inheritance_choice : "for"
   nutrition_nutrient ||--o{ nutrition_food_value : "measured as"
@@ -51,6 +50,8 @@ erDiagram
 | measure | enum(g, ml) | the food's base unit; every amount and nutrient value for it uses this |
 | density_g_per_ml | decimal, null | B8; inheritable; pre-filled from a data source |
 | density_source | enum(usda_fdc, fao_infoods, manual), null | where the density came from |
+| unit_weight | decimal, null | B7: an average unit, in the food's measure; above 0; inheritable; null = not a unit item, or inherited |
+| unit_weight_source | enum(usda_fdc, manual), null | where the unit weight came from |
 | image_ref | text, null | file or URL |
 | archived_at | timestamp, null | archived, never deleted |
 | merged_into_id | id → catalog_food, null | later (B12): references follow it |
@@ -79,17 +80,6 @@ Extra fields for `kind = product`.
 | barcode | text | unique |
 | product_id | id → catalog_product | a product can have several (B3) |
 | packages_per_scan | int | ≥ 1, default 1; a multipack's outer barcode adds this many packages of the product (B3, D1) |
-
-### catalog_named_portion
-B7. Inheritable: a portion set on "Eggs" applies to every egg product.
-| Field | Type | Notes |
-|---|---|---|
-| id | id | |
-| food_id | id → catalog_food | |
-| name | text | "egg", "clove", "tbsp", in the household's language |
-| plural_forms | json, null | the name per plural category of the household's language (`one`, `few`, `many`, `other`), L6; null = the name is used for every count |
-| amount | decimal | in the food's measure |
-| source | enum(usda_fdc, manual) | B7: where the weight came from, shown to the user |
 
 ### catalog_external_ref
 Where a food's data was pre-filled from, so it can be refreshed or contributed back (B13).
@@ -120,7 +110,7 @@ The household's pick when two categories at the same distance disagree on a sett
 | Field | Type | Notes |
 |---|---|---|
 | food_id | id → catalog_food | |
-| setting_key | text | namespaced: `catalog.density`, `stock.shelf_life`, `nutrition.food_group`, … |
+| setting_key | text | namespaced: `catalog.unit_weight`, `stock.shelf_life`, `nutrition.food_group`, … |
 | winning_category_id | id → catalog_food | primary key: `food_id` + `setting_key` |
 
 ## nutrition tables

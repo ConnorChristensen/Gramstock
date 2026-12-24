@@ -39,7 +39,7 @@ The household has a default language and a **country**, chosen at first run (J1)
 ### L6. Plurals and grammar
 **M** · For: [Organiser], [Member], [Nutrition tracker]
 
-**Plurals and grammar follow each language's rules**, including languages with several plural forms: "1 egg, 2 eggs", and the equivalents in Polish or Arabic. Named portions (B7) the household types can have a plural form in the household's language.
+**Plurals and grammar follow each language's rules**, including languages with several plural forms: "1 egg, 2 eggs", and the equivalents in Polish or Arabic.
 
 ### L7. Right-to-left languages
 **M** · For: [Organiser], [Member], [Nutrition tracker]

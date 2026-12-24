@@ -10,7 +10,7 @@ The [organiser] plans the week and marks meals cooked. Each [nutrition tracker] 
 ### F1. Week view
 **M** · For: [Organiser]
 
-A week view with meal slots (configurable, default breakfast/lunch/dinner/snack); add a recipe, a product or a category (by g/ml or portion) to a slot; works on a phone.
+A week view with meal slots (configurable, default breakfast/lunch/dinner/snack); add a recipe, a product or a category (by g or ml) to a slot; works on a phone.
 
 ### F2. Who eats
 **M** · For: [Organiser]

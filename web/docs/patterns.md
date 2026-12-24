@@ -22,7 +22,7 @@ When nothing matches, or the person wants a new one, the last row of the list is
 ## Amounts
 **Built, not reviewed.**
 
-A number box with the unit named in its label ("Package size in grams"), `inputMode="decimal"`, reading the locale's decimal separator (ERD section 13, rule 3). Shown amounts go through `Intl`: g and ml become kg and L from 1000, except on the recipe screens, whose designs keep "1,500 g". Counts ("1 large egg") and spoons appear where B7 and B7a are built: **Proposed:** a unit picker beside the number with g or ml, tsp, tbsp, and the food's named portions, showing what the choice comes to in g or ml under the box ("2 large eggs = 100 g"), as the shelf-life box shows days.
+A number box with the unit named in its label ("Package size in grams"), `inputMode="decimal"`, reading the locale's decimal separator (ERD section 13, rule 3). Shown amounts go through `Intl`: g and ml become kg and L from 1000, except on the recipe screens, whose designs keep "1,500 g". Amounts are never typed in pieces: a food with an average unit weight shows about how many it is as a comment ("150 g, about 3", B7). Spoons appear where B7a is built: **Proposed:** a unit picker beside the number with g or ml, tsp and tbsp, showing what the choice comes to in g or ml under the box, as the shelf-life box shows days.
 
 ## Printed dates
 **Built, not reviewed** (C6, [decision](../../docs/decisions/stock.md#2026-12-21-a-printed-date-is-typed-day-month-year-unless-the-household-changes-it)).

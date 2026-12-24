@@ -27,7 +27,6 @@ erDiagram
   recipes_recipe ||--o{ recipes_tag : has
   recipes_recipe ||..|| catalog_food : "output product"
   catalog_food ||..o{ recipes_ingredient : "is"
-  catalog_named_portion |o..o{ recipes_ingredient : "entered as"
   recipes_recipe ||--o{ recipes_cook : "made as"
   recipes_container |o--o{ recipes_cook : "weighed in"
   recipes_cook ||..o{ stock_movement : "deducted"
@@ -91,9 +90,8 @@ A food or recipe a part may use.
 | food_id | ref → catalog.food, null | product, category or recipe output; null only on a pasted line not matched yet (E9a) |
 | amount | decimal, null | in the food's measure (g or ml); null only when `to_taste`, or while the recipe is not converted (E9a) |
 | to_taste | bool | E1c: no amount, on purpose; excluded from nutrition, the finished-weight estimate, deductions and shopping |
-| portion_id | ref → catalog.named_portion, null | how it was entered ("2 eggs"); `amount` holds the weight |
-| spoon | enum(tsp, tbsp), null | how it was entered ("1 tbsp", B7a); `amount` holds the converted amount. At most one of `portion_id` and `spoon` is set |
-| portion_count | decimal, null | the "2" in "2 eggs" or "2 tbsp" |
+| spoon | enum(tsp, tbsp), null | how it was entered ("1 tbsp", B7a); `amount` holds the converted amount |
+| spoon_count | decimal, null | the "2" in "2 tbsp" |
 | original_text | text, null | E9a: the pasted line |
 | original_amount | decimal, null | E9a: the number read from that line |
 | original_unit | enum(cup, tsp, tbsp, oz, piece, g, ml), null | E9a: its unit |
@@ -170,7 +168,7 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
 | Value | Rule |
 |---|---|
 | Nutrient total of a recipe | Σ ingredient amount ÷ 100 × the ingredient's per-100 value, over ingredients with an amount, optional ones included; `to_taste` ingredients are listed as excluded (E1c). A category gives min, average and max (B5); a sub-recipe gives its own per-100 values, recursively |
-| Ingredient amount in the food's measure | the line's amount, converted through a named portion or spoons (B7, B7a) and, across g and ml, the food's density; with no density, the assumed density (B8a), giving a min–avg–max amount instead of one number |
+| Ingredient amount in the food's measure | the line's amount, converted through spoons (B7a) and, across g and ml, the food's density; with no density, the assumed density (B8a), giving a min–avg–max amount instead of one number |
 | Per 100 g of finished dish (E4) | total ÷ finished weight × 100. Finished weight = `finished_weight_g`, else Σ ingredient grams (ml converted with density, or the assumed density). With an estimated finished weight, an assumed density changes both the nutrients and the weight; the value per 100 g still rises or falls steadily with each assumed density, so its min and max are found by trying both ends of the household's assumed range for each such ingredient, per nutrient |
 | Range contributions (E1a) | for each generic ingredient and each assumed-density ingredient, (max − min) of its share, per nutrient |
 | Unknown nutrients (E6) | per nutrient: the ingredients, at any depth, with no value for it; that nutrient is unknown for the recipe, the others are still calculated |
@@ -184,7 +182,7 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
   - One read of stock (`available_many`) serves a whole recipe list.
 
 ## Open questions
-1. **How an amount is stored as it was typed,** once units other than the food's own are offered ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)). `spoon` and `portion_count` can't hold "200 ml" of a food in grams; `entered_unit` and `entered_amount` would.
+1. **How an amount is stored as it was typed,** once units other than the food's own are offered ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)). `spoon` and `spoon_count` can't hold "200 ml" of a food in grams; `entered_unit` and `entered_amount` would.
 2. **How a meal from a template stores one person's swaps** (F14): one recipe per different bowl, with each person's portion pointing at theirs, or one recipe with per-person ingredient rows. The planner's `planner_portion` assumes every eater eats the same dish.
 3. **Built but not confirmed by the product owner:**
    - A recipe that uses one in a loop, without being in it, names the loop too and can't be scaled.

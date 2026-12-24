@@ -10,7 +10,7 @@ The [organiser] enters and cooks recipes. Finished weights, ranges and per-nutri
 ### E1. A recipe
 **M** · For: [Organiser]
 
-A recipe has a name, steps, an image, time and tags (meal slot, main/side). **No servings field**. **Each step holds the ingredients that go in at that moment**, in order, and a step may have none ("simmer for 40 minutes"); the recipe also lists all its ingredients together, in step order. An ingredient is **any food from the food list, at any level** (a specific product, or a category like "Chocolate"), **or another recipe**, with an amount in g/ml, in spoons (B7a) or as a named portion (B7).
+A recipe has a name, steps, an image, time and tags (meal slot, main/side). **No servings field**. **Each step holds the ingredients that go in at that moment**, in order, and a step may have none ("simmer for 40 minutes"); the recipe also lists all its ingredients together, in step order. An ingredient is **any food from the food list, at any level** (a specific product, or a category like "Chocolate"), **or another recipe**, with an amount in g or ml, or in spoons (B7a). For a food with an average unit weight (B7), the amount is followed by about how many units it is ("150 g, about 3").
 
 On a recipe's page, choosing an ingredient opens its product or category without leaving the recipe, beside the recipe on a wide screen and over it on a phone. Two tabs: **Food**, the food's own form ([B17](../b-foods/prd.md)), where it can be changed and saved; and **Stock**, its details as in the stock view (D13), with the same actions, a category counting everything inside it. Without the stock module there is the form alone ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-opens-its-food-and-stock-beside-the-recipe)).
 

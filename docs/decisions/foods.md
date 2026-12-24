@@ -4,6 +4,14 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-24: A food has one average unit weight, and nothing is typed in pieces
+- **Decision:** a food that comes in natural units (eggs, bananas) can have the weight of an average unit. Amounts are typed and stored in g or ml everywhere; the weight only shows about how many units that is, as a comment, and suggests weights for pasted recipes. It replaces named portions. Decided by the user.
+- **Alternatives:** named portions, several per food ("1 large egg", "1 medium egg"), usable as an amount in recipes and the plan; pieces in the plan only.
+- **Why:** units vary in size, so a count is an estimate and the weight is the fact. One number per food is less to set up and explain.
+- **Given up:** "2 eggs" can't be typed: the person works out or weighs the grams. Sizes of one food can't be told apart, except as foods of their own.
+- **Affects:** B6, B7, B7a, B17, E1, E9a, F1, L6, `catalog_food.unit_weight`; supersedes the piece weights in "Piece weights pre-filled" below.
+
+
 ## 2026-12-24: A product name pattern leaves out what a product lacks
 - **Decision:** in a name pattern (B19), a placeholder the product has no value for disappears with the brackets or quotes around it and the text that separates it from the part before (after, when it would have come first). Text at the very start and end of the pattern stays. With the default pattern a loose product shows as its name alone. Decided by the user.
 - **Alternatives:** empty the value only and keep everything typed; a syntax for marking optional parts, such as square brackets.
@@ -121,7 +129,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** one more setting per food, and no inheritance, so each such food is marked once by hand.
 - **Affects:** B9a, D, E8, G2.
 
-## 2026-12-19: Piece weights pre-filled; spoons built in; no cups
+## 2026-12-19: Piece weights pre-filled; spoons built in; no cups (piece weights superseded by [one average unit weight](#2026-12-24-a-food-has-one-average-unit-weight-and-nothing-is-typed-in-pieces))
 - **Decision:** named portions (1 large egg, 1 clove, 1 medium onion) are pre-filled from USDA FoodData Central's portion weights, like densities. Teaspoon (5 ml) and tablespoon (15 ml) are built-in measures for every food, converted through density. Cups, ounces and pinches aren't measures.
 - **Alternatives:** households type each food's portions (the earlier B7); per-food spoon portions (Tandoor's food-specific conversions); accept cups and pinches as measures.
 - **Why:** in the author's current system 26 of 45 recipes can't be calculated, mostly because 82 ingredient lines use spoons, cups or pieces with no gram weight. Typed-in portions didn't happen there, and the user's rule is not to rely on them for published data. Spoons are standard metric volumes, so one definition serves every food. Cups and ounces break the metric-only rule, and a pinch has no agreed size.

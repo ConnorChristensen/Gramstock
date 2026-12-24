@@ -32,4 +32,4 @@ How it behaves, and why:
 
 - **A suggestion is confirmed, never saved by itself (D3).** Open Food Facts' data is typed in by volunteers, so the filled-in boxes are ordinary boxes the household checks and changes, and a name in another language than the household's is marked as such (L10). It is asked once per barcode on this screen. Category suggestions from the source's category codes ([later](../../../docs/decisions/stock.md)) and shelf lives from a source are not built; attaching the barcode to an existing food is on the [stock scan screen](../../stock/ui/README.md).
 
-Not built yet: nutrition, density, named portions, keep-stocked and pre-filling from USDA. The tree shows the food's direct members only, and a card inside a category never shows that card's other members.
+Not built yet: nutrition, density, average unit weight, keep-stocked and pre-filling from USDA. The tree shows the food's direct members only, and a card inside a category never shows that card's other members.

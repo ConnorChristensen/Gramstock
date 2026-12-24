@@ -57,7 +57,7 @@ Every table belongs to exactly **one** module, and only that module writes it. T
 | Module | Owns | Needs | Can use if present | Features |
 |---|---|---|---|---|
 | **identity** | instance settings, users, credentials, households, people (members), invites | – | – | A, J |
-| **catalog** | the food list: foods (products and categories), memberships, barcodes, named portions, density, inheritance choices | identity | – | B |
+| **catalog** | the food list: foods (products and categories), memberships, barcodes, density, average unit weights, inheritance choices | identity | – | B |
 | **stock** | packages, movements, shortfalls, keep-stocked rules, shelf-life defaults and the built-in shelf-life table, household caution | catalog | – | B9, C, D |
 | **recipes** | recipes, ingredients, steps, tags, finished weights, containers, cooks (batches made) | catalog | stock (cookable now, leftovers first, deductions) | E |
 | **nutrition** | nutrients, nutrient values per food, people's nutrition settings and targets, the built-in guideline, food groups, day snapshots | catalog | stock (ranges from what's in stock), recipes (recipe nutrition) | B3, B5, E4, F3, F6, F7, F10, F11, I |
@@ -112,7 +112,7 @@ The interface nutrition uses, provided by stock:
 2. **No foreign keys across modules.** A reference to another module's row is a plain ID, written `→ module.table` in the feature ERDs and drawn dashed in diagrams. The owning module's API validates it on write. Inside a module, normal foreign keys apply.
 3. **Archive, don't delete**, for anything other modules point at: foods, recipes, people. An archived row stays readable so history and references keep working; it disappears from pickers and lists. Modules hear about it through an event (`catalog.food.archived`, …).
 4. **Every row has `created_at` and `updated_at`** (UTC timestamps). They're left out of the diagrams.
-5. **Amounts are in the food's base unit.** Each food has a `measure` of `g` or `ml`. Amounts are decimals in that unit (stored as whole thousandths, section 9); nutrition is per 100 of it. Named portions (1 egg = 50 g) are a display and entry aid, stored as the base amount plus the portion used.
+5. **Amounts are in the food's base unit.** Each food has a `measure` of `g` or `ml`. Amounts are decimals in that unit (stored as whole thousandths, section 9); nutrition is per 100 of it. A food's average unit weight (1 egg = 50 g, B7) is only for showing about how many that is.
 6. **Each module has its own settings** (household-level and per person) in its own tables, never in identity.
 7. **Each module tracks its own schema version** and runs its own migrations, so modules can be upgraded independently.
 8. **Every write is repeat-safe** when it carries an ID the caller chose: sending it twice has the same result as once. Workflows and event handling rely on this (section 12).
@@ -123,7 +123,7 @@ The interface nutrition uses, provided by stock:
 13. **Every error is saved for 30 days** (J11). The host saves each one in `host_error` ([J](features/j-onboarding-and-hosting/erd.md#host_error)): its code, typed parameters, the IDs it was about and how often it occurred. A module's part is to refuse with a specific code and parameters that name the rows involved, so a person, or later the AI helper (K5), can tell what to put right.
 
 ## 7. Settings that flow down the food tree (B6)
-Several modules store per-food settings that inherit from categories: shelf life and date type (stock), food group (nutrition), named portions and density (catalog). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
+Several modules store per-food settings that inherit from categories: shelf life and date type (stock), food group (nutrition), average unit weight and density (catalog). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
 
 Resolution, the same for every setting:
 1. The food's own value, if set.
@@ -162,7 +162,7 @@ erDiagram
 | Table | Module | Defined in |
 |---|---|---|
 | `identity_instance`, `identity_user`, `identity_credential`, `identity_household`, `identity_person`, `identity_invite` | identity | [A](features/a-accounts-and-households/erd.md) |
-| `catalog_food`, `catalog_product`, `catalog_membership`, `catalog_barcode`, `catalog_named_portion`, `catalog_external_ref`, `catalog_household_settings`, `catalog_person_settings`, `catalog_inheritance_choice` | catalog | [B](features/b-foods/erd.md) |
+| `catalog_food`, `catalog_product`, `catalog_membership`, `catalog_barcode`, `catalog_external_ref`, `catalog_household_settings`, `catalog_person_settings`, `catalog_inheritance_choice` | catalog | [B](features/b-foods/erd.md) |
 | `nutrition_nutrient`, `nutrition_food_value` | nutrition | [B](features/b-foods/erd.md) |
 | `stock_keep_stocked`, `stock_untracked_food` | stock | [B](features/b-foods/erd.md) |
 | `stock_shelf_life_reference`, `stock_shelf_life_match`, `stock_food_shelf_life`, `stock_household_settings` | stock | [C](features/c-expiry-defaults/erd.md) |

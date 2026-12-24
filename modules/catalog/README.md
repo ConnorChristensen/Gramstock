@@ -25,7 +25,7 @@ Requirements B1, B2, B3, B6, B10, B15 (exact part), B16 and B19, and the version
 - **HTTP:** `createCatalogRouter(catalog)` (`src/router.ts`) implements the contract's routes (`contract/src/routes.ts`, generated `contract/openapi.json`). The host mounts it at `/catalog`.
 
 ## Not built yet
-Measure changes (B14), density, named portions, nutrition links, external references and merging.
+Measure changes (B14), density, average unit weights, nutrition links, external references and merging.
 
 ## Using it
 ```ts
