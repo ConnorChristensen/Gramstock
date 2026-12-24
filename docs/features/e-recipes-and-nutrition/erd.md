@@ -136,7 +136,7 @@ The cook's deductions are the `stock_movement` rows with its `cook_id`; its left
 ## Cooking, step by step (E5, F8, D7)
 1. Recipes expands the recipe tree for the batch size. For each sub-recipe ingredient, it asks stock how much of that output product is available; that part comes from leftovers, the rest is expanded into its own ingredients, scaled, level by level.
 2. Recipes asks stock for a dry run of the deductions and shows the whole tree to confirm (adjustable).
-3. On confirm: recipes writes the `recipes_cook`, stock applies the deductions and records shortfalls, and stock adds the leftovers package (batch minus the portions served).
+3. On confirm: stock applies the deductions and records shortfalls, recipes writes the `recipes_cook`, and stock adds the leftovers package (batch minus the portions served). Optional ingredients are deducted, but a missing one is no shortfall ([decision](../../decisions/recipes.md#2026-12-24-optional-ingredients-are-deducted-and-a-missing-one-is-no-shortfall)). If stock refuses because a package changed, nothing is written and it is planned again ([decision](../../decisions/recipes.md#2026-12-24-a-cook-takes-from-stock-before-it-is-recorded)).
 4. Without the stock module, steps 1–3 skip stock: the cook is recorded and nothing is deducted.
 
 Step 3 runs as the host's **cook workflow** ([overview](../../erd.md#12-running-across-processes-events-request-context-workflows)): the cook's ID is created first, every step carries it, and a step repeated after a crash changes nothing. Stock applies a cook's deductions only once per `cook_id`.
@@ -173,11 +173,6 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
   - One read of stock (`available_many`) serves a whole recipe list.
 
 ## Open questions
-**For cooking, to settle before it is built:**
-- **A package that changes while a cook is saved.** Stock refuses the whole deduction, but a workflow step may not refuse once the cook is recorded ([section 12](../../erd.md#12-running-across-processes-events-request-context-workflows)). Proposed: stock deducts first, and the cook is recorded only once that succeeds.
-- **Optional ingredients.** Are they deducted by default, and does a missing one record a shortfall? "Cookable now" ignores them.
-
-**Others:**
 1. **How an amount is stored as it was typed,** once units other than the food's own are offered ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)). `spoon` and `portion_count` can't hold "200 ml" of a food in grams; `entered_unit` and `entered_amount` would.
 2. **How a meal from a template stores one person's swaps** (F14): one recipe per different bowl, with each person's portion pointing at theirs, or one recipe with per-person ingredient rows. The planner's `planner_portion` assumes every eater eats the same dish.
 3. **Built but not confirmed by the product owner:**

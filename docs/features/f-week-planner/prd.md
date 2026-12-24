@@ -50,7 +50,7 @@ Guideline flags per person, from the built-in guideline (I2) (salt, saturated an
 ### F8. Mark an entry cooked
 **M** · For: [Organiser], [Member]
 
-Confirm the ingredient deductions (adjustable, e.g. "used 2 eggs, not 3"), which are taken from stock (D7). The batch weight is the recipe's finished weight scaled to what was cooked, with no weighing prompt. The meal's portions are served from it; **the remainder goes into stock as leftovers** (D12). For a single product or category entry, cooked just deducts it.
+Confirm the ingredient deductions (adjustable, e.g. "used 2 eggs, not 3"), which are taken from stock (D7). Optional ingredients are deducted too, and one that isn't in stock is no shortfall (D11). The batch weight is the recipe's finished weight scaled to what was cooked, with no weighing prompt. The meal's portions are served from it; **the remainder goes into stock as leftovers** (D12). For a single product or category entry, cooked just deducts it.
 
 ### F8a. Undo cooked
 **M** · For: [Organiser], [Member]

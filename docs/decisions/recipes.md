@@ -4,6 +4,20 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: A cook takes from stock before it is recorded
+- **Decision:** the cook workflow applies the deductions first and records the cook only once they succeed. If stock refuses (a package changed since the dry run), nothing has been written and the screen plans again. Decided by the user.
+- **Alternatives:** record the cook first, and have stock take what it can of a changed package and record the rest as a shortfall.
+- **Why:** what the person confirmed is what gets taken, or nothing. A workflow is only retried forward once a step has written something, so the one step that can refuse has to be first.
+- **Given up:** someone using a package while a cook is being confirmed means confirming it again.
+- **Affects:** E5, F8; [ERD](../erd.md#12-running-across-processes-events-request-context-workflows) section 12.
+
+## 2026-12-24: Optional ingredients are deducted, and a missing one is no shortfall
+- **Decision:** cooking takes optional ingredients out of stock like the others, and the person can set one to 0 in the confirmation. One that isn't in stock records no shortfall. Decided by the user.
+- **Alternatives:** leave them out unless the person adds them; record a shortfall as for any ingredient.
+- **Why:** an optional ingredient usually goes in when it is there, and leaving it out of the dish isn't a sign that stock is wrong.
+- **Given up:** someone who skips one has to set it to 0, and one used without being in stock goes unnoticed.
+- **Affects:** D11, E8, F8.
+
 ## 2026-12-24: An ingredient opens its food and stock beside the recipe
 - **Decision:** on a recipe's page, choosing an ingredient opens a side panel (a modal on a phone) on its product or category, with two tabs: **Food**, the food's own form, changed and saved there, and **Stock**, the stock view's details of it with their actions. Decided by the user, as is building both from the screens that exist, not copies of them.
 - **Alternatives:** the form alone or the stock details alone; a short read-only summary with links.
