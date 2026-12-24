@@ -63,7 +63,7 @@ Every table belongs to exactly **one** module, and only that module writes it. T
 | **nutrition** | nutrients, nutrient values per food, people's nutrition settings and targets, the built-in guideline, food groups, day snapshots | catalog | stock (ranges from what's in stock), recipes (recipe nutrition) | B3, B5, E4, F3, F6, F7, F10, F11, I |
 | **planner** | meal slots, plan entries, portions, default portion sizes | catalog, identity | recipes, stock, nutrition | F |
 | **shopping** | the shopping list | catalog | stock, planner, recipes | G |
-| **ai** | AI provider settings, household opt-in, suggestions | identity | any module (reads only) | K |
+| **ai** | AI provider settings, household opt-in, suggestions | identity | any module, and the host's saved errors (reads only) | K |
 
 **Today (H)** owns no data: the UI composes it from planner, nutrition, stock and recipes.
 
@@ -120,6 +120,7 @@ The interface nutrition uses, provided by stock:
 10. **No sentences cross a contract.** APIs, events and errors carry codes and typed parameters; the UI writes the words, in the reader's language (section 13).
 11. **Every change a household can see publishes an event**, so open screens update (J8, section 12). Each module's contract tests check that every write publishes one.
 12. **Edits are checked against what was read.** A write that changes an existing row carries the `updated_at` the caller read; if the row has changed since, the module refuses it with `changed_since_read` instead of overwriting the newer version (J8). This applies to edits of what the user typed (names, amounts, settings, recipes). Actions need no check: adding rows (a scan, a movement) and one-tap state changes (tick, open, freeze), which have their own rules.
+13. **Every error is saved for 30 days** (J11). The host saves each one in `host_error` ([J](features/j-onboarding-and-hosting/erd.md#host_error)): its code, typed parameters, the IDs it was about and how often it occurred. A module's part is to refuse with a specific code and parameters that name the rows involved, so a person, or later the AI helper (K5), can tell what to put right.
 
 ## 7. Settings that flow down the food tree (B6)
 Several modules store per-food settings that inherit from categories: shelf life and date type (stock), food group (nutrition), named portions and density (catalog). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
@@ -173,7 +174,7 @@ erDiagram
 | `shopping_entry` | shopping | [G](features/g-shopping/erd.md) |
 | none | – | [H](features/h-today/erd.md) |
 | `nutrition_person_settings`, `nutrition_target`, `nutrition_guideline`, `nutrition_guideline_rule`, `nutrition_food_group`, `nutrition_food_group_tag`, `nutrition_food_group_match` | nutrition | [I](features/i-targets-and-guidelines/erd.md) |
-| `host_module`, `host_workflow_run`, `host_signing_key`; each module's `<module>_event` and `<module>_subscription` (section 12) | host, every module | [J](features/j-onboarding-and-hosting/erd.md) |
+| `host_module`, `host_workflow_run`, `host_error`, `host_signing_key`; each module's `<module>_event` and `<module>_subscription` (section 12) | host, every module | [J](features/j-onboarding-and-hosting/erd.md) |
 | `ai_provider`, `ai_household_settings`, `ai_suggestion` | ai | [K](features/k-ai-helpers/erd.md) |
 | none of its own; adds fields to identity, catalog, stock, planner and nutrition tables, and `planner_household_settings` | several | [L](features/l-languages-and-regions/erd.md) |
 

@@ -9,7 +9,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Live updates (J8)** are a host stream built on the modules' event tables; see the [overview](../../erd.md#live-updates-to-the-ui-j8). They need no table: the UI keeps its own last event ID, and stale saves are refused by each module comparing `updated_at` ([rule 6.12](../../erd.md#6-rules-every-module-follows)).
 
 ## Host tables
-The host owns three small tables. How events, request context and workflows work is in the [overview](../../erd.md#12-running-across-processes-events-request-context-workflows).
+The host owns four small tables. How events, request context and workflows work is in the [overview](../../erd.md#12-running-across-processes-events-request-context-workflows).
 
 ### host_module
 The module registry.
@@ -33,6 +33,33 @@ One row per run of a multi-module workflow (cook, undo cook, put shopping away, 
 | attempts | int | |
 | last_error | text, null | shown to the admin when a run keeps failing |
 | next_attempt_at | timestamp, null | retries back off |
+
+### host_error
+Every error of the last 30 days (J11). One row per identical error, with a count: a repeat raises `count` and adds no row, so a bug in a loop can't fill the table.
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| count | int | how many times it occurred |
+| last_occurred_at | timestamp | only to know when to delete: 30 days after the last occurrence, at start and once a day, with the events |
+| kind | enum(refusal, bug, source, workflow, screen) | a module or the host said no; an unexpected failure in the host or a module; a data source failed (Open Food Facts); a workflow step or other background job failed; the web app failed in the browser |
+| origin | text | the module, source or `web` it came from: `stock`, `open-food-facts`, … |
+| operation | text | what was being done, by its name in the code: `scanOut`, a workflow step, a screen's address pattern (`/recipes/<id>`) |
+| code | text, null | the error's code (`no_package_to_remove`); null for a bug |
+| params | json, null | the code's typed parameters, as in the contract |
+| subjects | json | the IDs the request named, by field: `{ "product_id": … }`; leads from the error to the rows to put right |
+| detail | text, null | message and stack trace, for `bug` and `screen` |
+| app_version | text | the version it last occurred in; tells an error of an old version from a current one |
+
+- **The host saves them, in one place.** Every request, workflow and source lookup passes through it, so a module needs no code for this and can't forget. A module used without Gramstock's host returns its errors to whatever host it runs in.
+- **Identical** means the same `kind`, `origin`, `operation`, `code`, `params`, `subjects` and `detail`. Who was doing it isn't saved: the issue is in the data, whoever runs into it.
+- **What counts:** an error that reached a person or a client, or that stopped a background job. One that code catches and handles as part of normal work (a check that a food exists) doesn't, nor does what a form points out before anything is sent.
+- **Saved apart from the failed change,** after its transaction has rolled back, or the rollback would remove the error too. If saving fails, the error goes to the server's log and the response stays as it was. An error before the database is open (a wrong setting) is only in the server's log.
+- **The browser sends its own** with `POST /errors`: a screen that broke, or a request that never reached the host, sent once the host answers again if the page is still open. Refusals and bugs the host answered with aren't sent again: it has them.
+- **No secrets, no whole requests.** Only the parameters and IDs above are saved, never a request body. A failed sign-in is saved without the username or password typed.
+- **Read with `GET /errors`,** which needs its own read permission and leaves out `detail`, since a stack trace can contain anything. The shapes are in `shared/`, as the scanner's are.
+- **No event is published:** an error changes nothing in the household's data.
+- **Not in the household export** (below); a full backup includes them.
+- `host_workflow_run.last_error` stays: it is the current state of a run, while failed attempts are counted here.
 
 ### host_signing_key
 Keys for signing request-context tokens.

@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-24: Every error is saved in the database for 30 days, by the host
+- **Decision:** every error in the application is saved in the database and kept for 30 days, so that an AI helper can later turn them into actions for the user (K5). An identical error is saved once, with the number of times it occurred, and no screen lists them for now. Decided by the user. How it is done is proposed with it, with details still to be worked out: one table, `host_error`, written by the host, with codes, typed parameters and IDs.
+- **Alternatives:** a row for every occurrence, with its time; only the server's log, as text; an error table in every module, like the event tables; saving bugs but not refusals; an outside error tracker such as Sentry.
+- **Why:** Gramstock has many connected parts, and its data can drift from the real world. Refusals and failures are the signs of a food that is mislabelled, not connected or not where the app thinks it is, and each is gone once its message leaves the screen. That is why refusals are saved and not only bugs. Codes and IDs lead back to the rows to put right, for a query as well as for AI; a text log would have to be interpreted. How often something goes wrong matters and when doesn't, so a count is enough, and it keeps a looping bug from filling the table. The host sees every request, workflow and lookup, so one table covers them all with nothing for a module to forget. An outside service would send household data away and add a moving part.
+- **Given up:** a database write for each error. When each occurrence was, and who ran into it, isn't known. An error that last occurred more than 30 days ago can't be looked into. A module used outside Gramstock's host doesn't get this by itself. Errors show only drift that made something fail: a package used up and never scanned out raises none, so K5 reads the modules' data gaps and shortfalls as well.
+- **Affects:** J11, K5; `host_error`, `ai_suggestion`; [erd.md](../erd.md) rule 6.13.
+
 ## 2026-12-24: The web app leaves a trailing slash as sent
 - **Decision:** `skipTrailingSlashRedirect` is on in the web app.
 - **Alternatives:** give every route a path below the module's root; a custom `fetch` in the web app's API clients that drops the slash.

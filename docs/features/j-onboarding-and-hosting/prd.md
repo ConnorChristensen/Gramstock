@@ -47,10 +47,18 @@ Phones use Gramstock over HTTPS, which the camera (D1) needs. The default instal
 
 A native phone app connects to the household's server **without the person installing a certificate or changing a phone setting**, and does on the phone what the web app does. Needed because even the one-time certificate step of J9 is too much for households without technical knowledge ([decision](../../decisions/product.md#2026-12-22-a-native-phone-app-will-be-needed-eventually)).
 
+### J11. Every error is kept for 30 days
+**M** · For: [Organiser], [Host]
+
+Gramstock saves **every error in its database** for 30 days: an action it refused, a bug, a failed lookup in a food database, a background job that failed, and a screen that broke. Each says what was being done, why it failed and which foods, packages or recipes it was about, so a cause can be found after the message has left the screen. **An identical error is saved once, with the number of times it occurred:** that the same scan was refused five times is what shows that something is mislabelled, not when each refusal was. It is deleted 30 days after it last occurred. Passwords and other secrets are never saved. Saving an error never changes what the person sees. No screen lists the errors for now. They stay on the household's server; the AI helper that reads them is K5.
+
 ### J7. Brief offline use
 **L** (re-check before building) · For: [Organiser], [Member]
 
 Works offline briefly (scan in a basement pantry, syncs when back).
+
+## Open questions
+1. **When are two errors the same (J11)?** Proposed: everything but the count, the version and the last time matches. Errors that differ only in an amount are then counted apart, which may split one issue over several rows.
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

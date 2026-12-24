@@ -36,6 +36,7 @@ Part of the [contributing rules](README.md). These rules apply to all code, from
 
 ## Behaviour
 - **Strict and loud.** Refuse ambiguous or inconsistent input with a code that says why. Never guess, silently clamp or fall back without telling the user.
+- **Errors are data.** Every error is saved for 30 days (ERD rule 6.13), so give it a specific code and the IDs it is about, and never put a secret in its parameters or message.
 - **Deterministic core.** No feature depends on AI. AI only suggests, and its permissions are read-only.
 - **Don't invent data.** Seed and reference data (the shelf-life table, the guideline, nutrients) is built by scripts from a named, licensed source, never typed in by hand or generated.
 

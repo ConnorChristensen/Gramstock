@@ -32,6 +32,15 @@ Answer "how do I…" questions about the app, grounded in its own help pages.
 
 Suggest a FoodKeeper match or food group for foods the deterministic matching (C3, I3) couldn't place.
 
+### K5. Put the data right
+**L** (re-check before building) · For: [Organiser]
+
+Read the errors of the last 30 days (J11) together with what the app already knows is incomplete or in doubt (data gaps B11, settings in conflict B6, shortfalls D11), and suggest **what the user should do** so that foods are labelled and connected properly and the data matches reality: "Test Rice was scanned out 3 times with none in stock: add the packages you have", "Test Chili was cooked twice without enough onions in stock: check the shelf". Each suggestion says what it is based on. One the app can carry out is done on acceptance; one that needs a person (look in the cupboard, scan a package out) is a task to tick off. Bugs aren't turned into suggestions: the household can't fix them.
+
+## Open questions
+1. **Should unknown barcodes be kept for 30 days too (K5)?** Scanning one isn't an error, and `stock_unknown_scan` may be emptied after an hour (D16), yet one scanned often and never added is a clear sign of a missing product.
+2. **What may a hosted AI provider see (K5)?** Errors name foods and what was done with them, and with a hosted provider they would leave the household's server.
+
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md
 [nutrition tracker]: ../../personas/generic/nutrition-tracker.md

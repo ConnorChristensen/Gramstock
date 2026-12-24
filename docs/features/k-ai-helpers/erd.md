@@ -4,6 +4,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 
 ## Design notes
 - **AI only reads and suggests.** The ai module reads other modules through their public APIs and stores **suggestions**. It has no way to write to stock, the plan or recipes. When the user accepts a suggestion, the UI makes the ordinary API call to the owning module, exactly as if the user had done it by hand. This is how "never acts without confirmation" is enforced by design rather than by promise.
+- **Errors come from the host (K5).** The ai module reads them from `GET /errors` ([J](../j-onboarding-and-hosting/erd.md#host_error)), as codes, parameters and IDs, and asks the owning modules for the current state of what they name: an error may be about something since put right. In a host that keeps no errors, K5 works from the modules' data alone.
 - **Providers are adapters.** A local model, a hosted API, or a paid AI service all plug in the same way. This is the natural place for a paid convenience offer without closing any code.
 
 ```mermaid
@@ -38,10 +39,11 @@ Instance-wide, set by the admin.
 |---|---|---|
 | id | id | |
 | person_id | ref → identity.person, null | when it's for one person (K1) |
-| kind | enum(balance_week, drift, use_up, categorise, shelf_life, food_group) | K1, K2, K4 |
+| kind | enum(balance_week, drift, use_up, categorise, shelf_life, food_group, fix_data) | K1, K2, K4; `fix_data` is K5 |
 | subject_module | text | the module the suggestion is about |
 | subject_id | text, null | e.g. the food or plan day |
-| proposal | json | the API call(s) accepting it would make, plus the explanation shown |
+| proposal | json | the API call(s) accepting it would make, plus the explanation shown; no calls when a person has to do it by hand (K5) |
+| based_on | json, null | K5: the errors it rests on (code, parameters, subjects, count), copied because `host_error` rows go after 30 days |
 | status | enum(pending, accepted, dismissed, stale) | `stale` when the subject changed before the user answered |
 | resolved_by | ref → identity.person, null | |
 | resolved_at | timestamp, null | |
