@@ -1,7 +1,7 @@
 // The planner's rules (F1-F5, F9, F10).
 import { expect, test } from "bun:test";
 import { createMemoryStorage } from "@gramstock/planner-memory/memory-storage";
-import { MealSlotId, newId, PlanDishId, PlanEntryId } from "@gramstock/shared/ids";
+import { CookId, MealSlotId, newId, PlanDishId, PlanEntryId } from "@gramstock/shared/ids";
 import { usualWeekStart } from "../src/defaults.ts";
 import { createPlanner } from "../src/planner.ts";
 import { add, contextFor, day, mealOf, newFixture, portion, refusal, week } from "./support.ts";
@@ -200,4 +200,69 @@ test("every change publishes its event, and a repeat none", async () => {
     ["planner.day.changed", "2026-03-05"],
     ["planner.settings.changed", "household"],
   ]);
+});
+
+test("F8, F8a: a meal is marked cooked with who ate, once, and unmarked", async () => {
+  const fixture = await newFixture();
+  const { planner, world, home } = fixture;
+  const [ana, bo] = [world.person("Test Ana"), world.person("Test Bo")];
+  const recipe = world.recipe("Test Chili");
+  const entry_id = await add(fixture, "2026-03-04", 2, { kind: "cook", recipe_id: recipe }, [portion(ana, 300)]);
+  const cook_id = newId(CookId);
+  const input = { entry_id, cook_id, recipe_id: recipe, eaten: [{ person_id: ana, grams: 300 }, { person_id: bo, grams: 200 }] };
+
+  expect((await refusal(() => planner.checkCooked(home, { ...input, recipe_id: world.recipe("Test Other") }))).code).toBe("wrong_meal");
+  await planner.checkCooked(home, input);
+  expect((await mealOf(fixture, entry_id)).done).toBe(false);
+  await planner.markCooked(home, input);
+  const cooked = await mealOf(fixture, entry_id);
+  expect([cooked.done, cooked.cook_id]).toEqual([true, cook_id]);
+  expect(cooked.portions.map((row) => [row.person_id, row.origin, Number(row.grams)])).toEqual([[ana, "manual", 300_000], [bo, "manual", 200_000]]);
+  await planner.markCooked(home, input);
+  expect((await mealOf(fixture, entry_id)).updated_at).toBe(cooked.updated_at);
+  expect((await refusal(() => planner.checkCooked(home, { ...input, cook_id: newId(CookId) }))).code).toBe("entry_done");
+
+  // F5: what is still free is what was made, less what was eaten then and what other meals take.
+  world.cooks.set(cook_id, 1_200_000);
+  const dish_id = cooked.dish_id ?? expect.unreachable("no dish");
+  await add(fixture, "2026-03-05", 1, { kind: "from_batch", batch_dish_id: dish_id }, [portion(bo, 100)]);
+  const [batch] = await planner.listBatches(home, { date: day("2026-03-06"), slot_id: fixture.slots[1] ?? expect.unreachable("no slot") });
+  expect(Number(batch?.left_g)).toBe(600_000);
+
+  await planner.unmarkCooked(home, { cook_id });
+  await planner.unmarkCooked(home, { cook_id });
+  const undone = await mealOf(fixture, entry_id);
+  expect([undone.done, undone.cook_id, undone.portions.length]).toEqual([false, null, 2]);
+});
+
+test("F8, F8a: a food or leftovers are marked eaten, leftovers once their batch is cooked", async () => {
+  const fixture = await newFixture();
+  const { planner, world, home } = fixture;
+  const ana = world.person("Test Ana");
+  const recipe = world.recipe("Test Chili");
+  const chocolate = world.food("Test Chocolate");
+  const source = await add(fixture, "2026-03-04", 1, { kind: "cook", recipe_id: recipe }, [portion(ana, 300)]);
+  const dish_id = (await mealOf(fixture, source)).dish_id ?? expect.unreachable("no dish");
+  const leftovers = await add(fixture, "2026-03-05", 1, { kind: "from_batch", batch_dish_id: dish_id }, [portion(ana, 250)]);
+  const food = await add(fixture, "2026-03-04", 3, { kind: "food", food_id: chocolate }, [portion(ana, 30)]);
+  const eaten_id = newId(CookId);
+
+  expect((await refusal(() => planner.planEaten(home, { entry_id: leftovers, eaten_id }))).code).toBe("batch_not_cooked");
+  expect((await refusal(() => planner.planEaten(home, { entry_id: source, eaten_id }))).code).toBe("wrong_meal");
+  const cook_id = newId(CookId);
+  await planner.markCooked(home, { entry_id: source, cook_id, recipe_id: recipe, eaten: [] });
+  expect(await planner.planEaten(home, { entry_id: leftovers, eaten_id })).toEqual({ food_id: world.recipes.get(recipe)?.output_food_id ?? expect.unreachable("no recipe"), amount: 250 });
+  expect(await planner.planEaten(home, { entry_id: food, eaten_id })).toEqual({ food_id: chocolate, amount: 30 });
+
+  await planner.markEaten(home, { entry_id: food, eaten_id });
+  await planner.markEaten(home, { entry_id: food, eaten_id });
+  expect((await mealOf(fixture, food)).done).toBe(true);
+  expect(await planner.eatenAs(home, { id: food })).toBe(eaten_id);
+  expect(await planner.planEaten(home, { entry_id: food, eaten_id })).toBeNull();
+  expect((await refusal(() => planner.planEaten(home, { entry_id: food, eaten_id: newId(CookId) }))).code).toBe("entry_done");
+
+  await planner.unmarkEaten(home, { entry_id: food, eaten_id: newId(CookId) });
+  expect((await mealOf(fixture, food)).done).toBe(true);
+  await planner.unmarkEaten(home, { entry_id: food, eaten_id });
+  expect([(await mealOf(fixture, food)).done, await planner.eatenAs(home, { id: food })]).toEqual([false, null]);
 });

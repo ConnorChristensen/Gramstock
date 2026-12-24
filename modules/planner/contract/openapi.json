@@ -221,6 +221,38 @@
             "type": "object",
             "properties": {
               "code": {
+                "const": "wrong_meal"
+              },
+              "entry_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "entry_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "batch_not_cooked"
+              },
+              "entry_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "entry_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
                 "const": "day_past"
               }
             },
@@ -493,6 +525,17 @@
                 "done": {
                   "type": "boolean"
                 },
+                "cook_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "portions": {
                   "type": "array",
                   "items": {
@@ -568,6 +611,7 @@
                 "batch_g",
                 "later_g",
                 "done",
+                "cook_id",
                 "portions",
                 "missing",
                 "updated_at"

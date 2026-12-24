@@ -9,9 +9,9 @@ import type { AddEntryInput, Meal, WeekView } from "@gramstock/planner-contract/
 import type { CatalogForPlanner, IdentityForPlanner, RecipesForPlanner } from "@gramstock/planner-contract/ports";
 import type { PlannerStorage } from "@gramstock/planner-contract/storage";
 import { createMemoryStorage } from "@gramstock/planner-memory/memory-storage";
-import { RecipeRecord } from "@gramstock/recipes-contract/records";
+import { CookRecord, RecipeRecord } from "@gramstock/recipes-contract/records";
 import { LocalDate, timestampFromMillis } from "@gramstock/shared/dates";
-import { FoodId, MealSlotId, newId, PersonId, PlanEntryId, RecipeId, UserId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MealSlotId, newId, PersonId, PlanEntryId, RecipeId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { createPlanner } from "../src/planner.ts";
 import type { PlannerModule } from "../src/planner.ts";
@@ -27,6 +27,8 @@ export class World {
   readonly people: PersonRecord[] = [];
   readonly recipes = new Map<RecipeId, RecipeRecord>();
   readonly foods = new Map<FoodId, FoodRecord>();
+  /** The cooks recorded: what each made, in thousandths of a gram. */
+  readonly cooks = new Map<CookId, number>();
   checked: Parameters<RecipesForPlanner["checkMeals"]>[1]["meals"] = [];
   /** What the fake stock check says is missing, by meal. */
   short = new Map<string, FoodId[]>();
@@ -74,6 +76,11 @@ export class World {
     getRecipe: (_context, input) => {
       const recipe = this.recipes.get(RecipeId.parse(input.id)) ?? expect.unreachable("no such recipe");
       return Promise.resolve({ recipe, steps: [], ingredients: [], finished: { weight_g: null, estimated: true }, loop: null, last_cook: null });
+    },
+    getCook: (context, input) => {
+      const id = CookId.parse(input.cook_id);
+      const batch_g = this.cooks.get(id) ?? expect.unreachable("no such cook");
+      return Promise.resolve(CookRecord.parse({ id, recipe_id: newId(RecipeId), cooked_at: STAMP, person_id: context.person, batch_g, undone_at: null, created_at: STAMP, updated_at: STAMP }));
     },
     checkMeals: (_context, input) => {
       this.checked = input.meals;

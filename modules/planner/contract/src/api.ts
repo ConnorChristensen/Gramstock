@@ -3,13 +3,18 @@
 // organiser (the `owner` role) changes the slots, the week start and usual portions.
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
+import type { CookId } from "@gramstock/shared/ids";
 import type { PlannerEvent } from "./events.ts";
 import type {
   AddEntryInput,
   BatchOption,
+  CookedAsInput,
+  CookedMealInput,
+  EatenMealInput,
   EntryIdInput,
   GetWeekInput,
   ListBatchesInput,
+  MealFood,
   SettingsView,
   SetUsualPortionInput,
   SlotsView,
@@ -41,6 +46,23 @@ export interface Planner {
   updateEntry(context: RequestContext, input: UpdateEntryInput): Promise<void>;
   /** Takes a meal off the plan. Repeating it changes nothing. */
   removeEntry(context: RequestContext, input: EntryIdInput): Promise<void>;
+
+  // Marking meals cooked and eaten. Stock changes with it, so only the host's workflows call these (ERD section 12);
+  // they are not HTTP routes. Each is repeat-safe by the cook's ID or `eaten_id`.
+
+  /** F8: refuses if the meal can't be marked cooked like this. Writes nothing. */
+  checkCooked(context: RequestContext, input: CookedMealInput): Promise<void>;
+  /** F8: marks it cooked, with who ate as its portions. A meal removed meanwhile is no error. */
+  markCooked(context: RequestContext, input: CookedMealInput): Promise<void>;
+  /** F8a: returns the meal of this cook, if any, to planned. */
+  unmarkCooked(context: RequestContext, input: CookedAsInput): Promise<void>;
+  /** F8: what eating the meal takes, or null if it already is eaten as this; refuses if it can't be. Writes nothing. */
+  planEaten(context: RequestContext, input: EatenMealInput): Promise<MealFood | null>;
+  markEaten(context: RequestContext, input: EatenMealInput): Promise<void>;
+  /** What an eaten meal was eaten as, or null if it isn't eaten. */
+  eatenAs(context: RequestContext, input: EntryIdInput): Promise<CookId | null>;
+  /** F8a: returns a meal eaten as this to planned. */
+  unmarkEaten(context: RequestContext, input: EatenMealInput): Promise<void>;
 
   /** ERD section 12: the events after `after`, oldest first. */
   listEvents(context: RequestContext, input: ListEventsInput): Promise<PlannerEvent[]>;

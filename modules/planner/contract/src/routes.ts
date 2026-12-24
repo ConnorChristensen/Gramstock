@@ -42,6 +42,8 @@ export function refusalNameOf(error: PlannerError): keyof typeof plannerRefusals
       return "CONFLICT";
     case "batch_not_earlier":
     case "batch_in_use":
+    case "wrong_meal":
+    case "batch_not_cooked":
     case "entry_done":
     case "day_past":
       return "REFUSED";

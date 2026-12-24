@@ -91,6 +91,8 @@ export default {
   error_batch_not_earlier: "Leftovers are eaten after the batch is cooked.",
   error_batch_in_use: "{count, plural, one {Another meal is eaten from this batch. Remove it first.} other {# other meals are eaten from this batch. Remove them first.}}",
   error_entry_done: "This meal is cooked or eaten, so it can’t be changed.",
+  error_wrong_meal: "That meal can’t be marked like that. Reload the plan.",
+  error_batch_not_cooked: "Cook the batch first: these leftovers don’t exist yet.",
   error_day_past: "A day that has passed can’t be planned or changed.",
   error_id_in_use: "That didn’t work. Close this and try again.",
   error_changed_since_read: "Someone changed this since you opened it. Close it and try again.",

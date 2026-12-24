@@ -26,6 +26,10 @@ export const PlannerError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("batch_in_use"), entry_ids: z.array(PlanEntryId) }),
   /** The meal was cooked or eaten: it is undone first. */
   z.object({ code: z.literal("entry_done"), entry_id: PlanEntryId }),
+  /** The meal is cooked, not eaten, or the other way round, or cooks another recipe. */
+  z.object({ code: z.literal("wrong_meal"), entry_id: PlanEntryId }),
+  /** F5: leftovers are eaten once their batch is cooked. */
+  z.object({ code: z.literal("batch_not_cooked"), entry_id: PlanEntryId }),
   /** F10: a past day isn't planned or changed; correcting one comes later (F10a). */
   z.object({ code: z.literal("day_past") }),
   /** The ID already belongs to another meal (a repeat of the same request is fine). */

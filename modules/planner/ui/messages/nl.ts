@@ -93,6 +93,8 @@ const messages: Record<keyof typeof en, string> = {
   error_batch_not_earlier: "Restjes eet je nadat er is gekookt.",
   error_batch_in_use: "{count, plural, one {Een andere maaltijd eet hiervan. Haal die eerst weg.} other {# andere maaltijden eten hiervan. Haal die eerst weg.}}",
   error_entry_done: "Deze maaltijd is gekookt of gegeten en kan niet meer worden gewijzigd.",
+  error_wrong_meal: "Die maaltijd kan niet zo worden afgevinkt. Laad het weekmenu opnieuw.",
+  error_batch_not_cooked: "Kook eerst de portie: deze restjes zijn er nog niet.",
   error_day_past: "Een voorbije dag kun je niet plannen of wijzigen.",
   error_id_in_use: "Dat is niet gelukt. Sluit dit en probeer het opnieuw.",
   error_changed_since_read: "Iemand heeft dit gewijzigd sinds je het opende. Sluit het en probeer opnieuw.",

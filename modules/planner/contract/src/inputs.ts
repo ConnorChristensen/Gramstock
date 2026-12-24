@@ -5,7 +5,7 @@ import { Measure } from "@gramstock/shared/amounts/shared";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { FoodId, MealSlotId, PersonId, PlanDishId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MealSlotId, PersonId, PlanDishId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
 import { Locale } from "@gramstock/shared/request-context";
 import { PortionRecord, SlotName, SlotRecord, WeekDay } from "./records.ts";
 
@@ -83,6 +83,27 @@ export type UpdateEntryInput = z.input<typeof UpdateEntryInput>;
 export const EntryIdInput = z.object({ id: PlanEntryId });
 export type EntryIdInput = z.input<typeof EntryIdInput>;
 
+/** Who ate a meal and how much; nobody is an empty list. */
+export const Eaten = z
+  .array(z.object({ person_id: PersonId, grams: z.number() }))
+  .max(100)
+  .refine((rows) => new Set(rows.map((row) => row.person_id)).size === rows.length, "duplicate_ids");
+
+/** F8: a meal to be cooked as this cook, with who ate. */
+export const CookedMealInput = z.object({ entry_id: PlanEntryId, cook_id: CookId, recipe_id: RecipeId, eaten: Eaten });
+export type CookedMealInput = z.input<typeof CookedMealInput>;
+
+export const CookedAsInput = z.object({ cook_id: CookId });
+export type CookedAsInput = z.input<typeof CookedAsInput>;
+
+/** F8: a meal of leftovers or of a food, eaten: what stock takes it under is the caller's new ID. */
+export const EatenMealInput = z.object({ entry_id: PlanEntryId, eaten_id: CookId });
+export type EatenMealInput = z.input<typeof EatenMealInput>;
+
+/** What eating a meal takes: this much of this food, in g or ml. */
+export const MealFood = z.object({ food_id: FoodId, amount: z.number() });
+export type MealFood = z.infer<typeof MealFood>;
+
 /** F5: the batches a meal on this date and slot can eat from. */
 export const ListBatchesInput = z.object({ date: LocalDate, slot_id: MealSlotId });
 export type ListBatchesInput = z.input<typeof ListBatchesInput>;
@@ -137,6 +158,8 @@ export const Meal = z.object({
   later_g: Grams.nullable(),
   /** Whether it was marked cooked or eaten. */
   done: z.boolean(),
+  /** `cook`: the cook it was marked as. `from_batch`: the batch's, which it can be eaten once there is one. */
+  cook_id: CookId.nullable(),
   portions: z.array(PortionRecord.pick({ person_id: true, grams: true, origin: true })),
   /** F9: what stock can't cover; none if it can. Null when it isn't checked (past, done, eaten from a batch, no stock module). */
   missing: z.array(MissingFood).nullable(),
