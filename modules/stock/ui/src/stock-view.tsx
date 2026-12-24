@@ -14,6 +14,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { AddPackagesDialog } from "./add-packages.tsx";
+import { useMediaQuery } from "@gramstock/ui/hooks/use-media-query";
 import { useStockApi } from "./api.tsx";
 import { errorMessage } from "./errors.ts";
 import { stockMessages, type Locale, type StockMessages } from "./messages.ts";
@@ -22,7 +23,6 @@ import { buildItems, buildRows, passes, sortRows, topLevel, type Filter, type Pr
 import { DetailsBody, DetailsHeader, detailsSummary, detailsTitle, type DetailsProps } from "./stock-details.tsx";
 import { DOT, type Actions } from "./stock-display.ts";
 import { StockTable } from "./stock-table.tsx";
-import { useMediaQuery } from "./use-media-query.ts";
 import { useStoredLevel } from "./use-stored-level.ts";
 
 const PAGE = "flex min-w-0 flex-1 flex-col gap-5 p-4 md:p-6";

@@ -19,7 +19,6 @@ The stock screens ([D](../../../docs/features/d-stock/prd.md)), as React compone
 | `src/stock-display.ts` | The package actions, the wording of amounts and statuses, and the status colours |
 | `src/product-name.ts` | A product named with the person's pattern (B19) |
 | `src/use-stored-level.ts` | The level of grouping, kept in the browser's local storage (D13) |
-| `src/use-media-query.ts` | Whether the screen is wide enough for the side panel |
 | `src/stock-model.ts` | Grouping by category at a level, rows, sorting, search and filters, as plain functions (tested without a screen) |
 | `src/api.tsx` | The provider and hook that carry the API utilities |
 | `src/errors.ts` | A refusal's code as a message. An exhaustive `switch`, so a new code in the contract does not compile until it has one |

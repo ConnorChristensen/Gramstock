@@ -5,6 +5,7 @@ The look of every screen: [shadcn/ui](https://ui.shadcn.com) components (style `
 | Path | What it holds |
 |---|---|
 | `src/components/` | The shadcn components, copied in by the shadcn CLI: change them like any code of ours |
+| `src/hooks/` | What more than one module's screens need besides a component: `use-media-query.ts`, whether there is room for a panel beside a screen |
 | `src/styles/globals.css` | Tailwind, the shadcn theme (colours, radius; light or dark as the device is set) and its base rules; system fonts, so the app calls no font service |
 | `components.json` | Tells the CLI where things go and which style to use (`rtl` is on, so components use start/end, not left/right) |
 
