@@ -4,6 +4,48 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-24: The planner's first build covers a meal from plan to history
+- **Decision:** planning, portions, leftovers, cooking, undo, the stock check and looking back are built; correcting a past day (F10a) waits. A forgotten meal of a past day can still be marked cooked or eaten. Decided by the user.
+- **Alternatives:** all of F at once; no changes at all to a past day.
+- **Why:** correcting mostly corrects nutrition, which isn't built, but a meal not marked in time would leave stock wrong.
+- **Given up:** who ate on a past day can't be changed yet.
+- **Affects:** F8, F10, F10a.
+
+## 2026-12-24: The batch is the sum of the portions, plus any extra
+- **Decision:** grams are filled in per person in the add panel, "Make about" starts at their sum, and anything typed above it is extra to keep. Decided by the user.
+- **Alternatives:** the design's one finished weight with no portions shown.
+- **Why:** F4 makes the batch what will be eaten plus what is kept, and leftovers for a later meal then grow it by themselves.
+- **Given up:** a little more to fill in than a recipe's own weight; the design needs the portion boxes.
+- **Affects:** F3, F4.
+
+## 2026-12-24: Usual portions are set by an organiser, and none is built in
+- **Decision:** each person's usual portion is a box on the Members card that only an organiser changes. While it is empty, the grams are typed for each meal. Everyone starts ticked as eating. Decided by the user.
+- **Alternatives:** each person sets their own in personal settings; a built-in number of grams.
+- **Why:** someone without a login can't set their own, and no source says what a portion is.
+- **Given up:** until the boxes are filled in, every meal's grams are typed.
+- **Affects:** F2, F3.
+
+## 2026-12-24: A food can be added to a meal; a meal isn't moved
+- **Decision:** the add panel offers Recipe, Leftovers and Food. To move a meal, remove it and add it again. Decided by the user.
+- **Alternatives:** only the design's two choices; drag or a "Move" action.
+- **Why:** F1 asks for single foods, which the design's week shows but its panel can't add. No requirement asks for moving.
+- **Given up:** moving takes two steps.
+- **Affects:** F1; the add panel's design.
+
+## 2026-12-24: Eating can be undone like a cook
+- **Decision:** leftovers or a food marked eaten can be undone under the rules of undoing a cook. Decided by the user.
+- **Alternatives:** only cooks can be undone, as F8a first had it.
+- **Why:** a mistaken tap would otherwise leave stock wrong.
+- **Given up:** stock needs an operation to take back an eaten amount.
+- **Affects:** F8, F8a.
+
+## 2026-12-24: A meal's dishes are stored apart from the meal
+- **Decision:** a cook entry has rows of dishes, each with its recipe, extra and cook, and each portion names its dish. The first build always has one. Decided by the user.
+- **Alternatives:** a recipe and a cook on the entry itself; one recipe with per-person ingredient rows.
+- **Why:** one person's swap in a template meal (F14) makes two dishes in one meal, and an entry with one cook couldn't record both. Storing it now needs no later migration of the plan.
+- **Given up:** one more table and join before anything needs more than one dish.
+- **Affects:** F5, F8, F14.
+
 ## 2026-12-23: Nutrition is shared only among the people who have it on
 - **Decision:** a person with nutrition on sees their own figures and those of everyone in the household who has it on. A person with it off sees no nutrition for anyone, and their own figures are shown to nobody; turning it off hides them from then on (A4). Decided by the user.
 - **Alternatives:** (1) **Everyone in the household sees everyone's figures,** whether or not they track nutrition themselves. (2) **Anyone who ever set up nutrition stays visible** after turning it off.

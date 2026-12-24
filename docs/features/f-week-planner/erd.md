@@ -4,7 +4,8 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 
 ## Design notes
 - **The planner works without nutrition.** Its own data is entries and gram portions. With the nutrition module installed, it asks nutrition for automatic portions (F3) and totals (F6), and hands each finished day to nutrition for a snapshot (F10). Nutrition never reads the planner.
-- **Three kinds of entry:** cook a recipe (a new batch), eat from an earlier planned batch (F5), or eat a food (a product, a category, or leftovers already in stock). A batch's size is computed: its portions plus the portions of later entries that eat from it (F4).
+- **Three kinds of entry:** cook a recipe (a new batch), eat from an earlier planned batch (F5), or eat a food (a product, a category, or leftovers already in stock). A batch's size is computed: its portions plus the portions of later entries that eat from it, plus the extra (F4).
+- **A meal's dishes are rows of their own.** A cook entry holds one dish, or one per different bowl when one person's swap makes a template meal two dishes (F14). Each dish has its recipe and its cook, and each portion says which dish it is of. Without this, one meal could record only one cook.
 - **Portions remember where they came from:** typed by hand (locked), automatic, or the person's default (members without nutrition). Automatic portions are rewritten whenever the day changes; locked ones never are.
 - **Snapshots belong to nutrition.** When a household's day ends (in its time zone), the planner sends each of that day's entries with who ate how many grams, and nutrition saves **each dish's nutrition per 100 g** plus **each person's grams**. Past days are read from snapshots, never recalculated.
 - **Weights only.** Everything the plan and its snapshots store is a weight in grams (or ml for a liquid food). There are no portion counts anywhere.
@@ -14,10 +15,12 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 erDiagram
   planner_slot ||--o{ planner_entry : "in"
   planner_entry ||--o{ planner_portion : has
-  planner_entry |o--o{ planner_entry : "eaten from batch"
-  recipes_recipe |o..o{ planner_entry : "cooks"
+  planner_entry ||--o{ planner_dish : "cooks"
+  planner_dish |o--o{ planner_entry : "eaten from batch"
+  planner_dish |o--o{ planner_portion : "of"
+  recipes_recipe |o..o{ planner_dish : "made from"
   catalog_food |o..o{ planner_entry : "serves"
-  recipes_cook |o..o| planner_entry : "cooked as"
+  recipes_cook |o..o| planner_dish : "cooked as"
   identity_person ||..o{ planner_portion : "for"
   identity_person ||..o| planner_person_settings : "settings"
   identity_household ||..o| planner_household_settings : "settings"
@@ -48,20 +51,27 @@ F1: configurable meal slots.
 | slot_id | id → planner_slot | |
 | position | int | order within the slot |
 | kind | enum(cook, from_batch, food) | |
-| recipe_id | ref → recipes.recipe, null | `kind = cook` |
-| batch_entry_id | id → planner_entry, null | `kind = from_batch`: the earlier `cook` entry (F5) |
+| batch_dish_id | id → planner_dish, null | `kind = from_batch`: the dish of an earlier `cook` entry (F5) |
 | food_id | ref → catalog.food, null | `kind = food`: a product, category or recipe output in stock |
-| extra_g | decimal, null | `kind = cook`: extra to make beyond planned portions (e.g. to freeze) |
-| cook_id | ref → recipes.cook, null | set when marked cooked (F8) |
 | done_at | timestamp, null | `from_batch` and `food` entries marked eaten; `food` entries deduct from stock then |
 
-Exactly one of `recipe_id`, `batch_entry_id`, `food_id` is set, matching `kind`.
+A `cook` entry has dishes; a `from_batch` entry has `batch_dish_id` and a `food` entry `food_id`. Entries are deleted when removed: only an uncooked entry from today on can be, and nothing outside the planner points at one.
+
+### planner_dish
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| entry_id | id → planner_entry | a `cook` entry |
+| recipe_id | ref → recipes.recipe | |
+| extra_g | decimal, null | extra to make beyond planned portions (e.g. to freeze) |
+| cook_id | ref → recipes.cook, null | set when marked cooked (F8) |
 
 ### planner_portion
 | Field | Type | Notes |
 |---|---|---|
 | entry_id | id → planner_entry | |
 | person_id | ref → identity.person | primary key with `entry_id` (F2) |
+| dish_id | id → planner_dish, null | the dish of a `cook` entry; null for the other kinds |
 | grams | decimal | F3; the person's share as a weight (ml for a liquid food); never a portion count |
 | origin | enum(manual, auto, default) | `manual` = locked |
 | plate_weighed | bool | F11: weighed vs eyeballed |
@@ -76,7 +86,7 @@ Exactly one of `recipe_id`, `batch_entry_id`, `food_id` is set, matching `kind`.
 | Field | Type | Notes |
 |---|---|---|
 | person_id | ref → identity.person | primary key |
-| default_portion_g | decimal | members without nutrition (F3) |
+| default_portion_g | decimal | the usual portion of members without nutrition (F3); no row means none |
 | eats_by_default | bool | pre-ticks this person when a meal is added (F2) |
 | rounding_step_g | decimal | default 10 g (F3) |
 
@@ -139,8 +149,10 @@ Food-group content for guideline flags (F7: grams of fruit and veg).
 For past days, totals read the snapshots. For a week that spans past and future, the UI combines both.
 
 ## Computed, not stored
-- **Batch size** (F4): Σ portions of the `cook` entry + Σ portions of its `from_batch` entries + `extra_g`.
-- **Week stock check** (F9): walk the week's entries in date and slot order, subtracting each one's needs from stock's `available` amounts.
+- **Batch size** (F4): Σ portions of a dish + Σ portions of the `from_batch` entries eating it + `extra_g`.
+- **Removed people** (A2): their portions of meals from today on that aren't done are left out when read.
+- **Week stock check** (F9): walk the week's entries in date and slot order, subtracting each one's needs from stock's `available` amounts. It is a read of the recipes module (`check_meals`), which already knows how a batch expands into foods, sub-recipes included (E5, E8).
 
 ## Events
-- `planner.day.changed`: the planner recomputes automatic portions for that day.
+- `planner.day.changed` (subject: the date): an entry of the day was added, changed or removed. With automatic portions, the planner recomputes them.
+- `planner.settings.changed`: meal slots, week start or a usual portion.

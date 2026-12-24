@@ -10,7 +10,7 @@ The [organiser] plans the week and marks meals cooked. Each [nutrition tracker] 
 ### F1. Week view
 **M** · For: [Organiser]
 
-A week view with meal slots (configurable, default breakfast/lunch/dinner/snack); add a recipe, a product or a category (by g or ml) to a slot; works on a phone.
+A week view with meal slots (configurable, default breakfast/lunch/dinner/snack); add a recipe, leftovers of a planned batch, or a food (a product or a category, by g or ml) to a slot; works on a phone. An entry is moved by removing it and adding it again.
 
 ### F2. Who eats
 **M** · For: [Organiser]
@@ -20,17 +20,17 @@ Choose who eats each meal.
 ### F3. Portions in grams per person
 **M** · For: [Organiser], [Member], [Nutrition tracker]
 
-**Portions are grams per person** (rounded to a sensible step, e.g. 10 g). For members with nutrition on, **automatic portions** set the grams that balance their day toward targets, using the **average** for any meal whose nutrition is a range: each category ingredient counts at the plain average of its products in stock, per nutrient (or of the products the range falls back to, B5a); **no upper or lower limit**, so a day with one planned meal shows that one meal must be huge, which is the honest answer. Portions typed by hand stay locked. **A day isn't balanced for a person if any meal they eat has an unknown value** for one of their targets (kcal, protein, carbs or fat): the app says which meal and why, and the portions stay as they are until it's fixed or typed by hand. Members without nutrition get a default portion size they can edit.
+**Portions are grams per person** (rounded to a sensible step, e.g. 10 g). For members with nutrition on, **automatic portions** set the grams that balance their day toward targets, using the **average** for any meal whose nutrition is a range: each category ingredient counts at the plain average of its products in stock, per nutrient (or of the products the range falls back to, B5a); **no upper or lower limit**, so a day with one planned meal shows that one meal must be huge, which is the honest answer. Portions typed by hand stay locked. **A day isn't balanced for a person if any meal they eat has an unknown value** for one of their targets (kcal, protein, carbs or fat): the app says which meal and why, and the portions stay as they are until it's fixed or typed by hand. Members without nutrition get their **usual portion**, which an organiser sets for each person (someone without a login can't set their own) and anyone planning can change per meal. No starting number is built in: while it is empty, the grams are typed. Everyone is ticked as eating until unticked.
 
 ### F4. The batch to cook
 **M** · For: [Organiser]
 
-The batch to cook for a meal = the sum of its portions plus any amount planned as leftovers for later meals; ingredients scale to that (E7).
+The batch to cook for a meal = the sum of its portions, plus the portions of later meals eaten from it (F5), plus any extra planned to keep; ingredients scale to that (E7). The add panel's "Make about" starts at the sum of the portions, and what is typed above it is the extra.
 
 ### F5. Planned from leftovers
 **M** · For: [Organiser]
 
-A later meal can be **planned from leftovers** of an earlier batch ("Tuesday lunch: chili, from Monday's batch") without cooking again.
+A later meal can be **planned from leftovers** of an earlier batch ("Tuesday lunch: chili, from Monday's batch") without cooking again. A meal that others are eaten from can't be removed until they are.
 
 ### F6. Totals against targets
 **M** · For: [Nutrition tracker]
@@ -55,17 +55,17 @@ Confirm the ingredient deductions (adjustable, e.g. "used 100 g of eggs, not 150
 ### F8a. Undo cooked
 **M** · For: [Organiser], [Member]
 
-**Undo cooked**, while none of the packages the cook drew from has been removed and its leftovers are untouched; otherwise the app says why it can't. Undo puts the amounts back and the entry returns to planned.
+**Undo cooked**, while none of the packages the cook drew from has been removed and its leftovers are untouched; otherwise the app says why it can't. Undo puts the amounts back and the entry returns to planned. A meal of leftovers or a single food marked eaten is undone the same way.
 
 ### F9. Stock check across the week
 **M** · For: [Organiser]
 
-Stock check across the week: which meals are covered by stock, in plan order, so earlier meals use the stock first.
+Stock check across the week: which meals are covered by stock, in plan order, so earlier meals use the stock first. It covers meals from today on that aren't cooked or eaten.
 
 ### F10. Past weeks are history
 **M** · For: [Organiser], [Nutrition tracker]
 
-Past weeks stay browsable as the household's history. **When a day ends, its entries' nutrition is saved as it was** (values, ranges and the averages used for portions) and is **never recalculated**, even if a recipe, product, category or the stock changes later. Today and future days stay live. Each day is judged against the targets the person had **on that day** (I1).
+Past weeks stay browsable as the household's history. A past meal can still be marked cooked or eaten, for one that was forgotten; other changes to a past day are corrections (F10a). **When a day ends, its entries' nutrition is saved as it was** (values, ranges and the averages used for portions) and is **never recalculated**, even if a recipe, product, category or the stock changes later. Today and future days stay live. Each day is judged against the targets the person had **on that day** (I1).
 
 ### F10a. Correcting a past day
 **M** · For: [Organiser], [Nutrition tracker]
@@ -98,8 +98,7 @@ Copy a previous week; reuse favourite meals.
 Trends over weeks from the plan history (e.g. average protein vs target, weeks meeting guideline goals).
 
 ## Open questions
-1. **Can a planned entry be moved** to another day or meal slot, or is it removed and added again? No requirement says.
-2. **When does a logged meal (F15) leave stock?** The log design takes its grams out at once, which suits a meal already eaten; a day planned at its start would rather deduct when each meal is marked cooked (F8).
+1. **When does a logged meal (F15) leave stock?** The log design takes its grams out at once, which suits a meal already eaten; a day planned at its start would rather deduct when each meal is marked cooked (F8).
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md
