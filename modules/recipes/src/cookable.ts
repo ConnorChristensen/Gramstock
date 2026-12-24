@@ -29,6 +29,9 @@ export interface Batch {
   readonly made: ReadonlyMap<FoodId, readonly FoodId[]>;
 }
 
+/** What a line asks for: an ingredient of a recipe, or a food picked for a template's part. */
+export type Line = Pick<IngredientRecord, "food_id" | "amount" | "optional">;
+
 type Stock = ReadonlyMap<FoodId, AvailableView>;
 
 function isStocked(stock: Stock, food: FoodId): boolean {
@@ -41,19 +44,19 @@ function inStock(stock: Stock, food: FoodId): number {
 }
 
 /** The lines that draw on stock: those of foods that are stocked (B9a), optional ones only when asked for. */
-function drawing(ingredients: readonly IngredientRecord[], stock: Stock, withOptional: boolean): IngredientRecord[] {
+function drawing(ingredients: readonly Line[], stock: Stock, withOptional: boolean): Line[] {
   return ingredients.filter((ingredient) => (withOptional || !ingredient.optional) && isStocked(stock, ingredient.food_id));
 }
 
-function required(ingredients: readonly IngredientRecord[], stock: Stock): IngredientRecord[] {
+function required(ingredients: readonly Line[], stock: Stock): Line[] {
   return drawing(ingredients, stock, false);
 }
 
 /** The dishes the batch can reach, each before the dishes it uses. Loops are refused before this is asked. */
-function dishesInOrder(ingredients: readonly IngredientRecord[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock, withOptional: boolean): FoodId[] {
+function dishesInOrder(ingredients: readonly Line[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock, withOptional: boolean): FoodId[] {
   const seen = new Set<FoodId>();
   const after: FoodId[] = [];
-  const visit = (lines: readonly IngredientRecord[]): void => {
+  const visit = (lines: readonly Line[]): void => {
     for (const line of drawing(lines, stock, withOptional)) {
       const dish = dishes.get(line.food_id);
       if (dish !== undefined && !seen.has(line.food_id)) {
@@ -102,7 +105,7 @@ export interface Expansion {
  * E5: the batch level by level. A dish comes from its own stock first, the required part of it before the
  * optional, and only the rest is made from its ingredients, scaled. What goes into an optional dish is optional.
  */
-export function expand(ingredients: readonly IngredientRecord[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock, withOptional: boolean): Expansion {
+export function expand(ingredients: readonly Line[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock, withOptional: boolean): Expansion {
   const total = new Map<FoodId, Amounts>();
   const users = new Map<FoodId, Set<FoodId | null>>();
   const add = (food: FoodId, amount: number, optional: boolean, into: FoodId | null): void => {
@@ -141,7 +144,7 @@ export function expand(ingredients: readonly IngredientRecord[], dishes: Readonl
   return { total, made, users };
 }
 
-export function checkBatch(ingredients: readonly IngredientRecord[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): Batch {
+export function checkBatch(ingredients: readonly Line[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): Batch {
   // Optional ingredients don't count (E8).
   const { total, made: rest } = expand(ingredients, dishes, stock, false);
   const need = new Map([...total].map(([food, amounts]) => [food, amounts.required]));
@@ -151,7 +154,7 @@ export function checkBatch(ingredients: readonly IngredientRecord[], dishes: Rea
   const short = new Set([...have].filter(([food, amount]) => amount < (takenFrom.get(food) ?? need.get(food) ?? 0)).map(([food]) => food));
 
   /** The foods that are missing among these lines and what their dishes are made from, in the order used. */
-  const missingAmong = (lines: readonly IngredientRecord[], found = new Set<FoodId>(), visited = new Set<FoodId>()): Set<FoodId> => {
+  const missingAmong = (lines: readonly Line[], found = new Set<FoodId>(), visited = new Set<FoodId>()): Set<FoodId> => {
     for (const line of required(lines, stock)) {
       const dish = takenFrom.has(line.food_id) ? dishes.get(line.food_id) : undefined;
       if (dish === undefined) {
