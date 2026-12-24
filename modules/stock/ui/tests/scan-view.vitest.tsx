@@ -7,9 +7,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { PackageId } from "@gramstock/shared/ids";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { StockApiProvider, type StockApi } from "../src/api.tsx";
+import type { ScannerState } from "@gramstock/shared/scanner";
 import type { Locale } from "../src/messages.ts";
 import { ScanView } from "../src/scan-view.tsx";
 
@@ -40,7 +42,23 @@ function match(code: string) {
   };
 }
 
-function fakeHost(options: { refuseScanIn?: string } = {}) {
+function fakeHost(options: { refuseScanIn?: string; phone?: Partial<ScannerState> } = {}) {
+  let phone: ScannerState = { mode: "in", waiting: [], results: [], ...options.phone };
+  const scanner: StockApi["scanner"] = {
+    state: () => Promise.resolve(phone),
+    setMode: (mode) => {
+      phone = { ...phone, mode };
+      return Promise.resolve(phone);
+    },
+    dismiss: (id) => {
+      phone = { ...phone, waiting: phone.waiting.filter((scan) => scan.id !== id) };
+      return Promise.resolve(phone);
+    },
+  };
+  /** A change made elsewhere: another screen, or a scan from a phone. The screen sees it the next time it asks. */
+  const elsewhere = (change: (state: ScannerState) => ScannerState) => {
+    phone = change(phone);
+  };
   const calls: { path: string; input: unknown }[] = [];
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
@@ -85,8 +103,9 @@ function fakeHost(options: { refuseScanIn?: string } = {}) {
   const api: StockApi = {
     stock: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof stockContract>>(link)),
     catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)),
+    scanner,
   };
-  return { api, calls };
+  return { api, calls, elsewhere };
 }
 
 function show(api: StockApi, locale: Locale = "en", initialBarcode?: string) {
@@ -207,7 +226,7 @@ test("a new product for an unknown barcode comes back to scanning only when it w
   await openPanel();
   expect(screen.getByRole("link", { name: "Create a new product" }).getAttribute("href")).toBe(`/foods/new?barcode=${UNKNOWN}&back=scan`);
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
-  await userEvent.click(screen.getByRole("button", { name: "Scan out" }));
+  await userEvent.click(screen.getByRole("button", { name: "Consume" }));
   await typeBarcode(UNKNOWN);
   const [newest] = await screen.findAllByRole("button", { name: "Add it as a food" });
   if (newest === undefined) {
@@ -231,11 +250,10 @@ test("a barcode with a space in it is refused before anything is sent", async ()
   expect(calls.some((call) => call.path === "findByBarcode")).toBe(false);
 });
 
-test("scan out takes out the next package, as binned when asked", async () => {
+test("bin takes out the next package as thrown away", async () => {
   const { api, calls } = fakeHost();
   show(api);
-  await userEvent.click(screen.getByRole("button", { name: "Scan out" }));
-  await userEvent.click(screen.getByLabelText("Thrown away, not used up"));
+  await userEvent.click(screen.getByRole("button", { name: "Bin" }));
   await typeBarcode(MILK_CODE);
   expect(await screen.findByText("Binned a package of Test Milk 1 L, with 300 mL left in it.")).toBeTruthy();
   const sent = inputOf(calls, "scanOut");
@@ -255,7 +273,7 @@ test("open opens the first sealed package, not the one already open", async () =
 test("reads in Dutch", async () => {
   const { api } = fakeHost();
   show(api, "nl");
-  expect(await screen.findByRole("button", { name: "Uitscannen" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Verbruiken" })).toBeTruthy();
   expect(screen.getByText(/beveiligd adres/)).toBeTruthy();
 });
 
@@ -268,4 +286,26 @@ test("while the camera waits for the person's answer it says so, and a refusal i
   expect((await screen.findByText(/Waiting for camera permission/)).textContent).toContain("allow the camera");
   refuse(new DOMException("no", "NotAllowedError"));
   expect((await screen.findByText(/camera was not allowed/)).textContent).toContain("type the barcode");
+});
+
+const PHONE_IDS = [PackageId.parse(SEALED)];
+
+test("a scan-in from a phone asks for its date here and adds it with the host's package IDs", async () => {
+  const { api, calls } = fakeHost({ phone: { waiting: [{ id: "w1", barcode: MILK_CODE, ids: PHONE_IDS }] } });
+  show(api);
+  await userEvent.click(await screen.findByRole("button", { name: "Add" }));
+  expect(await screen.findByText("1 package of Test Milk 1 L added.")).toBeTruthy();
+  expect(inputOf(calls, "scanIn")["ids"]).toEqual(PHONE_IDS);
+  expect(screen.queryByLabelText(/^Date on the package/)).toBeNull();
+});
+
+test("shows what phone scans did after it opened, and follows a mode chosen elsewhere", async () => {
+  const before = { id: "r1", barcode: PACK_CODE, mode: "open" as const, outcome: { kind: "opened" as const, name: "Old scan" } };
+  const { api, elsewhere } = fakeHost({ phone: { results: [before] } });
+  show(api);
+  await screen.findByRole("button", { name: "Purchase", pressed: true });
+  elsewhere((state) => ({ ...state, mode: "bin", results: [before, { id: "r2", barcode: MILK_CODE, mode: "bin", outcome: { kind: "taken_out", name: "Test Milk", remaining: 300, measure: "ml", binned: true } }] }));
+  expect(await screen.findByText(`Phone scan ${MILK_CODE}: Binned a package of Test Milk, with 300 mL left in it.`, undefined, { timeout: 3000 })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Bin", pressed: true })).toBeTruthy();
+  expect(screen.queryByText(/Old scan/)).toBeNull();
 });

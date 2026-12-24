@@ -9,6 +9,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { StockApiProvider, type StockApi } from "../src/api.tsx";
+import { idleScanner } from "./idle-scanner.ts";
 import type { Locale } from "../src/messages.ts";
 import { SettingsView } from "../src/settings-view.tsx";
 import { StockView } from "../src/stock-view.tsx";
@@ -112,6 +113,7 @@ function fakeHost(packs: Pack[], options: { grouped?: boolean; refuse?: string; 
   const api: StockApi = {
     stock: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof stockContract>>(link)),
     catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)),
+    scanner: idleScanner,
   };
   return { api, calls };
 }

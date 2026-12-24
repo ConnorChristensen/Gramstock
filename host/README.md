@@ -91,6 +91,19 @@ Browsers allow the camera only over HTTPS or on `localhost`. Until the install s
 
 Stop Caddy when you're done, and remove the certificate from the phone if you won't use it again.
 
+## Scanning with a scanner app (D17)
+Tried with Binary Eye on Android. The phone must reach the web app over the network ([root README](../README.md#opening-it-from-other-devices-on-your-network)). In the app's settings, forward scans to the address below as a JSON POST, with your computer's address:
+
+```
+http://192.168.1.20:3001/api/scanner/scans
+```
+
+Choose the mode on the scan screen (`/scan`) or the last hour's list (`/scan/recent`), then scan. To try it without a phone:
+
+```sh
+curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/json' -d '{"content":"4000000000001"}'
+```
+
 ## Live updates (J8)
 `GET /live` is a server-sent events stream for open screens ([ERD section 12](../docs/erd.md#live-updates-to-the-ui-j8)). Try it with `curl -N localhost:3000/live` while changing something in another terminal.
 - **`ready`** comes first: `event: ready`, `id:` the cursor, `data: {"resumed": false}`, and `retry: 2000` (the wait before a browser reconnects). `resumed` is true only when the request named a last event (header `Last-Event-ID`, or `?last_event_id=`) that is newer than 30 days: the events after it follow. Otherwise the stream starts from now and the screen fetches everything again.

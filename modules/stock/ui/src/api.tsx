@@ -6,10 +6,20 @@ import type { RouterUtils } from "@orpc/tanstack-query";
 import { createContext, useContext, type ReactNode } from "react";
 import type { catalogContract } from "@gramstock/catalog-contract/routes";
 import type { stockContract } from "@gramstock/stock-contract/routes";
+import type { ScanMode, ScannerState } from "@gramstock/shared/scanner";
+
+/** The host's phone scanner (D17). */
+export interface ScannerApi {
+  readonly state: () => Promise<ScannerState>;
+  readonly setMode: (mode: ScanMode) => Promise<ScannerState>;
+  /** A waiting scan-in was added or skipped. */
+  readonly dismiss: (id: string) => Promise<ScannerState>;
+}
 
 export interface StockApi {
   readonly stock: RouterUtils<ContractRouterClient<typeof stockContract>>;
   readonly catalog: RouterUtils<ContractRouterClient<typeof catalogContract>>;
+  readonly scanner: ScannerApi;
 }
 
 const StockApiContext = createContext<StockApi | null>(null);

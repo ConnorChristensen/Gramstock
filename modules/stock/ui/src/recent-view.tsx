@@ -1,7 +1,9 @@
 "use client";
 // What was scanned in during the last hour, from any device (D16): the scan screen with a list in place of the camera, for a screen in
 // the kitchen while others unpack with their phones. The live stream refetches it on every change (J8); the clock refetches it too, so
-// "2 min ago" moves on and old lines drop off. A package can be taken back with Undo, and an unknown barcode added as a food (D3).
+// "2 min ago" moves on and old lines drop off. The scan mode can be chosen here (D17), for someone scanning with a phone; opening
+// the list leaves the mode as it is.
+// A package can be taken back with Undo, and an unknown barcode added as a food (D3).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { MovementId, newId, type FoodId, type PackageId } from "@gramstock/shared/ids";
@@ -13,6 +15,7 @@ import { useStockApi } from "./api.tsx";
 import { errorMessage } from "./errors.ts";
 import { formatDate } from "./format.ts";
 import { stockMessages, type Locale, type StockMessages } from "./messages.ts";
+import { ModeButtons, useScanner } from "./scan-mode.tsx";
 import { productName } from "./product-name.ts";
 
 /** How often the ages are brought up to date. */
@@ -41,6 +44,8 @@ export function RecentView(props: { readonly locale: Locale }) {
   const t = useMemo(() => stockMessages(locale), [locale]);
   const api = useStockApi();
   const queryClient = useQueryClient();
+  const scanner = useScanner();
+  const waiting = scanner.state?.waiting.length ?? 0;
   const recent = useQuery(api.stock.recentScans.queryOptions({ refetchInterval: REFRESH_MILLISECONDS }));
   const items = recent.data?.items ?? [];
   const productIds = [...new Set(items.flatMap((item) => (item.kind === "package" ? [item.package.product_id] : [])))].sort();
@@ -86,6 +91,13 @@ export function RecentView(props: { readonly locale: Locale }) {
           <a href="/scan">{t("recent_scan_here")}</a>
         </Button>
       </div>
+      <ModeButtons t={t} mode={scanner.mode} onChoose={scanner.chooseMode} />
+      {scanner.unreachable ? <p role="alert" className="text-sm text-destructive">{t("scan_phone_unreachable")}</p> : null}
+      {waiting === 0 ? null : (
+        <p role="status" className="text-sm">
+          <a href="/scan" className="underline">{t("recent_waiting", { count: waiting })}</a>
+        </p>
+      )}
       {undo.isError ? (
         <Alert variant="destructive">
           <AlertDescription>{errorMessage(t, undo.error)}</AlertDescription>

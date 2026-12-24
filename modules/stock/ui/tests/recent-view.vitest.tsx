@@ -9,6 +9,8 @@ import { afterEach, expect, test } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { StockApiProvider, type StockApi } from "../src/api.tsx";
+import { idleScanner } from "./idle-scanner.ts";
+import type { ScannerState } from "@gramstock/shared/scanner";
 import { RecentView } from "../src/recent-view.tsx";
 
 afterEach(cleanup);
@@ -22,7 +24,7 @@ function packageLine(id: string, addedAt: string, canUndo: boolean) {
   return { kind: "package", package: { id, product_id: MILK, date: "2026-12-27" }, added_at: addedAt, date_type: "use_by", can_undo: canUndo };
 }
 
-function show(items: unknown[]) {
+function show(items: unknown[], scanner: StockApi["scanner"] = idleScanner) {
   const calls: { path: string; input: unknown }[] = [];
   let lines = items;
   const link: ClientLink<ClientContext> = {
@@ -47,6 +49,7 @@ function show(items: unknown[]) {
   const api: StockApi = {
     stock: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof stockContract>>(link)),
     catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)),
+    scanner,
   };
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -86,4 +89,25 @@ test("an unknown barcode can be added as a food from the list", async () => {
   show([{ kind: "unknown", id: SCAN, barcode: "4001234567890", scanned_at: "2026-12-24T10:07:00.000Z" }]);
   await user.click(await screen.findByRole("button", { name: "Add it as a food" }));
   expect((await screen.findByRole("link", { name: "Create a new product" })).getAttribute("href")).toBe("/foods/new?barcode=4001234567890&back=scan");
+});
+
+test("the mode can be chosen for a phone, opening the list changes nothing, and waiting scans are pointed to", async () => {
+  const user = userEvent.setup();
+  let state: ScannerState = { mode: "open", waiting: [{ id: "w1", barcode: "4001234567890", ids: [] }], results: [] };
+  const chosen: string[] = [];
+  show([], {
+    ...idleScanner,
+    state: () => Promise.resolve(state),
+    setMode: (mode) => {
+      chosen.push(mode);
+      state = { ...state, mode };
+      return Promise.resolve(state);
+    },
+  });
+  expect(await screen.findByRole("button", { name: "Open", pressed: true })).toBeDefined();
+  expect(chosen).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Consume" }));
+  expect(await screen.findByRole("button", { name: "Consume", pressed: true })).toBeDefined();
+  expect(chosen).toEqual(["out"]);
+  expect(screen.getByRole("link", { name: /1 phone scan needs its date/ }).getAttribute("href")).toBe("/scan");
 });

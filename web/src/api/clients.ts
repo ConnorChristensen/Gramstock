@@ -7,12 +7,29 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import type { StockApi } from "@gramstock/stock-ui/api";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
+import { SCANNER_PATH, ScannerState, type ScanMode } from "@gramstock/shared/scanner";
 
 /** `baseUrl` is read when a request is made, so a component can build the clients while it renders on the server, where `window` does not exist. */
 export function createApi(baseUrl: () => string): StockApi {
   const catalog: ContractRouterClient<typeof catalogContract> = createORPCClient(new OpenAPILink(catalogContract, { url: () => `${baseUrl()}/catalog` }));
   const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new OpenAPILink(stockContract, { url: () => `${baseUrl()}/stock` }));
-  return { catalog: createTanstackQueryUtils(catalog), stock: createTanstackQueryUtils(stock) };
+  return { catalog: createTanstackQueryUtils(catalog), stock: createTanstackQueryUtils(stock), scanner: scannerClient(baseUrl) };
+}
+
+/** The phone scanner is the host's own, not a module's, so it has no contract client. */
+function scannerClient(baseUrl: () => string): StockApi["scanner"] {
+  const call = async (method: string, path: string, body?: { mode: ScanMode }) => {
+    const response = await fetch(`${baseUrl()}${SCANNER_PATH}${path}`, { method, ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
+    if (!response.ok) {
+      throw new Error(`scanner: ${String(response.status)}`);
+    }
+    return ScannerState.parse(await response.json());
+  };
+  return {
+    state: () => call("GET", ""),
+    setMode: (mode) => call("PUT", "/mode", { mode }),
+    dismiss: (id) => call("DELETE", `/waiting/${encodeURIComponent(id)}`),
+  };
 }
 
 /** Where the Next.js server finds the host. */

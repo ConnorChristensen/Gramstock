@@ -9,6 +9,18 @@ function languageOf(locale: string | undefined): Language {
   return locale === "nl" || locale === "en-XA" || locale === "en-XB" ? locale : "en";
 }
 
+// The mode is the host's, shared by every screen (D17), and these tests run side by side on one host: each test gets a mode of its own.
+test.beforeEach(async ({ context }) => {
+  let mode = "in";
+  await context.route("**/api/scanner**", async (route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      mode = (request.postData() ?? "").replaceAll(/.*"mode":"(\w+)".*/gu, "$1");
+    }
+    await route.fulfill({ json: { mode, waiting: [], results: [] } });
+  });
+});
+
 test("scans in a known barcode with the printed date, then the next one, without leaving the screen", async ({ page, locale }) => {
   const t = stockMessages(languageOf(locale));
   const first = uniqueName("Milk");
@@ -55,8 +67,7 @@ test("opens a package and scans one out as binned by barcode", async ({ page, lo
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
   await expect(page.getByText(t("scan_opened", { name }))).toBeVisible();
 
-  await page.getByRole("button", { name: t("scan_mode_out") }).click();
-  await page.getByLabel(t("scan_binned")).check();
+  await page.getByRole("button", { name: t("scan_mode_bin") }).click();
   await page.getByLabel(t("scan_typed_label")).fill(code);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
   await expect(page.getByRole("list").getByText(new RegExp(name)).first()).toBeVisible();

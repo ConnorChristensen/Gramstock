@@ -14,9 +14,10 @@ export function stockErrorOf(error: unknown): StockError | null {
 
 export function errorMessage(t: StockMessages, error: unknown): string {
   const refusal = stockErrorOf(error);
-  if (refusal === null) {
-    return t("error_other");
-  }
+  return refusal === null ? t("error_other") : refusalMessage(t, refusal);
+}
+
+export function refusalMessage(t: StockMessages, refusal: StockError): string {
   switch (refusal.code) {
     case "permission_denied":
       return t("error_permission_denied");
