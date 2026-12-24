@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- UI: a card on the food form can be changed to another food without renaming either (B2, B16). A save now takes lines out before it adds them.
 - UI: a line taken off a card and put back on the food form is no longer removed on save.
 - UI: the food form takes a link to the recipe from the shell, shown on a recipe's dish (E5a).
 - Contract version 0.6.0: a product says whether it is `prepared`, the dish of a recipe (E1). A new column, with a migration. `saveDish` and `archiveDish` make, rename and archive a dish for the recipes module, and `updateFood` and `archiveFood` refuse to rename or archive one (`food_is_dish`).

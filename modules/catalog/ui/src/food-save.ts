@@ -184,10 +184,11 @@ async function saveCards(api: CatalogApi, input: SaveInput, progress: Progress):
     const updated = await catalog.updateFood.call({ id: node.key, expected_updated_at: version, name: cleanText(node.name) });
     progress.renameVersions.set(node.key, updated.food.updated_at);
   }
-  for (const link of added) {
-    await catalog.addMembership.call({ category_id: link.category, member_id: link.member });
-  }
+  // Removals first: turning two categories around would otherwise be refused as a loop while the old line still stood.
   for (const link of removed) {
     await catalog.removeMembership.call({ category_id: link.category, member_id: link.member });
+  }
+  for (const link of added) {
+    await catalog.addMembership.call({ category_id: link.category, member_id: link.member });
   }
 }

@@ -21,11 +21,16 @@ import {
   childrenOf,
   chooseExisting,
   chooseNew,
+  existingNode,
   mergeParents,
+  newNode,
   parentsOf,
   removeLink,
   renameNode,
+  replaceCard,
   setNodeFields,
+  takenFor,
+  type Direction,
   type Graph,
   type GraphNode,
   type Link,
@@ -166,8 +171,10 @@ function ChildPlus(props: { t: CatalogMessages; product: boolean; label: string;
 }
 
 /** A card other than the food itself: an empty one to fill, or a food that can be renamed and, for a category, grown further. */
-function NodeCard(props: TreeProps & { node: GraphNode; link: Link; direction: "up" | "down" }) {
-  const { t, node, graph } = props;
+function NodeCard(props: TreeProps & { node: GraphNode; link: Link; direction: Direction }) {
+  const { t, node, graph, link, direction } = props;
+  // While true, the card shows the picker for the food that takes its place; nothing changes until one is chosen.
+  const [changing, setChanging] = useState(false);
   const label = node.name.trim() === "" ? t("unnamed_food") : node.name.trim();
   const remove = (
     <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={t("card_remove", { name: label })} onClick={() => { props.update((current) => removeLink(current, props.link)); }}>
@@ -182,7 +189,33 @@ function NodeCard(props: TreeProps & { node: GraphNode; link: Link; direction: "
   return (
     <CardFrame flush={props.direction === "down" ? "top" : "bottom"} top={top} bottom={bottom}>
       {node.existing && props.direction === "up" && !graph.loaded.includes(node.key) ? <LoadParents nodeKey={node.key} update={props.update} /> : null}
-      {node.kind === "slot" ? <SlotCard {...props} remove={remove} /> : <FoodCard {...props} remove={remove} />}
+      {node.kind === "slot" ? (
+        <FoodPicker
+          {...props}
+          parent={node.side === "parent"}
+          taken={new Set(graph.nodes.map((other) => other.key))}
+          close={remove}
+          error={props.errors[node.key] ?? null}
+          onExisting={(view) => { props.update((current) => chooseExisting(current, node.key, view)); }}
+          onNew={(kind, name) => { props.update((current) => chooseNew(current, node.key, kind, name)); }}
+        />
+      ) : changing ? (
+        <FoodPicker
+          {...props}
+          parent={direction === "up"}
+          taken={takenFor(graph, link, direction)}
+          close={
+            <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={t("card_keep", { name: label })} onClick={() => { setChanging(false); }}>
+              <X aria-hidden="true" />
+            </Button>
+          }
+          error={null}
+          onExisting={(view) => { props.update((current) => replaceCard(current, link, direction, existingNode(view))); }}
+          onNew={(kind, name) => { props.update((current) => replaceCard(current, link, direction, newNode(kind, name, node.measure))); }}
+        />
+      ) : (
+        <FoodCard {...props} remove={remove} onChangeFood={() => { setChanging(true); }} />
+      )}
     </CardFrame>
   );
 }
@@ -202,7 +235,7 @@ function LoadParents(props: { nodeKey: FoodId; update: TreeProps["update"] }) {
   return null;
 }
 
-function FoodCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
+function FoodCard(props: TreeProps & { node: GraphNode; remove: ReactNode; onChangeFood: () => void }) {
   const { t, node } = props;
   const error = props.errors[node.key] ?? null;
   const sizeError = props.errors[`size:${node.key}`] ?? null;
@@ -214,7 +247,10 @@ function FoodCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
           <Badge variant="secondary">{t(product ? "kind_product" : "kind_category")}</Badge>
           {node.existing ? null : <Badge variant="outline">{t("categories_new_badge")}</Badge>}
         </div>
-        <div className="flex items-center">
+        <div className="flex items-center gap-1">
+          <Button type="button" variant="ghost" size="sm" aria-label={t("card_change", { name: node.name.trim() === "" ? t("unnamed_food") : node.name.trim() })} onClick={props.onChangeFood}>
+            {t("card_change_short")}
+          </Button>
           {node.existing ? <a href={`/foods/${node.key}`} className="text-sm underline" aria-label={t("card_open", { name: node.originalName })}>{t("card_open_short")}</a> : null}
           {props.remove}
         </div>
@@ -276,15 +312,25 @@ function cardError(t: CatalogMessages, code: FormErrorCode): string {
   }
 }
 
-/** An empty card: search the foods that exist, or name a new one (B16). A card above takes categories; a card inside takes any food. */
-function SlotCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
-  const { t, node } = props;
-  const parent = node.side === "parent";
+/**
+ * What an empty card, or a card being changed, shows: search the foods that exist, or name a new one (B16). A card above takes
+ * categories; a card inside takes any food.
+ */
+function FoodPicker(props: TreeProps & {
+  parent: boolean;
+  /** Foods not offered. */
+  taken: ReadonlySet<FoodId>;
+  /** The × that removes the empty card, or keeps the food as it was. */
+  close: ReactNode;
+  error: FormErrorCode | null;
+  onExisting: (view: FoodViewWire) => void;
+  onNew: (kind: "category" | "product", name: string) => void;
+}) {
+  const { t, parent, error } = props;
   const nameOf = useFoodName(props.locale);
   const [text, setText] = useState("");
   const wanted = foldText(cleanText(text));
-  const onScreen = new Set(props.graph.nodes.map((other) => other.key));
-  const offered = (props.foods ?? []).filter((view) => !onScreen.has(view.food.id) && (!parent || view.kind === "category"));
+  const offered = (props.foods ?? []).filter((view) => !props.taken.has(view.food.id) && (!parent || view.kind === "category"));
   const matches = wanted === "" ? [] : offered.filter((view) => foldText(view.food.name).includes(wanted));
   // A name that already exists is picked, not made again. A category may share a product's name ("Nutella" holding the jars of
   // Nutella), so only categories stand in the way of making one.
@@ -295,12 +341,11 @@ function SlotCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
   const exists = named.length > 0;
   const categoryExists = named.some((food) => food.kind === "category");
   const nameOk = cleanText(text).length >= 1 && cleanText(text).length <= MAX_NAME;
-  const error = props.errors[node.key] ?? null;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium">{t(parent ? "slot_parent_title" : "slot_child_title")}</p>
-        {props.remove}
+        {props.close}
       </div>
       <p className="text-sm text-muted-foreground">{t("categories_hint")}</p>
       <Input
@@ -318,7 +363,7 @@ function SlotCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
         <ul className="flex flex-col divide-y overflow-hidden rounded-md border">
           {matches.slice(0, MOST_LISTED).map((view) => (
             <li key={view.food.id}>
-              <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-start hover:bg-muted" onClick={() => { props.update((current) => chooseExisting(current, node.key, view)); }}>
+              <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-start hover:bg-muted" onClick={() => { props.onExisting(view); }}>
                 <span>{nameOf(view)}</span>
                 {parent ? null : <span className="text-sm text-muted-foreground">{t(view.kind === "product" ? "kind_product" : "kind_category")}</span>}
               </button>
@@ -326,14 +371,14 @@ function SlotCard(props: TreeProps & { node: GraphNode; remove: ReactNode }) {
           ))}
           {categoryExists || !nameOk ? null : (
             <li>
-              <button type="button" className="flex min-h-11 w-full items-center px-3 py-2 text-start font-medium hover:bg-muted" onClick={() => { props.update((current) => chooseNew(current, node.key, "category", text)); }}>
+              <button type="button" className="flex min-h-11 w-full items-center px-3 py-2 text-start font-medium hover:bg-muted" onClick={() => { props.onNew("category", text); }}>
                 {t("categories_create", { name: cleanText(text) })}
               </button>
             </li>
           )}
           {exists || !nameOk || parent ? null : (
             <li>
-              <button type="button" className="flex min-h-11 w-full items-center px-3 py-2 text-start font-medium hover:bg-muted" onClick={() => { props.update((current) => chooseNew(current, node.key, "product", text)); }}>
+              <button type="button" className="flex min-h-11 w-full items-center px-3 py-2 text-start font-medium hover:bg-muted" onClick={() => { props.onNew("product", text); }}>
                 {t("product_create", { name: cleanText(text) })}
               </button>
             </li>

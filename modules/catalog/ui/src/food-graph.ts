@@ -164,6 +164,48 @@ export function removeLink(graph: Graph, link: Link): Graph {
   return prune({ ...graph, links: graph.links.filter((other) => !same(other, link)), removed });
 }
 
+/** Which end of its line a card is: above (the category) or inside (the member). */
+export type Direction = "up" | "down";
+
+/**
+ * The lines the person added on the far side of a card (categories above a card above, foods inside a card inside), which go with the
+ * card's replacement. Empty while another line holds the card on screen, since they stay with it then. Stored lines are the old food's own.
+ */
+function carriedLinks(graph: Graph, link: Link, direction: Direction): readonly Link[] {
+  const card = direction === "up" ? link.category : link.member;
+  if (nodeOf(removeLink(graph, link), card) !== null) {
+    return [];
+  }
+  return graph.links.filter((other) => !same(other, link) && !has(graph.original, other) && (direction === "up" ? other.member : other.category) === card);
+}
+
+/** The foods that can't take a card's place: itself, those that stay on screen without it, and those that would move onto the new one. */
+export function takenFor(graph: Graph, link: Link, direction: Direction): ReadonlySet<FoodId> {
+  return new Set([
+    direction === "up" ? link.category : link.member,
+    ...removeLink(graph, link).nodes.map((node) => node.key),
+    ...carriedLinks(graph, link, direction).map((other) => (direction === "up" ? other.category : other.member)),
+  ]);
+}
+
+/** A card becomes another food: its line now joins that one. The food it was is not touched, only no longer joined here. */
+export function replaceCard(graph: Graph, link: Link, direction: Direction, node: GraphNode): Graph {
+  const card = direction === "up" ? link.category : link.member;
+  const joined = direction === "up" ? { category: node.key, member: link.member } : { category: link.category, member: node.key };
+  const carried = carriedLinks(graph, link, direction);
+  // A product holds nothing, so what was inside the card can't move to one.
+  const moved = direction === "down" && node.kind === "product" ? [] : carried.map((other) => (direction === "up" ? { category: other.category, member: node.key } : { category: node.key, member: other.member }));
+  const removed = has(graph.original, link) && !has(graph.removed, link) ? [...graph.removed, link] : graph.removed;
+  const links = [...graph.links.filter((other) => !same(other, link) && !has(carried, other)), joined, ...moved];
+  const nodes = [...graph.nodes.filter((other) => other.key !== node.key && (other.key !== card || links.some((line) => line.category === card || line.member === card))), node];
+  return prune({ ...graph, nodes, links, removed });
+}
+
+/** A card for a food to be made when the form is saved (B16). */
+export function newNode(kind: "category" | "product", name: string, measure: Measure): GraphNode {
+  return { key: newId(FoodIdSchema), kind, existing: false, name: cleanText(name), dish: false, originalName: "", version: null, measure, packageSize: "", side: null };
+}
+
 /** The main food became a product, which holds nothing: its children go. */
 export function dropChildren(graph: Graph, key: FoodId): Graph {
   return graph.links.filter((link) => link.category === key).reduce(removeLink, graph);

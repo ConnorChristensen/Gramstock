@@ -11,6 +11,8 @@ import {
   childrenOf,
   chooseExisting,
   chooseNew,
+  replaceCard,
+  takenFor,
   dropChildren,
   existingNode,
   mergeParents,
@@ -108,6 +110,20 @@ test("a line taken out and put back is kept, and the card that comes back has it
   const again = mergeParents(back, id(2), [category(3, "Test Fridge")]);
   expect(parentsOf(again, id(2)).map((node) => node.name)).toEqual(["Test Fridge"]);
   expect(changesOf(again)).toMatchObject({ added: [], removed: [] });
+});
+
+test("changing a card moves its line to the other food and renames nothing; cards added above it go along", () => {
+  const { graph, slot } = withSlotAbove(mergeParents(startGraph(main, [category(2, "Test Spices")]), id(2), [category(4, "Test Pantry")]));
+  const added = addParentSlot(graph, id(2), "g");
+  const above = parentsOf(added, id(2)).find((node) => node.kind === "slot");
+  const line = { category: id(2), member: id(1) };
+  expect(takenFor(added, line, "up").has(id(2))).toBe(true);
+  expect(takenFor(added, line, "up").has(id(4))).toBe(false);
+  const changed = replaceCard(removeLink(added, { category: slot.key, member: id(1) }), line, "up", existingNode(category(3, "Test Oregano")));
+  expect(parentsOf(changed, id(1)).map((node) => node.name)).toEqual(["Test Oregano"]);
+  expect(parentsOf(changed, id(3)).map((node) => node.key)).toEqual([above?.key ?? id(9)]);
+  const back = chooseExisting(changed, above?.key ?? id(9), category(2, "Test Spices"));
+  expect(changesOf(back)).toEqual({ created: [], renamed: [], added: [{ category: id(3), member: id(1) }, { category: id(2), member: id(3) }], removed: [line] });
 });
 
 test("a product holds nothing: its children go", () => {

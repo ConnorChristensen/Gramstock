@@ -341,7 +341,7 @@ test("an edit opens with the food and its categories filled in, keeps its measur
   expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Edit food" })).toBeTruthy();
   expect(await screen.findByRole("button", { name: "Save changes" }, { timeout: 4000 })).toBeTruthy();
-  expect(names()).toEqual(["updateFood", "addMembership", "removeMembership", "removeBarcode"]);
+  expect(names()).toEqual(["updateFood", "removeMembership", "addMembership", "removeBarcode"]);
   expect(calls.find((call) => call.path === "updateFood")?.input).toMatchObject({ id: MILK, expected_updated_at: VERSION, name: "Test Milk 1 L Whole", loose: false, package_size: 1000, brand: "Test Dairy Co" });
   expect(calls.find((call) => call.path === "addMembership")?.input).toEqual({ category_id: OTHER_MILK, member_id: MILK });
   expect(calls.find((call) => call.path === "removeMembership")?.input).toEqual({ category_id: DAIRY, member_id: MILK });
@@ -409,6 +409,26 @@ test("a category above can be renamed from the food's form, and keeps growing up
   expect(await screen.findByText("Changes to Test Milk 1 L were saved.")).toBeTruthy();
   expect(names()).toEqual(["updateFood"]);
   expect(calls.find((call) => call.path === "updateFood")?.input).toMatchObject({ id: DAIRY, name: "Test Dairy Foods", expected_updated_at: VERSION });
+});
+
+test("a category above can be changed for another, with the old one put above it, renaming neither", async () => {
+  const user = userEvent.setup();
+  const { api, calls, names } = fakeHost();
+  show(api, "en", MILK);
+  await user.click(await screen.findByRole("button", { name: "Choose another food in place of Test Dairy" }));
+  await user.type(screen.getByRole("searchbox", { name: "Add to a category" }), "drinks");
+  await user.click(screen.getByRole("button", { name: "Test Milk drinks" }));
+  await user.click(screen.getByRole("button", { name: "Add a category above Test Milk drinks" }));
+  await user.type(screen.getByRole("searchbox", { name: "Add to a category" }), "dairy");
+  await user.click(screen.getByRole("button", { name: "Test Dairy" }));
+  await pressSave(user, "Save changes");
+  expect(await screen.findByText("Changes to Test Milk 1 L were saved.")).toBeTruthy();
+  expect(names()).toEqual(["removeMembership", "addMembership", "addMembership"]);
+  expect(calls.filter((call) => call.path.endsWith("Membership")).map((call) => call.input)).toEqual([
+    { category_id: DAIRY, member_id: MILK },
+    { category_id: OTHER_MILK, member_id: MILK },
+    { category_id: DAIRY, member_id: OTHER_MILK },
+  ]);
 });
 
 // What an earlier visit read stays cached after a save or a live update marks it out of date.

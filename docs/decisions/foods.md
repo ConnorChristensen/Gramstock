@@ -55,6 +55,13 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-24: A card on the food form can be changed to another food
+- **Decision:** decided by the user that a card's food can be reassigned on the food form, for example to put an "Oregano" category between a product and "Condiments & Spices". How it works was chosen without asking: a "Change" button on each card opens the same picker as an empty card, and the line moves to the food chosen.
+- **Alternatives:** × then + (loses the categories just added above the card, and doesn't look like a way to reassign); a picker in the name box (renaming and reassigning would share one box); an "insert between" button on the lines (only covers inserting).
+- **Why:** the name box renames a food everywhere, so reassigning needs its own control.
+- **Given up:** one more button on every card.
+- **Affects:** B2, B16, B17, `modules/catalog/ui`.
+
 ## 2026-12-21: The food form lives in the catalog's UI package, and a packaged product needs a size
 - **Decision:** the food form (B17) is the screen of `modules/catalog/ui`, not of stock's. It reads and writes stock's shelf life and "not stocked" through stock's contract, and leaves them out when stock isn't installed. The form creates the food's ID and sends one repeat-safe write per module in order; on a failure it stays open and saving again resends everything. It asks for a package size for every non-loose product. Proposed by the agent, not yet confirmed by the user.
 - **Alternatives:** put the form in stock's UI, which already holds a catalog client for its product picker; a server-side workflow that writes all modules at once; letting a product be saved with no size.
