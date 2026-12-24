@@ -149,6 +149,8 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
   const [failure, setFailure] = useState<unknown>(null);
   const [made, setMade] = useState<ReadonlySet<FoodId>>(new Set());
   const [dragged, setDragged] = useState<Dragged | null>(null);
+  // The step "Add a step" made last: its "Add an ingredient" takes the focus, since that is what comes next.
+  const [addedStep, setAddedStep] = useState<RecipeStepId | null>(null);
   const change = (next: (current: Draft) => Draft) => {
     setFailure(null);
     setDraft(next);
@@ -344,9 +346,9 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
             </h2>
             <p className="text-sm text-muted-foreground">{t("steps_hint")}</p>
           </div>
-          {draft.steps.map((step, index) => <StepCard key={step.id} {...shared} step={step} index={index} />)}
+          {draft.steps.map((step, index) => <StepCard key={step.id} {...shared} step={step} index={index} focusAdd={step.id === addedStep} />)}
           <div>
-            <Button type="button" variant="outline" className="h-11 px-4" disabled={draft.steps.length >= MAX_STEPS} onClick={() => { change(addStep); }}>
+            <Button type="button" variant="outline" className="h-11 px-4" disabled={draft.steps.length >= MAX_STEPS} onClick={() => { const next = addStep(draft); change(() => next); setAddedStep(next.steps.at(-1)?.id ?? null); }}>
               <Plus className="size-4" aria-hidden="true" />
               {t("add_step")}
             </Button>
@@ -477,7 +479,7 @@ function IconButton(props: { label: string; disabled?: boolean; onClick: () => v
   );
 }
 
-function StepCard(props: Shared & { step: Step; index: number }) {
+function StepCard(props: Shared & { step: Step; index: number; focusAdd: boolean }) {
   const { t, step, index, change, draft } = props;
   const number = index + 1;
   const problem = props.problems.find((other) => other.at === "step" && other.stepId === step.id);
@@ -507,7 +509,7 @@ function StepCard(props: Shared & { step: Step; index: number }) {
             </ul>
           )}
           <div className="p-2">
-            <Button type="button" variant="ghost" className="h-11 px-3" aria-label={t("add_ingredient_to", { number })} disabled={lineCount >= MAX_INGREDIENTS} onClick={() => { change((current) => addLine(current, step.id)); }}>
+            <Button type="button" variant="ghost" className="h-11 px-3" aria-label={t("add_ingredient_to", { number })} autoFocus={props.focusAdd} disabled={lineCount >= MAX_INGREDIENTS} onClick={() => { change((current) => addLine(current, step.id)); }}>
               <Plus className="size-4" aria-hidden="true" />
               {t("add_ingredient")}
             </Button>
