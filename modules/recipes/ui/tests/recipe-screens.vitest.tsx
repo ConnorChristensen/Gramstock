@@ -70,6 +70,14 @@ const COOKABLE = [
   { recipe_id: SAUCE, missing: [] },
 ];
 
+/** A template of two parts: beans, called after the food, and a garnish of onions or a deleted food. */
+const PART = { template_id: uuid(50), category_id: null, pick_count: 1, amount_each: null, optional: false, instructions: null, created_at: VERSION, updated_at: VERSION };
+const choice = (part: string, foodId: string, amount: number | null) => ({ part_id: part, food_id: foodId, amount_each: amount, created_at: VERSION, updated_at: VERSION });
+const BOWL_PARTS = [
+  { ...PART, id: uuid(51), position: 0, kind: "one_food", name: null, amount_each: 60, choices: [choice(uuid(51), BEANS, null)] },
+  { ...PART, id: uuid(52), position: 1, kind: "several_foods", name: "Garnish", choices: [choice(uuid(52), ONIONS, 5), choice(uuid(52), GONE, 5)] },
+];
+
 /** Cooking the chili: a sealed bag of onions, 300 g of which 200 go, no beans, and a dish that freezes for 90 days. */
 const PACKAGE = { id: uuid(40), product_id: ONIONS, size: 300, remaining: 300, opened_at: null, frozen: false, frozen_at: null, thawed_at: null, date: "2026-06-01", date_origin: "printed", added_via: "manual", cook_id: null, removed_at: null, removed_as: null, created_at: VERSION, updated_at: VERSION };
 const PLAN = {
@@ -99,7 +107,7 @@ function oldPlan(without: unknown, optional: boolean) {
   };
 }
 
-function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean } = {}) {
+function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null } = {}) {
   const calls: Call[] = [];
   const chili = {
     recipe: recipe(CHILI, CHILI_DISH, "Test Chili"),
@@ -127,7 +135,7 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
         case "getRecipe":
           return Promise.resolve(structuredClone(options.open === "sauce" ? { ...chili, recipe: recipe(SAUCE, SAUCE_DISH, "Test Sauce"), steps: [], ingredients: [] } : chili));
         case "listTemplates":
-          return Promise.resolve(options.templates === true ? [{ template: { id: uuid(50), name: "Test Bowl", archived_at: null, created_at: VERSION, updated_at: VERSION }, parts: [], deleted_food_ids: [] }] : []);
+          return Promise.resolve(options.templates === true ? [{ template: { id: uuid(50), name: "Test Bowl", archived_at: null, created_at: VERSION, updated_at: VERSION }, parts: BOWL_PARTS, deleted_food_ids: [] }] : []);
         case "listRecipes":
           return Promise.resolve([
             { recipe: chili.recipe, finished: chili.finished, loop: null, food_ids: [ONIONS, SAUCE_DISH], last_cook: null },
@@ -138,7 +146,7 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
         case "cookRecipe":
           return Promise.resolve({ id: body["id"], recipe_id: CHILI, cooked_at: VERSION, person_id: null, batch_g: body["made_g"], undone_at: null, created_at: VERSION, updated_at: VERSION });
         case "cookableNow":
-          return Promise.resolve(options.stock === true ? { recipes: COOKABLE, templates: [] } : null);
+          return Promise.resolve(options.stock === true ? { recipes: COOKABLE, templates: [{ template_id: uuid(50), missing: options.bowl === undefined ? [uuid(51), uuid(52)] : options.bowl }] } : null);
         case "checkStock":
           return Promise.resolve(options.stock === true ? CHECK : null);
         case "scaleRecipe":
@@ -201,12 +209,41 @@ test("E12: templates are listed with the recipes by name, marked, and open their
   expect(link.getAttribute("href")).toBe(`/recipes/templates/${uuid(50)}/edit`);
   expect(screen.getAllByRole("row").slice(1).map((row) => within(row).getByRole("link").textContent)).toEqual(["Test BowlTemplate", "Test Chili", "Test Sauce"]);
   expect(screen.getByRole("link", { name: "New template" }).getAttribute("href")).toBe("/recipes/templates/new");
+  const row = screen.getByRole("row", { name: /Test Bowl/u });
+  expect(within(row).getByText("per person")).toBeTruthy();
+  expect(within(row).getByText("Never")).toBeTruthy();
+  expect(await within(row).findByText("Missing 2: Test Beans, Garnish")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /^Cookable now ?1$/u }));
   expect(screen.queryByRole("link", { name: /Test Bowl/u })).toBeNull();
   await user.click(screen.getByRole("button", { name: /^All ?3$/u }));
   await user.type(screen.getByRole("searchbox"), "bowl");
   await waitFor(() => { expect(screen.queryByRole("link", { name: "Test Chili" })).toBeNull(); });
   expect(screen.getByRole("link", { name: /Test Bowl/u })).toBeTruthy();
+});
+
+test("E12: a template is found by its parts and the foods it allows", async () => {
+  const user = userEvent.setup();
+  show(fakeHost({ templates: true }).api, <RecipeList locale="en" />);
+  const search = await screen.findByRole("searchbox");
+  for (const [typed, chili] of [["garnish", 0], ["onions", 1], ["test gone", 0]] as const) {
+    await user.clear(search);
+    await user.type(search, typed);
+    await waitFor(() => { expect(screen.queryAllByRole("link", { name: "Test Chili" })).toHaveLength(chili); });
+    expect(screen.getByRole("link", { name: /Test Bowl/u })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Test Sauce" })).toBeNull();
+  }
+});
+
+test("E8: the filter and its count include a template that can be made; one that couldn't be worked out says nothing", async () => {
+  const user = userEvent.setup();
+  show(fakeHost({ stock: true, templates: true, bowl: [] }).api, <RecipeList locale="en" />);
+  await user.click(await screen.findByRole("button", { name: /^Cookable now ?2$/u }));
+  expect(within(screen.getByRole("row", { name: /Test Bowl/u })).getByText("Cookable now")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Test Chili" })).toBeNull();
+  cleanup();
+  show(fakeHost({ stock: true, templates: true, bowl: null }).api, <RecipeList locale="en" />);
+  expect(await screen.findByRole("button", { name: /^Cookable now ?1$/u })).toBeTruthy();
+  expect(within(screen.getByRole("row", { name: /Test Bowl/u })).getByText("–")).toBeTruthy();
 });
 
 test("without stock there is no stock column or filter", async () => {

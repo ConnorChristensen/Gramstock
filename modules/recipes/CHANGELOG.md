@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: the recipe list says whether a template can be made and which parts are missing, finds one by its parts and foods, and counts it under "Cookable now" (E8, E12).
 - Contract version 0.8.0: `cookableRecipes` is now `cookableNow`. `GET /recipes/cookable` gives recipes and templates apart, a template with the parts that can't be filled (E8, E12).
 - Screens: a template editor (`TemplateEditor`); the recipe list shows templates with the recipes, marked, with "New template" (E12).
 - Contract version 0.7.0: create, save, delete, read and list templates under `/recipes/templates`, with the event `recipes.template.changed` and refusals of their own (E12). The storage port and both adapters hold them, with a migration that adds three tables.

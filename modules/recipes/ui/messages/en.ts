@@ -7,6 +7,7 @@ export default {
   column_weight: "Finished weight",
   estimated: "estimated",
   no_weight: "Not known",
+  per_person: "per person",
   loading: "Loading…",
   list_failed: "The recipes could not be loaded.",
   retry: "Try again",

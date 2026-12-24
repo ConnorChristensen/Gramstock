@@ -7,6 +7,7 @@ export default {
   column_weight: "Eindgewicht",
   estimated: "geschat",
   no_weight: "Onbekend",
+  per_person: "per persoon",
   loading: "Laden…",
   list_failed: "De recepten konden niet worden geladen.",
   retry: "Opnieuw proberen",

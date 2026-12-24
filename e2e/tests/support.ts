@@ -12,7 +12,7 @@ import { plannerMessages } from "@gramstock/planner-ui/messages";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { recipesMessages } from "@gramstock/recipes-ui/messages";
 import { LocalDate } from "@gramstock/shared/dates";
-import { FoodId, newId, PackageId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { FoodId, newId, PackageId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { stockMessages } from "@gramstock/stock-ui/messages";
 import { HOST_URL } from "../playwright.config.ts";
@@ -101,6 +101,11 @@ export async function seedRecipe(name: string, food: FoodId): Promise<RecipeId> 
     ingredients: [{ id: newId(RecipeIngredientId), step_id: first, food_id: food, amount: 200 }],
   });
   return id;
+}
+
+/** A template of one part per food, 80 g or ml of each for one person. */
+export async function seedTemplate(name: string, foods: readonly FoodId[]): Promise<void> {
+  await recipes.createTemplate({ id: newId(RecipeTemplateId), name, parts: foods.map((food_id) => ({ kind: "one_food", id: newId(RecipeTemplatePartId), food_id, amount_each: 80 })) });
 }
 
 /** Gives a recipe's dish a date that means "best before", so its leftovers can be kept, and returns the dish. */

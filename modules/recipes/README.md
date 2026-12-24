@@ -30,7 +30,7 @@ E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a
 - **HTTP:** the host mounts `createRecipesRouter(recipes, workflows)` at `/recipes` ([host](../../host/README.md)); every route is in `contract/openapi.json`.
 
 ## Not built yet
-"missing 1" and "missing 2" filters (E8), images, times, tags, what the list says of a template beyond its name, planning a meal from one (F14), "to taste", spoons, unit counts (B7) and pasted recipes (E9a).
+"missing 1" and "missing 2" filters (E8), images, times, tags, planning a meal from one (F14), "to taste", spoons, unit counts (B7) and pasted recipes (E9a).
 
 ## Using it
 ```ts

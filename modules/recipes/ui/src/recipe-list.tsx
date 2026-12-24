@@ -1,13 +1,13 @@
 "use client";
 // The recipe list: the recipes and templates by name, search by recipe or ingredient, each recipe's finished weight, and with
-// stock what can be cooked now (E8). A template is marked as one (E12), and has none of the rest yet.
+// stock what can be cooked now (E8). A template is marked as one (E12): it weighs what each person needs, and names the parts
+// that can't be filled, not foods.
 import { useQuery } from "@tanstack/react-query";
 import { Check, CircleAlert, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { RecipeCookability } from "@gramstock/recipes-contract/inputs";
 import type { RecipeSummaryWire } from "@gramstock/recipes-contract/wire";
 import type { TemplateView } from "@gramstock/recipes-contract/inputs";
-import type { FoodId, RecipeId } from "@gramstock/shared/ids";
+import type { FoodId, RecipeId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { foldText } from "@gramstock/shared/text";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Badge } from "@gramstock/ui/components/badge";
@@ -30,19 +30,28 @@ export function RecipeList(props: { locale: Locale }) {
   const templates = useQuery(api.recipes.listTemplates.queryOptions());
   // Null without the stock module: then there is no Stock column and no filter.
   const cookable = useQuery(api.recipes.cookableNow.queryOptions());
-  const stock = useMemo(() => (cookable.data ? new Map(cookable.data.recipes.map((row) => [row.recipe_id, row])) : null), [cookable.data]);
+  const stock = useMemo(() => (cookable.data ? new Map(cookable.data.recipes.map((row) => [row.recipe_id, row.missing])) : null), [cookable.data]);
+  const bowls = useMemo(() => new Map((cookable.data?.templates ?? []).map((row) => [row.template_id, row.missing])), [cookable.data]);
   const ids = useMemo(
-    () => [...new Set([...(recipes.data ?? []).flatMap((summary) => summary.food_ids), ...(cookable.data?.recipes ?? []).flatMap((row) => row.missing ?? [])])].sort(),
-    [recipes.data, cookable.data],
+    () =>
+      [
+        ...new Set([
+          ...(recipes.data ?? []).flatMap((summary) => summary.food_ids),
+          ...(cookable.data?.recipes ?? []).flatMap((row) => row.missing ?? []),
+          ...(templates.data ?? []).flatMap((view) => view.parts.flatMap((part) => [...(part.category_id === null ? [] : [part.category_id]), ...part.choices.map((choice) => choice.food_id)])),
+        ]),
+      ].sort(),
+    [recipes.data, cookable.data, templates.data],
   );
-  // The names of the ingredients and of what is missing, deleted ones too. The list doesn't wait for them.
+  // The names of the ingredients, of what is missing and of what templates allow, deleted ones too. The list doesn't wait for them.
   const foods = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids } }), enabled: ids.length > 0 });
   const nameOf = useFoodName(props.locale);
   const names = useMemo(() => new Map<FoodId, string>((foods.data ?? []).map((view) => [view.food.id, nameOf(view)])), [foods.data, nameOf]);
   const [search, setSearch] = useState("");
   const [onlyCookable, setOnlyCookable] = useState(false);
   const wanted = foldText(search.trim());
-  const isCookable = (id: RecipeId) => stock?.get(id)?.missing?.length === 0;
+  const isCookable = (id: RecipeId) => stock?.get(id)?.length === 0;
+  const isFillable = (id: RecipeTemplateId) => bowls.get(id)?.length === 0;
   const filtering = onlyCookable && stock !== null;
   const found = (texts: readonly string[]) => wanted === "" || texts.some((text) => foldText(text).includes(wanted));
   const byName = new Intl.Collator(props.locale);
@@ -51,9 +60,8 @@ export function RecipeList(props: { locale: Locale }) {
     ...(recipes.data ?? [])
       .filter((summary) => (!filtering || isCookable(summary.recipe.id)) && found([summary.recipe.name, ...summary.food_ids.map((id) => names.get(id) ?? "")]))
       .map((summary): Entry => ({ kind: "recipe", name: summary.recipe.name, summary })),
-    // Whether a template can be made today isn't worked out, so the filter leaves templates out.
     ...(templates.data ?? [])
-      .filter((view) => !filtering && found([view.template.name]))
+      .filter((view) => (!filtering || isFillable(view.template.id)) && found([view.template.name, ...view.parts.flatMap((part) => [partName(part, names), ...part.choices.map((choice) => names.get(choice.food_id) ?? "")])]))
       .map((view): Entry => ({ kind: "template", name: view.template.name, view })),
   ].sort((a, b) => byName.compare(a.name, b.name));
   const clear = () => {
@@ -111,7 +119,7 @@ export function RecipeList(props: { locale: Locale }) {
             {stock === null ? null : (
               <div role="group" aria-label={t("filter_label")} className="flex flex-wrap gap-2">
                 <Filter label={t("filter_all")} count={total} locale={props.locale} on={!onlyCookable} choose={() => { setOnlyCookable(false); }} />
-                <Filter label={t("filter_cookable")} count={recipes.data.filter((summary) => isCookable(summary.recipe.id)).length} locale={props.locale} on={onlyCookable} choose={() => { setOnlyCookable(true); }} />
+                <Filter label={t("filter_cookable")} count={recipes.data.filter((summary) => isCookable(summary.recipe.id)).length + templates.data.filter((view) => isFillable(view.template.id)).length} locale={props.locale} on={onlyCookable} choose={() => { setOnlyCookable(true); }} />
               </div>
             )}
           </div>
@@ -144,9 +152,9 @@ export function RecipeList(props: { locale: Locale }) {
               <tbody className="[&>tr:last-child>td]:border-b-0">
                 {shown.map((entry) =>
                   entry.kind === "template" ? (
-                    <TemplateRow key={entry.view.template.id} t={t} view={entry.view} stock={stock !== null} />
+                    <TemplateRow key={entry.view.template.id} t={t} locale={props.locale} view={entry.view} stock={stock === null ? null : { missing: bowls.get(entry.view.template.id) ?? null }} names={names} />
                   ) : (
-                    <Row key={entry.summary.recipe.id} t={t} locale={props.locale} summary={entry.summary} stock={stock === null ? null : (stock.get(entry.summary.recipe.id) ?? { recipe_id: entry.summary.recipe.id, missing: null })} names={names} />
+                    <Row key={entry.summary.recipe.id} t={t} locale={props.locale} summary={entry.summary} stock={stock === null ? null : { missing: stock.get(entry.summary.recipe.id) ?? null }} names={names} />
                   ),
                 )}
               </tbody>
@@ -162,9 +170,18 @@ type Entry =
   | { readonly kind: "recipe"; readonly name: string; readonly summary: RecipeSummaryWire }
   | { readonly kind: "template"; readonly name: string; readonly view: TemplateView };
 
-/** A template's name opens its editor: there is no page to read one. */
-function TemplateRow(props: { t: RecipesMessages; view: TemplateView; stock: boolean }) {
-  const none = <span className="text-muted-foreground">{"–"}</span>;
+type Part = TemplateView["parts"][number];
+
+/** What a part is called: its own name, or its category's or its one food's. Empty until the foods have been read. */
+function partName(part: Part, names: ReadonlyMap<FoodId, string>): string {
+  const food = part.category_id ?? part.choices[0]?.food_id;
+  return part.name ?? (food === undefined ? "" : (names.get(food) ?? ""));
+}
+
+/** A template's name opens its editor: there is no page to read one. No meal is made from one yet, so none was ever cooked. */
+function TemplateRow(props: { t: RecipesMessages; locale: Locale; view: TemplateView; stock: { readonly missing: readonly RecipeTemplatePartId[] | null } | null; names: ReadonlyMap<FoodId, string> }) {
+  const { parts } = props.view;
+  const missing = props.stock?.missing ?? null;
   return (
     <tr>
       <td className="border-b px-2 py-1 sm:px-4">
@@ -173,9 +190,13 @@ function TemplateRow(props: { t: RecipesMessages; view: TemplateView; stock: boo
           <Badge variant="outline">{props.t("template_badge")}</Badge>
         </a>
       </td>
-      <td className="border-b px-2 py-1 text-end sm:px-4">{none}</td>
-      <td className="hidden border-b px-2 py-1 sm:table-cell sm:px-4">{none}</td>
-      {props.stock ? <td className="border-b px-2 py-1 sm:px-4">{none}</td> : null}
+      <td className="border-b px-2 py-1 text-end sm:px-4">{props.t("per_person")}</td>
+      <td className="hidden border-b px-2 py-1 whitespace-nowrap text-muted-foreground sm:table-cell sm:px-4">{lastCookedCell(props.t, null, props.locale)}</td>
+      {props.stock === null ? null : (
+        <td className="border-b px-2 py-1 sm:px-4">
+          <Cookability t={props.t} locale={props.locale} missing={missing === null ? null : parts.filter((part) => missing.includes(part.id)).map((part) => partName(part, props.names))} />
+        </td>
+      )}
     </tr>
   );
 }
@@ -189,8 +210,8 @@ function Filter(props: { label: string; count: number; locale: Locale; on: boole
   );
 }
 
-/** "Cookable now", or the first two foods that are missing and how many more. */
-function Cookability(props: { t: RecipesMessages; locale: Locale; missing: RecipeCookability["missing"]; names: ReadonlyMap<FoodId, string> }) {
+/** "Cookable now", or the first two foods or parts that are missing and how many more. A name not read yet is empty. */
+function Cookability(props: { t: RecipesMessages; locale: Locale; missing: readonly string[] | null }) {
   const { t, missing } = props;
   if (missing === null) {
     return <span className="text-muted-foreground">{"–"}</span>;
@@ -203,7 +224,7 @@ function Cookability(props: { t: RecipesMessages; locale: Locale; missing: Recip
       </span>
     );
   }
-  const names = namesText(missing.slice(0, 2).map((id) => props.names.get(id) ?? "…"), props.locale);
+  const names = namesText(missing.slice(0, 2).map((name) => (name === "" ? "…" : name)), props.locale);
   return (
     <span className="flex items-start gap-1.5">
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -214,7 +235,7 @@ function Cookability(props: { t: RecipesMessages; locale: Locale; missing: Recip
   );
 }
 
-function Row(props: { t: RecipesMessages; locale: Locale; summary: RecipeSummaryWire; stock: RecipeCookability | null; names: ReadonlyMap<FoodId, string> }) {
+function Row(props: { t: RecipesMessages; locale: Locale; summary: RecipeSummaryWire; stock: { readonly missing: readonly FoodId[] | null } | null; names: ReadonlyMap<FoodId, string> }) {
   const { t, summary } = props;
   const weight = summary.finished.weight_g;
   return (
@@ -237,7 +258,7 @@ function Row(props: { t: RecipesMessages; locale: Locale; summary: RecipeSummary
       <td className="hidden border-b px-2 py-1 whitespace-nowrap text-muted-foreground sm:table-cell sm:px-4">{lastCookedCell(t, summary.last_cook?.cooked_at ?? null, props.locale)}</td>
       {props.stock === null ? null : (
         <td className="border-b px-2 py-1 sm:px-4">
-          <Cookability t={t} locale={props.locale} missing={props.stock.missing} names={props.names} />
+          <Cookability t={t} locale={props.locale} missing={props.stock.missing?.map((id) => props.names.get(id) ?? "") ?? null} />
         </td>
       )}
     </tr>

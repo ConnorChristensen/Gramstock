@@ -1,7 +1,7 @@
 // The template editor in every language of the run and at phone width: write a template with all three kinds of part, open it
-// again, change it and delete it (E12).
+// again, change it and delete it (E12); and the recipe list, which says what a template is missing (E8).
 import { expect, test, type Page } from "@playwright/test";
-import { recipesMessages, seedCategory, seedProduct, uniqueName } from "./support.ts";
+import { dateIn, recipesMessages, seedCategory, seedPackage, seedProduct, seedTemplate, uniqueName } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
@@ -87,4 +87,29 @@ test("writes a template with all three kinds of part, reloads it, changes it and
   await page.getByRole("button", { name: t("delete_confirm", { name }) }).click();
   await expect(page).toHaveURL(/\/recipes$/u);
   await expect(page.getByRole("link", { name: new RegExp(name) })).toHaveCount(0);
+});
+
+test("the recipe list names the missing part, and calls the template cookable once its last food is in", async ({ page, locale }) => {
+  const t = recipesMessages(languageOf(locale));
+  const name = uniqueName("Bowl");
+  const [riceName, tofuName] = [uniqueName("Rice"), uniqueName("Tofu")];
+  const [rice, tofu] = [await seedProduct(riceName, "g"), await seedProduct(tofuName, "g")];
+  await seedTemplate(name, [rice, tofu]);
+  await seedPackage(rice, dateIn(30));
+
+  await page.goto("/recipes");
+  const row = page.getByRole("row", { name: new RegExp(name) });
+  await expect(row).toContainText(t("per_person"));
+  // The product may be followed by its size, so only the name is looked for.
+  await expect(row).toContainText(tofuName);
+  await expect(row).not.toContainText(riceName);
+  await fits(page);
+
+  await seedPackage(tofu, dateIn(30));
+  await page.reload();
+  await expect(row).toContainText(t("cookable"));
+  await page.getByRole("searchbox").fill(tofuName);
+  await page.getByRole("button", { name: new RegExp(`^${t("filter_cookable").replace(/[[\]().*+?^$|\\{}]/gu, "\\$&")}`) }).click();
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(2);
 });
