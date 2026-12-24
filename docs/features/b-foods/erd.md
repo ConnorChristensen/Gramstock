@@ -64,7 +64,7 @@ Extra fields for `kind = product`.
 | brand | text, null | |
 | package_size | decimal, null | in the food's measure (B3); null for loose products bought by weight |
 | loose | bool | B4: no brand; scanned in by entering an amount |
-| prepared | bool | the finished output of a recipe; recipes knows which one |
+| prepared | bool | the finished output of a recipe; recipes knows which one. Its name, measure and archiving change only through the recipe ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)) |
 
 ### catalog_membership
 | Field | Type | Notes |

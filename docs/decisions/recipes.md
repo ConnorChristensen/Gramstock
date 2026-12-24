@@ -4,12 +4,26 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: An ingredient is typed in its food's own unit for now
+- **Decision:** the first recipe editor offers one unit per ingredient: g for a food measured in grams, ml for one measured in millilitres. Teaspoons, tablespoons, and ml of a food in grams (or the reverse) come later. Decided by the user. Narrows the "Named portions" point of [the entry below](#2026-12-24-what-the-first-recipes-build-leaves-out), which still had spoons.
+- **Alternatives:** offer g, ml, tsp and tbsp for every food, as the editor's design does, and store the amount and unit as typed; keep only spoons as typed, so "200 ml" of a food in grams comes back as "200 g".
+- **Why:** foods have no density yet (B8), so any conversion would assume 1 g/ml (B8a), and cooking would take the wrong amount out of stock. With one unit per food nothing is converted.
+- **Given up:** a recipe written in spoons has to be weighed or converted by the person typing it. When more units are offered, the recipe must also store what was typed, in any unit and not only spoons.
+- **Affects:** B7a, B8, B8a, E1; [E's ERD](../features/e-recipes-and-nutrition/erd.md) (`recipes_ingredient`).
+
+## 2026-12-24: Recipe loops are looked for when a recipe is read
+- **Decision:** a loop made by a later category change isn't stored on the recipe. The recipes module looks for loops each time it reads, scales or cooks a recipe, and names the loop it finds. Decided by the user. What a loop does to a recipe is as in the 2026-12-19 entry on recipe loops, whose stored mark this replaces.
+- **Alternatives:** a stored mark, set when the catalog's `catalog.membership.changed` event arrives.
+- **Why:** computed values aren't stored (ERD rule 6.9). The check is always right and the error goes as soon as the category is fixed, while a mark can be out of date and needs modules to receive each other's events, which isn't built.
+- **Given up:** a little work on every read, small for a household's recipes.
+- **Affects:** E5; [E's ERD](../features/e-recipes-and-nutrition/erd.md) (`recipes_recipe`).
+
 ## 2026-12-24: What the first recipes build leaves out
 - **Decision:** the first build of recipes leaves out parts that lean on something not built yet. All stay requirements. Decided by the user:
   - **Nutrition** (E1a, E4, E6): no nutrient values on any recipe screen.
   - **"Who ate":** the cook confirmation has one **Eaten now** amount for the whole household instead of a list of people. Made minus eaten becomes leftovers (D12). The list comes with sign-in and the planner.
   - **Templates** (E12): with the planner, the only thing that uses them.
-  - **Named portions** (B7): an ingredient is typed in g, ml, tsp or tbsp.
+  - **Named portions** (B7): an ingredient is typed in g, ml, tsp or tbsp (narrowed by [the food's own unit](#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)).
   - **"To taste" ingredients** (E1c), and **tags, times and images** (E1). Ingredient notes and optional ingredients are in.
 - **Alternatives:** wait for the planner and sign-in; put all leftovers in stock without asking what was eaten; one unnamed portion weight per food, as the editor's design draws it; build the template editor before anything can use it.
 - **Why:** cooking from stock is useful without people or a plan, and each part left out can be added without changing what is stored for the rest.
@@ -36,6 +50,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Why:** the form already does this for every product, so there is one place for the job and nothing new to design.
 - **Given up:** a recipe is set up on two screens, against "nothing behind a hidden step". The first time leftovers are saved, the dish may still need its date type.
 - **Affects:** C1, C2, D12, E5a.
+
+## 2026-12-24: A dish is renamed and deleted only from its recipe
+- **Decision:** the catalog refuses to rename, delete or change the measure of a recipe's product (`prepared`) through its ordinary operations, and has separate ones for the recipes module. The food form shows the dish's name as text with a link to the recipe; its categories and shelf life stay editable there. Decided by the user.
+- **Alternatives:** let the food form change it and have the recipe follow, or show an error on the recipe afterwards.
+- **Why:** a recipe always has exactly one product with its name. Changing one without the other breaks that, and the catalog doesn't know about recipes, so it can only refuse.
+- **Given up:** a few more operations in the catalog's contract, and one more step for someone who starts on the food form.
+- **Affects:** B17, B18, E1, E5a; `catalog_product.prepared`.
 
 ## 2026-12-24: Undoing a cook and deleting a recipe get simple controls without a design
 - **Decision:** the recipe's page offers Undo beside its last cook while undo is possible (F8a). The recipe editor has a Delete button with one confirmation, like the food form's (B18). Decided by the user.
@@ -86,7 +107,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** fixing a mistake in a recipe doesn't fix leftovers already made. One more small table, with a clean-up rule.
 - **Affects:** D12, E4.
 
-## 2026-12-19: Recipe loops through categories are refused, and loud when created later
+## 2026-12-19: Recipe loops through categories are refused, and loud when created later (stored mark superseded by [looked for on every read](#2026-12-24-recipe-loops-are-looked-for-when-a-recipe-is-read))
 - **Decision:** a recipe can't be saved if it would use, at any depth, a category containing its own output or the output of a recipe that uses it. If a later category change creates such a loop, every recipe in it is marked broken with the loop named, and can't be calculated, planned or cooked until it's fixed.
 - **Alternatives:** silently skip such outputs in ranges and deductions (the earlier proposal); detect loops only while calculating.
 - **Why:** decided by the user, following "strict, and loud about errors". The catalog can't refuse the category change itself, because it must not know about recipes, so the recipes module catches it and makes it visible.
