@@ -1,5 +1,5 @@
 // The host's HTTP surface: each module's API mounted under its name (`/catalog`, `/stock`), the merged
-// event feed (`/events`, ERD section 12) and the module registry (`/modules`). The host is the
+// event feed (`/events`, ERD section 12), the phone scanner (`/scanner`, D17) and the module registry (`/modules`). The host is the
 // only place that knows which modules are installed and who is asking: it builds the request context for
 // each call (`contextOf`, development mode today, sign-in later) and hands it to the module's router.
 // Errors keep the shape oRPC gives refusals everywhere: `{ defined, code, status, message, data }`, where
@@ -22,11 +22,13 @@ import { createStockRouter, refuseInvalidInput as refuseInvalidStockInput } from
 import { BARCODE_LOOKUP_PATH, type BarcodeLookupPort } from "@gramstock/shared/barcode-lookup";
 import { MAX_EVENTS_PER_PAGE } from "@gramstock/shared/events";
 import { EventId } from "@gramstock/shared/ids";
+import { SCANNER_PATH } from "@gramstock/shared/scanner";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import { cursorAt, cursorIsTooOld, LIVE_PATH } from "@gramstock/shared/live";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { HostDatabase } from "./database.ts";
 import { followEvents } from "./live.ts";
+import { createScanner, scannerRoutes } from "./scanner.ts";
 import type { LiveTiming } from "./live.ts";
 import { listModules } from "./registry.ts";
 
@@ -120,6 +122,9 @@ export function createApp(deps: AppDependencies): Hono {
     const language = new Intl.Locale(request.locale).language;
     return c.json(await lookup.lookupBarcode(c.req.param("barcode"), language));
   });
+
+  // D17: barcodes from a scanner app on a phone, and the mode they are handled in.
+  app.route(SCANNER_PATH, scannerRoutes(createScanner({ catalog, stock }), contextOf));
 
   app.get("/modules", (c) => c.json(listModules(db)));
 

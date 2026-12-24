@@ -1,0 +1,47 @@
+// The phone scanner (D17): a scanner app on a phone posts barcodes to the host, which keeps one mode per household and acts on
+// each scan once. The host and the scan screen share these shapes.
+import { z } from "zod";
+import { PackageId } from "./ids.ts";
+
+export const SCANNER_PATH = "/scanner";
+
+/** What a scan does: scan in (D1), scan out as used up (D8), open (D5), or scan out as binned (D9). */
+export const ScanMode = z.enum(["in", "out", "open", "bin"]);
+export type ScanMode = z.infer<typeof ScanMode>;
+
+/** A barcode as the catalog stores it (B3): one word of 1 to 64 characters. */
+export const ScannedBarcode = z.string().regex(/^\S{1,64}$/u);
+
+export const SetScanMode = z.object({ mode: ScanMode });
+
+/** What a scanner app sends. Binary Eye adds more fields (format, country, time), which are dropped. */
+export const PhoneScan = z.object({ content: ScannedBarcode });
+
+/** A scan-in that needs its date (and amount) typed on a scan screen. The package IDs are chosen once, so two screens can't both add it. */
+export const WaitingScan = z.object({ id: z.string(), barcode: ScannedBarcode, ids: z.array(PackageId) });
+export type WaitingScan = z.infer<typeof WaitingScan>;
+
+export const ScanOutcome = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("waiting"), name: z.string() }),
+  z.object({ kind: z.literal("taken_out"), name: z.string(), remaining: z.number(), measure: z.enum(["g", "ml"]), binned: z.boolean() }),
+  z.object({ kind: z.literal("opened"), name: z.string() }),
+  z.object({ kind: z.literal("nothing_to_open"), name: z.string() }),
+  z.object({ kind: z.literal("unknown") }),
+  z.object({ kind: z.literal("not_a_product") }),
+  /** A module refused: `error` is its code and typed parameters. */
+  z.object({ kind: z.literal("refused"), error: z.unknown() }),
+  z.object({ kind: z.literal("failed") }),
+]);
+export type ScanOutcome = z.infer<typeof ScanOutcome>;
+
+export const ScanResult = z.object({ id: z.string(), barcode: ScannedBarcode, mode: ScanMode, outcome: ScanOutcome });
+export type ScanResult = z.infer<typeof ScanResult>;
+
+export const ScannerState = z.object({
+  mode: ScanMode,
+  /** Oldest first. */
+  waiting: z.array(WaitingScan),
+  /** The latest scans and what each did, oldest first. */
+  results: z.array(ScanResult),
+});
+export type ScannerState = z.infer<typeof ScannerState>;

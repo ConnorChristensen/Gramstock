@@ -1,6 +1,6 @@
 // What the scan screen decides without a camera or a screen (D1, D2, D5, D8): which codes count as a new scan, what a typed barcode
 // must look like, and which package an "open" scan opens. Pure functions, so they are tested without a browser.
-import type { PackageWire } from "@gramstock/stock-contract/wire";
+export { packageToOpen } from "@gramstock/stock-contract/package-to-open";
 
 /** How long the same code seen again is taken as the same scan: the camera sees a barcode many times a second while it is held up. */
 export const SAME_CODE_MS = 3000;
@@ -22,12 +22,4 @@ export type BarcodeText = { readonly ok: true; readonly code: string } | { reado
 export function readTypedBarcode(text: string): BarcodeText {
   const code = text.trim();
   return /^\S{1,64}$/u.test(code) ? { ok: true, code } : { ok: false };
-}
-
-/**
- * D5: the package an "open" scan opens. `packages` come in the order deductions draw from them, so the first sealed one, not frozen
- * and not probably empty, is the one that would be used next once the open ones are gone. Null when every package is open, frozen or empty.
- */
-export function packageToOpen(packages: readonly PackageWire[]): PackageWire | null {
-  return packages.find((pack) => pack.removed_at === null && pack.opened_at === null && !pack.frozen && pack.remaining !== 0) ?? null;
 }
