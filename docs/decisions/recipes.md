@@ -3,6 +3,13 @@
 Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-recipes-and-nutrition/prd.md)). Part of the [decisions log](README.md). Newest first.
 
 ---
+## 2026-12-24: Portions on a "no cooking" recipe are only a multiplier
+- **Decision:** a recipe with no cooking may be scaled 1x to 6x, which multiplies its amounts. Nothing is stored, calculated or eaten in portions. Decided by the user.
+- **Alternatives:** as designed: a number of portions on the recipe, with nutrition per portion and portions counted when it is made and eaten.
+- **Why:** it keeps "no servings" (below) without exceptions, while making three sandwiches stays one tap.
+- **Given up:** the sandwich someone ate is typed in grams.
+- **Affects:** E1, E3, E4, E7, F8.
+
 ## 2026-12-24: Optional ingredients count in nutrition and in the estimated weight
 - **Decision:** a recipe's nutrition and the sum of its ingredients include the optional ones. Decided by the user.
 - **Alternatives:** leave them out; show a range from without to with them.

@@ -62,7 +62,7 @@ A recipe's finished output can also belong to categories (e.g. "Tomato sauce (ho
 ### E7. Scale to a target weight
 **M** · For: [Organiser]
 
-**Scale by target finished weight** ("make about 1.5 kg"): ingredients scale by target ÷ finished weight.
+**Scale by target finished weight** ("make about 1.5 kg"): ingredients scale by target ÷ finished weight. A "no cooking" recipe (E3) may offer the same as a multiplier of its amounts (1x to 6x). A "portion" there is only that multiplier: nothing is stored or counted in portions.
 
 ### E8. Cookable now
 **M** · For: [Organiser]
