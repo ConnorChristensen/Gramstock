@@ -66,6 +66,7 @@ Extra fields for `kind = product`.
 | brand | text, null | |
 | package_size | decimal, null | in the food's measure (B3); null for loose products bought by weight |
 | loose | bool | B4: no brand; scanned in by entering an amount |
+| listed | bool | false for the dish of a meal from a template (F14), set by recipes when it makes the dish: the food list, the pickers and the duplicate check leave it out, and the stock view shows it while there is some ([decision](../../decisions/recipes.md#2026-12-24-a-template-meals-dish-stays-out-of-the-food-list)) |
 | prepared | bool | the finished output of a recipe; recipes knows which one. Its name, measure and archiving change only through the recipe ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)) |
 
 ### catalog_membership

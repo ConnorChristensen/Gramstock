@@ -4,6 +4,27 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-24: People who eat different bowls have separate meals
+- **Decision:** a meal from a template is one bowl, the same for everyone who eats it, and a swap is for all of them. Someone who wants another food gets a meal of their own: the template is added again with only them ticked, and each meal is planned and cooked by itself. Decided by the user, for now, where the design has a tab per person.
+- **Alternatives:** (1) one meal with a dish per different bowl, cooked one after the other. (2) The same, cooked in one session, with shared foods listed once and each swapped food marked with who it is for.
+- **Why:** cooked one after the other, the shared rice would be asked for twice. One session is how people cook, but it has no design yet, and it isn't clear how it would look for more than two people. Separate meals need nothing new.
+- **Given up:** the plan shows two meals where the household sits down to one, and the rice is in both.
+- **Affects:** F8, F14, `planner_dish`. A meal still stores its dishes apart, so one meal of several bowls can be added later.
+
+## 2026-12-24: A bowl is filled with foods that cover everyone eating it
+- **Decision:** a food fills a part when what earlier meals leave of it covers everyone who eats the meal: soonest date first, then frozen, then food past its date. If none does, the part takes the food there is most of and says how much is short; if there is nothing at all, it takes one that isn't in the house. An optional part is left out unless a food covers everyone. A portion is the sum of the person's amounts, a millilitre counting as a gram; the panel asks for no grams and no "Make about". Decided by the user.
+- **Alternatives:** any food with something left counts as in the house; boxes for each person's grams, as for a recipe.
+- **Why:** a bowl that runs out halfway isn't filled. The template already says how much one person gets.
+- **Given up:** an almost sufficient food that has to be eaten first can be passed over for one that covers everyone.
+- **Affects:** F3, F4, F14.
+
+## 2026-12-24: A bowl belongs to its meal
+- **Decision:** once planned, who eats a bowl and how much can change, but not its foods: the meal is removed and added again. Removing the meal deletes the bowl's recipe and dish too. Decided by the user.
+- **Alternatives:** swapping foods in a planned meal; keeping the recipe.
+- **Why:** it is the rule for every planned meal, and a recipe that is listed nowhere would be left behind with nothing to reach it.
+- **Given up:** changing one food means filling the bowl again.
+- **Affects:** F14, `recipes_recipe.from_template_id`.
+
 ## 2026-12-24: A template is filled with food past its date only as a last resort
 - **Decision:** when a meal from a template is filled, a food that will be past its date on that day is a last resort, and is marked as such. Whether to use it is asked before cooking, not when planning (D7a). Decided by the user.
 - **Alternatives:** strictly soonest date first, past dates included; never fill with such a food; ask when planning.

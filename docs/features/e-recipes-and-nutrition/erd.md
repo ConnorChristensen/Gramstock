@@ -195,11 +195,10 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
 
 ## Open questions
 1. **How an amount is stored as it was typed,** once units other than the food's own are offered ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)). `spoon` and `spoon_count` can't hold "200 ml" of a food in grams; `entered_unit` and `entered_amount` would.
-2. **How a meal from a template stores one person's swaps** (F14): one recipe per different bowl, with each person's portion pointing at theirs, or one recipe with per-person ingredient rows. The planner's `planner_portion` assumes every eater eats the same dish.
-3. **Built but not confirmed by the product owner:**
+2. **Built but not confirmed by the product owner:**
    - A recipe that uses one in a loop, without being in it, names the loop too and can't be scaled.
    - A deleted recipe is in no loop.
-4. **Built in the screens but not confirmed by the product owner:**
+3. **Built in the screens but not confirmed by the product owner:**
    - Ingredients open their food's panel on the recipe's page only, not in the editor.
    - The tab chosen in the panel stays for the next ingredient while the recipe's page is open.
    - Closing the food's panel, or choosing another ingredient, drops changes not yet saved without asking, as leaving the food form does.
@@ -207,19 +206,19 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
    - A scaled amount is shown in whole grams or millilitres from 10, and with one decimal below.
    - A recipe's page says under a food that it is optional, or deleted.
    - A category made on an ingredient is given g or ml in the place of the unit, g until changed.
-5. **Built in "cookable now" but not confirmed by the product owner:**
+4. **Built in "cookable now" but not confirmed by the product owner:**
    - "have 300 g of 500 g" gives the food's whole need over every line and level, so it can be more than its own line says.
    - An optional ingredient that is short says so without a warning, and isn't counted as missing.
    - "300 g in the freezer" is shown under a food whenever some of its stock is frozen.
    - A recipe with no ingredients, or in a loop, says nothing about stock: it isn't "cookable now".
    - A product measured the other way from its category (ml in a category of g) isn't counted towards it, and unlike the stock view the recipe screens don't say so.
-6. **Built for food past its date but not confirmed by the product owner** (D7a, E8a):
+5. **Built for food past its date but not confirmed by the product owner** (D7a, E8a):
    - An optional ingredient that only an old package covers gives no warning on the recipe's page, but is asked about before cooking.
    - An old package of a sub-recipe's dish isn't used while the dish can be made from ingredients in date.
    - The answers stay in the browser tab for that day, until the cook is saved, stopped or cancelled. Cook mode isn't interrupted once it has started: what turns up later is asked in the confirmation.
    - After "Don't use it", a page lists what is still missing, with "Back to the recipe" and "Cook anyway".
-7. **Look-alike names from the editor** (B15). A recipe's name, which becomes a food, is not checked against the foods there are, and a category typed on a line is matched by the letters typed, not by word order. The design shows no warning.
-8. **A dish without a recipe.** If a create fails after the dish was made and is never sent again, the dish stays in the food list and nothing can delete it.
+6. **Look-alike names from the editor** (B15). A recipe's name, which becomes a food, is not checked against the foods there are, and a category typed on a line is matched by the letters typed, not by word order. The design shows no warning.
+7. **A dish without a recipe.** If a create fails after the dish was made and is never sent again, the dish stays in the food list and nothing can delete it.
 
 ## Events
 - `recipes.recipe.changed`: nutrition drops cached values for the recipe and every recipe above it.

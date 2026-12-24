@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: A bowl's dish takes its dates from the last bowl of its template
+- **Decision:** the dish made for a meal from a template starts with the date type and shelf lives of the newest dish made from the same template, if there is one. On the plan the meal is called what the template is; its dish carries the date too ("Korean rice bowl, 26 December"). Decided by the user.
+- **Alternatives:** set them on every bowl's dish, as on a new recipe's; keep them on the template.
+- **Why:** leftovers can't be saved without a date type, and every bowl is a new dish, so the household would be asked each time. A template has no food to hold them.
+- **Given up:** the first bowl still has to be set by hand, and a bowl of quite different foods starts with the last one's dates.
+- **Affects:** C1, C2, D12, F14.
+
 ## 2026-12-24: A part's foods come from different products
 - **Decision:** when a template's part asks for two foods, each must be covered by products the other doesn't use. With "Spinach" and "Leafy greens" both ticked and only spinach in the house, one place is filled, not two; with kale there too, both are. When two parts compete for one food, other combinations are tried before a part is called missing, and if one still falls short it is the later one in the template. If the combinations are too many to work out, the list says nothing about that template. Decided by the user.
 - **Alternatives:** count every ticked food with enough in stock, so spinach fills both places. Fill the parts one after another, first come first served. Guess when there are too many combinations.
@@ -23,7 +30,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Alternatives:** list it like any dish; make no dish for such a meal.
 - **Why:** leftovers need a dish to go into stock as (D12). Listed, every bowl planned would add another "Korean rice bowl".
 - **Given up:** a bowl's leftovers can't be picked as an ingredient of a recipe, and these dishes need handling of their own wherever foods are listed.
-- **Affects:** B1, D12, E12, F14; an exception to [each recipe owning a product in the food list](#2026-12-19-each-recipe-owns-a-product-in-the-food-list).
+- **Affects:** B1, B15, D12, E12, F14, `catalog_product.listed`; an exception to [each recipe owning a product in the food list](#2026-12-19-each-recipe-owns-a-product-in-the-food-list).
 
 ## 2026-12-24: A category's part lists only what is directly inside it
 - **Decision:** a part from a category offers the categories and products directly inside it, to tick. Anything deeper, and any recipe or food from elsewhere, is added with "Add a product or recipe", and shown as a row of its own marked Recipe, Product or Category. Decided by the user; the design shows only an added recipe.
@@ -260,7 +267,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** two controls no design shows; a later design may move them.
 - **Affects:** E1, F8a.
 
-## 2026-12-23: Template recipes build a meal from what is in the house
+## 2026-12-23: Template recipes build a meal from what is in the house (one person's swap superseded by [separate meals](nutrition-and-planning.md#2026-12-24-people-who-eat-different-bowls-have-separate-meals))
 - **Decision:** besides recipes, a household can keep templates: a meal described by parts (a rice, a protein, two vegetables), each with the foods it may use, how many, and starting grams. Planning a meal from a template fills the parts from stock on that day, lets anyone swap foods for everyone or for one person, and turns the result into a recipe for that meal (E12, F14). Decided by the user, in the [designs](../../web/docs/README.md#the-designs).
 - **Alternatives:** (1) **A recipe with category ingredients** (E1a): "any rice, any protein". (2) **Many near-identical recipes,** one per combination.
 - **Why:** a category ingredient keeps the dish the same and leaves the product to stock (D7); a bowl meal changes in kind from day to day (salmon or tofu, spinach or peas), and that choice is made when planning, from what needs using up. Filling the parts soonest date first turns the template into a way to use up stock. Making a recipe for each meal keeps cooking, leftovers and saved nutrition working as for any recipe.
