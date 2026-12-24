@@ -12,6 +12,7 @@ import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import { z } from "zod";
 import { CATALOG_CONTRACT_VERSION } from "@gramstock/catalog-contract/routes";
 import { IDENTITY_CONTRACT_VERSION } from "@gramstock/identity-contract/routes";
+import { PLANNER_CONTRACT_VERSION } from "@gramstock/planner-contract/routes";
 import { RECIPES_CONTRACT_VERSION } from "@gramstock/recipes-contract/routes";
 import { STOCK_CONTRACT_VERSION } from "@gramstock/stock-contract/routes";
 import { timestampFromMillis } from "@gramstock/shared/dates";
@@ -54,6 +55,7 @@ const INSTALLED: readonly InstalledModule[] = [
   { module: "catalog", contractVersion: CATALOG_CONTRACT_VERSION, adapter: "@gramstock/catalog-sqlite" },
   { module: "stock", contractVersion: STOCK_CONTRACT_VERSION, adapter: "@gramstock/stock-sqlite" },
   { module: "recipes", contractVersion: RECIPES_CONTRACT_VERSION, adapter: "@gramstock/recipes-sqlite" },
+  { module: "planner", contractVersion: PLANNER_CONTRACT_VERSION, adapter: "@gramstock/planner-sqlite" },
 ];
 
 const Count = z.array(z.object({ applied: z.number() }));

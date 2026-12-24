@@ -145,6 +145,7 @@ test("the registry lists the modules, at the contract version and migrations the
   expect(modules).toEqual([
     { module: "catalog", contract_version: "0.6.0", schema_version: 3 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
+    { module: "planner", contract_version: "0.1.0", schema_version: 1 },
     { module: "recipes", contract_version: "0.5.0", schema_version: 2 },
     { module: "stock", contract_version: "0.8.0", schema_version: 4 },
   ]);
@@ -167,8 +168,8 @@ test("restarting keeps the data and the registry, over a real socket", async () 
   // A second start on the same file: migrating again changes nothing, and the food is still there.
   const second = await createHost(config);
   expect((await call(second.app, "GET", `/catalog/foods/${milk}`)).status).toBe(200);
-  expect(Events.parse((await call(second.app, "GET", "/events")).json).map((event) => event.type)).toEqual(["identity.household.created", "identity.person.created", "catalog.food.created"]);
-  expect(z.array(z.object({ module: z.string() })).parse((await call(second.app, "GET", "/modules")).json)).toHaveLength(4);
+  expect(Events.parse((await call(second.app, "GET", "/events")).json).map((event) => event.type)).toEqual(["identity.household.created", "identity.person.created", "planner.settings.changed", "catalog.food.created"]);
+  expect(z.array(z.object({ module: z.string() })).parse((await call(second.app, "GET", "/modules")).json)).toHaveLength(5);
 });
 
 test("a recipe over HTTP: its dish is in the food list and only the recipe renames it", async () => {

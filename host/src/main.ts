@@ -7,6 +7,8 @@ import { createSqliteStorage as createCatalogStorage } from "@gramstock/catalog-
 import { createIdentity } from "@gramstock/identity/identity";
 import { createSqliteStorage as createIdentityStorage } from "@gramstock/identity-sqlite/sqlite-storage";
 import { CountryCode } from "@gramstock/identity-contract/records";
+import { createPlanner } from "@gramstock/planner/planner";
+import { createSqliteStorage as createPlannerStorage } from "@gramstock/planner-sqlite/sqlite-storage";
 import { createRecipes } from "@gramstock/recipes/recipes";
 import { createSqliteStorage as createRecipesStorage } from "@gramstock/recipes-sqlite/sqlite-storage";
 import { createStock } from "@gramstock/stock/stock";
@@ -60,9 +62,13 @@ export async function createHost(
     }
     return devContext(config.devLocale, facts);
   };
+  const planner = createPlanner({ storage: createPlannerStorage(db, { serialize }), catalog, identity, recipes });
+  // The plan starts with slots and a week that fit the household as it is now.
+  const household = await identity.getHousehold(await contextOf());
+  await planner.setUp({ locale: household.locale, country: household.country });
   const workflows = createWorkflows({ db, serialize, recipes, stock, checkpoint });
-  const app = createApp({ db, identity, catalog, stock, recipes, workflows, lookup, contextOf });
-  return { app, identity, catalog, stock, recipes, workflows, lookup, db, contextOf };
+  const app = createApp({ db, identity, catalog, stock, recipes, planner, workflows, lookup, contextOf });
+  return { app, identity, catalog, stock, recipes, planner, workflows, lookup, db, contextOf };
 }
 
 /** What the previous run of this file left to end, when `bun --hot` ran it again in the same process. */
@@ -74,7 +80,7 @@ const previousRun = (globalThis.__gramstockRun ??= {});
 if (import.meta.main) {
   try {
     const config = loadConfig(Bun.env);
-    const { app, identity, catalog, stock, recipes, workflows, db } = await createHost(config);
+    const { app, identity, catalog, stock, recipes, planner, workflows, db } = await createHost(config);
     // Runs cut short by the last stop are finished before anything is served (ERD section 12); one that fails
     // again is retried once a minute, backing off.
     await workflows.resume("all");
@@ -82,7 +88,7 @@ if (import.meta.main) {
     resumeTimer.unref();
     // Events older than 30 days are deleted (ERD section 12): at start, then once a day.
     const prune = async () => {
-      const deleted = (await identity.pruneEvents()) + (await catalog.pruneEvents()) + (await stock.pruneEvents()) + (await recipes.pruneEvents());
+      const deleted = (await identity.pruneEvents()) + (await catalog.pruneEvents()) + (await stock.pruneEvents()) + (await recipes.pruneEvents()) + (await planner.pruneEvents());
       if (deleted > 0) {
         console.log(`deleted ${String(deleted)} events older than 30 days`);
       }
