@@ -1,5 +1,5 @@
 // The recipe screens in every language of the run and at phone width: type a recipe, scale it, find it, change it, delete it.
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page, type Locator } from "@playwright/test";
 import { catalogMessages, recipesMessages, seedProduct, seedRecipe, uniqueName } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
@@ -36,6 +36,10 @@ test("types a recipe with a category made in place, scales it, finds it by ingre
   await page.getByRole("button", { name: t("add_ingredient_to", { number: 1 }) }).click();
   await page.getByRole("combobox", { name: t("food_label") }).nth(1).fill(beans);
   await page.getByRole("option", { name: t("create_category", { name: beans }) }).click();
+  // The new category's unit is chosen in a small box: it must leave the food box its room.
+  const widths = async (of: Locator) => (await of.boundingBox())?.width ?? 0;
+  expect(await widths(page.getByRole("combobox", { name: t("unit_label", { name: beans }) }))).toBeLessThan(100);
+  expect(await widths(page.getByRole("combobox", { name: t("food_label") }).nth(1))).toBeGreaterThan(150);
   const amounts = page.getByRole("list", { name: t("step_ingredients", { number: 1 }) }).locator("input[inputmode=decimal]");
   await amounts.nth(0).fill("200");
 

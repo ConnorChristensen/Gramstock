@@ -48,7 +48,7 @@ import { recipesMessages, type Locale, type RecipesMessages } from "./messages.t
 
 const PAGE = "mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:p-6";
 const ICON = "size-11 shrink-0 md:size-8";
-const BOX = "w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm";
+const BOX = "rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm";
 
 export interface RecipeEditorProps {
   readonly locale: Locale;
@@ -519,7 +519,7 @@ function StepCard(props: Shared & { step: Step; index: number; added: RecipeStep
         </div>
         <div className="flex flex-col gap-1 p-4 max-lg:border-t">
           <textarea
-            className={`${BOX} min-h-24 flex-1 resize-y`}
+            className={`${BOX} min-h-24 w-full flex-1 resize-y`}
             aria-label={t("step_text_label", { number })}
             aria-required="true"
             aria-invalid={problem !== undefined}
