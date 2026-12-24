@@ -7,6 +7,7 @@
   "exports": {
     "./api": "./src/api.tsx",
     "./stock-view": "./src/stock-view.tsx",
+    "./food-stock": "./src/food-stock.tsx",
     "./settings-view": "./src/settings-view.tsx",
     "./scan-view": "./src/scan-view.tsx",
     "./messages": "./src/messages.ts"

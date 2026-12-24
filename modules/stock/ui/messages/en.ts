@@ -19,6 +19,7 @@ export default {
   opened_count: "{count} open",
   row_details: "Show details of {name}",
   details_close: "Close details",
+  food_none_in_stock: "None in stock.",
   details_summary: "{amount} in {count, plural, one {# package} other {# packages}}",
   package_frozen: "Frozen",
   no_matches_title: "No food matches",

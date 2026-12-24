@@ -151,7 +151,7 @@ export function topLevel(items: readonly Item[], tree: Tree): number {
 }
 
 /** Whether a category is the food's own or anywhere above one of them. */
-function isUnder(item: Item, category: FoodId, tree: Tree): boolean {
+export function isUnder(item: Item, category: FoodId, tree: Tree): boolean {
   const seen = new Set<FoodId>();
   const queue = [...item.categories];
   for (let next = queue.pop(); next !== undefined; next = queue.pop()) {

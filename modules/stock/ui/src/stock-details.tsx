@@ -33,6 +33,8 @@ export interface DetailsProps {
   /** What the last action did, or the reason it was refused. */
   readonly done: string | null;
   readonly error: ReactNode;
+  /** A food that gets no link to its form, because what is around the details already leads there. */
+  readonly noLinkTo?: FoodId;
 }
 
 /** The name of what is showing, for the panel's or the sheet's heading. */
@@ -95,7 +97,7 @@ export function DetailsBody(props: DetailsProps) {
       )}
       {props.error === null ? null : <div className="mx-4 mb-3">{props.error}</div>}
       {product !== null ? <Packages {...props} item={product} /> : category === null ? null : <Products {...props} row={category} />}
-      {food === null ? null : (
+      {food === null || food === props.noLinkTo ? null : (
         <div className="mt-auto border-t p-4">
           <Button asChild variant="ghost" className="w-full max-md:h-11">
             <a href={`/foods/${food}`}>

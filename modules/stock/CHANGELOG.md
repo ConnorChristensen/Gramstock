@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- UI: `FoodStock` shows one food's stock, with the package actions, in another screen's panel (D13).
 - Contract version 0.5.0: `availableMany` answers for several foods at once, and a stocked food says which products its amount is made of and how much is frozen (D4, E8).
 - UI: the settings page says when the settings changed since it opened and saves against the version it opened with (J8); a "not live" message for the shell.
 - Contract version 0.2.0: the household settings carry `printed_date_order` (`dmy` or `mdy`, C6), and `updateHouseholdSettings` requires it. Migration adds the column with default `dmy`.

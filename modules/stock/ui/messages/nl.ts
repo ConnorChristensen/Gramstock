@@ -18,6 +18,7 @@ export default {
   sort_by_date: "Sorteren op volgende datum",
   opened_count: "{count} open",
   row_details: "Details van {name} tonen",
+  food_none_in_stock: "Niets op voorraad.",
   details_close: "Details sluiten",
   details_summary: "{amount} in {count, plural, one {# pak} other {# pakken}}",
   package_frozen: "Bevroren",

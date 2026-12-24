@@ -3,12 +3,13 @@ import { createORPCClient, ORPCError, type ClientContext, type ClientLink } from
 import type { ContractRouterClient } from "@orpc/contract";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { StockApiProvider, type StockApi } from "../src/api.tsx";
+import { FoodStock } from "../src/food-stock.tsx";
 import { idleScanner } from "./idle-scanner.ts";
 import type { Locale } from "../src/messages.ts";
 import { SettingsView } from "../src/settings-view.tsx";
@@ -467,4 +468,23 @@ test("C6: the settings page shows the household's date order and saves the other
   expect(await screen.findByText("Saved.")).toBeTruthy();
   expect(calls.find((call) => call.path === "updateHouseholdSettings")?.input).toMatchObject({ printed_date_order: "mdy", caution: "typical", expected_updated_at: null });
   expect(await screen.findByRole("radio", { name: /Month, day, year/ })).toHaveProperty("checked", true);
+});
+
+test("one food's stock shows alone: a product's packages with their actions, a category's products with a way back", async () => {
+  const { api, calls } = fakeHost(packs(), { grouped: true });
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <StockApiProvider api={api}>
+        <FoodStock locale="en" foodId={CATEGORY} />
+      </StockApiProvider>
+    </QueryClientProvider>,
+  );
+  await userEvent.click(await screen.findByRole("button", { name: /Test Milk - 1 L/ }));
+  expect(screen.getByRole("heading", { name: "Test Milk - 1 L - (Test Dairyco)" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Open this food" })).toBeTruthy();
+  await userEvent.click(screen.getAllByRole("button", { name: "Open a package of Test Milk" })[0] ?? document.body);
+  await waitFor(() => { expect(calls.map((call) => call.path)).toContain("openPackage"); });
+  await userEvent.click(screen.getByRole("button", { name: "Test Dairy" }));
+  // The category itself is what the panel is on, so it gets no link.
+  expect(screen.queryByRole("link", { name: "Open this category" })).toBeNull();
 });
