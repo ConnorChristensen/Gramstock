@@ -4,6 +4,27 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: A category's part lists only what is directly inside it
+- **Decision:** a part from a category offers the categories and products directly inside it, to tick. Anything deeper, and any recipe or food from elsewhere, is added with "Add a product or recipe", and shown as a row of its own marked Recipe, Product or Category. Decided by the user; the design shows only an added recipe.
+- **Alternatives:** list every food at any depth.
+- **Why:** "Basmati rice" is one choice that takes in its own products, so listing each brand beside it would offer the same rice twice and make a long list to tick.
+- **Given up:** picking one brand takes a search.
+- **Affects:** E12.
+
+## 2026-12-24: How a template is opened, filled in and deleted
+- **Decision:** a template's name in the recipe list opens its editor; there is no page to read one. A new part from a category or of one food shows a search box until a food is chosen, and the choice is then fixed: to change it, the part is removed. A part of several foods has a "Name" box at the top. Foods can't be made from this editor. Deleting is a button in the editor with one confirmation, as for a recipe. Decided by the user, where the designs show only finished parts.
+- **Alternatives:** (1) a page to read a template. (2) Changing a part's category in place. (3) Making a category from the editor, as the recipe editor does (B16).
+- **Why:** there is nothing to do with a template but change it, since meals are planned from the plan. A changed category would leave none of the ticks meaning anything. A category made here would be empty, with nothing to tick.
+- **Given up:** a food that is missing has to be added under Foods first, leaving the editor.
+- **Affects:** B16, E12.
+
+## 2026-12-24: The template editor names the unit of what it offers
+- **Decision:** a part's amount is labelled "Grams each" when everything it offers is measured in g, "Millilitres each" when all in ml, and "Amount each", with "g or ml" in the box, when mixed. Where the design says grams adjust to each person's targets, the editor says only that the amount is where one person's bowl starts. Decided by the user.
+- **Alternatives:** always "Amount each".
+- **Why:** amounts are in each food's own unit ([decision](#2026-12-24-a-templates-amounts-are-in-each-foods-own-unit)), most parts are all grams, and there are no targets yet.
+- **Given up:** the label can change as foods are ticked.
+- **Affects:** E12.
+
 ## 2026-12-24: A template's part stores its kind, and only several foods have a name and amounts of their own
 - **Decision:** a part stores whether it is from a category, one food or several foods, and the category it was ticked from. A part from a category or of one food has one amount for the part and takes its name from that category or food. A part of several foods has a name of its own and an amount on each food, none on the part. Any kind of part may allow a recipe. Decided by the user.
 - **Alternatives:** (1) store only the allowed foods. (2) Let any food in any part have its own amount. (3) A stored, editable name on every part. (4) Recipes in category parts only, the one place the design shows one.
