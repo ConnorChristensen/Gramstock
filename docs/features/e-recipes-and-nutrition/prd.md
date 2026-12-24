@@ -57,7 +57,7 @@ A recipe's finished output can also belong to categories (e.g. "Tomato sauce (ho
 ### E6. Each nutrient on its own
 **M** · For: [Nutrition tracker]
 
-**Each nutrient is calculated on its own.** A recipe's kcal is known when every ingredient (with an amount, E1c) has kcal, even if one lacks fibre. A nutrient some ingredient lacks is shown as **unknown, naming the ingredients that lack it** ("fibre: unknown, no value for Brand X pesto"), never as zero. A missing density never makes an ingredient's nutrition unknown: its amount uses the assumed density (B8a), so its nutrients count as a range. When the recipe can't be calculated at all (a count with no portion weight, a loop, E5), it says exactly which ingredient is missing what.
+**Each nutrient is calculated on its own.** A recipe's kcal is known when every ingredient (with an amount, E1c) has kcal, even if one lacks fibre. A nutrient some ingredient lacks is shown as **unknown, naming the ingredients that lack it** ("fibre: unknown, no value for Brand X pesto"), never as zero. A missing density never makes an ingredient's nutrition unknown: its amount uses the assumed density (B8a), so its nutrients count as a range. When the recipe can't be calculated at all (a loop, E5, or a pasted ingredient with no weight yet, E9a), it says exactly which ingredient is missing what.
 
 ### E7. Scale to a target weight
 **M** · For: [Organiser]
@@ -79,11 +79,22 @@ Filter by **cookable now** (stock covers every ingredient amount for the planned
 
 A **template** says what a meal is made of, and the app picks the foods from what is in the house each time it is used ("Korean rice bowl": rice, a protein, two vegetables, a sauce, garnishes). A template has a name and **parts**. Each part has the foods it may use, products or whole categories ("Basmati rice" is any basmati in the house) (ticked from a category, or searched one by one; a part of one food has nothing to choose), and may also allow recipes (a homemade sauce, E5); **how many** of them go in one bowl, at least as many as it allows; the **grams each**, where one person's bowl starts (a whole number above 0, which a food may set for itself, such as 5 g of sesame seeds); whether it is **optional**; and what to do with it ("Fry it and lay it on top"). An optional part is left out when none of its foods is in the house; the others are always there. Templates are listed with the recipes and marked as templates. A template is used by planning a meal from it (F14); changing it leaves meals already planned as they are.
 
+### E9a. Paste a recipe
+**L** (re-check before building) · For: [Organiser]
+
+**Paste a recipe as text**, ingredients and steps, imperial units included; the first way to import, before web pages (E9). Each line becomes an ingredient, each paragraph a step, and each ingredient goes in the step that names it. °F and inches in the steps become °C and cm.
+
+- **Until it is converted to g and ml, the recipe is incomplete,** marked "Not converted". It can be read, edited and planned, using a suggested weight for each ingredient; it can't be cooked.
+- **Suggested weights:** cups (240 ml) and spoons through the food's density, or the assumed 1 g/ml (B8a); ounces exactly; pieces through the average unit weight (B7). Its finished weight is their sum, marked "estimated" (E3).
+- **Convert** goes through the ingredients as they are measured out: the suggested weight is confirmed or replaced by what the scale says, and a line that matches no food is given one. If the weight typed implies another density, it offers to save that on the food (B8). **Start cooking waits until every ingredient has a food and a weight.** When every weight can be suggested, **Auto-convert** accepts them all at once.
+- **The original is kept:** the whole pasted text, and on each ingredient and step the line it came from, which the recipe and its editor can show. It is the only place imperial units appear (J5).
+
+([decision](../../decisions/recipes.md#2026-12-24-pasting-a-recipe-comes-before-web-import-and-a-pasted-recipe-is-incomplete-until-converted))
 
 ### E9. Import from a web page
 **L** (re-check before building) · For: [Organiser]
 
-Import a recipe from a web page (structured recipe data, no AI), with ingredient matching and conversion to g/ml.
+Import a recipe from a web page (structured recipe data, no AI), which then goes on as a pasted recipe does (E9a).
 
 ### E10. Share a recipe
 **L** (re-check before building) · For: [Organiser]
@@ -92,6 +103,9 @@ Share a recipe as a link or file with another household.
 
 ## To watch in real use
 1. **Finished-weight drift (E2):** does a recipe's finished weight drift between cooks? Likely causes: a different batch size (evaporation depends on the pot and the time, not the amount, so scaling a batch scales its weight imperfectly), unweighed water (boiled rice, drained pasta), or a different pot or lid. For now the user updates the weight by hand. Revisit if it proves to be a problem in real use.
+
+## Open questions
+1. **How does planning treat a pasted ingredient that has no suggested weight yet** (no matching food, or pieces of a food with no average unit weight, E9a)? The recipe can be planned, but its nutrition, the stock check (F9) and shopping (G2) have no amount for that line.
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

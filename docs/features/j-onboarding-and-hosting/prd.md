@@ -30,7 +30,7 @@ Export the household's data (open format) and import it back into a new instance
 ### J5. Metric only
 **M** · For: [Organiser], [Member], [Nutrition tracker]
 
-**Metric only** (g, kg, ml, L), in every country. Formats, languages and regional differences are in [L](../l-languages-and-regions/prd.md).
+**Metric only** (g, kg, ml, L), in every country. A pasted recipe in imperial units is incomplete until it is converted (E9a). Formats, languages and regional differences are in [L](../l-languages-and-regions/prd.md).
 
 ### J8. Live updates on every screen
 **M** · For: [Organiser], [Member]

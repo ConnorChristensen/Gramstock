@@ -97,12 +97,12 @@ Alex and Sam are the [named personas](personas/README.md#named-personas) of the 
 
 ## 7. Out of scope (for now)
 - A food diary kept apart from the plan: a meal that wasn't planned is logged into today's plan instead (F15).
-- Web recipe import (later: E9).
+- Recipe import (later: pasted text first, E9a, then web pages, E9).
 - USB/Bluetooth barcode scanners and kiosk mode: the phone camera is the only scanner at launch.
 - Storage locations beyond frozen / not frozen (no pantry, fridge or spice-drawer places, no moving packages on opening).
 - Manual amount corrections on packages.
 - A separate food diary (the plan is the record).
-- Imperial units, in any country (everything else regional is in L).
+- Imperial units, in any country, except in the kept original of a pasted recipe (E9a) (everything else regional is in L).
 - Connected (Bluetooth/smart) kitchen scales; weighing is done on any kitchen scale and typed in.
 - AI that acts without confirmation.
 - Native mobile apps at launch. One will be needed later (J10), for households that can't trust the local certificate.

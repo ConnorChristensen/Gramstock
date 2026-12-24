@@ -3,6 +3,14 @@
 Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-recipes-and-nutrition/prd.md)). Part of the [decisions log](README.md). Newest first.
 
 ---
+
+## 2026-12-24: Pasting a recipe comes before web import, and a pasted recipe is incomplete until converted
+- **Decision:** import starts with pasted text (E9a); web pages (E9) come later. Imperial units are accepted only there. Until its amounts are in g or ml the recipe is incomplete: it can be planned from suggested weights, but not cooked, and converting has to give every ingredient a food and a weight. The pasted text is kept, whole and per line. Decided by the user.
+- **Alternatives:** start with web pages; cups and ounces as measures; cook with weights missing and take nothing from stock for those lines; bar planning too; keep only the whole text, or nothing.
+- **Why:** pasting is easier to build than reading web pages. Metric only stays true, since nothing is calculated in imperial units. Weighing while measuring out for the first cook is when the real weights are at hand. The kept line lets a doubtful weight be checked.
+- **Given up:** a recipe on a web page is copied by hand, in two parts. A pasted recipe can't be cooked in a hurry without converting it. Plans made before then rest on suggestions, which 1 g/ml can put well off for flour or syrup.
+- **Affects:** B7, B8, B8a, E9, E9a, E11, J5, `recipes_recipe`, `recipes_step`, `recipes_ingredient`.
+
 ## 2026-12-24: Portions on a "no cooking" recipe are only a multiplier
 - **Decision:** a recipe with no cooking may be scaled 1x to 6x, which multiplies its amounts. Nothing is stored, calculated or eaten in portions. Decided by the user.
 - **Alternatives:** as designed: a number of portions on the recipe, with nutrition per portion and portions counted when it is made and eaten.

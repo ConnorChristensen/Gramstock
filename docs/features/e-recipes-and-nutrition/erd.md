@@ -17,6 +17,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Loops are refused** on write (E5): an ingredient can't be the output of the recipe itself or of any recipe that (at any depth) uses this recipe's output, **and can't be a category that contains, at any depth, such an output**.
 - **Loops created later are loud errors.** Catalog doesn't know about recipes, so it can't refuse a membership change that creates a loop (e.g. adding homemade tomato sauce to "Pasta sauce" after a tomato sauce recipe already uses "Pasta sauce"). Recipes looks for loops whenever it reads, scales or cooks a recipe, and gives every recipe in one an error naming the loop ([decision](../../decisions/recipes.md#2026-12-24-recipe-loops-are-looked-for-when-a-recipe-is-read)). Such a recipe can't be calculated, planned or cooked until the loop is removed. Nothing is skipped silently.
 - **A template is not a recipe** (E12): it has parts, not ingredients, and no output product, so it can't be planned or cooked itself. Planning a meal from it (F14) makes a recipe with `from_template_id` set, whose ingredients are the foods chosen for that meal; that recipe is not listed among the household's recipes.
+- **Suggested weights are computed, not stored** (E9a): from `original_amount`, `original_unit` and the food's density or average unit weight on each read, so a better density improves them. Converting writes `amount`, which later density changes don't touch.
 - **One output per recipe.** A recipe that really makes two things (broth and shredded chicken) isn't supported: nobody can tell how the ingredients' nutrients split between the outputs. Adding outputs later only changes the recipes module (a `recipes_output` table instead of `output_food_id`).
 
 ```mermaid
@@ -47,6 +48,8 @@ erDiagram
 | no_cooking | bool | E3: always use the ingredient sum |
 | finished_weight_g | decimal, null | E2; null = estimated from ingredients |
 | finished_weight_set_at | timestamp, null | |
+| original_ingredients, original_steps | text, null | E9a: the pasted text, never changed |
+| unconverted | bool | E9a: true from pasting until every ingredient has a food and an amount; such a recipe can't be cooked |
 | from_template_id | id → recipes_template, null | set on the recipe made for one meal from a template (F14); such a recipe isn't listed among the recipes |
 | archived_at | timestamp, null | |
 
@@ -85,12 +88,15 @@ A food or recipe a part may use.
 | recipe_id | id → recipes_recipe | |
 | step_id | id → recipes_step | the step it goes in at (E1) |
 | position | int | order within the step |
-| food_id | ref → catalog.food | product, category or recipe output |
-| amount | decimal, null | in the food's measure (g or ml); null only when `to_taste` |
+| food_id | ref → catalog.food, null | product, category or recipe output; null only on a pasted line not matched yet (E9a) |
+| amount | decimal, null | in the food's measure (g or ml); null only when `to_taste`, or while the recipe is not converted (E9a) |
 | to_taste | bool | E1c: no amount, on purpose; excluded from nutrition, the finished-weight estimate, deductions and shopping |
 | portion_id | ref → catalog.named_portion, null | how it was entered ("2 eggs"); `amount` holds the weight |
 | spoon | enum(tsp, tbsp), null | how it was entered ("1 tbsp", B7a); `amount` holds the converted amount. At most one of `portion_id` and `spoon` is set |
 | portion_count | decimal, null | the "2" in "2 eggs" or "2 tbsp" |
+| original_text | text, null | E9a: the pasted line |
+| original_amount | decimal, null | E9a: the number read from that line |
+| original_unit | enum(cup, tsp, tbsp, oz, piece, g, ml), null | E9a: its unit |
 | optional | bool | doesn't count for cookable now (E8) |
 | note | text, null | "finely chopped" |
 
@@ -101,6 +107,7 @@ A food or recipe a part may use.
 | recipe_id | id → recipes_recipe | |
 | position | int | |
 | text | text | |
+| original_text | text, null | E9a: the pasted paragraph |
 
 ### recipes_tag
 | Field | Type | Notes |
@@ -167,7 +174,7 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
 | Per 100 g of finished dish (E4) | total ÷ finished weight × 100. Finished weight = `finished_weight_g`, else Σ ingredient grams (ml converted with density, or the assumed density). With an estimated finished weight, an assumed density changes both the nutrients and the weight; the value per 100 g still rises or falls steadily with each assumed density, so its min and max are found by trying both ends of the household's assumed range for each such ingredient, per nutrient |
 | Range contributions (E1a) | for each generic ingredient and each assumed-density ingredient, (max − min) of its share, per nutrient |
 | Unknown nutrients (E6) | per nutrient: the ingredients, at any depth, with no value for it; that nutrient is unknown for the recipe, the others are still calculated |
-| Can't calculate (E6) | the ingredients, at any depth, counted in pieces with no portion weight, or in a loop, with what each is missing; then every nutrient is unknown. A missing density never causes this (B8a) |
+| Can't calculate (E6) | the ingredients, at any depth, pasted and still without a weight (E9a), or in a loop, with what each is missing; then every nutrient is unknown. A missing density never causes this (B8a) |
 
 ## Computed by recipes with stock (no tables)
 - **Cookable now / missing 1 / missing 2** (E8), for one batch:
