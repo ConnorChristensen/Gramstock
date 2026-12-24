@@ -162,7 +162,7 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
 ## Computed by nutrition (no tables)
 | Value | Rule |
 |---|---|
-| Nutrient total of a recipe | Σ ingredient amount ÷ 100 × the ingredient's per-100 value, over ingredients with an amount; `to_taste` ingredients are listed as excluded (E1c). A category gives min, average and max (B5); a sub-recipe gives its own per-100 values, recursively |
+| Nutrient total of a recipe | Σ ingredient amount ÷ 100 × the ingredient's per-100 value, over ingredients with an amount, optional ones included; `to_taste` ingredients are listed as excluded (E1c). A category gives min, average and max (B5); a sub-recipe gives its own per-100 values, recursively |
 | Ingredient amount in the food's measure | the line's amount, converted through a named portion or spoons (B7, B7a) and, across g and ml, the food's density; with no density, the assumed density (B8a), giving a min–avg–max amount instead of one number |
 | Per 100 g of finished dish (E4) | total ÷ finished weight × 100. Finished weight = `finished_weight_g`, else Σ ingredient grams (ml converted with density, or the assumed density). With an estimated finished weight, an assumed density changes both the nutrients and the weight; the value per 100 g still rises or falls steadily with each assumed density, so its min and max are found by trying both ends of the household's assumed range for each such ingredient, per nutrient |
 | Range contributions (E1a) | for each generic ingredient and each assumed-density ingredient, (max − min) of its share, per nutrient |

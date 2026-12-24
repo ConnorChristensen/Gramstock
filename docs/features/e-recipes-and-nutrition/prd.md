@@ -37,12 +37,12 @@ A recipe has a **finished weight**: weighed **once** by the household and saved 
 ### E3. Estimated finished weight
 **M** · For: [Organiser], [Nutrition tracker]
 
-Until it's weighed, the finished weight is the sum of the ingredients, marked **"estimated"**, with a one-time hint to weigh it next time it's cooked. Recipes marked "no cooking" (salads, sandwiches) always use the ingredient sum.
+Until it's weighed, the finished weight is the sum of the ingredients, optional ones included, marked **"estimated"**, with a one-time hint to weigh it next time it's cooked. Recipes marked "no cooking" (salads, sandwiches) always use the ingredient sum.
 
 ### E4. Nutrition per 100 g of finished dish
 **M** · For: [Nutrition tracker]
 
-Nutrition **per 100 g of finished dish** = the ingredients' nutrients ÷ the finished weight. Calculated live, through sub-recipes, and updated (for today and future plan entries; past days keep their saved values, F10) when a product, a category, a recipe or the stock behind a generic ingredient's range (B5) changes. A range from any generic ingredient carries through as a min–max. **A batch's nutrition is saved when it's cooked**, so its leftovers keep it (D12); the saved values are deleted once the leftovers are gone and every day that ate them has been saved.
+Nutrition **per 100 g of finished dish** = the ingredients' nutrients ÷ the finished weight. **Optional ingredients count,** as cooking takes them out of stock too (F8). Calculated live, through sub-recipes, and updated (for today and future plan entries; past days keep their saved values, F10) when a product, a category, a recipe or the stock behind a generic ingredient's range (B5) changes. A range from any generic ingredient carries through as a min–max. **A batch's nutrition is saved when it's cooked**, so its leftovers keep it (D12); the saved values are deleted once the leftovers are gone and every day that ate them has been saved.
 
 ### E5. Recipes nest
 **M** · For: [Organiser]

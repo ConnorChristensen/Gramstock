@@ -3,6 +3,13 @@
 Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-recipes-and-nutrition/prd.md)). Part of the [decisions log](README.md). Newest first.
 
 ---
+## 2026-12-24: Optional ingredients count in nutrition and in the estimated weight
+- **Decision:** a recipe's nutrition and the sum of its ingredients include the optional ones. Decided by the user.
+- **Alternatives:** leave them out; show a range from without to with them.
+- **Why:** cooking takes them out of stock by default, so the numbers describe the same dish.
+- **Given up:** a dish made without one is counted slightly too high.
+- **Affects:** E3, E4.
+
 
 ## 2026-12-24: Cook mode's ticks stay in the browser tab
 - **Decision:** what is ticked in cook mode is kept by the browser tab, for one recipe and batch size. It survives a reload, and is cleared by "Stop cooking" and by saving the cook. Ticking every ingredient one by one brings the steps as "Got everything" does. Chosen while building; not yet confirmed by the product owner.
