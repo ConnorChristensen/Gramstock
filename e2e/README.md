@@ -16,6 +16,7 @@ bun run test:e2e                                               # from the reposi
 | `tests/scan.e2e.ts` | The scan screen: scan in, scan out and open by typed barcode; an unknown barcode opens the food form, filled in from the stand-in when it knows the barcode (and saved, so the next scan finds the food) or empty with a note when it doesn't |
 | `tests/live.e2e.ts` | Live updates with two browser contexts as two phones: a package opened on one shows on the other; an edit made on one shows "changed since you opened it" on the other, whose save is refused; a cut stream shows "not live" and catches up |
 | `tests/recipes.e2e.ts` | The recipe screens: type a recipe with a category made in place, scale it, open its dish and come back, find it by ingredient; move a step by buttons and by dragging; delete it; two people editing one recipe |
+| `tests/cooking.e2e.ts` | Cooking: confirm a cook and see stock change and the leftovers added, undo it; cook mode keeps its ticks over a reload and changes nothing until the cook is saved |
 | `tests/theme.e2e.ts` | The page turns dark and light with the device's setting |
 | `tests/stock.e2e.ts` | The flows: open, freeze and use up packages and read overdue from the date; add packages by typing the date as printed; the expiry list and the navigation; browsing the food tree; the page's language and direction |
 
