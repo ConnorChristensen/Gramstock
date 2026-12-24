@@ -40,16 +40,21 @@ function inStock(stock: Stock, food: FoodId): number {
   return view?.status === "stocked" ? view.amount : 0;
 }
 
+/** The lines that draw on stock: those of foods that are stocked (B9a), optional ones only when asked for. */
+function drawing(ingredients: readonly IngredientRecord[], stock: Stock, withOptional: boolean): IngredientRecord[] {
+  return ingredients.filter((ingredient) => (withOptional || !ingredient.optional) && isStocked(stock, ingredient.food_id));
+}
+
 function required(ingredients: readonly IngredientRecord[], stock: Stock): IngredientRecord[] {
-  return ingredients.filter((ingredient) => !ingredient.optional && isStocked(stock, ingredient.food_id));
+  return drawing(ingredients, stock, false);
 }
 
 /** The dishes the batch can reach, each before the dishes it uses. Loops are refused before this is asked. */
-function dishesInOrder(ingredients: readonly IngredientRecord[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): FoodId[] {
+function dishesInOrder(ingredients: readonly IngredientRecord[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock, withOptional: boolean): FoodId[] {
   const seen = new Set<FoodId>();
   const after: FoodId[] = [];
   const visit = (lines: readonly IngredientRecord[]): void => {
-    for (const line of required(lines, stock)) {
+    for (const line of drawing(lines, stock, withOptional)) {
       const dish = dishes.get(line.food_id);
       if (dish !== undefined && !seen.has(line.food_id)) {
         seen.add(line.food_id);
@@ -78,28 +83,69 @@ function share(need: ReadonlyMap<FoodId, number>, stock: Stock): Map<FoodId, num
   return new Map(Array.from(taken, ([food, from]) => [food, [...from.values()].reduce((sum, amount) => sum + amount, 0)]));
 }
 
-export function checkBatch(ingredients: readonly IngredientRecord[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): Batch {
-  const need = new Map<FoodId, number>();
-  const add = (food: FoodId, amount: number) => need.set(food, (need.get(food) ?? 0) + amount);
-  for (const line of required(ingredients, stock)) {
-    add(line.food_id, line.amount);
+/** What a batch asks of one food, the required and the optional part apart. */
+export interface Amounts {
+  required: number;
+  optional: number;
+}
+
+export interface Expansion {
+  /** What the batch asks of each food that is stocked, over every line and level, in the order first used. */
+  readonly total: ReadonlyMap<FoodId, Amounts>;
+  /** For a dish there isn't enough of: the part of `total` that is made from its ingredients, not taken from its stock. */
+  readonly made: ReadonlyMap<FoodId, Amounts>;
+  /** What uses each food: null for the recipe itself, else the dishes it goes into. */
+  readonly users: ReadonlyMap<FoodId, ReadonlySet<FoodId | null>>;
+}
+
+/**
+ * E5: the batch level by level. A dish comes from its own stock first, the required part of it before the
+ * optional, and only the rest is made from its ingredients, scaled. What goes into an optional dish is optional.
+ */
+export function expand(ingredients: readonly IngredientRecord[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock, withOptional: boolean): Expansion {
+  const total = new Map<FoodId, Amounts>();
+  const users = new Map<FoodId, Set<FoodId | null>>();
+  const add = (food: FoodId, amount: number, optional: boolean, into: FoodId | null): void => {
+    const amounts = total.get(food) ?? { required: 0, optional: 0 };
+    amounts[optional ? "optional" : "required"] += amount;
+    total.set(food, amounts);
+    users.set(food, (users.get(food) ?? new Set()).add(into));
+  };
+  for (const line of drawing(ingredients, stock, withOptional)) {
+    add(line.food_id, line.amount, line.optional, null);
   }
 
-  // Dishes from their own stock first; the rest of each joins the needs as its ingredients, scaled.
-  const takenFrom = new Map<FoodId, number>();
-  for (const food of dishesInOrder(ingredients, dishes, stock)) {
+  const made = new Map<FoodId, Amounts>();
+  for (const food of dishesInOrder(ingredients, dishes, stock, withOptional)) {
     const dish = dishes.get(food);
-    const total = need.get(food) ?? 0;
-    const rest = total - inStock(stock, food);
-    if (dish === undefined || rest <= 0) {
+    const asked = total.get(food);
+    if (dish === undefined || asked === undefined) {
       continue;
     }
-    takenFrom.set(food, total - rest);
-    // `rest` is a whole number of thousandths of a gram, as a dish is measured in grams.
-    for (const line of required(dish.ingredients, stock)) {
-      add(line.food_id, scaled(line.amount, Grams.parse(rest), dish.finished));
+    const held = inStock(stock, food);
+    const rest = { required: Math.max(0, asked.required - held), optional: Math.max(0, asked.optional - Math.max(0, held - asked.required)) };
+    if (rest.required + rest.optional === 0) {
+      continue;
+    }
+    made.set(food, rest);
+    // Both are whole numbers of thousandths of a gram, as a dish is measured in grams.
+    for (const line of drawing(dish.ingredients, stock, withOptional)) {
+      if (rest.required > 0) {
+        add(line.food_id, scaled(line.amount, Grams.parse(rest.required), dish.finished), line.optional, food);
+      }
+      if (rest.optional > 0) {
+        add(line.food_id, scaled(line.amount, Grams.parse(rest.optional), dish.finished), true, food);
+      }
     }
   }
+  return { total, made, users };
+}
+
+export function checkBatch(ingredients: readonly IngredientRecord[], dishes: ReadonlyMap<FoodId, Dish>, stock: Stock): Batch {
+  // Optional ingredients don't count (E8).
+  const { total, made: rest } = expand(ingredients, dishes, stock, false);
+  const need = new Map([...total].map(([food, amounts]) => [food, amounts.required]));
+  const takenFrom = new Map([...rest].map(([food, amounts]) => [food, (need.get(food) ?? 0) - amounts.required]));
 
   const have = share(new Map([...need].map(([food, amount]) => [food, takenFrom.get(food) ?? amount])), stock);
   const short = new Set([...have].filter(([food, amount]) => amount < (takenFrom.get(food) ?? need.get(food) ?? 0)).map(([food]) => food));

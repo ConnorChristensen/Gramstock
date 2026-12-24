@@ -2,7 +2,8 @@
 // union, so a UI `switch` that misses a new code fails to compile. No English sentences cross the contract.
 import { z } from "zod";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { CookId, FoodId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { StockError } from "@gramstock/stock-contract/errors";
 import { Permission } from "@gramstock/shared/request-context";
 import { LoopPath } from "./inputs.ts";
 
@@ -20,7 +21,7 @@ export const RecipesError = z.discriminatedUnion("code", [
   /** The recipe was deleted: it can be read but not changed. */
   z.object({ code: z.literal("recipe_archived"), recipe_id: RecipeId }),
   /** The ID already belongs to something else (a repeat of the same request is fine). */
-  z.object({ code: z.literal("id_in_use"), id: z.union([RecipeId, FoodId, RecipeStepId, RecipeIngredientId]) }),
+  z.object({ code: z.literal("id_in_use"), id: z.union([RecipeId, FoodId, RecipeStepId, RecipeIngredientId, CookId]) }),
   z.object({ code: z.literal("food_not_found"), food_id: FoodId }),
   /** An ingredient, or the dish, was deleted from the food list. */
   z.object({ code: z.literal("food_archived"), food_id: FoodId }),
@@ -34,6 +35,17 @@ export const RecipesError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("no_cooking_has_no_finished_weight") }),
   /** E7: there is no finished weight to scale from. */
   z.object({ code: z.literal("no_finished_weight"), recipe_id: RecipeId }),
+  /** F8: stock refused, or would refuse, a part of the cook or its undo: its own code says why. */
+  z.object({ code: z.literal("stock_refused"), refusal: StockError }),
+  z.object({ code: z.literal("cook_not_found"), cook_id: CookId }),
+  /** The cook is still being saved: the host is finishing it. */
+  z.object({ code: z.literal("cook_unfinished"), cook_id: CookId }),
+  /** More was said to be eaten than was made. */
+  z.object({ code: z.literal("eaten_more_than_made") }),
+  /** Leftovers were left out though some are left, or sent though none are. */
+  z.object({ code: z.literal("leftovers_mismatch") }),
+  /** E2: the recipe's finished weight is no longer estimated, so it isn't overwritten by a cook. */
+  z.object({ code: z.literal("finished_weight_known"), recipe_id: RecipeId }),
   /** Rule 6.12: the recipe changed after the caller read it; `current_updated_at` is its version now. */
   z.object({ code: z.literal("changed_since_read"), recipe_id: RecipeId, current_updated_at: Timestamp }),
 ]);

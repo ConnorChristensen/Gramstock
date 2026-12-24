@@ -6,18 +6,24 @@ import type { RequestContext } from "@gramstock/shared/request-context";
 import type { RecipesEvent } from "./events.ts";
 import type {
   CheckStockInput,
+  CookIdInput,
+  CookPlan,
+  CookRequest,
   CreateRecipeInput,
   OutputFoodInput,
+  PlanCookInput,
   RecipeCookability,
   RecipeIdInput,
+  RecordCookInput,
   RecipeSummary,
   RecipeView,
   ScaledRecipe,
   ScaleRecipeInput,
   StockCheck,
+  UndoCheck,
   UpdateRecipeInput,
 } from "./inputs.ts";
-import type { RecipeRecord } from "./records.ts";
+import type { CookRecord, RecipeRecord } from "./records.ts";
 
 export interface Recipes {
   /** E1: makes a recipe and its dish in the food list. Sending it again changes nothing, and finishes one that failed halfway. */
@@ -39,6 +45,18 @@ export interface Recipes {
   checkStock(context: RequestContext, input: CheckStockInput): Promise<StockCheck | null>;
   /** The recipe whose dish a food is, or null. */
   recipeOfFood(context: RequestContext, input: OutputFoodInput): Promise<RecipeRecord | null>;
+
+  /** F8: what cooking a batch would take from stock, for the person to confirm. Changes nothing. Needs `stock:read` too. */
+  planCook(context: RequestContext, input: PlanCookInput): Promise<CookPlan>;
+  /** F8: refuses a confirmed cook that couldn't be finished, before anything is written. */
+  checkCook(context: RequestContext, input: CookRequest): Promise<void>;
+  /** F8: records a batch made. Repeating it changes nothing. The host's cook workflow calls it. */
+  recordCook(context: RequestContext, input: RecordCookInput): Promise<CookRecord>;
+  getCook(context: RequestContext, input: CookIdInput): Promise<CookRecord>;
+  /** F8a: marks a cook undone. Repeating it changes nothing. The host's undo workflow calls it. */
+  markCookUndone(context: RequestContext, input: CookIdInput): Promise<CookRecord>;
+  /** F8a: why a cook can't be undone, if it can't. Needs `stock:read` when there is stock. */
+  checkUndo(context: RequestContext, input: CookIdInput): Promise<UndoCheck>;
 
   /** ERD section 12: the events after `after`, oldest first. */
   listEvents(context: RequestContext, input: ListEventsInput): Promise<RecipesEvent[]>;

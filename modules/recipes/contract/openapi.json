@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "servers": [
     {
@@ -113,6 +113,10 @@
               },
               "id": {
                 "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   {
                     "type": "string",
                     "format": "uuid"
@@ -250,6 +254,672 @@
             "properties": {
               "code": {
                 "const": "no_finished_weight"
+              },
+              "recipe_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "recipe_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "stock_refused"
+              },
+              "refusal": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "permission_denied"
+                      },
+                      "permission": {
+                        "type": "string",
+                        "pattern": "^(identity|catalog|stock|recipes|nutrition|planner|shopping|ai):(read|write)$"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "permission"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "invalid_input"
+                      },
+                      "field": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "field",
+                      "reason"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "invalid_amount"
+                      },
+                      "field": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "enum": [
+                          "not_a_number",
+                          "negative_amount",
+                          "too_many_decimals",
+                          "amount_too_large"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "field",
+                      "reason"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "food_not_found"
+                      },
+                      "food_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "food_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "food_archived"
+                      },
+                      "food_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "food_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "not_a_product"
+                      },
+                      "food_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "food_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "barcode_not_found"
+                      },
+                      "barcode": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "barcode"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "package_not_found"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "package_removed"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "package_already_open"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "package_already_frozen"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "package_not_frozen"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "package_id_in_use"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "movement_id_in_use"
+                      },
+                      "movement_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "movement_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "package_changed_since_added"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "unknown_scan_id_in_use"
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "food_not_stocked"
+                      },
+                      "food_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "food_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "food_has_packages"
+                      },
+                      "food_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "food_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "date_type_required"
+                      },
+                      "product_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "product_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "date_required"
+                      },
+                      "product_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "product_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "food_does_not_expire"
+                      },
+                      "product_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "product_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "amount_required"
+                      },
+                      "product_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "product_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "amount_not_allowed"
+                      },
+                      "product_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "product_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "package_size_unknown"
+                      },
+                      "product_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "product_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "package_count_mismatch"
+                      },
+                      "expected": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "given": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "expected",
+                      "given"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "no_package_to_remove"
+                      },
+                      "product_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "product_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "package_changed_since_read"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "current_updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id",
+                      "current_updated_at"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "deduction_exceeds_package"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "cook_applied_differently"
+                      },
+                      "cook_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "cook_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "cook_package_removed"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "product_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id",
+                      "product_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "cook_leftovers_touched"
+                      },
+                      "package_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "product_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "package_id",
+                      "product_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "shelf_life_changed_since_read"
+                      },
+                      "food_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "current_updated_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "food_id",
+                      "current_updated_at"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "const": "settings_changed_since_read"
+                      },
+                      "current_updated_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "current_updated_at"
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "refusal"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "cook_not_found"
+              },
+              "cook_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "cook_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "cook_unfinished"
+              },
+              "cook_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "cook_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "eaten_more_than_made"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "leftovers_mismatch"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "finished_weight_known"
               },
               "recipe_id": {
                 "type": "string",
@@ -523,6 +1193,75 @@
                 "type": "null"
               }
             ]
+          },
+          "last_cook": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "recipe_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "cooked_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "person_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "batch_g": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "undone_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "id",
+                  "recipe_id",
+                  "cooked_at",
+                  "person_id",
+                  "batch_g",
+                  "undone_at",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -530,7 +1269,8 @@
           "steps",
           "ingredients",
           "finished",
-          "loop"
+          "loop",
+          "last_cook"
         ]
       }
     }
@@ -1129,13 +1869,83 @@
                           "type": "string",
                           "format": "uuid"
                         }
+                      },
+                      "last_cook": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "recipe_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "cooked_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "person_id": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "batch_g": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000000
+                              },
+                              "undone_at": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "created_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "updated_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "recipe_id",
+                              "cooked_at",
+                              "person_id",
+                              "batch_g",
+                              "undone_at",
+                              "created_at",
+                              "updated_at"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
                       "recipe",
                       "finished",
                       "loop",
-                      "food_ids"
+                      "food_ids",
+                      "last_cook"
                     ]
                   }
                 }
@@ -4316,6 +5126,1702 @@
         }
       }
     },
+    "/{id}/cook-plan": {
+      "get": {
+        "operationId": "planCook",
+        "summary": "What cooking a batch would take from stock, for the person to confirm (F8, E5). Changes nothing.",
+        "tags": [
+          "recipes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "target_g",
+            "in": "query",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recipe_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "target_g": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "finished": {
+                      "type": "object",
+                      "properties": {
+                        "weight_g": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1000000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "estimated": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "weight_g",
+                        "estimated"
+                      ]
+                    },
+                    "stock": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "packages": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "package": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "product_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "size": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000000000
+                                      },
+                                      "remaining": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000000000
+                                      },
+                                      "opened_at": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "frozen": {
+                                        "type": "boolean"
+                                      },
+                                      "frozen_at": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "thawed_at": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "date": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "date_origin": {
+                                        "enum": [
+                                          "default",
+                                          "printed"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "added_via": {
+                                        "enum": [
+                                          "scan",
+                                          "manual",
+                                          "shopping",
+                                          "cook"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "cook_id": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "removed_at": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "removed_as": {
+                                        "anyOf": [
+                                          {
+                                            "enum": [
+                                              "used_up",
+                                              "binned"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "created_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "updated_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "product_id",
+                                      "size",
+                                      "remaining",
+                                      "opened_at",
+                                      "frozen",
+                                      "frozen_at",
+                                      "thawed_at",
+                                      "date",
+                                      "date_origin",
+                                      "added_via",
+                                      "cook_id",
+                                      "removed_at",
+                                      "removed_as",
+                                      "created_at",
+                                      "updated_at"
+                                    ]
+                                  },
+                                  "date_type": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "best_before",
+                                          "use_by",
+                                          "none"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "amount": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000
+                                  },
+                                  "for_food": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "for_dish": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "package",
+                                  "date_type",
+                                  "amount",
+                                  "for_food",
+                                  "for_dish"
+                                ]
+                              }
+                            },
+                            "nothing": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "food_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "for_dish": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "food_id",
+                                  "for_dish"
+                                ]
+                              }
+                            },
+                            "shortfalls": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "food_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "amount": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000
+                                  }
+                                },
+                                "required": [
+                                  "food_id",
+                                  "amount"
+                                ]
+                              }
+                            },
+                            "leftovers": {
+                              "type": "object",
+                              "properties": {
+                                "not_stocked": {
+                                  "type": "boolean"
+                                },
+                                "date_type": {
+                                  "anyOf": [
+                                    {
+                                      "enum": [
+                                        "best_before",
+                                        "use_by",
+                                        "none"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "sealed_days": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 36500
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "frozen_days": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 36500
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "usually_frozen": {
+                                  "type": "boolean"
+                                },
+                                "today": {
+                                  "type": "string",
+                                  "format": "date"
+                                },
+                                "date_order": {
+                                  "enum": [
+                                    "dmy",
+                                    "mdy"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "not_stocked",
+                                "date_type",
+                                "sealed_days",
+                                "frozen_days",
+                                "usually_frozen",
+                                "today",
+                                "date_order"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "packages",
+                            "nothing",
+                            "shortfalls",
+                            "leftovers"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "recipe_id",
+                    "target_g",
+                    "finished",
+                    "stock"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "BAD_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Bad Request"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/RecipesError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "FORBIDDEN"
+                        },
+                        "status": {
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Forbidden"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/RecipesError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Not Found"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/RecipesError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "CONFLICT"
+                        },
+                        "status": {
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Conflict"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/RecipesError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "REFUSED"
+                        },
+                        "status": {
+                          "const": 422
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "REFUSED"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/RecipesError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cooks/{cook_id}/undo": {
+      "get": {
+        "operationId": "checkUndo",
+        "summary": "Why a cook can't be undone, if it can't (F8a).",
+        "tags": [
+          "recipes"
+        ],
+        "parameters": [
+          {
+            "name": "cook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "blocked": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "permission_denied"
+                                },
+                                "permission": {
+                                  "type": "string",
+                                  "pattern": "^(identity|catalog|stock|recipes|nutrition|planner|shopping|ai):(read|write)$"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "permission"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "invalid_input"
+                                },
+                                "field": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "field",
+                                "reason"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "invalid_amount"
+                                },
+                                "field": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "enum": [
+                                    "not_a_number",
+                                    "negative_amount",
+                                    "too_many_decimals",
+                                    "amount_too_large"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "field",
+                                "reason"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "food_not_found"
+                                },
+                                "food_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "food_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "food_archived"
+                                },
+                                "food_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "food_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "not_a_product"
+                                },
+                                "food_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "food_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "barcode_not_found"
+                                },
+                                "barcode": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "barcode"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "package_not_found"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "package_removed"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "package_already_open"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "package_already_frozen"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "package_not_frozen"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "package_id_in_use"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "movement_id_in_use"
+                                },
+                                "movement_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "movement_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "package_changed_since_added"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "unknown_scan_id_in_use"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "food_not_stocked"
+                                },
+                                "food_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "food_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "food_has_packages"
+                                },
+                                "food_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "food_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "date_type_required"
+                                },
+                                "product_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "product_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "date_required"
+                                },
+                                "product_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "product_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "food_does_not_expire"
+                                },
+                                "product_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "product_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "amount_required"
+                                },
+                                "product_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "product_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "amount_not_allowed"
+                                },
+                                "product_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "product_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "package_size_unknown"
+                                },
+                                "product_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "product_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "package_count_mismatch"
+                                },
+                                "expected": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "given": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "expected",
+                                "given"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "no_package_to_remove"
+                                },
+                                "product_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "product_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "package_changed_since_read"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "current_updated_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id",
+                                "current_updated_at"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "deduction_exceeds_package"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "cook_applied_differently"
+                                },
+                                "cook_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "cook_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "cook_package_removed"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "product_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id",
+                                "product_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "cook_leftovers_touched"
+                                },
+                                "package_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "product_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "package_id",
+                                "product_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "shelf_life_changed_since_read"
+                                },
+                                "food_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "current_updated_at": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "food_id",
+                                "current_updated_at"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "settings_changed_since_read"
+                                },
+                                "current_updated_at": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "current_updated_at"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "blocked"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "BAD_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Bad Request"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/RecipesError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "FORBIDDEN"
+                        },
+                        "status": {
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Forbidden"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/RecipesError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Not Found"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/RecipesError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "CONFLICT"
+                        },
+                        "status": {
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Conflict"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/RecipesError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "REFUSED"
+                        },
+                        "status": {
+                          "const": 422
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "REFUSED"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/RecipesError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/events": {
       "get": {
         "operationId": "listEvents",
@@ -4379,6 +6885,94 @@
                           },
                           "type": {
                             "const": "recipes.recipe.changed"
+                          },
+                          "subject": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "time": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "data": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "specversion",
+                          "id",
+                          "source",
+                          "type",
+                          "subject",
+                          "time",
+                          "data"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "specversion": {
+                            "const": "1.0"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "source": {
+                            "const": "recipes"
+                          },
+                          "type": {
+                            "const": "recipes.cook.recorded"
+                          },
+                          "subject": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "time": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "data": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "specversion",
+                          "id",
+                          "source",
+                          "type",
+                          "subject",
+                          "time",
+                          "data"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "specversion": {
+                            "const": "1.0"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "source": {
+                            "const": "recipes"
+                          },
+                          "type": {
+                            "const": "recipes.cook.undone"
                           },
                           "subject": {
                             "type": "string",

@@ -15,6 +15,7 @@
   "dependencies": {
     "@gramstock/catalog-contract": "workspace:*",
     "@gramstock/recipes-contract": "workspace:*",
+    "@gramstock/stock-contract": "workspace:*",
     "@gramstock/shared": "workspace:*",
     "@gramstock/ui": "workspace:*",
     "@orpc/client": "1.17.4",

@@ -4,9 +4,12 @@
 import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
-import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
-import { IngredientNote, IngredientRecord, RecipeName, RecipeRecord, StepRecord, StepText } from "./records.ts";
+import { LocalDate, Timestamp } from "@gramstock/shared/dates";
+import { CookId, FoodId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { DateOrder } from "@gramstock/shared/printed-date";
+import { StockError } from "@gramstock/stock-contract/errors";
+import { DateType, PackageRecord, ShelfLifeDays } from "@gramstock/stock-contract/records";
+import { CookRecord, IngredientNote, IngredientRecord, RecipeName, RecipeRecord, StepRecord, StepText } from "./records.ts";
 
 /** One step as sent. Its position is its place in the list. */
 export const StepInput = z.object({ id: RecipeStepId, text: StepText });
@@ -93,6 +96,8 @@ export const RecipeView = z.object({
   finished: FinishedWeight,
   /** E5: the loop this recipe is in or leads into; while there is one it can't be calculated, planned or cooked. */
   loop: LoopPath.nullable(),
+  /** The newest cook that hasn't been undone, or null if it was never cooked. */
+  last_cook: CookRecord.nullable(),
 });
 export type RecipeView = z.infer<typeof RecipeView>;
 
@@ -103,6 +108,8 @@ export const RecipeSummary = z.object({
   loop: LoopPath.nullable(),
   /** The foods of its ingredients, each once, so a screen can search by ingredient. */
   food_ids: z.array(FoodId),
+  /** As in `RecipeView`. */
+  last_cook: CookRecord.nullable(),
 });
 export type RecipeSummary = z.infer<typeof RecipeSummary>;
 
@@ -165,3 +172,112 @@ export const StockCheck = z.object({
   missing: z.array(FoodId),
 });
 export type StockCheck = z.infer<typeof StockCheck>;
+
+/** F8: what cooking a batch would do, for the person to confirm. */
+export const PlanCookInput = z.object({
+  id: RecipeId,
+  /** The finished weight to make, in grams, above 0; null for the recipe's own. */
+  target_g: z.number().nullable().default(null),
+});
+export type PlanCookInput = z.input<typeof PlanCookInput>;
+
+/** What would be taken from one package (D7). */
+export const PlannedPackage = z.object({
+  package: PackageRecord,
+  /** What its date means, read from the product now; null if unknown. */
+  date_type: DateType.nullable(),
+  amount,
+  /** Set when the package is taken for a food that isn't its own product: a category holding it. */
+  for_food: FoodId.nullable(),
+  /** E5: set when it is taken only to make this sub-recipe's dish. */
+  for_dish: FoodId.nullable(),
+});
+export type PlannedPackage = z.infer<typeof PlannedPackage>;
+
+/** A food the batch needs of which nothing is in stock. */
+export const PlannedNothing = z.object({ food_id: FoodId, for_dish: FoodId.nullable() });
+export type PlannedNothing = z.infer<typeof PlannedNothing>;
+
+/** What a confirmation needs to know about the leftovers of a recipe's dish (D12, C1, C2). */
+export const LeftoverPlan = z.object({
+  /** B9a: the dish is never kept in stock, so there are no leftovers. */
+  not_stocked: z.boolean(),
+  /** Null while the dish has none: leftovers can't be added until it does. */
+  date_type: DateType.nullable(),
+  /** The dish's shelf lives, for the default date; null when not set. */
+  sealed_days: ShelfLifeDays.nullable(),
+  frozen_days: ShelfLifeDays.nullable(),
+  usually_frozen: z.boolean(),
+  /** The household's day, which a default date counts from. */
+  today: LocalDate,
+  /** C6: the order a date is typed in. */
+  date_order: DateOrder,
+});
+export type LeftoverPlan = z.infer<typeof LeftoverPlan>;
+
+export const CookStockPlan = z.object({
+  /** In the order the recipe uses their foods, each package once. */
+  packages: z.array(PlannedPackage),
+  nothing: z.array(PlannedNothing),
+  /** D11: what stock can't cover of the required amounts. */
+  shortfalls: z.array(z.object({ food_id: FoodId, amount })),
+  leftovers: LeftoverPlan,
+});
+export type CookStockPlan = z.infer<typeof CookStockPlan>;
+
+export const CookPlan = z.object({
+  recipe_id: RecipeId,
+  /** The batch the amounts are for: the asked target, else the finished weight; null when the recipe has none. */
+  target_g: Grams.nullable(),
+  finished: FinishedWeight,
+  /** Null without the stock module: a cook is then only recorded. */
+  stock: CookStockPlan.nullable(),
+});
+export type CookPlan = z.infer<typeof CookPlan>;
+
+/** F8: a confirmed cook. The caller chooses the IDs, so sending it twice cooks once. */
+export const CookRequest = z.object({
+  id: CookId,
+  recipe_id: RecipeId,
+  /** How much was made, in grams, above 0. */
+  made_g: z.number(),
+  /** How much of it was eaten at once, in grams: the rest is leftovers (D12). */
+  eaten_g: z.number().default(0),
+  /** E2: save `made_g` as the recipe's finished weight; only while that weight is estimated. */
+  save_finished_weight: z.boolean().default(false),
+  /** One entry per package, as the person left the plan's; an amount of 0 takes nothing. */
+  deductions: z.array(z.object({ package_id: PackageId, amount: z.number(), expected_updated_at: Timestamp })).max(2_000).default([]),
+  /** The plan's. */
+  shortfalls: z.array(z.object({ food_id: FoodId, amount: z.number() })).max(2_000).default([]),
+  /** The package the leftovers become; null when there are none to keep. */
+  leftovers: z
+    .object({
+      package_id: PackageId,
+      frozen: z.boolean(),
+      /** Null for a dish that doesn't expire. */
+      date: LocalDate.nullable(),
+      /** True when `date` is the default the screen worked out, not one typed. */
+      date_is_default: z.boolean(),
+    })
+    .nullable()
+    .default(null),
+});
+export type CookRequest = z.input<typeof CookRequest>;
+export type CookCommand = z.output<typeof CookRequest>;
+
+export const CookIdInput = z.object({ cook_id: CookId });
+export type CookIdInput = z.input<typeof CookIdInput>;
+
+/** What the cook workflow tells the module once stock has been taken from. */
+export const RecordCookInput = z.object({
+  id: CookId,
+  recipe_id: RecipeId,
+  made_g: z.number(),
+  save_finished_weight: z.boolean().default(false),
+  cooked_at: Timestamp,
+});
+export type RecordCookInput = z.input<typeof RecordCookInput>;
+
+/** F8a: whether a cook can be undone, and if not, why. */
+export const UndoCheck = z.object({ blocked: StockError.nullable() });
+export type UndoCheck = z.infer<typeof UndoCheck>;

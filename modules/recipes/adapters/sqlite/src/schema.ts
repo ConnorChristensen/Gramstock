@@ -59,6 +59,25 @@ export const recipesIngredient = sqliteTable(
   ],
 );
 
+export const recipesCook = sqliteTable(
+  "recipes_cook",
+  {
+    id: text("id").notNull(),
+    recipe_id: text("recipe_id").notNull(),
+    cooked_at: text("cooked_at").notNull(),
+    person_id: text("person_id"),
+    batch_g: integer("batch_g", { mode: "number" }).notNull(),
+    undone_at: text("undone_at"),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.id] }),
+    foreignKey({ columns: [table.recipe_id], foreignColumns: [recipesRecipe.id] }),
+    index("recipes_cook_by_recipe").on(table.recipe_id),
+  ],
+);
+
 /** The module's events (ERD section 12): saved in the transaction of the change, kept 30 days. */
 export const recipesEvent = sqliteTable(
   "recipes_event",

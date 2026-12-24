@@ -1,13 +1,13 @@
 // The recipes tables as Zod schemas (docs/features/e-recipes-and-nutrition/erd.md): what a storage adapter keeps
 // and what the module reads back. Fields are snake_case as in the ERD, which is also how they travel as JSON.
-// Only what the first build needs: no description, images, times, tags, templates, cooks, spoons, named portions
-// or "to taste" yet. Every row has created_at / updated_at (ERD rule 6.4).
+// Only what the first build needs: no description, images, times, tags, templates, containers, spoons, named
+// portions or "to taste" yet, and a cook has no plan entry. Every row has created_at / updated_at (ERD rule 6.4).
 import { z } from "zod";
 import { FoodName } from "@gramstock/catalog-contract/records";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { CookId, FoodId, PersonId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import { normalizeText } from "@gramstock/shared/text";
 
 /** A recipe's name is its dish's name in the food list, so it has a food name's limits. */
@@ -78,3 +78,18 @@ export const IngredientRecord = z.object({
   updated_at: Timestamp,
 });
 export type IngredientRecord = z.infer<typeof IngredientRecord>;
+
+/** recipes_cook: a batch made. What it took from stock and its leftovers are stock's, marked with its ID. */
+export const CookRecord = z.object({
+  id: CookId,
+  recipe_id: RecipeId,
+  cooked_at: Timestamp,
+  person_id: PersonId.nullable(),
+  /** How much was made. */
+  batch_g: Grams,
+  /** Set when the cook is undone (F8a): it stays, and no longer counts as cooked. */
+  undone_at: Timestamp.nullable(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type CookRecord = z.infer<typeof CookRecord>;

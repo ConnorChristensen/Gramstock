@@ -2,6 +2,7 @@
 // code in the contract does not compile until it has a message here.
 import { ORPCError } from "@orpc/client";
 import { RecipesError } from "@gramstock/recipes-contract/errors";
+import type { StockError } from "@gramstock/stock-contract/errors";
 import type { FoodId, RecipeId } from "@gramstock/shared/ids";
 import { loopChain } from "./loop.ts";
 import type { RecipesMessages } from "./messages.ts";
@@ -17,6 +18,52 @@ export function recipesErrorOf(error: unknown): RecipesError | null {
   }
   const parsed = RecipesError.safeParse(error.data);
   return parsed.success ? parsed.data : null;
+}
+
+/** Why stock refused a part of a cook or its undo (F8, F8a); codes a cook can't meet share one message. */
+export function stockRefusalMessage(t: RecipesMessages, refusal: StockError, names: Names): string {
+  switch (refusal.code) {
+    case "permission_denied":
+      return t("refused_permission");
+    case "package_changed_since_read":
+    case "package_removed":
+    case "deduction_exceeds_package":
+      return t("refused_package_changed");
+    case "cook_package_removed":
+      return t("refused_undo_removed", { name: names.food(refusal.product_id) });
+    case "cook_leftovers_touched":
+      return t("refused_undo_leftovers");
+    case "date_type_required":
+      return t("refused_date_type", { name: names.food(refusal.product_id) });
+    case "date_required":
+    case "food_does_not_expire":
+      return t("refused_cook_stale");
+    case "amount_not_allowed":
+    case "amount_required":
+    case "barcode_not_found":
+    case "cook_applied_differently":
+    case "food_archived":
+    case "food_has_packages":
+    case "food_not_found":
+    case "food_not_stocked":
+    case "invalid_amount":
+    case "invalid_input":
+    case "movement_id_in_use":
+    case "no_package_to_remove":
+    case "not_a_product":
+    case "package_already_frozen":
+    case "package_already_open":
+    case "package_changed_since_added":
+    case "package_count_mismatch":
+    case "package_id_in_use":
+    case "package_not_found":
+    case "package_not_frozen":
+    case "package_size_unknown":
+    case "settings_changed_since_read":
+    case "shelf_life_changed_since_read":
+    case "unknown_scan_id_in_use":
+      return t("refused_other");
+  }
 }
 
 export function errorMessage(t: RecipesMessages, error: unknown, names: Names): string {
@@ -45,6 +92,17 @@ export function errorMessage(t: RecipesMessages, error: unknown, names: Names): 
       return t("refused_amount");
     case "invalid_input":
       return t("refused_input", { field: refusal.field });
+    case "stock_refused":
+      return stockRefusalMessage(t, refusal.refusal, names);
+    case "cook_not_found":
+      return t("refused_cook_missing");
+    case "cook_unfinished":
+      return t("refused_cook_unfinished");
+    case "eaten_more_than_made":
+      return t("refused_eaten");
+    case "leftovers_mismatch":
+    case "finished_weight_known":
+      return t("refused_cook_stale");
     case "no_steps":
     case "unknown_step":
     case "no_cooking_has_no_finished_weight":

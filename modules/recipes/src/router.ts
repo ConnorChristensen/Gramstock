@@ -6,7 +6,7 @@ import type { Recipes } from "@gramstock/recipes-contract/api";
 import type { RecipesError } from "@gramstock/recipes-contract/errors";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
 import { recipesContract, recipesRefusals, refusalNameOf } from "@gramstock/recipes-contract/routes";
-import { recipeToWire, recipeViewToWire, scaledToWire, stockCheckToWire, summaryToWire } from "@gramstock/recipes-contract/wire";
+import { cookPlanToWire, recipeToWire, recipeViewToWire, scaledToWire, stockCheckToWire, summaryToWire } from "@gramstock/recipes-contract/wire";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
 
@@ -61,6 +61,8 @@ export function createRecipesRouter(recipes: Recipes) {
       const recipe = await recipes.recipeOfFood(context.request, input);
       return recipe === null ? null : recipeToWire(recipe);
     }),
+    planCook: os.planCook.handler(async ({ input, context }) => cookPlanToWire(await recipes.planCook(context.request, input))),
+    checkUndo: os.checkUndo.handler(({ input, context }) => recipes.checkUndo(context.request, input)),
     listEvents: os.listEvents.handler(({ input, context }) => recipes.listEvents(context.request, input)),
   });
 }

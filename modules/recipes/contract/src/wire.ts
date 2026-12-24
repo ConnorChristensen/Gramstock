@@ -3,11 +3,15 @@
 // place thousandths become numbers.
 import { z } from "zod";
 import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
-import { FinishedWeight, LineStock, RecipeSummary, RecipeView, ScaledRecipe, StockCheck } from "./inputs.ts";
-import { IngredientRecord, RecipeRecord } from "./records.ts";
+import { PackageWire } from "@gramstock/stock-contract/wire";
+import { CookPlan, CookStockPlan, FinishedWeight, LineStock, PlannedPackage, RecipeSummary, RecipeView, ScaledRecipe, StockCheck } from "./inputs.ts";
+import { CookRecord, IngredientRecord, RecipeRecord } from "./records.ts";
 
 export const RecipeWire = RecipeRecord.extend({ finished_weight_g: WireAmount.nullable() });
 export type RecipeWire = z.infer<typeof RecipeWire>;
+
+export const CookWire = CookRecord.extend({ batch_g: WireAmount });
+export type CookWire = z.infer<typeof CookWire>;
 
 export const IngredientWire = IngredientRecord.extend({ amount: WireAmount });
 export type IngredientWire = z.infer<typeof IngredientWire>;
@@ -15,10 +19,10 @@ export type IngredientWire = z.infer<typeof IngredientWire>;
 export const FinishedWeightWire = FinishedWeight.extend({ weight_g: WireAmount.nullable() });
 export type FinishedWeightWire = z.infer<typeof FinishedWeightWire>;
 
-export const RecipeViewWire = RecipeView.extend({ recipe: RecipeWire, ingredients: z.array(IngredientWire), finished: FinishedWeightWire });
+export const RecipeViewWire = RecipeView.extend({ recipe: RecipeWire, ingredients: z.array(IngredientWire), finished: FinishedWeightWire, last_cook: CookWire.nullable() });
 export type RecipeViewWire = z.infer<typeof RecipeViewWire>;
 
-export const RecipeSummaryWire = RecipeSummary.extend({ recipe: RecipeWire, finished: FinishedWeightWire });
+export const RecipeSummaryWire = RecipeSummary.extend({ recipe: RecipeWire, finished: FinishedWeightWire, last_cook: CookWire.nullable() });
 export type RecipeSummaryWire = z.infer<typeof RecipeSummaryWire>;
 
 export const ScaledRecipeWire = ScaledRecipe.extend({ target_g: WireAmount, ingredients: z.array(IngredientWire) });
@@ -44,11 +48,11 @@ function finishedToWire(finished: FinishedWeight): FinishedWeightWire {
 }
 
 export function recipeViewToWire(view: RecipeView): RecipeViewWire {
-  return { ...view, recipe: recipeToWire(view.recipe), ingredients: view.ingredients.map(ingredientToWire), finished: finishedToWire(view.finished) };
+  return { ...view, recipe: recipeToWire(view.recipe), ingredients: view.ingredients.map(ingredientToWire), finished: finishedToWire(view.finished), last_cook: view.last_cook === null ? null : cookToWire(view.last_cook) };
 }
 
 export function summaryToWire(summary: RecipeSummary): RecipeSummaryWire {
-  return { ...summary, recipe: recipeToWire(summary.recipe), finished: finishedToWire(summary.finished) };
+  return { ...summary, recipe: recipeToWire(summary.recipe), finished: finishedToWire(summary.finished), last_cook: summary.last_cook === null ? null : cookToWire(summary.last_cook) };
 }
 
 export function scaledToWire(scaled: ScaledRecipe): ScaledRecipeWire {
@@ -64,4 +68,35 @@ function lineToWire(line: LineStock): LineStockWire {
 
 export function stockCheckToWire(check: StockCheck): StockCheckWire {
   return { ...check, lines: check.lines.map(lineToWire) };
+}
+
+const PlannedPackageWire = PlannedPackage.extend({ package: PackageWire, amount: WireAmount });
+export type PlannedPackageWire = z.infer<typeof PlannedPackageWire>;
+const CookStockPlanWire = CookStockPlan.extend({
+  packages: z.array(PlannedPackageWire),
+  shortfalls: z.array(CookStockPlan.shape.shortfalls.element.extend({ amount: WireAmount })),
+});
+export type CookStockPlanWire = z.infer<typeof CookStockPlanWire>;
+export const CookPlanWire = CookPlan.extend({ target_g: WireAmount.nullable(), finished: FinishedWeightWire, stock: CookStockPlanWire.nullable() });
+export type CookPlanWire = z.infer<typeof CookPlanWire>;
+
+export function cookToWire(cook: CookRecord): CookWire {
+  return { ...cook, batch_g: toNumber(cook.batch_g) };
+}
+
+export function cookPlanToWire(plan: CookPlan): CookPlanWire {
+  const { stock } = plan;
+  return {
+    ...plan,
+    target_g: plan.target_g === null ? null : toNumber(plan.target_g),
+    finished: finishedToWire(plan.finished),
+    stock:
+      stock === null
+        ? null
+        : {
+            ...stock,
+            packages: stock.packages.map((entry) => ({ ...entry, package: { ...entry.package, size: toNumber(entry.package.size), remaining: toNumber(entry.package.remaining) }, amount: toNumber(entry.amount) })),
+            shortfalls: stock.shortfalls.map((short) => ({ ...short, amount: toNumber(short.amount) })),
+          },
+  };
 }

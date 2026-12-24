@@ -6,13 +6,13 @@
 import { asc, eq, gt, lt, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
+import { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/recipes-contract/storage";
 import type { RecipesStorage, RecipesTransaction } from "@gramstock/recipes-contract/storage";
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { recipesEvent, recipesIngredient, recipesRecipe, recipesStep } from "./schema.ts";
+import { recipesCook, recipesEvent, recipesIngredient, recipesRecipe, recipesStep } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -104,6 +104,36 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         }
         for (const row of ingredients) {
           db.insert(recipesIngredient).values(row).run();
+        }
+      }),
+
+    getCook: (id) =>
+      run(() => {
+        const row = db.select().from(recipesCook).where(eq(recipesCook.id, id)).get();
+        return row === undefined ? null : CookRecord.parse(row);
+      }),
+    listCooks: (recipeId) =>
+      run(() =>
+        db
+          .select()
+          .from(recipesCook)
+          .where(recipeId === null ? undefined : eq(recipesCook.recipe_id, recipeId))
+          .all()
+          .map((row) => CookRecord.parse(row)),
+      ),
+    insertCook: (row) =>
+      run(() => {
+        const made = db.insert(recipesCook).values(row).onConflictDoNothing().returning({ id: recipesCook.id }).all();
+        if (made.length === 0) {
+          throw new StorageConflict("recipes_cook");
+        }
+      }),
+    updateCook: (row) =>
+      run(() => {
+        const { id, ...changes } = row;
+        const made = db.update(recipesCook).set(changes).where(eq(recipesCook.id, id)).returning({ id: recipesCook.id }).all();
+        if (made.length === 0) {
+          throw new StorageNotFound("recipes_cook");
         }
       }),
 

@@ -2,7 +2,7 @@
 // Transactions run one at a time; one that throws changes nothing, since it works on a copy.
 import { StorageConflict, StorageNotFound } from "@gramstock/recipes-contract/storage";
 import type { RecipesStorage, RecipesTransaction } from "@gramstock/recipes-contract/storage";
-import type { IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
+import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 
@@ -11,6 +11,7 @@ interface Tables {
   recipes: Map<string, RecipeRecord>;
   steps: Map<string, StepRecord>;
   ingredients: Map<string, IngredientRecord>;
+  cooks: Map<string, CookRecord>;
   events: Map<string, EventRecord>;
 }
 
@@ -90,6 +91,23 @@ function transactionOver(tables: Tables): RecipesTransaction {
         }
       }),
 
+    getCook: (id) => Promise.resolve(copyOrNull(tables.cooks.get(id))),
+    listCooks: (recipeId) => Promise.resolve(rowsOf(tables.cooks, (row) => recipeId === null || row.recipe_id === recipeId)),
+    insertCook: (row) =>
+      done(() => {
+        if (tables.cooks.has(row.id)) {
+          throw new StorageConflict("recipes_cook");
+        }
+        tables.cooks.set(row.id, { ...row });
+      }),
+    updateCook: (row) =>
+      done(() => {
+        if (!tables.cooks.has(row.id)) {
+          throw new StorageNotFound("recipes_cook");
+        }
+        tables.cooks.set(row.id, { ...row });
+      }),
+
     insertEvent: (row) =>
       done(() => {
         if (tables.events.has(row.id)) {
@@ -120,7 +138,7 @@ function transactionOver(tables: Tables): RecipesTransaction {
 
 /** A new, empty in-memory storage. */
 export function createMemoryStorage(): RecipesStorage {
-  let tables: Tables = { recipes: new Map(), steps: new Map(), ingredients: new Map(), events: new Map() };
+  let tables: Tables = { recipes: new Map(), steps: new Map(), ingredients: new Map(), cooks: new Map(), events: new Map() };
   // Transactions queue up, so two calls never interleave their reads and writes.
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -131,6 +149,7 @@ export function createMemoryStorage(): RecipesStorage {
           recipes: copyTable(tables.recipes),
           steps: copyTable(tables.steps),
           ingredients: copyTable(tables.ingredients),
+          cooks: copyTable(tables.cooks),
           events: new Map(Array.from(tables.events, ([key, row]) => [key, copyEvent(row)])),
         };
         const result = await work(transactionOver(working));

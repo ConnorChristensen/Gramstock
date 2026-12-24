@@ -1,35 +1,67 @@
-// The part of stock recipes calls (`StockForRecipes`), kept in memory: how much there is of each product, and
-// what is never stocked. A category's stock is what the fake catalog puts inside it. The host's tests run
-// recipes on the real stock.
+// The part of stock recipes calls (`StockForRecipes`), kept in memory: how much there is of each product (one
+// package of it), its shelf-life settings, and what is never stocked. A category's stock is what the fake catalog
+// puts inside it. The dry run takes from each product in turn; the real draw order is stock's, and the host's
+// tests run recipes on the real stock.
 import type { StockForRecipes } from "@gramstock/recipes-contract/stock-port";
 import { StockFailure } from "@gramstock/stock-contract/errors";
-import type { AvailableView } from "@gramstock/stock-contract/inputs";
+import type { StockError } from "@gramstock/stock-contract/errors";
+import type { AvailableView, PlannedFood, ShelfLifeView } from "@gramstock/stock-contract/inputs";
+import type { DateType, PackageRecord } from "@gramstock/stock-contract/records";
 import { Grams } from "@gramstock/shared/amounts/gram";
-import { FoodId } from "@gramstock/shared/ids";
+import { LocalDate, Timestamp } from "@gramstock/shared/dates";
+import { CookId, FoodId, newId, PackageId } from "@gramstock/shared/ids";
 import { hasPermission } from "@gramstock/shared/request-context";
+import type { RequestContext } from "@gramstock/shared/request-context";
 import type { FakeCatalog } from "./fake-catalog.ts";
 
+const AT = Timestamp.parse("2026-02-01T09:00:00.000Z");
+
+export interface Shelf {
+  date_type?: DateType | null;
+  sealed_days?: number;
+  frozen_days?: number;
+  usually_frozen?: boolean;
+}
+
 export class FakeStock implements StockForRecipes {
-  private readonly held = new Map<FoodId, { amount: number; frozen: number }>();
+  private readonly held = new Map<FoodId, { id: PackageId; amount: number; frozen: number }>();
   private readonly untracked = new Set<FoodId>();
+  private readonly shelves = new Map<FoodId, Shelf>();
+  /** Why each of these cooks can't be undone. */
+  readonly blocked = new Map<CookId, StockError>();
   /** How often stock was asked, to see that a list is one call. */
   asked = 0;
 
   constructor(private readonly catalog: FakeCatalog) {}
 
-  /** Sets what is in stock of a product, in g or ml. */
-  put(product: FoodId, amount: number, frozen = 0): void {
-    this.held.set(product, { amount: amount * 1000, frozen: frozen * 1000 });
+  /** Sets what is in stock of a product, in g or ml, as one package. */
+  put(product: FoodId, amount: number, frozen = 0): PackageId {
+    const id = this.held.get(product)?.id ?? newId(PackageId);
+    this.held.set(product, { id, amount: amount * 1000, frozen: frozen * 1000 });
+    return id;
+  }
+
+  shelf(food: FoodId, settings: Shelf): void {
+    this.shelves.set(food, settings);
   }
 
   neverStocked(food: FoodId): void {
     this.untracked.add(food);
   }
 
-  availableMany: StockForRecipes["availableMany"] = async (context, { food_ids }) => {
+  private require(context: RequestContext): void {
     if (!hasPermission(context, "stock:read")) {
       throw new StockFailure({ code: "permission_denied", permission: "stock:read" });
     }
+  }
+
+  private async productsOf(context: RequestContext, food: FoodId): Promise<FoodId[]> {
+    const kind = this.catalog.foods.get(food)?.kind;
+    return kind === "category" ? (await this.catalog.descendants(context, { id: food })).map((view) => view.food.id) : [food];
+  }
+
+  availableMany: StockForRecipes["availableMany"] = async (context, { food_ids }) => {
+    this.require(context);
     this.asked += 1;
     const views: AvailableView[] = [];
     for (const id of food_ids.map((food) => FoodId.parse(food))) {
@@ -37,9 +69,7 @@ export class FakeStock implements StockForRecipes {
         views.push({ status: "not_stocked", food_id: id });
         continue;
       }
-      const kind = this.catalog.foods.get(id)?.kind;
-      const inside = kind === "category" ? (await this.catalog.descendants(context, { id })).map((view) => view.food.id) : [id];
-      const holdings = inside.flatMap((product) => {
+      const holdings = (await this.productsOf(context, id)).flatMap((product) => {
         const held = this.held.get(product);
         return held === undefined || held.amount === 0 ? [] : [{ product_id: product, amount: Grams.parse(held.amount), frozen: Grams.parse(held.frozen) }];
       });
@@ -47,5 +77,77 @@ export class FakeStock implements StockForRecipes {
       views.push({ status: "stocked", food_id: id, measure: "g", amount, packages: holdings.length, probably_empty: 0, left_out: [], holdings });
     }
     return views;
+  };
+
+  planDeductions: StockForRecipes["planDeductions"] = async (context, { lines }) => {
+    this.require(context);
+    const left = new Map([...this.held].map(([product, held]) => [product, held.amount]));
+    const foods = [...new Set(lines.map((line) => FoodId.parse(line.food_id)))];
+    const taken = new Map<FoodId, Map<FoodId, number>>(foods.map((food) => [food, new Map()]));
+    const short = new Map<FoodId, number>();
+    for (const optional of [false, true]) {
+      for (const food of foods) {
+        let wanted = lines.filter((line) => line.food_id === food && (line.optional ?? false) === optional).reduce((sum, line) => sum + Math.round(line.amount * 1000), 0);
+        for (const product of await this.productsOf(context, food)) {
+          const take = Math.min(wanted, left.get(product) ?? 0);
+          if (take === 0) {
+            continue;
+          }
+          wanted -= take;
+          left.set(product, (left.get(product) ?? 0) - take);
+          const from = taken.get(food);
+          from?.set(product, (from.get(product) ?? 0) + take);
+        }
+        if (!optional) {
+          short.set(food, wanted);
+        }
+      }
+    }
+    return {
+      foods: foods.map((food): PlannedFood => {
+        if (this.untracked.has(food)) {
+          return { status: "not_stocked", food_id: food };
+        }
+        const needed = lines.filter((line) => line.food_id === food).reduce((sum, line) => sum + Math.round(line.amount * 1000), 0);
+        const deductions = [...(taken.get(food) ?? [])].map(([product, amount]) => ({ package: this.packageOf(product), amount: Grams.parse(amount) }));
+        return { status: "stocked", food_id: food, measure: "g", needed: Grams.parse(needed), short: Grams.parse(short.get(food) ?? 0), left_out: [], deductions };
+      }),
+    };
+  };
+
+  private packageOf(product: FoodId): PackageRecord {
+    const held = this.held.get(product);
+    if (held === undefined) {
+      throw new StockFailure({ code: "food_not_found", food_id: product });
+    }
+    const amount = Grams.parse(held.amount);
+    return { id: held.id, product_id: product, size: amount, remaining: amount, opened_at: null, frozen: false, frozen_at: null, thawed_at: null, date: LocalDate.parse("2026-04-01"), date_origin: "printed", added_via: "manual", cook_id: null, removed_at: null, removed_as: null, created_at: AT, updated_at: AT };
+  }
+
+  effectiveShelfLife: StockForRecipes["effectiveShelfLife"] = (context, { food_id }) => {
+    this.require(context);
+    const id = FoodId.parse(food_id);
+    const settings = this.shelves.get(id) ?? {};
+    const of = <Value>(value: Value | null | undefined) => (value === undefined || value === null ? { kind: "unset" as const } : { kind: "own" as const, value });
+    const view: ShelfLifeView = {
+      food_id: id,
+      date_type: of(settings.date_type === undefined ? "best_before" : settings.date_type),
+      sealed_days: of(settings.sealed_days),
+      opened_days: of<number>(null),
+      frozen_days: of(settings.frozen_days),
+      thawed_days: of<number>(null),
+      usually_frozen: of(settings.usually_frozen),
+    };
+    return Promise.resolve(view);
+  };
+
+  householdSettings: StockForRecipes["householdSettings"] = (context) => {
+    this.require(context);
+    return Promise.resolve({ caution: "typical", reminder_time: null, printed_date_order: "dmy", updated_at: null });
+  };
+
+  checkUndoCook: StockForRecipes["checkUndoCook"] = (context, { cook_id }) => {
+    this.require(context);
+    return Promise.resolve(this.blocked.get(CookId.parse(cook_id)) ?? null);
   };
 }

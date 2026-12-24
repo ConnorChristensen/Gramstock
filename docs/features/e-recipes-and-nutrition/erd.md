@@ -131,10 +131,12 @@ A batch made.
 | plan_entry_id | ref → planner.entry, null | when cooked from the plan |
 | undone_at | timestamp, null | F8a; see [D](../d-stock/erd.md) for when undo is allowed |
 
+Built so far without `scale`, `weighed_gross_g`, `container_id` and `plan_entry_id`. Cooks are never deleted: the newest one not undone is the recipe's "last cooked".
+
 The cook's deductions are the `stock_movement` rows with its `cook_id`; its leftovers are the `stock_package` with its `cook_id`.
 
 ## Cooking, step by step (E5, F8, D7)
-1. Recipes expands the recipe tree for the batch size. For each sub-recipe ingredient, it asks stock how much of that output product is available; that part comes from leftovers, the rest is expanded into its own ingredients, scaled, level by level.
+1. Recipes expands the recipe tree for the batch size. For each sub-recipe ingredient, it asks stock how much of that output product is available; that part comes from leftovers (the required lines before the optional ones), the rest is expanded into its own ingredients, scaled, level by level. Everything made for an optional sub-recipe is optional. A dish never kept in stock (B9a) is neither deducted nor expanded, and one with no recipe or ingredients is asked for in full. `plan_cook` gives the result as one entry per package.
 2. Recipes asks stock for a dry run of the deductions and shows the whole tree to confirm (adjustable).
 3. On confirm: stock applies the deductions and records shortfalls, recipes writes the `recipes_cook`, and stock adds the leftovers package (batch minus the portions served). Optional ingredients are deducted, but a missing one is no shortfall ([decision](../../decisions/recipes.md#2026-12-24-optional-ingredients-are-deducted-and-a-missing-one-is-no-shortfall)). If stock refuses because a package changed, nothing is written and it is planned again ([decision](../../decisions/recipes.md#2026-12-24-a-cook-takes-from-stock-before-it-is-recorded)).
 4. Without the stock module, steps 1–3 skip stock: the cook is recorded and nothing is deducted.

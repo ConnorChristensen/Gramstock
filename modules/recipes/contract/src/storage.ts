@@ -5,8 +5,8 @@
 // throws `StorageConflict`; an `update` of a missing row throws `StorageNotFound`; rows returned are copies.
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { EventId, FoodId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
-import type { IngredientRecord, RecipeRecord, StepRecord } from "./records.ts";
+import type { CookId, EventId, FoodId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "./records.ts";
 
 /** An insert would duplicate a key. */
 export class StorageConflict extends Error {
@@ -46,6 +46,12 @@ export interface RecipesTransaction {
   listAllIngredients(): Promise<IngredientRecord[]>;
   /** Replaces all of a recipe's steps and ingredients with these. */
   replaceContents(recipeId: RecipeId, steps: readonly StepRecord[], ingredients: readonly IngredientRecord[]): Promise<void>;
+
+  getCook(id: CookId): Promise<CookRecord | null>;
+  /** Cooks, undone ones included, of one recipe or of all for null, in no particular order. */
+  listCooks(recipeId: RecipeId | null): Promise<CookRecord[]>;
+  insertCook(row: CookRecord): Promise<void>;
+  updateCook(row: CookRecord): Promise<void>;
 
   /** Saves an event with the change that caused it (ERD section 12). */
   insertEvent(row: EventRecord): Promise<void>;

@@ -16,6 +16,7 @@ export async function viaStock<Result>(work: () => Promise<Result>): Promise<Res
       if (refusal.code === "food_not_found") {
         return fail({ code: "food_not_found", food_id: refusal.food_id });
       }
+      return fail({ code: "stock_refused", refusal });
     }
     throw error;
   }

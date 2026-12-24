@@ -7,16 +7,20 @@
 // are repeat-safe, so sending the save again finishes one that failed in between.
 import {
   CheckStockInput,
+  CookIdInput,
+  CookRequest,
   CreateRecipeInput,
   OutputFoodInput,
+  PlanCookInput,
   RecipeIdInput,
+  RecordCookInput,
   ScaleRecipeInput,
   UpdateRecipeInput,
 } from "@gramstock/recipes-contract/inputs";
 import type { CreateRecipeCommand, LineStock, LoopLink, RecipeView } from "@gramstock/recipes-contract/inputs";
 import type { Recipes } from "@gramstock/recipes-contract/api";
 import type { CatalogForRecipes } from "@gramstock/recipes-contract/catalog-port";
-import type { IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
+import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
 import type { StockForRecipes } from "@gramstock/recipes-contract/stock-port";
 import type { RecipesStorage } from "@gramstock/recipes-contract/storage";
 import type { AvailableView } from "@gramstock/stock-contract/inputs";
@@ -28,10 +32,11 @@ import type { Measure } from "@gramstock/shared/amounts/shared";
 import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
-import type { FoodId, RecipeId } from "@gramstock/shared/ids";
+import type { CookId, FoodId, RecipeId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { createSerializer } from "@gramstock/shared/serializer";
 import { viaCatalog } from "./catalog-access.ts";
+import { cookStockPlan, leftoverPlan } from "./cook-plan.ts";
 import { checkBatch } from "./cookable.ts";
 import type { Batch, Dish } from "./cookable.ts";
 import { eventOf, publish } from "./events.ts";
@@ -63,6 +68,12 @@ interface Contents {
   readonly ingredients: readonly IngredientRecord[];
 }
 
+/** The newest cook that hasn't been undone (F8a). */
+function lastCookOf(cooks: readonly CookRecord[]): CookRecord | null {
+  const stood = cooks.filter((cook) => cook.undone_at === null).sort((a, b) => (a.cooked_at < b.cooked_at || (a.cooked_at === b.cooked_at && a.id < b.id) ? -1 : 1));
+  return stood.at(-1) ?? null;
+}
+
 function systemNow(): Timestamp {
   return timestampFromMillis(Date.now());
 }
@@ -89,6 +100,10 @@ function positiveAmount(measure: Measure, value: number, field: string): Ingredi
 
 function positiveGrams(value: number, field: string): Grams {
   return Grams.parse(positiveAmount("g", value, field));
+}
+
+function gramsFromZero(value: number, field: string): number {
+  return value === 0 ? 0 : positiveGrams(value, field);
 }
 
 /** What the person typed, as text, to tell whether a repeated or unchanged save would change anything. */
@@ -242,19 +257,40 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     };
   }
 
-  function viewOf(contents: Contents, loop: LoopLink[] | null): RecipeView {
+  function viewOf(contents: Contents, loop: LoopLink[] | null, lastCook: CookRecord | null): RecipeView {
     return {
       recipe: contents.recipe,
       steps: [...contents.steps],
       ingredients: [...contents.ingredients],
       finished: finishedWeightOf(contents.recipe, contents.ingredients),
       loop,
+      last_cook: lastCook,
     };
   }
 
   async function read(context: RequestContext, id: RecipeId): Promise<RecipeView> {
     const contents = await requireContents(id);
-    return viewOf(contents, loopFrom(await graph(context), id));
+    const cooks = await storage.transaction((tx) => tx.listCooks(id));
+    return viewOf(contents, loopFrom(await graph(context), id), lastCookOf(cooks));
+  }
+
+  async function requireCook(id: CookId): Promise<CookRecord> {
+    return (await storage.transaction((tx) => tx.getCook(id))) ?? fail({ code: "cook_not_found", cook_id: id });
+  }
+
+  /** A recipe that can be cooked: not deleted and in no loop (E5). */
+  async function readCookable(context: RequestContext, id: RecipeId): Promise<RecipeView> {
+    const view = await read(context, id);
+    if (view.recipe.archived_at !== null) {
+      return fail({ code: "recipe_archived", recipe_id: id });
+    }
+    return view.loop === null ? view : fail({ code: "recipe_loop", path: view.loop });
+  }
+
+  /** The dishes and stock a batch of one recipe can draw on. */
+  async function kitchenFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: IngredientRecord[]) {
+    const others = (await standing()).filter((row) => row.recipe.id !== recipe.id);
+    return kitchen(context, source, [...others, { recipe, ingredients }]);
   }
 
   /** The rows a save asks for. Every ingredient's food must exist and be in the food list. */
@@ -447,6 +483,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       requirePermission(context, "recipes:read");
       const stored = await standing();
       const uses = await graph(context);
+      const cooks = await storage.transaction((tx) => tx.listCooks(null));
       const byName = new Intl.Collator(context.locale);
       return stored
         .sort((a, b) => byName.compare(a.recipe.name, b.recipe.name) || (a.recipe.id < b.recipe.id ? -1 : 1))
@@ -455,6 +492,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           finished: finishedWeightOf(recipe, ingredients),
           loop: loopFrom(uses, recipe.id),
           food_ids: [...new Set(ingredients.map((ingredient) => ingredient.food_id))],
+          last_cook: lastCookOf(cooks.filter((cook) => cook.recipe_id === recipe.id)),
         }));
     },
 
@@ -500,8 +538,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         return null;
       }
       const ingredients = target === null ? view.ingredients : scaledTo(view.ingredients, target, finished);
-      const others = (await standing()).filter((row) => row.recipe.id !== input.id);
-      const { dishes, stock: views } = await kitchen(context, stock, [...others, { recipe: view.recipe, ingredients }]);
+      const { dishes, stock: views } = await kitchenFor(context, stock, view.recipe, ingredients);
       const batch = checkBatch(ingredients, dishes, views);
       return { recipe_id: input.id, lines: ingredients.map((line) => lineStock(line, batch, views)), missing: [...batch.missing] };
     },
@@ -510,6 +547,137 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       requirePermission(context, "recipes:read");
       const input = parseInput(OutputFoodInput, raw);
       return storage.transaction((tx) => tx.getRecipeByOutput(input.food_id));
+    },
+
+    async planCook(context, raw) {
+      requirePermission(context, "recipes:read");
+      const input = parseInput(PlanCookInput, raw);
+      const target = input.target_g === null ? null : positiveGrams(input.target_g, "target_g");
+      const view = await readCookable(context, input.id);
+      const finished = view.finished.weight_g;
+      let { ingredients } = view;
+      if (target !== null) {
+        if (finished === null) {
+          return fail({ code: "no_finished_weight", recipe_id: input.id });
+        }
+        ingredients = scaledTo(ingredients, target, finished);
+      }
+      const plan = { recipe_id: input.id, target_g: target ?? finished, finished: view.finished };
+      if (stock === undefined) {
+        return { ...plan, stock: null };
+      }
+      const around = await kitchenFor(context, stock, view.recipe, ingredients);
+      return { ...plan, stock: await cookStockPlan(context, stock, around, view.recipe, ingredients, now()) };
+    },
+
+    async checkCook(context, raw) {
+      requirePermission(context, "recipes:write");
+      const input = parseInput(CookRequest, raw);
+      const view = await readCookable(context, input.recipe_id);
+      const made = positiveGrams(input.made_g, "made_g");
+      const left = made - gramsFromZero(input.eaten_g, "eaten_g");
+      if (left < 0) {
+        fail({ code: "eaten_more_than_made" });
+      }
+      if (input.save_finished_weight) {
+        if (view.recipe.no_cooking) {
+          fail({ code: "no_cooking_has_no_finished_weight" });
+        }
+        if (view.recipe.finished_weight_g !== null) {
+          fail({ code: "finished_weight_known", recipe_id: input.recipe_id });
+        }
+      }
+      if (stock === undefined) {
+        if (input.leftovers !== null || input.deductions.length > 0 || input.shortfalls.length > 0) {
+          fail({ code: "invalid_input", field: "deductions", reason: "no_stock" });
+        }
+        return;
+      }
+      const leftovers = await leftoverPlan(context, stock, view.recipe, now());
+      const kept = left > 0 && !leftovers.not_stocked;
+      if (kept !== (input.leftovers !== null)) {
+        fail({ code: "leftovers_mismatch" });
+      }
+      if (input.leftovers === null) {
+        return;
+      }
+      // What stock would refuse when the leftovers are added, found before anything is taken out.
+      const dish = view.recipe.output_food_id;
+      if (leftovers.date_type === null) {
+        fail({ code: "stock_refused", refusal: { code: "date_type_required", product_id: dish } });
+      }
+      if (leftovers.date_type === "none" && input.leftovers.date !== null) {
+        fail({ code: "stock_refused", refusal: { code: "food_does_not_expire", product_id: dish } });
+      }
+      if (leftovers.date_type !== "none" && input.leftovers.date === null) {
+        fail({ code: "stock_refused", refusal: { code: "date_required", product_id: dish } });
+      }
+    },
+
+    async recordCook(context, raw) {
+      requirePermission(context, "recipes:write");
+      const input = parseInput(RecordCookInput, raw);
+      const made = positiveGrams(input.made_g, "made_g");
+      return oneSave(async () => {
+        const { recipe: known } = await requireContents(input.recipe_id);
+        return storage.transaction(async (tx) => {
+          const earlier = await tx.getCook(input.id);
+          if (earlier !== null) {
+            return earlier.recipe_id === known.id && earlier.batch_g === made ? earlier : fail({ code: "id_in_use", id: input.id });
+          }
+          const stamp = now();
+          const cook: CookRecord = {
+            id: input.id,
+            recipe_id: known.id,
+            cooked_at: input.cooked_at,
+            person_id: context.person,
+            batch_g: made,
+            undone_at: null,
+            created_at: stamp,
+            updated_at: stamp,
+          };
+          await tx.insertCook(cook);
+          // E2: only over an estimate, so a weight saved meanwhile stays.
+          const recipe = await tx.getRecipe(known.id);
+          if (input.save_finished_weight && recipe !== null && recipe.finished_weight_g === null && !recipe.no_cooking && recipe.archived_at === null) {
+            const changed = nextVersion(stamp, recipe.updated_at);
+            await tx.updateRecipe({ ...recipe, finished_weight_g: made, finished_weight_set_at: changed, updated_at: changed });
+            await publish(tx, stamp, { type: "recipes.recipe.changed", subject: recipe.id, data: {} });
+          }
+          await publish(tx, stamp, { type: "recipes.cook.recorded", subject: cook.id, data: {} });
+          return cook;
+        });
+      });
+    },
+
+    async getCook(context, raw) {
+      requirePermission(context, "recipes:read");
+      return requireCook(parseInput(CookIdInput, raw).cook_id);
+    },
+
+    async markCookUndone(context, raw) {
+      requirePermission(context, "recipes:write");
+      const { cook_id } = parseInput(CookIdInput, raw);
+      return oneSave(async () => {
+        const cook = await requireCook(cook_id);
+        if (cook.undone_at !== null) {
+          return cook;
+        }
+        const stamp = nextVersion(now(), cook.updated_at);
+        const undone = { ...cook, undone_at: stamp, updated_at: stamp };
+        await storage.transaction(async (tx) => {
+          await tx.updateCook(undone);
+          await publish(tx, stamp, { type: "recipes.cook.undone", subject: cook_id, data: {} });
+        });
+        return undone;
+      });
+    },
+
+    async checkUndo(context, raw) {
+      requirePermission(context, "recipes:read");
+      const { cook_id } = parseInput(CookIdInput, raw);
+      await requireCook(cook_id);
+      return { blocked: stock === undefined ? null : await viaStock(() => stock.checkUndoCook(context, { cook_id })) };
     },
 
     async listEvents(context, raw) {

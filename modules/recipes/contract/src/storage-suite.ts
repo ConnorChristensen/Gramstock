@@ -5,9 +5,9 @@
 import { gram } from "@gramstock/shared/amounts/gram";
 import { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { EventId, FoodId, newId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { CookId, EventId, FoodId, newId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import { IngredientNote, RecipeName, StepText } from "./records.ts";
-import type { IngredientRecord, RecipeRecord, StepRecord } from "./records.ts";
+import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "./records.ts";
 import { StorageConflict, StorageNotFound } from "./storage.ts";
 import type { RecipesStorage } from "./storage.ts";
 
@@ -150,6 +150,29 @@ export function storageTests(create: () => RecipesStorage): StorageTest[] {
       expectData(await tx.listRecipes(), [], "no recipe");
       expectData(await tx.listEvents(null, 10), [], "no event");
     });
+  });
+
+  add("cooks are read by ID and by recipe, and updated", async (storage) => {
+    const [chili, soup] = [recipe("Test Chili"), recipe("Test Soup")];
+    const cook = (of: RecipeRecord): CookRecord => ({ id: newId(CookId), recipe_id: of.id, cooked_at: T1, person_id: null, batch_g: gram.of(1500.5), undone_at: null, created_at: T1, updated_at: T1 });
+    const [first, second] = [cook(chili), cook(soup)];
+    await storage.transaction(async (tx) => {
+      await tx.insertRecipe(chili);
+      await tx.insertRecipe(soup);
+      await tx.insertCook(first);
+      await tx.insertCook(second);
+    });
+    await storage.transaction(async (tx) => {
+      expectData(await tx.getCook(first.id), first, "getCook");
+      expectData(await tx.getCook(newId(CookId)), null, "unknown cook");
+      expectData(await tx.listCooks(chili.id), [first], "cooks of a recipe");
+      check((await tx.listCooks(null)).length === 2, "all cooks");
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.insertCook(first)), StorageConflict, "same cook ID");
+    await expectThrows(() => storage.transaction((tx) => tx.updateCook(cook(chili))), StorageNotFound, "missing cook");
+    const undone = { ...first, undone_at: T2, updated_at: T2 };
+    await storage.transaction((tx) => tx.updateCook(undone));
+    expectData(await storage.transaction((tx) => tx.getCook(first.id)), undone, "updated cook");
   });
 
   add("events are read after one, oldest first, and old ones deleted", async (storage) => {
