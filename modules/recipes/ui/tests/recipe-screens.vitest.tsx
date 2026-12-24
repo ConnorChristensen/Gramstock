@@ -11,6 +11,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { RecipesApiProvider, type RecipesApi } from "../src/api.tsx";
+import { CookConfirmation } from "../src/cook-confirmation.tsx";
 import { RecipeEditor } from "../src/recipe-editor.tsx";
 import { RecipeList } from "../src/recipe-list.tsx";
 import { RecipePage } from "../src/recipe-page.tsx";
@@ -67,6 +68,20 @@ const COOKABLE = [
   { recipe_id: SAUCE, missing: [] },
 ];
 
+/** Cooking the chili: a sealed bag of onions, 300 g of which 200 go, no beans, and a dish that freezes for 90 days. */
+const PACKAGE = { id: uuid(40), product_id: ONIONS, size: 300, remaining: 300, opened_at: null, frozen: false, frozen_at: null, thawed_at: null, date: "2026-06-01", date_origin: "printed", added_via: "manual", cook_id: null, removed_at: null, removed_as: null, created_at: VERSION, updated_at: VERSION };
+const PLAN = {
+  recipe_id: CHILI,
+  target_g: 500,
+  finished: { weight_g: 500, estimated: true },
+  stock: {
+    packages: [{ package: PACKAGE, date_type: "best_before", amount: 200, for_food: null, for_dish: null }],
+    nothing: [{ food_id: BEANS, for_dish: SAUCE_DISH }],
+    shortfalls: [{ food_id: BEANS, amount: 100 }],
+    leftovers: { not_stocked: false, date_type: "best_before", sealed_days: 3, frozen_days: 90, usually_frozen: false, today: "2026-03-01", date_order: "dmy" },
+  },
+};
+
 function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean } = {}) {
   const calls: Call[] = [];
   const chili = {
@@ -75,6 +90,7 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
     ingredients: [line(30, 20, 0, options.ingredient ?? ONIONS, 200), line(31, 21, 0, SAUCE_DISH, 300)],
     finished: { weight_g: 500, estimated: true },
     loop: null,
+    last_cook: null,
   };
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
@@ -95,9 +111,13 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
           return Promise.resolve(structuredClone(options.open === "sauce" ? { ...chili, recipe: recipe(SAUCE, SAUCE_DISH, "Test Sauce"), steps: [], ingredients: [] } : chili));
         case "listRecipes":
           return Promise.resolve([
-            { recipe: chili.recipe, finished: chili.finished, loop: null, food_ids: [ONIONS, SAUCE_DISH] },
-            { recipe: { ...recipe(SAUCE, SAUCE_DISH, "Test Sauce"), finished_weight_g: 1500 }, finished: { weight_g: 1500, estimated: false }, loop: null, food_ids: [BEANS] },
+            { recipe: chili.recipe, finished: chili.finished, loop: null, food_ids: [ONIONS, SAUCE_DISH], last_cook: null },
+            { recipe: { ...recipe(SAUCE, SAUCE_DISH, "Test Sauce"), finished_weight_g: 1500 }, finished: { weight_g: 1500, estimated: false }, loop: null, food_ids: [BEANS], last_cook: null },
           ]);
+        case "planCook":
+          return Promise.resolve(structuredClone(PLAN));
+        case "cookRecipe":
+          return Promise.resolve({ id: body["id"], recipe_id: CHILI, cooked_at: VERSION, person_id: null, batch_g: body["made_g"], undone_at: null, created_at: VERSION, updated_at: VERSION });
         case "cookableRecipes":
           return Promise.resolve(options.stock === true ? COOKABLE : null);
         case "checkStock":
@@ -132,7 +152,7 @@ test("the list shows each finished weight, marks an estimate, and searches by re
   show(fakeHost().api, <RecipeList locale="en" />);
   expect(await screen.findByRole("link", { name: "Test Chili" })).toBeTruthy();
   expect(screen.getByRole("row", { name: /Test Chili.*500 g.*estimated/u })).toBeTruthy();
-  expect(screen.getByRole("row", { name: /Test Sauce.*1,500 g$/u })).toBeTruthy();
+  expect(screen.getByRole("row", { name: /Test Sauce.*1,500 g ?Never$/u })).toBeTruthy();
 
   await user.type(screen.getByRole("searchbox"), "beans");
   await waitFor(() => { expect(screen.queryByRole("link", { name: "Test Chili" })).toBeNull(); });
@@ -352,4 +372,45 @@ test("deleting asks once and names the recipes that use this one", async () => {
   await user.click(screen.getByRole("button", { name: "Yes, delete Test Sauce" }));
   await waitFor(() => { expect(done).toEqual(["deleted"]); });
   expect(host.writes().map((call) => call.path)).toEqual(["archiveRecipe"]);
+});
+
+test("F8: the confirmation shows what each package keeps, and saves what was changed with the leftovers", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost();
+  const saved = vi.fn();
+  show(host.api, <CookConfirmation locale="en" recipeId={CHILI} make={null} onSaved={saved} />);
+  expect(await screen.findByRole("heading", { name: "Test Chili is cooked" })).toBeTruthy();
+  expect(await screen.findByText("Loose, best before Jun 1, 2026")).toBeTruthy();
+  expect(screen.getByText("100 g left")).toBeTruthy();
+  expect(screen.getByText("To make Test Sauce, loose, none in stock")).toBeTruthy();
+
+  const take = screen.getByRole("textbox", { name: "Take out of Test Onions" });
+  await user.clear(take);
+  await user.type(take, "301");
+  expect(screen.getByText("Type from 0 to 300 g.")).toBeTruthy();
+  await user.clear(take);
+  await user.type(take, "300");
+  expect(screen.getByText("Used up")).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Save as cooked" }));
+  expect(host.calls.some((call) => call.path === "cookRecipe")).toBe(false);
+  await user.type(screen.getByRole("textbox", { name: /Eaten now/u }), "200");
+  expect(screen.getByText("300 g, as one package of Test Chili (leftovers).")).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: /Best before date/u })).toHaveProperty("value", "04-03-26");
+  await user.click(screen.getByRole("checkbox", { name: "Put it in the freezer" }));
+  expect(screen.getByRole("textbox", { name: /Best before date/u })).toHaveProperty("value", "30-05-26");
+  await user.click(screen.getByRole("checkbox", { name: "Save as the recipe's finished weight" }));
+  await user.click(screen.getByRole("button", { name: "Save as cooked" }));
+
+  await waitFor(() => { expect(saved).toHaveBeenCalledWith(CHILI); });
+  const sent = host.calls.find((call) => call.path === "cookRecipe")?.input;
+  expect(sent).toMatchObject({
+    recipe_id: CHILI,
+    made_g: 500,
+    eaten_g: 200,
+    save_finished_weight: true,
+    deductions: [{ package_id: PACKAGE.id, amount: 300, expected_updated_at: VERSION }],
+    shortfalls: PLAN.stock.shortfalls,
+    leftovers: { frozen: true, date: "2026-05-30", date_is_default: true },
+  });
 });

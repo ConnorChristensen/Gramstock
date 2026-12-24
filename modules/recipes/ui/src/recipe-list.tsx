@@ -15,6 +15,7 @@ import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { useFoodName } from "./foods.ts";
 import { amountText, namesText } from "./format.ts";
+import { lastCookedCell } from "./last-cooked.ts";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
 
 const PAGE = "mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:p-6";
@@ -117,6 +118,7 @@ export function RecipeList(props: { locale: Locale }) {
                 <tr>
                   <th scope="col" className="border-b px-2 py-2.5 text-start font-medium sm:px-4">{t("column_recipe")}</th>
                   <th scope="col" className="border-b px-2 py-2.5 text-end font-medium sm:px-4">{t("column_weight")}</th>
+                  <th scope="col" className="hidden border-b px-2 py-2.5 text-start font-medium sm:table-cell sm:px-4">{t("column_last_cooked")}</th>
                   {stock === null ? null : <th scope="col" className="border-b px-2 py-2.5 text-start font-medium sm:px-4">{t("column_stock")}</th>}
                 </tr>
               </thead>
@@ -187,6 +189,7 @@ function Row(props: { t: RecipesMessages; locale: Locale; summary: RecipeSummary
         {weight === null ? <span className="text-muted-foreground">{t("no_weight")}</span> : amountText(weight, "g", props.locale)}
         {summary.finished.estimated ? <span className="block text-xs text-muted-foreground">{t("estimated")}</span> : null}
       </td>
+      <td className="hidden border-b px-2 py-1 whitespace-nowrap text-muted-foreground sm:table-cell sm:px-4">{lastCookedCell(t, summary.last_cook?.cooked_at ?? null, props.locale)}</td>
       {props.stock === null ? null : (
         <td className="border-b px-2 py-1 sm:px-4">
           <Cookability t={t} locale={props.locale} missing={props.stock.missing} names={props.names} />

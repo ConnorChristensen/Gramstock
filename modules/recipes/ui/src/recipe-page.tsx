@@ -2,7 +2,7 @@
 // One recipe to read and scale (E1, E7): its ingredients in step order, the steps beside them, each with its own.
 // With stock, each ingredient says what there is of it (E8). Choosing an ingredient opens its food beside the recipe (E1).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, CircleAlert, Pencil, RotateCcw, X } from "lucide-react";
+import { Check, ChevronLeft, CookingPot, CircleAlert, Pencil, RotateCcw, X } from "lucide-react";
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { IngredientWire, LineStockWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
@@ -15,6 +15,8 @@ import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@gramstock/ui/components/tabs";
 import { useMediaQuery } from "@gramstock/ui/hooks/use-media-query";
 import { useRecipesApi } from "./api.tsx";
+import { lastCookedSentence } from "./last-cooked.ts";
+import { UndoCook } from "./undo-cook.tsx";
 import { recipesErrorOf } from "./errors.ts";
 import { isDish, useFoodName } from "./foods.ts";
 import { amountText, namesText, scaledText } from "./format.ts";
@@ -185,17 +187,32 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-2xl font-semibold break-words">{view.recipe.name}</h1>
+          <div className="flex flex-wrap items-center gap-x-2">
           <p className="text-sm text-muted-foreground">
             {finished === null ? t("finished_line_unknown") : t(view.finished.estimated ? "finished_line_estimated" : "finished_line", { weight: amountText(finished, "g", locale) })}
+            {view.last_cook === null ? null : ` ${lastCookedSentence(t, view.last_cook.cooked_at, locale)}`}
           </p>
+          {view.last_cook === null ? null : <UndoCook key={view.last_cook.id} t={t} locale={locale} cook={view.last_cook} recipeName={view.recipe.name} />}
+          </div>
           <a href={`/foods/${view.recipe.output_food_id}`} className="w-fit py-1 text-sm underline">{t("dish_link", { name: view.recipe.name })}</a>
         </div>
-        <Button asChild variant="outline" className="h-11 px-4">
-          <a href={`/recipes/${view.recipe.id}/edit`}>
-            <Pencil className="size-4" aria-hidden="true" />
-            {t("edit")}
-          </a>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" className="h-11 px-4">
+            <a href={`/recipes/${view.recipe.id}/edit`}>
+              <Pencil className="size-4" aria-hidden="true" />
+              {t("edit")}
+            </a>
+          </Button>
+          {/* A recipe in a loop can't be cooked (E5). */}
+          {view.loop !== null ? null : (
+            <Button asChild variant="outline" className="h-11 px-4">
+              <a href={`/recipes/${view.recipe.id}/cooked${target === null ? "" : `?make=${String(target)}`}`}>
+                <CookingPot className="size-4" aria-hidden="true" />
+                {t("cooked")}
+              </a>
+            </Button>
+          )}
+        </div>
       </div>
       {view.loop === null ? null : (
         <Alert variant="destructive">

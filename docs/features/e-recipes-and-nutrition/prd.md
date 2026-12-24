@@ -32,7 +32,7 @@ The app never asks which product to use and never prompts to make a recipe more 
 ### E2. Finished weight
 **M** · For: [Organiser], [Nutrition tracker]
 
-A recipe has a **finished weight**: weighed **once** by the household and saved on the recipe. It can be updated any time, but the app never asks again on later cooks. Saved **container weights** ("big pot 1,840 g") can be subtracted when weighing it in the pot.
+A recipe has a **finished weight**: weighed **once** by the household and saved on the recipe. It can be updated any time, but the app never asks again on later cooks. Saved **container weights** ("big pot 1,840 g") can be subtracted when weighing it in the pot. While the weight is estimated, the cook confirmation (F8) can save what was made as the finished weight, with a tick ([decision](../../decisions/recipes.md#2026-12-24-a-cook-can-save-the-finished-weight-with-a-tick)).
 
 ### E3. Estimated finished weight
 **M** · For: [Organiser], [Nutrition tracker]

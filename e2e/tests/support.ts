@@ -69,6 +69,19 @@ export async function seedRecipe(name: string, food: FoodId): Promise<RecipeId> 
   return id;
 }
 
+/** Gives a recipe's dish a date that means "best before", so its leftovers can be kept, and returns the dish. */
+export async function shelfLifeOfDish(recipe: RecipeId): Promise<FoodId> {
+  const dish = (await recipes.getRecipe({ id: recipe })).recipe.output_food_id;
+  await stock.setFoodShelfLife({ food_id: dish, expected_updated_at: null, date_type: "best_before", frozen_days: 90 });
+  return dish;
+}
+
+/** What a product's packages on the shelf hold. */
+export async function packagesOf(product: FoodId): Promise<{ remaining: number; frozen: boolean }[]> {
+  const packages = await stock.listPackages({ product_id: product });
+  return packages.map(({ remaining, frozen }) => ({ remaining, frozen }));
+}
+
 /** A barcode no other test uses (the catalog keeps each barcode once), 13 digits like an EAN. */
 export function uniqueBarcode(): string {
   return String(Math.floor(Math.random() * 9_000_000_000_000) + 1_000_000_000_000);

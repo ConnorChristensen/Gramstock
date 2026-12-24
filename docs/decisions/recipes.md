@@ -4,6 +4,20 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-24: A cook can save the finished weight with a tick
+- **Decision:** the cook confirmation asks how much was made, filled in from the recipe. While the recipe's finished weight is still estimated, a tick under the box, "Save as the recipe's finished weight", saves it. Decided by the user. The tick is off until ticked, and isn't offered for a scaled batch (chosen while building, not yet confirmed).
+- **Alternatives:** save the typed amount as the weight on the first cook without asking; only the editor sets it.
+- **Why:** the pan is being weighed at that moment, and nothing is saved on the recipe unasked. A scaled batch's weight is not the weight of what the recipe's amounts make.
+- **Given up:** someone who misses the tick types the weight again in the editor. A first cook of a scaled batch can't set it.
+- **Affects:** E2, E3, F8.
+
+## 2026-12-24: What the cook confirmation asks before the planner exists
+- **Decision:** "How much was made" starts at the batch being made and can be changed; it decides the leftovers and never changes what is taken from stock. "Eaten now" starts empty and has to be filled in, 0 included. Leftovers are one package, with a freezer tick and a date filled in from the dish's shelf life. Chosen while building; not yet confirmed by the product owner.
+- **Alternatives:** no amount to change, as F8 first had it; "Eaten now" starting at 0 or at the whole batch.
+- **Why:** either starting value would be a guess that changes stock if nobody looks at it: at 0 the whole batch appears in stock, at the whole batch nothing does.
+- **Given up:** one more box to fill in on every cook.
+- **Affects:** D12, E2, F8.
+
 ## 2026-12-24: A cook takes from stock before it is recorded
 - **Decision:** the cook workflow applies the deductions first and records the cook only once they succeed. If stock refuses (a package changed since the dry run), nothing has been written and the screen plans again. Decided by the user.
 - **Alternatives:** record the cook first, and have stock take what it can of a changed package and record the rest as a shortfall.
