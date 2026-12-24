@@ -11,6 +11,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** the list doesn't say what to buy, and "cookable" promises a bowl for one person, not for the whole household.
 - **Affects:** E5, E8, E12.
 
+## 2026-12-24: A template meal's dish stays out of the food list
+- **Decision:** the recipe made for a meal from a template has a dish like any other, but that dish is left out of the food list and the pickers, and its name carries its date. Decided by the user.
+- **Alternatives:** list it like any dish; make no dish for such a meal.
+- **Why:** leftovers need a dish to go into stock as (D12). Listed, every bowl planned would add another "Korean rice bowl".
+- **Given up:** a bowl's leftovers can't be picked as an ingredient of a recipe, and these dishes need handling of their own wherever foods are listed.
+- **Affects:** B1, D12, E12, F14; an exception to [each recipe owning a product in the food list](#2026-12-19-each-recipe-owns-a-product-in-the-food-list).
+
 ## 2026-12-24: A category's part lists only what is directly inside it
 - **Decision:** a part from a category offers the categories and products directly inside it, to tick. Anything deeper, and any recipe or food from elsewhere, is added with "Add a product or recipe", and shown as a row of its own marked Recipe, Product or Category. Decided by the user; the design shows only an added recipe.
 - **Alternatives:** list every food at any depth.
