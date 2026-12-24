@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { Timestamp } from "@gramstock/shared/dates";
 import { FoodId, MealSlotId, PersonId, PlanDishId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
+import { RecipesError } from "@gramstock/recipes-contract/errors";
 import { Permission } from "@gramstock/shared/request-context";
 
 export const PlannerError = z.discriminatedUnion("code", [
@@ -38,6 +39,8 @@ export const PlannerError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("undo_blocked"), product_id: FoodId }),
   /** The meal is still being saved: the host is finishing it. */
   z.object({ code: z.literal("meal_unfinished"), entry_id: PlanEntryId }),
+  /** F14: recipes refused the template or the bowl: its own code says why. */
+  z.object({ code: z.literal("recipes_refused"), refusal: RecipesError }),
   /** F10: a past day isn't planned or changed; correcting one comes later (F10a). */
   z.object({ code: z.literal("day_past") }),
   /** The ID already belongs to another meal (a repeat of the same request is fine). */

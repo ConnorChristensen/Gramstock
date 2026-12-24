@@ -7,6 +7,7 @@ import type { PlannerError } from "@gramstock/planner-contract/errors";
 import type { MealWorkflows } from "@gramstock/planner-contract/meal-workflows";
 import { PlannerFailure } from "@gramstock/planner-contract/errors";
 import { plannerContract, plannerRefusals, refusalNameOf } from "@gramstock/planner-contract/routes";
+import { filledTemplateToWire } from "@gramstock/recipes-contract/wire";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { batchToWire, usualPortionToWire, weekToWire } from "@gramstock/planner-contract/wire";
@@ -56,8 +57,10 @@ export function createPlannerRouter(planner: Planner, workflows: MealWorkflows) 
     getWeek: os.getWeek.handler(async ({ input, context }) => weekToWire(await planner.getWeek(context.request, input))),
     listBatches: os.listBatches.handler(async ({ input, context }) => (await planner.listBatches(context.request, input)).map(batchToWire)),
     addEntry: os.addEntry.handler(({ input, context }) => planner.addEntry(context.request, input)),
+    suggestBowl: os.suggestBowl.handler(async ({ input, context }) => filledTemplateToWire(await planner.suggestBowl(context.request, input))),
+    addBowl: os.addBowl.handler(({ input, context }) => workflows.addBowl(context.request, input)),
     updateEntry: os.updateEntry.handler(({ input, context }) => planner.updateEntry(context.request, input)),
-    removeEntry: os.removeEntry.handler(({ input, context }) => planner.removeEntry(context.request, input)),
+    removeEntry: os.removeEntry.handler(({ input, context }) => workflows.removeMeal(context.request, input)),
     planEat: os.planEat.handler(({ input, context }) => workflows.planEat(context.request, input)),
     eat: os.eat.handler(({ input, context }) => workflows.eat(context.request, input)),
     checkUndoEat: os.checkUndoEat.handler(({ input, context }) => workflows.checkUndoEat(context.request, input)),

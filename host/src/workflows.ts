@@ -1,29 +1,31 @@
 // The host's workflows (ERD section 12): actions that span modules, as repeat-safe steps retried forward. All
-// workflow code lives here. So far: cooking and eating (F8), and undoing them (F8a).
+// workflow code lives here. So far: cooking and eating (F8), undoing
+// them (F8a), and planning and removing a meal from a template (F14).
 //
 // Each run is a row of `host_workflow_run` holding what was asked, so that a run cut short is finished at the
 // next start with nothing but the database. A step may run again after it succeeded: every step is repeat-safe by
-// the cook's ID or the meal's `eaten_id`. Everything that can refuse is checked before a run is saved, or by its
-// first step, and then nothing is written and the row is dropped.
+// the cook's ID, the meal's own or its `eaten_id`. Everything that can refuse is checked before a run is saved, or by its
+// first step, and then nothing is written and the row is dropped. One run goes back instead: a meal from a template
+// that the plan refuses at the last (its day has passed meanwhile) has its recipe deleted again.
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { PlannerFailure } from "@gramstock/planner-contract/errors";
-import { EatInput, EatPlanInput } from "@gramstock/planner-contract/meal-workflows";
+import { AddBowlInput, EatInput, EatPlanInput } from "@gramstock/planner-contract/meal-workflows";
 import type { EatPlan, MealWorkflows } from "@gramstock/planner-contract/meal-workflows";
 import type { PlannerModule } from "@gramstock/planner/planner";
 import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
-import { CookRequest } from "@gramstock/recipes-contract/inputs";
+import { BowlRecipe, CookRequest } from "@gramstock/recipes-contract/inputs";
 import type { CookCommand } from "@gramstock/recipes-contract/inputs";
 import type { RecipesModule } from "@gramstock/recipes/recipes";
 import { StockFailure } from "@gramstock/stock-contract/errors";
-import type { StockError } from "@gramstock/stock-contract/errors";
+import { SetFoodShelfLifeInput } from "@gramstock/stock-contract/inputs";
 import type { ApplyDeductionsInput } from "@gramstock/stock-contract/inputs";
 import type { StockModule } from "@gramstock/stock/stock";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import { Timestamp, timestampFromMillis } from "@gramstock/shared/dates";
-import { CookId, newId, PackageId, PlanEntryId } from "@gramstock/shared/ids";
+import { CookId, newId, PackageId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
 import { hasPermission, RequestContext } from "@gramstock/shared/request-context";
 import { createSerializer } from "@gramstock/shared/serializer";
@@ -41,8 +43,12 @@ const UndoRunInput = z.object({ context: RequestContext });
 const EatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId, request: z.object({ without: z.array(PackageId), past_date_ok: z.array(PackageId) }), deductions: z.custom<ApplyDeductionsInput["deductions"]>(), shortfalls: z.custom<ApplyDeductionsInput["shortfalls"]>() });
 const UndoEatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId });
 
-type Kind = "cook" | "undo_cook" | "eat" | "undo_eat";
-type Step = "deduct" | "record" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone";
+/** The bowl's recipe, and the shelf life its dish starts with, as they were when it was asked for. */
+const AddBowlRunInput = z.object({ context: RequestContext, request: AddBowlInput, bowl: BowlRecipe, shelf_life: SetFoodShelfLifeInput.omit({ food_id: true, expected_updated_at: true }).nullable() });
+const RemoveBowlRunInput = z.object({ context: RequestContext, recipe_id: RecipeId });
+
+type Kind = Run["kind"];
+type Step = "deduct" | "record" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone" | "make" | "dates" | "unmake";
 type Run = typeof hostWorkflowRun.$inferSelect;
 
 export interface WorkflowDependencies {
@@ -71,12 +77,12 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
   /** One statement on the host's table, in its turn. */
   const query = <Result>(statement: () => Result): Promise<Result> => serialize(() => Promise.resolve(statement()));
 
-  const find = (kind: Kind, subject: CookId) =>
+  const find = (kind: Kind, subject: CookId | PlanEntryId) =>
     query(() => db.select().from(hostWorkflowRun).where(and(eq(hostWorkflowRun.kind, kind), eq(hostWorkflowRun.subject_id, subject))).get());
 
   const unfinished = () => query(() => db.select().from(hostWorkflowRun).where(eq(hostWorkflowRun.status, "running")).all());
 
-  async function start(kind: Kind, subject: CookId, input: unknown): Promise<Run> {
+  async function start(kind: Kind, subject: CookId | PlanEntryId, input: unknown): Promise<Run> {
     const stamp = timestampFromMillis(now());
     const run: Run = { id: uuidv7(), kind, subject_id: subject, input, steps_done: [], status: "running", attempts: 0, last_error: null, next_attempt_at: null, created_at: stamp, updated_at: stamp };
     await query(() => db.insert(hostWorkflowRun).values(run).run());
@@ -88,11 +94,13 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
     await query(() => db.update(hostWorkflowRun).set({ ...changes, updated_at: timestampFromMillis(now()) }).where(eq(hostWorkflowRun.id, id)).run());
   }
 
+  const drop = (run: Run) => query(() => db.delete(hostWorkflowRun).where(eq(hostWorkflowRun.id, run.id)).run());
+
   /**
-   * Runs the steps not yet noted as done. The first may be refused by stock: it has then written nothing, so the run is
-   * dropped and the caller told why. Any other failure leaves the run to be tried again.
+   * Runs the steps not yet noted as done. The first may be refused by its module: it has then written nothing, so the run
+   * is dropped and the caller told why. Any other failure leaves the run to be tried again.
    */
-  async function finish(run: Run, steps: readonly (readonly [Step, () => Promise<unknown>])[], refused: (refusal: StockError) => Error = (refusal) => new RecipesFailure({ code: "stock_refused", refusal })): Promise<void> {
+  async function finish(run: Run, steps: readonly (readonly [Step, () => Promise<unknown>])[], refused: (error: unknown) => Error | null = (error) => (error instanceof StockFailure ? new RecipesFailure({ code: "stock_refused", refusal: error.error }) : null)): Promise<void> {
     const done = [...run.steps_done];
     try {
       for (const [index, [name, work]] of steps.entries()) {
@@ -102,9 +110,10 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
         try {
           await work();
         } catch (error) {
-          if (index === 0 && error instanceof StockFailure) {
-            await query(() => db.delete(hostWorkflowRun).where(eq(hostWorkflowRun.id, run.id)).run());
-            throw refused(error.error);
+          const refusal = index === 0 ? refused(error) : null;
+          if (refusal !== null) {
+            await drop(run);
+            throw refusal;
           }
           throw error;
         }
@@ -165,7 +174,11 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
   }
 
   /** What stock refused to take or put back for a meal, as the planner says it. */
-  function mealRefusal(refusal: StockError): Error {
+  function mealRefusal(error: unknown): Error | null {
+    if (!(error instanceof StockFailure)) {
+      return null;
+    }
+    const refusal = error.error;
     if (refusal.code === "package_past_date") {
       return new PlannerFailure({ code: "past_date", product_id: refusal.product_id });
     }
@@ -202,11 +215,72 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
     );
   }
 
-  const runners: Record<Kind, (run: Run) => Promise<void>> = { cook: runCook, undo_cook: runUndo, eat: runEat, undo_eat: runUndoEat };
+  /** What recipes refused of a bowl, as the planner says it. */
+  function bowlRefusal(error: unknown): Error | null {
+    return error instanceof RecipesFailure ? new PlannerFailure({ code: "recipes_refused", refusal: error.error }) : null;
+  }
+
+  async function runAddBowl(run: Run): Promise<void> {
+    const { context, request, bowl, shelf_life } = AddBowlRunInput.parse(run.input);
+    await finish(
+      run,
+      [
+        ["make", () => recipes.createBowl(context, bowl)],
+        ["dates", async () => (shelf_life === null ? undefined : stock?.setFoodShelfLife(context, { food_id: bowl.output_food_id, expected_updated_at: null, ...shelf_life }))],
+        [
+          "plan",
+          async () => {
+            const { id, date, slot_id, people } = request;
+            try {
+              await plannerOf().addEntry(context, { id, date, slot_id, what: { kind: "cook", recipe_id: bowl.recipe_id }, portions: people.map((person_id) => ({ person_id, grams: bowl.portion_g, origin: "manual" })) });
+            } catch (error) {
+              // Trying again can't help: without its meal the recipe goes too.
+              if (error instanceof PlannerFailure) {
+                await recipes.archiveBowl(context, { id: bowl.recipe_id });
+                await drop(run);
+              }
+              throw error;
+            }
+          },
+        ],
+      ],
+      bowlRefusal,
+    );
+  }
+
+  async function runRemoveBowl(run: Run): Promise<void> {
+    const { context, recipe_id } = RemoveBowlRunInput.parse(run.input);
+    await finish(
+      run,
+      [
+        ["unplan", () => plannerOf().removeEntry(context, { id: PlanEntryId.parse(run.subject_id) })],
+        ["unmake", () => recipes.archiveBowl(context, { id: recipe_id })],
+      ],
+      (error) => (error instanceof PlannerFailure ? error : null),
+    );
+  }
+
+  /** The shelf life of an earlier dish as settings of a new one's own: what it has, whether set on it or inherited. */
+  async function shelfLifeOf(context: RequestContext, dish: FoodId | null) {
+    if (stock === undefined || dish === null) {
+      return null;
+    }
+    const shelf = await stock.effectiveShelfLife(context, { food_id: dish });
+    return {
+      date_type: "value" in shelf.date_type ? shelf.date_type.value : null,
+      sealed_days: "value" in shelf.sealed_days ? shelf.sealed_days.value : null,
+      opened_days: "value" in shelf.opened_days ? shelf.opened_days.value : null,
+      frozen_days: "value" in shelf.frozen_days ? shelf.frozen_days.value : null,
+      thawed_days: "value" in shelf.thawed_days ? shelf.thawed_days.value : null,
+      usually_frozen: "value" in shelf.usually_frozen ? shelf.usually_frozen.value : null,
+    };
+  }
+
+  const runners: Record<Kind, (run: Run) => Promise<void>> = { cook: runCook, undo_cook: runUndo, eat: runEat, undo_eat: runUndoEat, add_bowl: runAddBowl, remove_bowl: runRemoveBowl };
 
   function plannerOf(): PlannerModule {
     if (planner === undefined) {
-      throw new Error("meals are eaten only with the planner");
+      throw new Error("there are meals only with the planner");
     }
     return planner;
   }
@@ -367,6 +441,59 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
         const run = (await find("undo_eat", eaten_id)) ?? (await start("undo_eat", eaten_id, { context, entry_id }));
         if (run.status !== "done") {
           await runUndoEat(run);
+        }
+      }),
+
+    addBowl: (context, raw) =>
+      oneRun(async () => {
+        const request = AddBowlInput.parse(raw);
+        const { id, date, slot_id, people, ...bowl } = request;
+        let run = await find("add_bowl", id);
+        if (run !== undefined && JSON.stringify(AddBowlRunInput.parse(run.input).request) !== JSON.stringify(request)) {
+          throw new PlannerFailure({ code: "id_in_use", id });
+        }
+        if (run === undefined) {
+          await plannerOf().checkPlace(context, { date, slot_id, people });
+          if ((await plannerOf().recipeToCook(context, { id })) !== null) {
+            throw new PlannerFailure({ code: "id_in_use", id });
+          }
+          let made: BowlRecipe;
+          try {
+            made = await recipes.prepareBowl(context, { ...bowl, date, people: people.length });
+          } catch (error) {
+            throw bowlRefusal(error) ?? error;
+          }
+          run = await start("add_bowl", id, { context, request, bowl: made, shelf_life: await shelfLifeOf(context, made.dates_from) });
+        }
+        if (run.status !== "done") {
+          await runAddBowl(run);
+        }
+      }),
+
+    removeMeal: (context, { id: raw }) =>
+      oneRun(async () => {
+        const id = PlanEntryId.parse(raw);
+        const adding = await find("add_bowl", id);
+        // An unfinished one would add the meal again after this.
+        if (adding !== undefined && adding.status !== "done") {
+          throw new PlannerFailure({ code: "meal_unfinished", entry_id: id });
+        }
+        let run = await find("remove_bowl", id);
+        if (run === undefined) {
+          const recipe_id = await plannerOf().recipeToCook(context, { id });
+          const cooks = recipe_id === null ? null : (await recipes.getRecipe(context, { id: recipe_id })).recipe;
+          if (cooks === null || cooks.from_template_id === null) {
+            await plannerOf().removeEntry(context, { id });
+            return;
+          }
+          // The last step needs it, and by then the meal would already be gone.
+          if (!hasPermission(context, "recipes:write")) {
+            throw new PlannerFailure({ code: "permission_denied", permission: "recipes:write" });
+          }
+          run = await start("remove_bowl", id, { context, recipe_id: cooks.id });
+        }
+        if (run.status !== "done") {
+          await runRemoveBowl(run);
         }
       }),
 

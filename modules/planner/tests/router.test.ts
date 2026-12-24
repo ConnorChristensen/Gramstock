@@ -8,8 +8,10 @@ import { newId, PlanEntryId } from "@gramstock/shared/ids";
 import { createPlannerRouter, refuseInvalidInput } from "../src/router.ts";
 import { day, newFixture, portion } from "./support.ts";
 
-/** Eating is the host's: these routes aren't called here. */
+/** Eating, bowls and removing are the host's: these routes aren't called here. */
 const noWorkflows: MealWorkflows = {
+  addBowl: () => expect.unreachable("not called"),
+  removeMeal: () => expect.unreachable("not called"),
   planEat: () => expect.unreachable("not called"),
   eat: () => expect.unreachable("not called"),
   checkUndoEat: () => expect.unreachable("not called"),

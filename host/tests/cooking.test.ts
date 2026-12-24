@@ -1,4 +1,4 @@
-// The cook and undo workflows over HTTP, on the real modules and one SQLite file (ERD section 12): what a cook
+// The host's workflows over HTTP (cooking, eating, meals from a template, and undoing them), on the real modules and one SQLite file (ERD section 12): what a cook
 // does to stock, what is refused with nothing written, and that stopping the host anywhere in a workflow and
 // starting it again ends as if it had not stopped.
 import { afterEach, beforeEach, expect, test } from "bun:test";
@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { CookId, FoodId, newId, PackageId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { CookId, FoodId, newId, PackageId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { loadConfig } from "../src/config.ts";
 import { openDatabase } from "../src/database.ts";
 import { DEV_PERSON } from "../src/dev-context.ts";
@@ -383,3 +383,155 @@ for (const at of points(["deduct", "plan"])) {
 for (const at of points(["restore", "plan"])) {
   test(`an undo of eating stopped at "${at}" is finished at the next start`, () => sameAsWhole(at, cookAndEat, (made) => [`/planner/entries/${made.leftover}/eat/undo`]));
 }
+
+const Filled = z.object({ template: z.object({ updated_at: z.string() }), parts: z.array(z.object({ id: z.string(), picks: z.array(FoodId) })) });
+const BowlWeek = z.object({ today: z.string(), meals: z.array(z.object({ id: PlanEntryId, label: z.object({ name: z.string() }), recipe_id: RecipeId, batch_g: z.number(), missing: z.array(z.object({ name: z.string() })) })) });
+
+/** The kitchen with a template of 200 g of beans or rice and 100 g of rice, and a bowl of it for today's lunch, filled and not yet added. */
+async function templated(host: Host) {
+  const made = await kitchen(host);
+  const template = newId(RecipeTemplateId);
+  await ok(host, "POST", "/recipes/templates", {
+    id: template,
+    name: "Test Bowl",
+    parts: [
+      { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Main", pick_count: 1, choices: [{ food_id: made.beans, amount_each: 200 }, { food_id: made.rice, amount_each: 200 }] },
+      { kind: "one_food", id: newId(RecipeTemplatePartId), food_id: made.rice, amount_each: 100 },
+    ],
+  });
+  const { slots } = z.object({ slots: z.array(z.object({ id: z.string() })) }).parse(await ok(host, "GET", "/planner/slots"));
+  const { today } = BowlWeek.pick({ today: true }).parse(await ok(host, "GET", "/planner/week"));
+  const place = { date: today, slot_id: slots[1]?.id, people: [DEV_PERSON], template_id: template };
+  const bowl = async () => {
+    const filled = Filled.parse(await ok(host, "POST", "/planner/bowls/suggestion", place));
+    return { ...place, id: newId(PlanEntryId), recipe_id: newId(RecipeId), output_food_id: newId(FoodId), template_updated_at: filled.template.updated_at, parts: filled.parts.map((part) => ({ part_id: part.id, food_ids: part.picks })) };
+  };
+  return { ...made, template, slots, bowl, request: await bowl() };
+}
+
+/** The plan, the bowl's recipe and dish, and what the household can choose from, as a person sees them. */
+async function bowlState(host: Host, request: Awaited<ReturnType<typeof templated>>["request"]) {
+  const week = BowlWeek.parse(await ok(host, "GET", "/planner/week"));
+  const recipe = await call(host, "GET", `/recipes/${request.recipe_id}`);
+  const dish = await call(host, "GET", `/catalog/foods/${request.output_food_id}`);
+  const Archived = z.object({ archived_at: z.string().nullable() }).loose();
+  const listed = z.array(z.object({ food: z.object({ name: z.string() }) })).parse(await ok(host, "GET", "/catalog/foods"));
+  const shelf = await call(host, "GET", `/stock/foods/${request.output_food_id}/shelf-life/effective`);
+  return {
+    meals: week.meals.map((meal) => [meal.id === request.id, meal.label.name, meal.batch_g, meal.missing]),
+    recipe: recipe.status === 200 ? z.object({ recipe: Archived }).parse(recipe.json).recipe.archived_at !== null ? "deleted" : "there" : "none",
+    dish: dish.status === 200 ? z.object({ food: Archived }).parse(dish.json).food.archived_at !== null ? "deleted" : "there" : "none",
+    foods: listed.map((view) => view.food.name),
+    dates: shelf.status === 200 ? z.object({ date_type: z.object({ value: z.string().optional() }).loose(), sealed_days: z.object({ value: z.number().optional() }).loose() }).transform((view) => [view.date_type.value, view.sealed_days.value]).parse(shelf.json) : null,
+  };
+}
+
+test("F14: a meal from a template is planned with a recipe of its own, cooked, undone and removed with it", async () => {
+  const host = await hostOn("bowl.sqlite");
+  const { request, dish, bowl } = await templated(host);
+  await ok(host, "POST", "/planner/bowls", request);
+  await ok(host, "POST", "/planner/bowls", request);
+  const planned = await bowlState(host, request);
+  expect(planned).toMatchObject({ meals: [[true, "Test Bowl", 300, []]], recipe: "there", dish: "there", dates: [undefined, undefined] });
+  // Its dish is in no picker, nor is its recipe in the list.
+  expect(planned.foods.toSorted()).toEqual(["Test Beans", "Test Chili", "Test Rice"]);
+  expect(JSON.stringify(await ok(host, "GET", "/recipes"))).not.toContain("Test Bowl");
+  expect(dish).not.toBe(request.output_food_id);
+  const other = await call(host, "POST", "/planner/bowls", { ...request, recipe_id: newId(RecipeId) });
+  expect(Refused.parse(other.json).data.code).toBe("id_in_use");
+
+  // Its recipe can't be deleted by itself, and it cooks and is undone like any planned meal.
+  expect(Refused.parse((await call(host, "POST", `/recipes/${request.recipe_id}/archive`)).json).data.code).toBe("recipe_of_meal");
+  const plan = Plan.parse(await ok(host, "GET", `/recipes/${request.recipe_id}/cook-plan?target_g=300`));
+  const cook = { id: newId(CookId), recipe_id: request.recipe_id, made_g: 300, eaten_g: 300, deductions: plan.stock.packages.map((entry) => ({ package_id: entry.package.id, amount: entry.amount, expected_updated_at: entry.package.updated_at })), shortfalls: [], leftovers: null, meal: { entry_id: request.id, eaten: [{ person_id: DEV_PERSON, grams: 300 }] } };
+  await ok(host, "POST", "/recipes/cooks", cook);
+  const left = Packages.parse(await ok(host, "GET", "/stock/packages")).reduce((sum, row) => sum + row.remaining, 0);
+  expect(left).toBe(700);
+  const Template = z.object({ last_cooked_at: z.string().nullable() });
+  expect(Template.parse(await ok(host, "GET", `/recipes/templates/${request.template_id}`)).last_cooked_at).not.toBeNull();
+  expect(Refused.parse((await call(host, "DELETE", `/planner/entries/${request.id}`)).json).data.code).toBe("entry_done");
+  await ok(host, "POST", `/recipes/cooks/${cook.id}/undo`);
+  expect(Template.parse(await ok(host, "GET", `/recipes/templates/${request.template_id}`)).last_cooked_at).toBeNull();
+
+  // The next bowl's dish starts with the dates set on this one's.
+  await ok(host, "PUT", `/stock/foods/${request.output_food_id}/shelf-life`, { expected_updated_at: null, date_type: "use_by", sealed_days: 3 });
+  const next = await bowl();
+  await ok(host, "POST", "/planner/bowls", next);
+  expect((await bowlState(host, next)).dates).toEqual(["use_by", 3]);
+
+  await ok(host, "DELETE", `/planner/entries/${request.id}`);
+  await ok(host, "DELETE", `/planner/entries/${request.id}`);
+  expect(await bowlState(host, request)).toMatchObject({ meals: [[false, "Test Bowl", 300, []]], recipe: "deleted", dish: "deleted" });
+});
+
+test("F14: a refused bowl writes nothing, and says what recipes refused", async () => {
+  const host = await hostOn("refused.sqlite");
+  const { request } = await templated(host);
+  const before = await bowlState(host, request);
+  const refused = async (changes: object) => Refused.parse((await call(host, "POST", "/planner/bowls", { ...request, ...changes })).json).data;
+  expect((await refused({ date: "2020-01-01" })).code).toBe("day_past");
+  expect((await refused({ parts: [] })).refusal?.code).toBe("invalid_input");
+  await ok(host, "POST", `/recipes/templates/${request.template_id}/archive`);
+  expect((await refused({})).refusal?.code).toBe("template_archived");
+  expect(await bowlState(host, request)).toEqual(before);
+});
+
+for (const at of points(["make", "dates", "plan"])) {
+  test(`planning a bowl stopped at "${at}" is finished at the next start`, async () => {
+    const whole = await hostOn("whole.sqlite");
+    const reference = await templated(whole);
+    await ok(whole, "POST", "/planner/bowls", reference.request);
+    let made: Awaited<ReturnType<typeof templated>> | undefined;
+    const host = await stoppedAt("stopped.sqlite", at, async (first) => {
+      const set = await templated(first);
+      made = set;
+      return async () => {
+        expect((await call(first, "POST", "/planner/bowls", set.request)).status).toBe(500);
+      };
+    });
+    const { request } = made ?? expect.unreachable("nothing was set up");
+    expect(await bowlState(host, request)).toEqual(await bowlState(whole, reference.request));
+  });
+}
+
+for (const at of points(["unplan", "unmake"])) {
+  test(`removing a bowl stopped at "${at}" is finished at the next start`, async () => {
+    let made: Awaited<ReturnType<typeof templated>> | undefined;
+    const host = await stoppedAt("stopped.sqlite", at, async (first) => {
+      const set = await templated(first);
+      made = set;
+      await ok(first, "POST", "/planner/bowls", set.request);
+      return async () => {
+        expect((await call(first, "DELETE", `/planner/entries/${set.request.id}`)).status).toBe(500);
+      };
+    });
+    const { request } = made ?? expect.unreachable("nothing was set up");
+    expect(await bowlState(host, request)).toMatchObject({ meals: [], recipe: "deleted", dish: "deleted" });
+  });
+}
+
+test("F14: a bowl the plan refuses at the last has its recipe deleted again, and isn't tried again", async () => {
+  let stopping = false;
+  const first = await hostOn("late.sqlite", (reached) => {
+    if (stopping && reached === "make: noted") {
+      throw new Error("the host stops here");
+    }
+  });
+  const { request, slots } = await templated(first);
+  stopping = true;
+  const silenced = console.error;
+  console.error = () => undefined;
+  try {
+    expect((await call(first, "POST", "/planner/bowls", request)).status).toBe(500);
+    // The meal isn't there yet, so the slot it was meant for can go.
+    const { updated_at } = z.object({ updated_at: z.string() }).parse(await ok(first, "GET", "/planner/slots"));
+    await ok(first, "PUT", "/planner/slots", { slots: slots.filter((slot) => slot.id !== request.slot_id).map(({ id }, index) => ({ id, name: `Test ${String(index)}` })), expected_updated_at: updated_at });
+    first.db.$client.close();
+    const second = await hostOn("late.sqlite");
+    await second.workflows.resume("all");
+    expect(await bowlState(second, request)).toMatchObject({ meals: [], recipe: "deleted", dish: "deleted" });
+    await ok(second, "DELETE", `/planner/entries/${request.id}`);
+  } finally {
+    console.error = silenced;
+  }
+});

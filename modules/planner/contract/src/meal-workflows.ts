@@ -1,10 +1,12 @@
-// Eating a planned meal, and undoing that, change stock and the plan together, so they are workflows of the host
+// Eating a planned meal, undoing that, and planning or removing a meal from a template change more than the plan, so they are workflows of the host
 // (ERD section 12), not operations of this module. The module's HTTP routes for them call whatever the host gives
 // here. Cooking a planned meal is recipes' cook with the meal named in it.
 import { z } from "zod";
 import { LocalDate } from "@gramstock/shared/dates";
 import { CookId, FoodId, PackageId, PlanEntryId } from "@gramstock/shared/ids";
+import { PrepareBowlInput } from "@gramstock/recipes-contract/inputs";
 import type { RequestContext } from "@gramstock/shared/request-context";
+import { MealPlace } from "./inputs.ts";
 
 /** The most packages one meal can be taken from, or be told to leave. */
 const packages = z.array(PackageId).max(2_000).default([]);
@@ -46,7 +48,18 @@ export type EatInput = z.input<typeof EatInput>;
 export const UndoEatCheck = z.object({ blocked: z.object({ product_id: FoodId }).nullable() });
 export type UndoEatCheck = z.infer<typeof UndoEatCheck>;
 
+/** F14: a meal from a template, as the person settled on it. The caller chooses the IDs, so sending it twice plans it once. */
+export const AddBowlInput = MealPlace.extend({
+  id: PlanEntryId,
+  ...PrepareBowlInput.pick({ recipe_id: true, output_food_id: true, template_id: true, template_updated_at: true, parts: true }).shape,
+});
+export type AddBowlInput = z.input<typeof AddBowlInput>;
+
 export interface MealWorkflows {
+  /** F14: makes the bowl's recipe and dish and adds the meal. Repeat-safe by `id`. */
+  addBowl(context: RequestContext, input: AddBowlInput): Promise<void>;
+  /** Takes a meal off the plan, with the recipe and dish of one from a template (F14). Repeat-safe. */
+  removeMeal(context: RequestContext, input: { id: PlanEntryId }): Promise<void>;
   /** Writes nothing. */
   planEat(context: RequestContext, input: EatPlanInput): Promise<EatPlan>;
   /** F8: takes the meal's grams from stock and marks it eaten. Repeat-safe by `eaten_id`. */

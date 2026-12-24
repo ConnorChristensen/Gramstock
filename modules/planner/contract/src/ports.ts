@@ -6,4 +6,4 @@ import type { Recipes } from "@gramstock/recipes-contract/api";
 
 export type CatalogForPlanner = Pick<Catalog, "getFoods">;
 export type IdentityForPlanner = Pick<Identity, "listPeople">;
-export type RecipesForPlanner = Pick<Recipes, "getRecipe" | "checkMeals" | "getCook">;
+export type RecipesForPlanner = Pick<Recipes, "getRecipe" | "checkMeals" | "getCook" | "fillTemplate">;

@@ -5,12 +5,13 @@
 // the household, catalog for foods, and recipes (when installed) for recipes and the stock check (F9).
 import type { z } from "zod";
 import type { Planner } from "@gramstock/planner-contract/api";
-import { AddEntryInput, CookedAsInput, CookedMealInput, EatenMealInput, EntryIdInput, GetWeekInput, ListBatchesInput, SetUpInput, SetUsualPortionInput, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "@gramstock/planner-contract/inputs";
+import { AddEntryInput, CookedAsInput, CookedMealInput, EatenMealInput, EntryIdInput, GetWeekInput, ListBatchesInput, MealPlace, SetUpInput, SetUsualPortionInput, SuggestBowlInput, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "@gramstock/planner-contract/inputs";
 import type { BatchOption, Meal, MealLabel, SlotsView, UsualPortion } from "@gramstock/planner-contract/inputs";
 import type { CatalogForPlanner, IdentityForPlanner, RecipesForPlanner } from "@gramstock/planner-contract/ports";
 import { SlotName } from "@gramstock/planner-contract/records";
 import type { DishRecord, EntryRecord, PortionRecord, SlotRecord } from "@gramstock/planner-contract/records";
 import type { PlannerStorage, PlannerTransaction } from "@gramstock/planner-contract/storage";
+import { RecipesFailure } from "@gramstock/recipes-contract/errors";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import { addDays, localDateOf, timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
@@ -124,12 +125,12 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     });
   }
 
-  /** F9: what stock can't cover for each meal still to come, in the order they are eaten, from today. */
-  async function missingByMeal(context: RequestContext, plan: Plan, today: LocalDate, removed: ReadonlySet<PersonId>, wanted: ReadonlySet<string>) {
-    const upcoming = [...plan.entries.values()]
+  /** F9: what each of these meals still has to take from stock, in the order they are eaten; those done, or eaten from a batch, take nothing. */
+  function toTake(plan: Plan, entries: readonly EntryRecord[], today: LocalDate, removed: ReadonlySet<PersonId>) {
+    const upcoming = entries
       .filter((entry) => entry.date >= today && entry.kind !== "from_batch" && !isDone(plan, entry))
       .sort((a, b) => compareMeals(plan, a, b));
-    const meals = upcoming.flatMap((entry): Parameters<RecipesForPlanner["checkMeals"]>[1]["meals"] => {
+    return upcoming.flatMap((entry): Parameters<RecipesForPlanner["checkMeals"]>[1]["meals"] => {
       if (entry.food_id !== null) {
         const amount = portionsOf(plan, entry, today, removed).reduce((sum, portion) => sum + portion.grams, 0);
         return amount === 0 ? [] : [{ id: entry.id, what: { kind: "food", food_id: entry.food_id, amount: toNumber(Grams.parse(amount)) } }];
@@ -138,10 +139,30 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
       const batch = dish === undefined ? 0 : batchOf(plan, dish, today, removed);
       return dish === undefined || batch === 0 ? [] : [{ id: entry.id, what: { kind: "recipe", recipe_id: dish.recipe_id, target_g: toNumber(Grams.parse(batch)) } }];
     });
+  }
+
+  /** F9: what stock can't cover for each meal still to come, from today. */
+  async function missingByMeal(context: RequestContext, plan: Plan, today: LocalDate, removed: ReadonlySet<PersonId>, wanted: ReadonlySet<string>) {
+    const meals = toTake(plan, [...plan.entries.values()], today, removed);
     const found = recipes === undefined || meals.length === 0 ? null : await recipes.checkMeals(context, { meals: meals.slice(0, MOST_CHECKED) });
     const rows = (found ?? []).filter((row) => wanted.has(row.id) && row.missing !== null);
     const names = await foodsOf(context, rows.flatMap((row) => row.missing ?? []));
     return new Map(rows.map((row) => [row.id, (row.missing ?? []).map((food_id) => ({ food_id, name: names.get(food_id)?.food.name ?? "" }))]));
+  }
+
+  /** F14: refuses a day gone by, a slot that isn't there and anyone not in the household. Returns the slot, and who was removed from the household. */
+  async function placeOf(context: RequestContext, place: z.output<typeof MealPlace>) {
+    if (place.date < todayOf(context)) {
+      fail({ code: "day_past" });
+    }
+    const { current, removed } = await peopleOf(context);
+    const unknown = place.people.find((id) => !current.includes(id));
+    if (unknown !== undefined) {
+      fail({ code: "person_not_found", person_id: unknown });
+    }
+    const slots = await storage.transaction((tx) => tx.listSlots());
+    const slot = slots.find((row) => row.id === place.slot_id && row.archived_at === null) ?? fail({ code: "slot_not_found", slot_id: place.slot_id });
+    return { slot, removed };
   }
 
   /** Who ate, checked: each in the household, or already of this meal, with an amount above 0. */
@@ -367,6 +388,39 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
         const left_g = Grams.parse(Math.max(0, batch === undefined ? dish.extra_g - later : batch - own - later));
         return [{ dish_id: dish.id, date: entry.date, slot_id: entry.slot_id, recipe_id: dish.recipe_id, label, left_g }];
       });
+    },
+
+    async suggestBowl(context, raw) {
+      requirePermission(context, "planner:read");
+      const input = parseInput(SuggestBowlInput, raw);
+      const { slot, removed } = await placeOf(context, input);
+      if (recipes === undefined) {
+        return fail({ code: "recipes_refused", refusal: { code: "template_not_found", template_id: input.template_id } });
+      }
+      const today = todayOf(context);
+      const plan = await storage.transaction((tx) => readPlan(tx, today, input.date));
+      // A new meal goes last in its slot, so those already there are before it.
+      const before = [...plan.entries.values()].filter((entry) => entry.date < input.date || (entry.date === input.date && (plan.slots.get(entry.slot_id)?.position ?? 0) <= slot.position));
+      try {
+        return await recipes.fillTemplate(context, { template_id: input.template_id, on: input.date, people: input.people.length, before: toTake(plan, before, today, removed).slice(0, MOST_CHECKED) });
+      } catch (error) {
+        if (error instanceof RecipesFailure) {
+          return fail({ code: "recipes_refused", refusal: error.error });
+        }
+        throw error;
+      }
+    },
+
+    async checkPlace(context, raw) {
+      requirePermission(context, "planner:write");
+      await placeOf(context, parseInput(MealPlace, raw));
+    },
+
+    async recipeToCook(context, raw) {
+      requirePermission(context, "planner:read");
+      const input = parseInput(EntryIdInput, raw);
+      const [dish] = await storage.transaction((tx) => tx.listDishes([input.id]));
+      return dish?.recipe_id ?? null;
     },
 
     async addEntry(context, raw) {

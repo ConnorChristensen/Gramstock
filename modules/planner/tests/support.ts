@@ -9,9 +9,10 @@ import type { AddEntryInput, Meal, WeekView } from "@gramstock/planner-contract/
 import type { CatalogForPlanner, IdentityForPlanner, RecipesForPlanner } from "@gramstock/planner-contract/ports";
 import type { PlannerStorage } from "@gramstock/planner-contract/storage";
 import { createMemoryStorage } from "@gramstock/planner-memory/memory-storage";
-import { CookRecord, RecipeRecord } from "@gramstock/recipes-contract/records";
+import { RecipesFailure } from "@gramstock/recipes-contract/errors";
+import { CookRecord, RecipeRecord, TemplateRecord } from "@gramstock/recipes-contract/records";
 import { LocalDate, timestampFromMillis } from "@gramstock/shared/dates";
-import { CookId, FoodId, MealSlotId, newId, PersonId, PlanEntryId, RecipeId, UserId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MealSlotId, newId, PersonId, PlanEntryId, RecipeId, RecipeTemplateId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { createPlanner } from "../src/planner.ts";
 import type { PlannerModule } from "../src/planner.ts";
@@ -30,6 +31,9 @@ export class World {
   /** The cooks recorded: what each made, in thousandths of a gram. */
   readonly cooks = new Map<CookId, number>();
   checked: Parameters<RecipesForPlanner["checkMeals"]>[1]["meals"] = [];
+  /** What a template was filled for, and whether recipes refuses it. */
+  filled: Parameters<RecipesForPlanner["fillTemplate"]>[1] | null = null;
+  refuse = false;
   /** What the fake stock check says is missing, by meal. */
   short = new Map<string, FoodId[]>();
 
@@ -81,6 +85,13 @@ export class World {
       const id = CookId.parse(input.cook_id);
       const batch_g = this.cooks.get(id) ?? expect.unreachable("no such cook");
       return Promise.resolve(CookRecord.parse({ id, recipe_id: newId(RecipeId), cooked_at: STAMP, person_id: context.person, batch_g, undone_at: null, created_at: STAMP, updated_at: STAMP }));
+    },
+    fillTemplate: (_context, input) => {
+      this.filled = input;
+      if (this.refuse) {
+        return Promise.reject(new RecipesFailure({ code: "template_archived", template_id: RecipeTemplateId.parse(input.template_id) }));
+      }
+      return Promise.resolve({ template: TemplateRecord.parse({ id: input.template_id, name: "Test Bowl", archived_at: null, created_at: STAMP, updated_at: STAMP }), parts: [] });
     },
     checkMeals: (_context, input) => {
       this.checked = input.meals;

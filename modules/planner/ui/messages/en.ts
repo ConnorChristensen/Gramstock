@@ -109,6 +109,8 @@ export default {
   error_past_date: "A package this needs is past its date. Try again and say whether to use it.",
   error_stock_changed: "Stock changed just now. Try again.",
   error_undo_blocked: "This can’t be undone: a package it was taken from has been removed.",
+  error_template_changed: "The template was changed just now. The bowl has been filled again: check it and add it.",
+  error_bowl: "This bowl can’t be made. The template or one of its foods may have been changed or deleted.",
   error_meal_unfinished: "This meal is still being saved. Try again in a moment.",
   error_day_past: "A day that has passed can’t be planned or changed.",
   error_id_in_use: "That didn’t work. Close this and try again.",

@@ -14,6 +14,7 @@ The week plan ([F](../../docs/features/f-week-planner/prd.md)).
 ## What it does so far
 - **Set up:** `setUp` makes the meal slots (breakfast, lunch, dinner, snacks, in the household's language) and the first day of the week usual in its country, if the plan has none. Only the host calls it, at every start.
 - **Meals:** a recipe to cook, leftovers of a batch planned in the week before, or a food, with who eats and how many grams each. Added, changed (who eats, grams, extra) and removed, from today on. A meal others are eaten from stays until they are removed.
+- **A meal from a template** (F14): `suggestBowl` has recipes fill the template with what the meals before it leave. The [host](../../host/README.md) adds the meal together with its own recipe and dish, and removes them together (`addBowl` and `removeMeal` in `MealWorkflows`); on the plan it is a recipe to cook like any other.
 - **Cooked and eaten:** a cook of a planned meal makes who ate its portions; leftovers and foods are marked eaten, leftovers once their batch is cooked. Stock changes with it, so the [host](../../host/README.md) runs these (`MealWorkflows` in the contract); undoing returns the meal to planned (F8, F8a).
 - **The week:** seven days from the household's first day, each cook with its batch size (the portions, and the extra or what is eaten from it later, whichever is more), and what stock can't cover for meals from today on, earlier meals first. A removed person drops out of the meals to come.
 - **Screens:** the week (a day at a time on a phone), adding and changing a meal in a panel, "Add to plan" from a recipe, and an organiser's settings. A past or cooked meal is only shown.
@@ -22,4 +23,4 @@ The week plan ([F](../../docs/features/f-week-planner/prd.md)).
 - **Without recipes** only foods can be planned, and nothing is checked against stock.
 
 ## Not built yet
-Correcting past days (F10a), logging a meal (F15), templates (F14), copying weeks and trends (F12, F13), and everything that needs nutrition (F3's automatic portions, F6, F7, F11).
+Correcting past days (F10a), logging a meal (F15), copying weeks and trends (F12, F13), and everything that needs nutrition (F3's automatic portions, F6, F7, F11).

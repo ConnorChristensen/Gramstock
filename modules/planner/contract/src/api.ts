@@ -3,7 +3,8 @@
 // organiser (the `owner` role) changes the slots, the week start and usual portions.
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
-import type { CookId } from "@gramstock/shared/ids";
+import type { CookId, RecipeId } from "@gramstock/shared/ids";
+import type { FilledTemplate } from "@gramstock/recipes-contract/inputs";
 import type { PlannerEvent } from "./events.ts";
 import type {
   AddEntryInput,
@@ -15,9 +16,11 @@ import type {
   GetWeekInput,
   ListBatchesInput,
   MealFood,
+  MealPlace,
   SettingsView,
   SetUsualPortionInput,
   SlotsView,
+  SuggestBowlInput,
   UpdateEntryInput,
   UpdateSettingsInput,
   UpdateSlotsInput,
@@ -40,16 +43,22 @@ export interface Planner {
   getWeek(context: RequestContext, input: GetWeekInput): Promise<WeekView>;
   /** F5: batches planned in the week before this meal, the newest first, each with the extra no meal is eaten from. */
   listBatches(context: RequestContext, input: ListBatchesInput): Promise<BatchOption[]>;
+  /** F14: a template filled for a meal added now to this day and slot, once the meals before it have had their share. Writes nothing. */
+  suggestBowl(context: RequestContext, input: SuggestBowlInput): Promise<FilledTemplate>;
   /** F1, F2: adds a meal. Repeat-safe. */
   addEntry(context: RequestContext, input: AddEntryInput): Promise<void>;
   /** Who eats a meal and how much. Refused with `changed_since_read` if it changed after `expected_updated_at`. */
   updateEntry(context: RequestContext, input: UpdateEntryInput): Promise<void>;
-  /** Takes a meal off the plan. Repeating it changes nothing. */
+  /** Takes a meal off the plan. Repeating it changes nothing. A meal from a template leaves its recipe behind: `MealWorkflows.removeMeal` deletes both. */
   removeEntry(context: RequestContext, input: EntryIdInput): Promise<void>;
 
   // Marking meals cooked and eaten. Stock changes with it, so only the host's workflows call these (ERD section 12);
   // they are not HTTP routes. Each is repeat-safe by the cook's ID or `eaten_id`.
 
+  /** F14: refuses if no meal can be added here for these people. Writes nothing. */
+  checkPlace(context: RequestContext, input: MealPlace): Promise<void>;
+  /** The recipe a meal cooks, or null: for leftovers, a food, or a meal that isn't there. */
+  recipeToCook(context: RequestContext, input: EntryIdInput): Promise<RecipeId | null>;
   /** F8: refuses if the meal can't be marked cooked like this. Writes nothing. */
   checkCooked(context: RequestContext, input: CookedMealInput): Promise<void>;
   /** F8: marks it cooked, with who ate as its portions. A meal removed meanwhile is no error. */

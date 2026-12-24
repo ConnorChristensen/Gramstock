@@ -367,7 +367,7 @@ Ten actions span several modules: **cooking** (F8), **undoing a cook** (F8a), **
 | Undo cook | stock checks undo is allowed (else refuses with the reason) → stock reverses deductions and removes leftovers → planner returns the meal to planned → recipes marks the cook undone |
 | Eat | planner checks the meal can be marked eaten and says what of which food → stock plans the draw (else refuses a package past its date that wasn't agreed to) → stock applies it (else refuses, and nothing is written) → planner marks the meal eaten |
 | Undo eating | stock checks undo is allowed (else refuses) → stock reverses the deductions → planner returns the meal to planned |
-| Plan a meal from a template | planner checks the day, slot and people, and recipes the template and its foods (else refuses) → recipes makes the bowl's recipe and dish → stock gives the dish the dates of the template's last bowl → planner adds the meal |
+| Plan a meal from a template | planner checks the day, slot and people, and recipes the template and its foods (else refuses) → recipes makes the bowl's recipe and dish → stock gives the dish the dates of the template's last bowl → planner adds the meal. If the planner refuses only then (the day has passed, or its slot is gone), recipes deletes the bowl again and the run ends |
 | Remove a meal from a template | planner removes the meal (else refuses, and nothing is written) → recipes deletes the bowl's recipe and dish |
 | Put shopping away | for each checked entry: stock adds the package → shopping marks it put away |
 | Change measure | every installed module reports whether it refers to the food (any reference refuses, with the list) → nutrition converts the food's values with its density (none: refuse) → catalog changes `measure` |

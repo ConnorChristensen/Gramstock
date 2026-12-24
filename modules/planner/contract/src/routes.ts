@@ -6,12 +6,14 @@ import { ListEventsInput } from "@gramstock/shared/events";
 import type { PlannerError } from "./errors.ts";
 import { PlannerError as PlannerErrorSchema } from "./errors.ts";
 import { PlannerEvent } from "./events.ts";
-import { EatInput, EatPlan, EatPlanInput, UndoEatCheck } from "./meal-workflows.ts";
-import { AddEntryInput, EntryIdInput, GetWeekInput, ListBatchesInput, SettingsView, SetUsualPortionInput, SlotsView, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "./inputs.ts";
+import { refusalNameOf as recipesRefusalNameOf } from "@gramstock/recipes-contract/routes";
+import { FilledTemplateWire } from "@gramstock/recipes-contract/wire";
+import { AddBowlInput, EatInput, EatPlan, EatPlanInput, UndoEatCheck } from "./meal-workflows.ts";
+import { AddEntryInput, EntryIdInput, GetWeekInput, ListBatchesInput, SettingsView, SetUsualPortionInput, SlotsView, SuggestBowlInput, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "./inputs.ts";
 import { BatchOptionWire, UsualPortionWire, WeekViewWire } from "./wire.ts";
 
 /** The version of the planner API and events (semantic versioning; a breaking change needs a new major version). */
-export const PLANNER_CONTRACT_VERSION = "0.2.0";
+export const PLANNER_CONTRACT_VERSION = "0.3.0";
 
 /** The named refusals of the HTTP API, each carrying a `PlannerError`. */
 export const plannerRefusals = {
@@ -52,6 +54,8 @@ export function refusalNameOf(error: PlannerError): keyof typeof plannerRefusals
     case "entry_done":
     case "day_past":
       return "REFUSED";
+    case "recipes_refused":
+      return recipesRefusalNameOf(error.refusal);
   }
 }
 
@@ -74,11 +78,19 @@ export const plannerContract = {
   getWeek: procedure.route({ method: "GET", path: "/week", tags, summary: "The week holding a day, today's if none is given, with what stock can't cover (F1, F9)." }).input(GetWeekInput).output(WeekViewWire),
   listBatches: procedure.route({ method: "GET", path: "/batches", tags, summary: "The planned batches a meal can eat from (F5)." }).input(ListBatchesInput).output(z.array(BatchOptionWire)),
   addEntry: procedure.route({ method: "POST", path: "/entries", tags, summary: "Add a meal (F1, F2). Repeat-safe: the caller chooses the ID." }).input(AddEntryInput).output(z.void()),
+  suggestBowl: procedure
+    .route({ method: "POST", path: "/bowls/suggestion", tags, summary: "A template filled for a meal from what the meals before it leave in the house (F14). Changes nothing; sent as POST because it holds a list." })
+    .input(SuggestBowlInput)
+    .output(FilledTemplateWire),
+  addBowl: procedure
+    .route({ method: "POST", path: "/bowls", tags, summary: "Add a meal from a template, with a recipe of its own (F14). The host's workflow: repeat-safe by id." })
+    .input(AddBowlInput)
+    .output(z.void()),
   updateEntry: procedure
     .route({ method: "PUT", path: "/entries/{id}", tags, summary: "Change who eats a meal and how much. Refused with changed_since_read if it changed after expected_updated_at." })
     .input(UpdateEntryInput)
     .output(z.void()),
-  removeEntry: procedure.route({ method: "DELETE", path: "/entries/{id}", tags, summary: "Take a meal off the plan. Repeat-safe." }).input(EntryIdInput).output(z.void()),
+  removeEntry: procedure.route({ method: "DELETE", path: "/entries/{id}", tags, summary: "Take a meal off the plan, and delete the recipe of one from a template (F14). Repeat-safe." }).input(EntryIdInput).output(z.void()),
   planEat: procedure
     .route({ method: "GET", path: "/entries/{id}/eat-plan", tags, summary: "What eating a meal of leftovers or a food would take from stock. Changes nothing." })
     .input(EatPlanInput)

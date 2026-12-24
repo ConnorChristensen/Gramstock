@@ -49,6 +49,8 @@ function refusalMessage(t: PlannerMessages, refusal: PlannerError): string {
       return t("error_undo_blocked");
     case "meal_unfinished":
       return t("error_meal_unfinished");
+    case "recipes_refused":
+      return refusal.refusal.code === "template_changed_since_read" ? t("error_template_changed") : t("error_bowl");
     case "day_past":
       return t("error_day_past");
     case "id_in_use":

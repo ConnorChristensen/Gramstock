@@ -5,7 +5,7 @@ import { Measure } from "@gramstock/shared/amounts/shared";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, MealSlotId, PersonId, PlanDishId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MealSlotId, PersonId, PlanDishId, PlanEntryId, RecipeId, RecipeTemplateId } from "@gramstock/shared/ids";
 import { Locale } from "@gramstock/shared/request-context";
 import { PortionRecord, SlotName, SlotRecord, WeekDay } from "./records.ts";
 
@@ -69,6 +69,19 @@ export const AddEntryInput = z.object({
   portions,
 });
 export type AddEntryInput = z.input<typeof AddEntryInput>;
+
+const eaters = z
+  .array(PersonId)
+  .min(1)
+  .max(100)
+  .refine((ids) => new Set(ids).size === ids.length, "duplicate_ids");
+
+/** F14: where a new meal goes and who eats it. */
+export const MealPlace = z.object({ date: LocalDate, slot_id: MealSlotId, people: eaters });
+export type MealPlace = z.input<typeof MealPlace>;
+
+export const SuggestBowlInput = MealPlace.extend({ template_id: RecipeTemplateId });
+export type SuggestBowlInput = z.input<typeof SuggestBowlInput>;
 
 /** Who eats and how much. What the meal is doesn't change: it is removed and added again. */
 export const UpdateEntryInput = z.object({

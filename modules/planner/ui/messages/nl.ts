@@ -111,6 +111,8 @@ const messages: Record<keyof typeof en, string> = {
   error_past_date: "Hiervoor is een pakje nodig dat over de datum is. Probeer opnieuw en zeg of je het gebruikt.",
   error_stock_changed: "De voorraad is net veranderd. Probeer het opnieuw.",
   error_undo_blocked: "Dit kan niet ongedaan worden gemaakt: een pakje waaruit is genomen, is verwijderd.",
+  error_template_changed: "Het sjabloon is net gewijzigd. De kom is opnieuw gevuld: controleer hem en voeg hem toe.",
+  error_bowl: "Deze kom kan niet worden gemaakt. Misschien is het sjabloon of een van de producten gewijzigd of verwijderd.",
   error_meal_unfinished: "Deze maaltijd wordt nog opgeslagen. Probeer het zo opnieuw.",
   error_day_past: "Een voorbije dag kun je niet plannen of wijzigen.",
   error_id_in_use: "Dat is niet gelukt. Sluit dit en probeer het opnieuw.",
