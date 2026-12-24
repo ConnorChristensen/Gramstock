@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: a template editor (`TemplateEditor`); the recipe list shows templates with the recipes, marked, with "New template" (E12).
 - Contract version 0.7.0: create, save, delete, read and list templates under `/recipes/templates`, with the event `recipes.template.changed` and refusals of their own (E12). The storage port and both adapters hold them, with a migration that adds three tables.
 - Screens: cooking a planned meal asks who ate, and returns to the plan; cook mode carries the meal to the confirmation (F8).
 - Contract version 0.6.0: a cook can name the planned meal it cooks and who ate (`meal`), with the refusal `meal_refused` (F8).

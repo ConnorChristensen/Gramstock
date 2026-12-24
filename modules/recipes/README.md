@@ -10,11 +10,11 @@ It needs the catalog, and uses stock when there is one (without it there is no "
 | `src/` | `@gramstock/recipes`: the rules, `createRecipes({ storage, catalog, stock? })` |
 | `adapters/memory/` | `@gramstock/recipes-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/recipes-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
-| `ui/` | `@gramstock/recipes-ui`: the recipe list, page and editor ([ui/README.md](ui/README.md)) |
+| `ui/` | `@gramstock/recipes-ui`: the recipe list, page and editors ([ui/README.md](ui/README.md)) |
 | `tests/` | the module's tests |
 
 ## What it does so far
-E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a for a recipe cooked directly, E11's cook mode, over HTTP and on [screens](ui/README.md). E12's templates, over HTTP only.
+E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a for a recipe cooked directly, E11's cook mode, over HTTP and on [screens](ui/README.md). E12's templates, over HTTP and on screen.
 
 - **Saving:** `createRecipe` and `updateRecipe` save a recipe whole. The caller chooses every ID, a step's and an ingredient's too. An ingredient names its step, and its place in the step follows the order sent. An update carries `expected_updated_at`.
 - **The dish:** the recipe's output is a `prepared` product (loose, in grams) that the catalog makes or renames first; then the recipe is written. Both are repeat-safe, so **sending the save again finishes one that failed in between.** `archiveRecipe` archives both; nothing is erased.
@@ -30,7 +30,7 @@ E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a
 - **HTTP:** the host mounts `createRecipesRouter(recipes, workflows)` at `/recipes` ([host](../../host/README.md)); every route is in `contract/openapi.json`.
 
 ## Not built yet
-"missing 1" and "missing 2" filters (E8), images, times, tags, the templates' screens and planning a meal from one (F14), "to taste", spoons, unit counts (B7) and pasted recipes (E9a).
+"missing 1" and "missing 2" filters (E8), images, times, tags, what the list says of a template beyond its name, planning a meal from one (F14), "to taste", spoons, unit counts (B7) and pasted recipes (E9a).
 
 ## Using it
 ```ts

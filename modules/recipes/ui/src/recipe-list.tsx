@@ -1,13 +1,16 @@
 "use client";
-// The recipe list: search by recipe or ingredient, each recipe's finished weight, and with stock what can be cooked now (E8).
+// The recipe list: the recipes and templates by name, search by recipe or ingredient, each recipe's finished weight, and with
+// stock what can be cooked now (E8). A template is marked as one (E12), and has none of the rest yet.
 import { useQuery } from "@tanstack/react-query";
 import { Check, CircleAlert, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { RecipeCookability } from "@gramstock/recipes-contract/inputs";
 import type { RecipeSummaryWire } from "@gramstock/recipes-contract/wire";
+import type { TemplateView } from "@gramstock/recipes-contract/inputs";
 import type { FoodId, RecipeId } from "@gramstock/shared/ids";
 import { foldText } from "@gramstock/shared/text";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
+import { Badge } from "@gramstock/ui/components/badge";
 import { Button } from "@gramstock/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@gramstock/ui/components/empty";
 import { Input } from "@gramstock/ui/components/input";
@@ -24,6 +27,7 @@ export function RecipeList(props: { locale: Locale }) {
   const t = useMemo(() => recipesMessages(props.locale), [props.locale]);
   const api = useRecipesApi();
   const recipes = useQuery(api.recipes.listRecipes.queryOptions());
+  const templates = useQuery(api.recipes.listTemplates.queryOptions());
   // Null without the stock module: then there is no Stock column and no filter.
   const cookable = useQuery(api.recipes.cookableRecipes.queryOptions());
   const stock = useMemo(() => (cookable.data ? new Map(cookable.data.map((row) => [row.recipe_id, row])) : null), [cookable.data]);
@@ -40,11 +44,18 @@ export function RecipeList(props: { locale: Locale }) {
   const wanted = foldText(search.trim());
   const isCookable = (id: RecipeId) => stock?.get(id)?.missing?.length === 0;
   const filtering = onlyCookable && stock !== null;
-  const shown = (recipes.data ?? []).filter(
-    (summary) =>
-      (!filtering || isCookable(summary.recipe.id)) &&
-      (wanted === "" || [summary.recipe.name, ...summary.food_ids.map((id) => names.get(id) ?? "")].some((text) => foldText(text).includes(wanted))),
-  );
+  const found = (texts: readonly string[]) => wanted === "" || texts.some((text) => foldText(text).includes(wanted));
+  const byName = new Intl.Collator(props.locale);
+  const total = (recipes.data?.length ?? 0) + (templates.data?.length ?? 0);
+  const shown: Entry[] = [
+    ...(recipes.data ?? [])
+      .filter((summary) => (!filtering || isCookable(summary.recipe.id)) && found([summary.recipe.name, ...summary.food_ids.map((id) => names.get(id) ?? "")]))
+      .map((summary): Entry => ({ kind: "recipe", name: summary.recipe.name, summary })),
+    // Whether a template can be made today isn't worked out, so the filter leaves templates out.
+    ...(templates.data ?? [])
+      .filter((view) => !filtering && found([view.template.name]))
+      .map((view): Entry => ({ kind: "template", name: view.template.name, view })),
+  ].sort((a, b) => byName.compare(a.name, b.name));
   const clear = () => {
     setSearch("");
     setOnlyCookable(false);
@@ -53,26 +64,34 @@ export function RecipeList(props: { locale: Locale }) {
     <section className={PAGE}>
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <Button asChild className="h-11 px-4">
-          <a href="/recipes/new">
-            <Plus className="size-4" aria-hidden="true" />
-            {t("new_recipe")}
-          </a>
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button asChild variant="outline" className="h-11 px-4">
+            <a href="/recipes/templates/new">
+              <Plus className="size-4" aria-hidden="true" />
+              {t("new_template")}
+            </a>
+          </Button>
+          <Button asChild className="h-11 px-4">
+            <a href="/recipes/new">
+              <Plus className="size-4" aria-hidden="true" />
+              {t("new_recipe")}
+            </a>
+          </Button>
+        </div>
       </div>
-      {recipes.isError && recipes.data === undefined ? (
+      {(recipes.isError && recipes.data === undefined) || (templates.isError && templates.data === undefined) ? (
         <div className="flex flex-col gap-2">
           <Alert variant="destructive">
             <AlertDescription>{t("list_failed")}</AlertDescription>
           </Alert>
-          <Button type="button" variant="outline" className="h-11 w-fit px-4" onClick={() => { void recipes.refetch(); }}>{t("retry")}</Button>
+          <Button type="button" variant="outline" className="h-11 w-fit px-4" onClick={() => { void recipes.refetch(); void templates.refetch(); }}>{t("retry")}</Button>
         </div>
-      ) : recipes.data === undefined ? (
+      ) : recipes.data === undefined || templates.data === undefined ? (
         <div role="status" className="flex flex-col gap-1">
           <span className="sr-only">{t("loading")}</span>
           {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-11 w-full" />)}
         </div>
-      ) : recipes.data.length === 0 ? (
+      ) : total === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
@@ -91,7 +110,7 @@ export function RecipeList(props: { locale: Locale }) {
             </div>
             {stock === null ? null : (
               <div role="group" aria-label={t("filter_label")} className="flex flex-wrap gap-2">
-                <Filter label={t("filter_all")} count={recipes.data.length} locale={props.locale} on={!onlyCookable} choose={() => { setOnlyCookable(false); }} />
+                <Filter label={t("filter_all")} count={total} locale={props.locale} on={!onlyCookable} choose={() => { setOnlyCookable(false); }} />
                 <Filter label={t("filter_cookable")} count={recipes.data.filter((summary) => isCookable(summary.recipe.id)).length} locale={props.locale} on={onlyCookable} choose={() => { setOnlyCookable(true); }} />
               </div>
             )}
@@ -123,15 +142,41 @@ export function RecipeList(props: { locale: Locale }) {
                 </tr>
               </thead>
               <tbody className="[&>tr:last-child>td]:border-b-0">
-                {shown.map((summary) => (
-                  <Row key={summary.recipe.id} t={t} locale={props.locale} summary={summary} stock={stock === null ? null : (stock.get(summary.recipe.id) ?? { recipe_id: summary.recipe.id, missing: null })} names={names} />
-                ))}
+                {shown.map((entry) =>
+                  entry.kind === "template" ? (
+                    <TemplateRow key={entry.view.template.id} t={t} view={entry.view} stock={stock !== null} />
+                  ) : (
+                    <Row key={entry.summary.recipe.id} t={t} locale={props.locale} summary={entry.summary} stock={stock === null ? null : (stock.get(entry.summary.recipe.id) ?? { recipe_id: entry.summary.recipe.id, missing: null })} names={names} />
+                  ),
+                )}
               </tbody>
             </table>
           )}
         </>
       )}
     </section>
+  );
+}
+
+type Entry =
+  | { readonly kind: "recipe"; readonly name: string; readonly summary: RecipeSummaryWire }
+  | { readonly kind: "template"; readonly name: string; readonly view: TemplateView };
+
+/** A template's name opens its editor: there is no page to read one. */
+function TemplateRow(props: { t: RecipesMessages; view: TemplateView; stock: boolean }) {
+  const none = <span className="text-muted-foreground">{"–"}</span>;
+  return (
+    <tr>
+      <td className="border-b px-2 py-1 sm:px-4">
+        <a href={`/recipes/templates/${props.view.template.id}/edit`} className="flex min-h-9 flex-wrap items-center gap-2 font-medium">
+          <span className="break-words">{props.view.template.name}</span>
+          <Badge variant="outline">{props.t("template_badge")}</Badge>
+        </a>
+      </td>
+      <td className="border-b px-2 py-1 text-end sm:px-4">{none}</td>
+      <td className="hidden border-b px-2 py-1 sm:table-cell sm:px-4">{none}</td>
+      {props.stock ? <td className="border-b px-2 py-1 sm:px-4">{none}</td> : null}
+    </tr>
   );
 }
 
