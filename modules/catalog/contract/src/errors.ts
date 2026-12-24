@@ -26,6 +26,10 @@ export const CatalogError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("not_a_category"), food_id: FoodId }),
   /** The food must be a product and isn't. */
   z.object({ code: z.literal("not_a_product"), food_id: FoodId }),
+  /** The food is a recipe's dish: it is renamed and deleted only from its recipe (B17, B18). */
+  z.object({ code: z.literal("food_is_dish"), food_id: FoodId }),
+  /** The operation is for a recipe's dish, and the food isn't one. */
+  z.object({ code: z.literal("not_a_dish"), food_id: FoodId }),
   /** B2: the edge would put a category inside itself, directly or through other categories. */
   z.object({ code: z.literal("membership_loop"), category_id: FoodId, member_id: FoodId }),
   /** B4: a loose product has no brand (it may have barcodes: a shop can label loose goods). */

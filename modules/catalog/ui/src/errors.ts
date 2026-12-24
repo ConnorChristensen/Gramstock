@@ -54,6 +54,10 @@ export function errorMessage(t: CatalogMessages, error: unknown): string {
       return t("error_not_a_category");
     case "not_a_product":
       return t("error_not_a_product");
+    case "food_is_dish":
+      return t("error_food_is_dish");
+    case "not_a_dish":
+      return t("error_other");
     case "membership_loop":
       return t("error_membership_loop");
     case "settings_changed_since_read":

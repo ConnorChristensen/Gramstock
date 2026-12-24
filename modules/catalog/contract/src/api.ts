@@ -19,6 +19,7 @@ import type {
   GetFoodsInput,
   MembershipInput,
   PersonSettingsView,
+  SaveDishInput,
   SetBarcodeInput,
   UpdateFoodInput,
   UpdatePersonSettingsInput,
@@ -28,9 +29,16 @@ import type { BarcodeRecord, InheritanceChoiceRecord, MembershipRecord } from ".
 export interface Catalog {
   /** B1, B16, B17: creates a product or category, with its parents and any categories made in place, in one go. */
   createFood(context: RequestContext, input: CreateFoodInput): Promise<FoodView>;
-  /** Edits what the user typed. Refused with `changed_since_read` if the food changed after `expected_updated_at`. */
+  /**
+   * E1, for the recipes module: makes a recipe's dish (a loose `prepared` product in grams) or renames it.
+   * Refused if the ID is another food's, or the dish is archived. Repeating it changes nothing.
+   */
+  saveDish(context: RequestContext, input: SaveDishInput): Promise<FoodView>;
+  /** For the recipes module: archives a recipe's dish with its recipe. Refused for any other food. Repeating it changes nothing. */
+  archiveDish(context: RequestContext, input: FoodIdInput): Promise<FoodView>;
+  /** Edits what the user typed. Refused with `changed_since_read` if the food changed after `expected_updated_at`, and with `food_is_dish` for a new name of a recipe's dish. */
   updateFood(context: RequestContext, input: UpdateFoodInput): Promise<FoodView>;
-  /** Archives a food (ERD rule 6.3). Repeating it changes nothing. */
+  /** Archives a food (ERD rule 6.3). Refused for a recipe's dish. Repeating it changes nothing. */
   archiveFood(context: RequestContext, input: FoodIdInput): Promise<FoodView>;
   getFood(context: RequestContext, input: FoodIdInput): Promise<FoodView>;
   /** The foods with these IDs, archived ones too, in the order asked. An ID that is no food of the household is left out. */

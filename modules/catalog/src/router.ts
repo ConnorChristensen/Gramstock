@@ -60,6 +60,9 @@ export function createCatalogRouter(catalog: Catalog) {
     updateFood: os.updateFood.handler(async ({ input, context }) => foodViewToWire(await catalog.updateFood(context.request, input))),
     archiveFood: os.archiveFood.handler(async ({ input, context }) => foodViewToWire(await catalog.archiveFood(context.request, input))),
 
+    saveDish: os.saveDish.handler(async ({ input, context }) => foodViewToWire(await catalog.saveDish(context.request, input))),
+    archiveDish: os.archiveDish.handler(async ({ input, context }) => foodViewToWire(await catalog.archiveDish(context.request, input))),
+
     listMemberships: os.listMemberships.handler(({ context }) => catalog.listMemberships(context.request)),
     addMembership: os.addMembership.handler(({ input, context }) => catalog.addMembership(context.request, input)),
     removeMembership: os.removeMembership.handler(async ({ input, context }) => {

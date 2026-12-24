@@ -63,6 +63,10 @@ export const UpdateFoodInput = z.object({
 export type UpdateFoodInput = z.input<typeof UpdateFoodInput>;
 export type UpdateFoodCommand = z.output<typeof UpdateFoodInput>;
 
+/** E1: the dish of a recipe, made or renamed by the recipes module. The dish is a loose product in grams. */
+export const SaveDishInput = z.object({ id: FoodId, name: FoodName });
+export type SaveDishInput = z.input<typeof SaveDishInput>;
+
 export const FoodIdInput = z.object({ id: FoodId });
 export type FoodIdInput = z.input<typeof FoodIdInput>;
 

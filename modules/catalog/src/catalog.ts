@@ -14,6 +14,7 @@ import {
   FoodIdInput,
   GetFoodsInput,
   MembershipInput,
+  SaveDishInput,
   SetBarcodeInput,
   UpdateFoodInput,
   UpdatePersonSettingsInput,
@@ -159,6 +160,18 @@ async function ensureNewCategory(
   }
 }
 
+/** Archives a food that exists (ERD rule 6.3); one already archived is returned as it is. */
+async function archive(tx: CatalogTransaction, food: FoodRecord, now: Timestamp): Promise<FoodView> {
+  if (food.archived_at !== null) {
+    return viewOf(tx, food);
+  }
+  const stamp = nextVersion(now, food.updated_at);
+  const archived: FoodRecord = { ...food, archived_at: stamp, updated_at: stamp };
+  await tx.updateFood(archived);
+  await publish(tx, stamp, { type: "catalog.food.archived", subject: food.id, data: {} });
+  return viewOf(tx, archived);
+}
+
 /** The catalog, plus what only the host calls: the retention of events (ERD section 12, rule 7). */
 export interface CatalogModule extends Catalog {
   /** Deletes the events older than 30 days; returns how many. */
@@ -253,6 +266,9 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         }
 
         const name = input.name ?? food.name;
+        if (product?.prepared === true && name !== food.name) {
+          fail({ code: "food_is_dish", food_id: food.id });
+        }
         const brand = input.brand === undefined ? (product?.brand ?? null) : input.brand;
         const size = input.package_size === undefined ? (product?.package_size ?? null) : packageSizeOf(food.measure, input.package_size);
         const loose = input.loose ?? product?.loose ?? false;
@@ -281,14 +297,50 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       const { id } = parseInput(FoodIdInput, raw);
       return storage.transaction(async (tx) => {
         const food = await requireFood(tx, id);
-        if (food.archived_at !== null) {
-          return viewOf(tx, food);
+        if ((await tx.getProduct(id))?.prepared === true) {
+          return fail({ code: "food_is_dish", food_id: id });
         }
-        const stamp = nextVersion(now(), food.updated_at);
-        const archived: FoodRecord = { ...food, archived_at: stamp, updated_at: stamp };
-        await tx.updateFood(archived);
-        await publish(tx, stamp, { type: "catalog.food.archived", subject: food.id, data: {} });
-        return viewOf(tx, archived);
+        return archive(tx, food, now());
+      });
+    },
+
+    async saveDish(context, raw) {
+      requirePermission(context, "catalog:write");
+      const input = parseInput(SaveDishInput, raw);
+      return storage.transaction(async (tx) => {
+        const existing = await tx.getFood(input.id);
+        if (existing === null) {
+          const stamp = now();
+          await tx.insertFood({ id: input.id, kind: "product", name: input.name, measure: "g", archived_at: null, created_at: stamp, updated_at: stamp });
+          await tx.insertProduct({ food_id: input.id, brand: null, package_size: null, loose: true, prepared: true, created_at: stamp, updated_at: stamp });
+          await publish(tx, stamp, { type: "catalog.food.created", subject: input.id, data: {} });
+          return viewOf(tx, await requireFood(tx, input.id));
+        }
+        if ((await tx.getProduct(input.id))?.prepared !== true) {
+          return fail({ code: "id_in_use", food_id: input.id });
+        }
+        if (existing.archived_at !== null) {
+          return fail({ code: "food_archived", food_id: input.id });
+        }
+        if (existing.name === input.name) {
+          return viewOf(tx, existing);
+        }
+        const renamed: FoodRecord = { ...existing, name: input.name, updated_at: nextVersion(now(), existing.updated_at) };
+        await tx.updateFood(renamed);
+        await publish(tx, renamed.updated_at, { type: "catalog.food.changed", subject: input.id, data: {} });
+        return viewOf(tx, renamed);
+      });
+    },
+
+    async archiveDish(context, raw) {
+      requirePermission(context, "catalog:write");
+      const { id } = parseInput(FoodIdInput, raw);
+      return storage.transaction(async (tx) => {
+        const food = await requireFood(tx, id);
+        if ((await tx.getProduct(id))?.prepared !== true) {
+          return fail({ code: "not_a_dish", food_id: id });
+        }
+        return archive(tx, food, now());
       });
     },
 

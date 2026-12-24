@@ -23,6 +23,7 @@ import {
   GetFoodsInput,
   MembershipInput,
   PersonSettingsView,
+  SaveDishInput,
   SetBarcodeInput,
   UpdateFoodInput,
   UpdatePersonSettingsInput,
@@ -60,6 +61,8 @@ export function refusalNameOf(error: CatalogError): keyof typeof catalogRefusals
       return "CONFLICT";
     case "not_a_category":
     case "not_a_product":
+    case "food_is_dish":
+    case "not_a_dish":
     case "membership_loop":
     case "loose_product_has_no_brand":
     case "not_an_ancestor":
@@ -91,6 +94,15 @@ export const catalogContract = {
     .input(UpdateFoodInput)
     .output(FoodViewWire),
   archiveFood: procedure.route({ method: "POST", path: "/foods/{id}/archive", tags, summary: "Archive a food (ERD rule 6.3). Repeat-safe." }).input(FoodIdInput).output(FoodViewWire),
+
+  saveDish: procedure
+    .route({ method: "PUT", path: "/dishes/{id}", tags, summary: "For the recipes module: make or rename a recipe's dish (E1). Repeat-safe." })
+    .input(SaveDishInput)
+    .output(FoodViewWire),
+  archiveDish: procedure
+    .route({ method: "POST", path: "/dishes/{id}/archive", tags, summary: "For the recipes module: archive a recipe's dish with its recipe. Repeat-safe." })
+    .input(FoodIdInput)
+    .output(FoodViewWire),
 
   addMembership: procedure
     .route({ method: "PUT", path: "/categories/{category_id}/members/{member_id}", tags, summary: "Put a food inside a category (B2). Refused if it would make a loop. Repeat-safe." })
