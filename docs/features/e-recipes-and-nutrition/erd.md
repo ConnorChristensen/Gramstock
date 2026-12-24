@@ -7,8 +7,11 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Each recipe owns exactly one output product** in the catalog (`prepared = true`). Recipes creates it with the recipe and keeps its name in step. Through it, the dish can sit in categories, be planned, be bought as leftovers in stock (D12), and have a shelf life (C, via `stock_food_shelf_life` on that product).
 - **Ingredients belong to steps** (E1). Each ingredient row names its step; the recipe's full ingredient list is every step's ingredients in step order. A recipe's nutrition, deductions and shopping read the full list, so the steps only decide where each ingredient is shown.
 - **No servings field** (E1). The recipe stores a finished weight once weighed (E2); until then it's the ingredient sum, marked estimated (E3).
-- **A cook is a record of a batch made.** `recipes_cook` is what stock deductions, leftover packages and plan entries point to. Cooking from the planner (F8) and "cook now" from a recipe both create one.
+- **A recipe is saved whole,** its steps and ingredients with it, under one `updated_at`: two people can't each change half of it. The caller chooses every ID, and positions follow the order sent.
+- **A save spans catalog and recipes,** which can't share a transaction: the dish is made or renamed first, then the recipe is written. Both are repeat-safe, so sending the save again finishes one that failed in between. Until then there is a dish without a recipe. Saves run one at a time, so two can't close a loop between them.
+- **The finished weight is computed on read** (E3): the weighed one, else the sum of the ingredients, a millilitre counting as a gram (B8a's middle value). The estimate never changes what cooking takes out of stock.
 - **Recipes holds no nutrient data.** Nutrition computes recipe nutrition on read (E4) by walking the ingredient tree through the recipes API. A recipe manager without the nutrition module has no nutrition anywhere.
+- **A cook is a record of a batch made.** `recipes_cook` is what stock deductions, leftover packages and plan entries point to. Cooking from the planner (F8) and "cook now" from a recipe both create one.
 - **Loops are refused** on write (E5): an ingredient can't be the output of the recipe itself or of any recipe that (at any depth) uses this recipe's output, **and can't be a category that contains, at any depth, such an output**.
 - **Loops created later are loud errors.** Catalog doesn't know about recipes, so it can't refuse a membership change that creates a loop (e.g. adding homemade tomato sauce to "Pasta sauce" after a tomato sauce recipe already uses "Pasta sauce"). Recipes looks for loops whenever it reads, scales or cooks a recipe, and gives every recipe in one an error naming the loop ([decision](../../decisions/recipes.md#2026-12-24-recipe-loops-are-looked-for-when-a-recipe-is-read)). Such a recipe can't be calculated, planned or cooked until the loop is removed. Nothing is skipped silently.
 - **A template is not a recipe** (E12): it has parts, not ingredients, and no output product, so it can't be planned or cooked itself. Planning a meal from it (F14) makes a recipe with `from_template_id` set, whose ingredients are the foods chosen for that meal; that recipe is not listed among the household's recipes.
@@ -166,6 +169,14 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
 ## Open questions
 1. **How an amount is stored as it was typed,** once units other than the food's own are offered ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)). `spoon` and `portion_count` can't hold "200 ml" of a food in grams; `entered_unit` and `entered_amount` would.
 2. **How a meal from a template stores one person's swaps** (F14): one recipe per different bowl, with each person's portion pointing at theirs, or one recipe with per-person ingredient rows. The planner's `planner_portion` assumes every eater eats the same dish.
+3. **Built but not confirmed by the product owner:**
+   - A step needs text, even one that holds ingredients. Limits: 4,000 characters of step text, 200 of an ingredient's note, 200 steps, 500 ingredients.
+   - A recipe may have no ingredients; it then has no finished weight until weighed.
+   - A "no cooking" recipe's ingredient sum isn't marked "estimated", as there is nothing to weigh, and a finished weight can't be saved on it.
+   - A recipe that uses one in a loop, without being in it, names the loop too and can't be scaled.
+   - A deleted recipe is in no loop. A recipe can be deleted while others use it.
+   - A recipe that keeps a deleted food or dish as an ingredient can't be saved until that ingredient is replaced, even to fix a typo elsewhere.
+4. **A dish without a recipe.** If a create fails after the dish was made and is never sent again, the dish stays in the food list and nothing can delete it.
 
 ## Events
 - `recipes.recipe.changed`: nutrition drops cached values for the recipe and every recipe above it.
