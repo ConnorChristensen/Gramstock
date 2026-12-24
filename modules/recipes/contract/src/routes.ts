@@ -6,11 +6,11 @@ import { ListEventsInput } from "@gramstock/shared/events";
 import type { RecipesError } from "./errors.ts";
 import { RecipesError as RecipesErrorSchema } from "./errors.ts";
 import { RecipesEvent } from "./events.ts";
-import { CreateRecipeInput, OutputFoodInput, RecipeIdInput, ScaleRecipeInput, UpdateRecipeInput } from "./inputs.ts";
-import { RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire } from "./wire.ts";
+import { CheckStockInput, CreateRecipeInput, OutputFoodInput, RecipeCookability, RecipeIdInput, ScaleRecipeInput, UpdateRecipeInput } from "./inputs.ts";
+import { RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.1.0";
+export const RECIPES_CONTRACT_VERSION = "0.2.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -65,6 +65,13 @@ export const recipesContract = {
     .route({ method: "GET", path: "/{id}/scaled", tags, summary: "The amounts for a batch of a target finished weight (E7)." })
     .input(ScaleRecipeInput)
     .output(ScaledRecipeWire),
+  cookableRecipes: procedure
+    .route({ method: "GET", path: "/cookable", tags, summary: "Which recipes can be cooked from stock, and what each is missing (E8). Null without the stock module." })
+    .output(z.array(RecipeCookability).nullable()),
+  checkStock: procedure
+    .route({ method: "GET", path: "/{id}/stock", tags, summary: "What stock has for each ingredient of a batch (E8). Null without the stock module, for a loop, or with no ingredients." })
+    .input(CheckStockInput)
+    .output(StockCheckWire.nullable()),
   recipeOfFood: procedure.route({ method: "GET", path: "/by-food/{food_id}", tags, summary: "The recipe whose dish a food is, or null." }).input(OutputFoodInput).output(RecipeWire.nullable()),
   listEvents: procedure
     .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })

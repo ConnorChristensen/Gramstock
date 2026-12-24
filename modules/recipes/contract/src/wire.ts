@@ -3,7 +3,7 @@
 // place thousandths become numbers.
 import { z } from "zod";
 import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
-import { FinishedWeight, RecipeSummary, RecipeView, ScaledRecipe } from "./inputs.ts";
+import { FinishedWeight, LineStock, RecipeSummary, RecipeView, ScaledRecipe, StockCheck } from "./inputs.ts";
 import { IngredientRecord, RecipeRecord } from "./records.ts";
 
 export const RecipeWire = RecipeRecord.extend({ finished_weight_g: WireAmount.nullable() });
@@ -23,6 +23,13 @@ export type RecipeSummaryWire = z.infer<typeof RecipeSummaryWire>;
 
 export const ScaledRecipeWire = ScaledRecipe.extend({ target_g: WireAmount, ingredients: z.array(IngredientWire) });
 export type ScaledRecipeWire = z.infer<typeof ScaledRecipeWire>;
+
+const [NotStockedLine, StockedLine] = LineStock.options;
+export const LineStockWire = z.discriminatedUnion("status", [NotStockedLine, StockedLine.extend({ in_stock: WireAmount, frozen: WireAmount, need: WireAmount, have: WireAmount })]);
+export type LineStockWire = z.infer<typeof LineStockWire>;
+
+export const StockCheckWire = StockCheck.extend({ lines: z.array(LineStockWire) });
+export type StockCheckWire = z.infer<typeof StockCheckWire>;
 
 export function recipeToWire(recipe: RecipeRecord): RecipeWire {
   return { ...recipe, finished_weight_g: recipe.finished_weight_g === null ? null : toNumber(recipe.finished_weight_g) };
@@ -46,4 +53,15 @@ export function summaryToWire(summary: RecipeSummary): RecipeSummaryWire {
 
 export function scaledToWire(scaled: ScaledRecipe): ScaledRecipeWire {
   return { ...scaled, target_g: toNumber(scaled.target_g), ingredients: scaled.ingredients.map(ingredientToWire) };
+}
+
+function lineToWire(line: LineStock): LineStockWire {
+  if (line.status === "not_stocked") {
+    return line;
+  }
+  return { ...line, in_stock: toNumber(line.in_stock), frozen: toNumber(line.frozen), need: toNumber(line.need), have: toNumber(line.have) };
+}
+
+export function stockCheckToWire(check: StockCheck): StockCheckWire {
+  return { ...check, lines: check.lines.map(lineToWire) };
 }

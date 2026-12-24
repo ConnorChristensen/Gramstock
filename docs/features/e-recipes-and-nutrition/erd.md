@@ -166,7 +166,11 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
 | Can't calculate (E6) | the ingredients, at any depth, counted in pieces with no portion weight, or in a loop, with what each is missing; then every nutrient is unknown. A missing density never causes this (B8a) |
 
 ## Computed by recipes with stock (no tables)
-- **Cookable now / missing 1 / missing 2** (E8): for each non-optional ingredient, `available` from stock vs the amount for the batch. What is short of a sub-recipe's dish is expanded into its own ingredients, level by level, and a food needed in several places is counted once against its stock.
+- **Cookable now / missing 1 / missing 2** (E8), for one batch:
+  - The required amounts are added up per food over every line and level. Optional ingredients and foods never stocked (B9a) are left out.
+  - A dish comes from its own stock first. What is short is made from its recipe's ingredients, scaled, level by level. A dish whose recipe is deleted or has no ingredients can't be made, so it is missing itself.
+  - **One package is never counted twice.** A product and a category holding it draw on the same packages, so the foods are matched to products: exact products first, then categories, moving an earlier food to another of its products where that helps a later one. Matching them one after another without moving would call some cookable batches short.
+  - One read of stock (`available_many`) serves a whole recipe list.
 
 ## Open questions
 1. **How an amount is stored as it was typed,** once units other than the food's own are offered ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)). `spoon` and `portion_count` can't hold "200 ml" of a food in grams; `entered_unit` and `entered_amount` would.

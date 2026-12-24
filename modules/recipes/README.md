@@ -2,12 +2,12 @@
 
 Recipes ([E](../../docs/features/e-recipes-and-nutrition/prd.md)): steps that hold their ingredients, each recipe's dish in the food list, nesting without loops, the finished weight and scaling. No nutrition: that is the nutrition module's.
 
-It needs the catalog. The logic runs on a storage port, so it works with any adapter that passes the storage suite.
+It needs the catalog, and uses stock when there is one (without it there is no "cookable now"). The logic runs on a storage port, so it works with any adapter that passes the storage suite.
 
 | Folder | What it holds |
 |---|---|
-| `contract/` | `@gramstock/recipes-contract`: records, inputs, refusal codes, events, HTTP routes, the catalog port, the storage port and its test suite |
-| `src/` | `@gramstock/recipes`: the rules, `createRecipes({ storage, catalog })` |
+| `contract/` | `@gramstock/recipes-contract`: records, inputs, refusal codes, events, HTTP routes, the catalog and stock ports, the storage port and its test suite |
+| `src/` | `@gramstock/recipes`: the rules, `createRecipes({ storage, catalog, stock? })` |
 | `adapters/memory/` | `@gramstock/recipes-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/recipes-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
 | `ui/` | `@gramstock/recipes-ui`: the recipe list, page and editor ([ui/README.md](ui/README.md)) |
@@ -22,11 +22,12 @@ E1, E2, E3, E5 (refusing and finding loops) and E7, over HTTP and on [screens](u
 - **Finished weight:** the weighed one, else the sum of the ingredients (1 ml counting as 1 g, B8a), marked estimated. A "no cooking" recipe always uses the sum and isn't marked, as there is nothing to weigh.
 - **Loops** are never stored: each read looks for them ([decision](../../docs/decisions/recipes.md#2026-12-24-recipe-loops-are-looked-for-when-a-recipe-is-read)). A recipe that is in one, or uses one, carries it in `loop` and can't be scaled. A deleted recipe is in none.
 - **Scaling:** `scaleRecipe` gives each amount × target ÷ finished weight, rounded to the nearest thousandth.
+- **Cookable now** (E8): `cookableRecipes` gives every recipe's missing foods for a batch of its finished weight, asking stock once for all of them; `checkStock` gives, for one recipe and batch size, what stock has for each ingredient. The calculation is in `src/cookable.ts`. Both answer null without stock, and say nothing of a recipe in a loop or without ingredients.
 - **Events:** `recipes.recipe.changed` for every create, save and delete, kept 30 days. A module that missed them reads `listRecipes`.
 - **HTTP:** the host mounts `createRecipesRouter(recipes)` at `/recipes` ([host](../../host/README.md)); every route is in `contract/openapi.json`.
 
 ## Not built yet
-Cooking and undo (F8, F8a), cookable now (E8), cook mode (E11), images, times, tags, templates, "to taste", spoons and named portions.
+Cooking and undo (F8, F8a), "missing 1" and "missing 2" filters (E8), cook mode (E11), images, times, tags, templates, "to taste", spoons and named portions.
 
 ## Using it
 ```ts

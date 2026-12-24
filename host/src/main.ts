@@ -30,7 +30,7 @@ export function createHost(
   const serialize = createSerializer();
   const catalog = createCatalog({ storage: createCatalogStorage(db, { serialize }) });
   const stock = createStock({ storage: createStockStorage(db, { serialize }), catalog });
-  const recipes = createRecipes({ storage: createRecipesStorage(db, { serialize }), catalog });
+  const recipes = createRecipes({ storage: createRecipesStorage(db, { serialize }), catalog, stock });
   const context = devContext(config.devLocale, config.devTimeZone);
   const app = createApp({ db, catalog, stock, recipes, lookup, contextOf: () => Promise.resolve(context) });
   return { app, catalog, stock, recipes, lookup, db };

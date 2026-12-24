@@ -6,20 +6,23 @@
 // A save spans two modules: the dish is made or renamed in the catalog first, then the recipe is written. Both
 // are repeat-safe, so sending the save again finishes one that failed in between.
 import {
+  CheckStockInput,
   CreateRecipeInput,
   OutputFoodInput,
   RecipeIdInput,
   ScaleRecipeInput,
   UpdateRecipeInput,
 } from "@gramstock/recipes-contract/inputs";
-import type { CreateRecipeCommand, LoopLink, RecipeView } from "@gramstock/recipes-contract/inputs";
+import type { CreateRecipeCommand, LineStock, LoopLink, RecipeView } from "@gramstock/recipes-contract/inputs";
 import type { Recipes } from "@gramstock/recipes-contract/api";
 import type { CatalogForRecipes } from "@gramstock/recipes-contract/catalog-port";
 import type { IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
+import type { StockForRecipes } from "@gramstock/recipes-contract/stock-port";
 import type { RecipesStorage } from "@gramstock/recipes-contract/storage";
+import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import { gram, Grams } from "@gramstock/shared/amounts/gram";
-import { millilitre } from "@gramstock/shared/amounts/millilitre";
+import { millilitre, Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { AmountError, MAX_AMOUNT } from "@gramstock/shared/amounts/shared";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
@@ -29,15 +32,20 @@ import type { FoodId, RecipeId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { createSerializer } from "@gramstock/shared/serializer";
 import { viaCatalog } from "./catalog-access.ts";
+import { checkBatch } from "./cookable.ts";
+import type { Batch, Dish } from "./cookable.ts";
 import { eventOf, publish } from "./events.ts";
 import { loopFrom, loopThrough, usesOf } from "./loops.ts";
 import type { Uses } from "./loops.ts";
+import { viaStock } from "./stock-access.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 import { finishedWeightOf, ingredientSum, scaled, scaledIngredient } from "./weight.ts";
 
 export interface RecipesOptions {
   readonly storage: RecipesStorage;
   readonly catalog: CatalogForRecipes;
+  /** Without it there is no "cookable now" (E8). */
+  readonly stock?: StockForRecipes;
   /** The clock; tests pass a fixed one. */
   readonly now?: () => Timestamp;
 }
@@ -124,8 +132,16 @@ function checkShape(input: Pick<CreateRecipeCommand, "steps" | "ingredients" | "
   return positiveGrams(input.finished_weight_g, "finished_weight_g");
 }
 
+/** The amounts for a batch of `target`, refused if one is more than can be held. */
+function scaledTo(ingredients: readonly IngredientRecord[], target: Grams, finished: Grams): IngredientRecord[] {
+  if (ingredients.some((ingredient) => scaled(ingredient.amount, target, finished) > MAX_AMOUNT * 1000)) {
+    return fail({ code: "invalid_amount", field: "target_g", reason: "amount_too_large" });
+  }
+  return ingredients.map((ingredient) => scaledIngredient(ingredient, target, finished));
+}
+
 export function createRecipes(options: RecipesOptions): RecipesModule {
-  const { storage, catalog } = options;
+  const { storage, catalog, stock } = options;
   const now = options.now ?? systemNow;
   // Saves run one at a time: each checks names, IDs and loops across two modules before it writes.
   const oneSave = createSerializer();
@@ -172,6 +188,58 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
 
   async function requireContents(id: RecipeId): Promise<Contents> {
     return (await contentsOf(id)) ?? fail({ code: "recipe_not_found", recipe_id: id });
+  }
+
+  /** Every recipe that isn't deleted, with its ingredients in step order. */
+  function standing(): Promise<{ recipe: RecipeRecord; ingredients: IngredientRecord[] }[]> {
+    return storage.transaction(async (tx) => {
+      const rows = [];
+      for (const recipe of await tx.listRecipes()) {
+        if (recipe.archived_at === null) {
+          const steps = await tx.listSteps(recipe.id);
+          rows.push({ recipe, ingredients: inStepOrder(steps, await tx.listIngredients(recipe.id)) });
+        }
+      }
+      return rows;
+    });
+  }
+
+  /** E8: the dishes that can be made, by their food, and what stock has of every food any recipe uses. */
+  async function kitchen(context: RequestContext, source: StockForRecipes, recipes: Awaited<ReturnType<typeof standing>>) {
+    const dishes = new Map<FoodId, Dish>();
+    for (const { recipe, ingredients } of recipes) {
+      const finished = finishedWeightOf(recipe, ingredients).weight_g;
+      if (finished !== null && ingredients.length > 0) {
+        dishes.set(recipe.output_food_id, { ingredients, finished });
+      }
+    }
+    const foods = [...new Set(recipes.flatMap((row) => row.ingredients.map((ingredient) => ingredient.food_id)))];
+    const views = await viaStock(() => source.availableMany(context, { food_ids: foods }));
+    return { dishes, stock: new Map<FoodId, AvailableView>(views.map((view) => [view.food_id, view])) };
+  }
+
+  /** What one ingredient line says about stock. */
+  function lineStock(line: IngredientRecord, batch: Batch, stock: ReadonlyMap<FoodId, AvailableView>): LineStock {
+    const view = stock.get(line.food_id);
+    if (view === undefined || view.status === "not_stocked") {
+      return { status: "not_stocked", ingredient_id: line.id };
+    }
+    // An optional line isn't counted, so it is only held against what there is of its food.
+    const need = line.optional ? line.amount : (batch.need.get(line.food_id) ?? 0);
+    const have = line.optional ? Math.min(view.amount, need) : (batch.have.get(line.food_id) ?? 0);
+    const missing = line.optional ? undefined : batch.made.get(line.food_id);
+    if (need > MAX_AMOUNT * 1000) {
+      return fail({ code: "invalid_amount", field: "target_g", reason: "amount_too_large" });
+    }
+    return {
+      status: "stocked",
+      ingredient_id: line.id,
+      in_stock: view.amount,
+      frozen: Millilitres.parse(view.holdings.reduce((sum, holding) => sum + holding.frozen, 0)),
+      need: Millilitres.parse(need),
+      have: Millilitres.parse(have),
+      made_from: missing === undefined ? null : { missing: [...missing] },
+    };
   }
 
   function viewOf(contents: Contents, loop: LoopLink[] | null): RecipeView {
@@ -377,16 +445,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
 
     async listRecipes(context) {
       requirePermission(context, "recipes:read");
-      const stored = await storage.transaction(async (tx) => {
-        const rows = [];
-        for (const recipe of await tx.listRecipes()) {
-          if (recipe.archived_at === null) {
-            const steps = await tx.listSteps(recipe.id);
-            rows.push({ recipe, ingredients: inStepOrder(steps, await tx.listIngredients(recipe.id)) });
-          }
-        }
-        return rows;
-      });
+      const stored = await standing();
       const uses = await graph(context);
       const byName = new Intl.Collator(context.locale);
       return stored
@@ -411,10 +470,40 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       if (finished === null) {
         return fail({ code: "no_finished_weight", recipe_id: input.id });
       }
-      if (view.ingredients.some((ingredient) => scaled(ingredient.amount, target, finished) > MAX_AMOUNT * 1000)) {
-        return fail({ code: "invalid_amount", field: "target_g", reason: "amount_too_large" });
+      return { recipe_id: input.id, target_g: target, ingredients: scaledTo(view.ingredients, target, finished) };
+    },
+
+    async cookableRecipes(context) {
+      requirePermission(context, "recipes:read");
+      if (stock === undefined) {
+        return null;
       }
-      return { recipe_id: input.id, target_g: target, ingredients: view.ingredients.map((ingredient) => scaledIngredient(ingredient, target, finished)) };
+      const stored = await standing();
+      const uses = await graph(context);
+      const { dishes, stock: views } = await kitchen(context, stock, stored);
+      return stored.map(({ recipe, ingredients }) => ({
+        recipe_id: recipe.id,
+        missing: ingredients.length === 0 || loopFrom(uses, recipe.id) !== null ? null : [...checkBatch(ingredients, dishes, views).missing],
+      }));
+    },
+
+    async checkStock(context, raw) {
+      requirePermission(context, "recipes:read");
+      const input = parseInput(CheckStockInput, raw);
+      const target = input.target_g === null ? null : positiveGrams(input.target_g, "target_g");
+      if (stock === undefined) {
+        return null;
+      }
+      const view = await read(context, input.id);
+      const finished = view.finished.weight_g;
+      if (view.loop !== null || view.ingredients.length === 0 || finished === null) {
+        return null;
+      }
+      const ingredients = target === null ? view.ingredients : scaledTo(view.ingredients, target, finished);
+      const others = (await standing()).filter((row) => row.recipe.id !== input.id);
+      const { dishes, stock: views } = await kitchen(context, stock, [...others, { recipe: view.recipe, ingredients }]);
+      const batch = checkBatch(ingredients, dishes, views);
+      return { recipe_id: input.id, lines: ingredients.map((line) => lineStock(line, batch, views)), missing: [...batch.missing] };
     },
 
     async recipeOfFood(context, raw) {

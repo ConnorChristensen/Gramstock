@@ -5,13 +5,16 @@ import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { RecipesEvent } from "./events.ts";
 import type {
+  CheckStockInput,
   CreateRecipeInput,
   OutputFoodInput,
+  RecipeCookability,
   RecipeIdInput,
   RecipeSummary,
   RecipeView,
   ScaledRecipe,
   ScaleRecipeInput,
+  StockCheck,
   UpdateRecipeInput,
 } from "./inputs.ts";
 import type { RecipeRecord } from "./records.ts";
@@ -30,6 +33,10 @@ export interface Recipes {
   listRecipes(context: RequestContext): Promise<RecipeSummary[]>;
   /** E7: the amounts for a batch of a target finished weight. */
   scaleRecipe(context: RequestContext, input: ScaleRecipeInput): Promise<ScaledRecipe>;
+  /** E8: which recipes can be cooked from stock, every one that isn't deleted. Null without the stock module. Needs `stock:read` too. */
+  cookableRecipes(context: RequestContext): Promise<RecipeCookability[] | null>;
+  /** E8: what stock has for each ingredient of a batch. Null without the stock module, or when it can't be said (a loop, no ingredients). Needs `stock:read` too. */
+  checkStock(context: RequestContext, input: CheckStockInput): Promise<StockCheck | null>;
   /** The recipe whose dish a food is, or null. */
   recipeOfFood(context: RequestContext, input: OutputFoodInput): Promise<RecipeRecord | null>;
 

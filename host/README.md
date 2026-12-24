@@ -9,7 +9,7 @@ One Hono process on Bun that mounts the installed modules (catalog, stock and re
 | `src/dev-context.ts` | The request context of development mode |
 | `src/app.ts` | The routes: `/catalog/*`, `/stock/*`, `/recipes/*`, `/lookup/barcode/{barcode}`, `/events`, `/live`, `/modules` |
 | `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
-| `src/main.ts` | Wires the real catalog into stock and recipes on one connection and one serializer, and starts the server |
+| `src/main.ts` | Wires the real catalog into stock and recipes, and stock into recipes, on one connection and one serializer, and starts the server |
 | `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`) and their migration |
 | `tests/` | Config checks, and the whole flow over HTTP |
 
@@ -66,6 +66,8 @@ c -H "$H" -X POST $B/recipes -d "{\"id\":\"$RECIPE\",\"output_food_id\":\"$DISH\
 c $B/recipes/$RECIPE
 c $B/recipes
 c "$B/recipes/$RECIPE/scaled?target_g=1000"
+c $B/recipes/cookable                              # what each recipe is missing from stock
+c "$B/recipes/$RECIPE/stock?target_g=1000"          # what stock has for each ingredient
 ```
 To save a change, `PUT $B/recipes/$RECIPE` sends the whole recipe without `output_food_id` and with `expected_updated_at`, the `recipe.updated_at` last read. `POST $B/recipes/$RECIPE/archive` deletes it.
 

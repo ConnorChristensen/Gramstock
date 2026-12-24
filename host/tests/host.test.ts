@@ -144,7 +144,7 @@ test("the registry lists the modules, at the contract version and migrations the
   const modules = z.array(z.object({ module: z.string(), contract_version: z.string(), schema_version: z.number() })).parse((await call(app, "GET", "/modules")).json);
   expect(modules).toEqual([
     { module: "catalog", contract_version: "0.6.0", schema_version: 3 },
-    { module: "recipes", contract_version: "0.1.0", schema_version: 1 },
+    { module: "recipes", contract_version: "0.2.0", schema_version: 1 },
     { module: "stock", contract_version: "0.5.0", schema_version: 3 },
   ]);
 });
@@ -236,4 +236,29 @@ test("a barcode lookup asks the source in the person's language and answers with
   expect(await call(host.app, "GET", "/lookup/barcode/22222222")).toEqual({ status: 200, json: { status: "not_found" } });
   // The development person's language is en-US: the source gets the language code, never the household or the person.
   expect(asked).toEqual([{ barcode: "11111111", language: "en" }, { barcode: "22222222", language: "en" }]);
+});
+
+test("E8: what is in stock decides what can be cooked, over HTTP", async () => {
+  const { app } = createHost(configFor());
+  const [beans, rice, kidney] = [newId(FoodId), newId(FoodId), newId(FoodId)];
+  await call(app, "POST", "/catalog/foods", { kind: "category", id: beans, name: "Test Beans", measure: "g" });
+  await call(app, "POST", "/catalog/foods", { kind: "product", id: rice, name: "Test Rice", measure: "g", package_size: 500 });
+  await call(app, "POST", "/catalog/foods", { kind: "product", id: kidney, name: "Test Kidney", measure: "g", package_size: 400 });
+  await call(app, "PUT", `/catalog/categories/${beans}/members/${kidney}`);
+  const [id, step] = [newId(RecipeId), newId(RecipeStepId)];
+  const line = (food: FoodId, amount: number) => ({ id: newId(RecipeIngredientId), step_id: step, food_id: food, amount });
+  await call(app, "POST", "/recipes", { id, output_food_id: newId(FoodId), name: "Test Bowl", steps: [{ id: step, text: "Mix" }], ingredients: [line(rice, 200), line(beans, 300)] });
+  await call(app, "PUT", `/stock/foods/${kidney}/shelf-life`, { expected_updated_at: null, date_type: "best_before" });
+  expect((await call(app, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: kidney, date: "2030-01-01" })).status).toBe(200);
+
+  expect((await call(app, "GET", "/recipes/cookable")).json).toEqual([{ recipe_id: id, missing: [rice] }]);
+  expect((await call(app, "GET", `/recipes/${id}/stock?target_g=1000`)).json).toMatchObject({
+    missing: [rice, beans],
+    lines: [
+      { status: "stocked", in_stock: 0, need: 400, have: 0 },
+      { status: "stocked", in_stock: 400, need: 600, have: 400 },
+    ],
+  });
+  expect((await call(app, "PUT", `/stock/foods/${rice}/not-stocked`, { not_stocked: true })).status).toBe(200);
+  expect((await call(app, "GET", `/recipes/${id}/stock`)).json).toMatchObject({ missing: [], lines: [{ status: "not_stocked" }, { have: 300 }] });
 });

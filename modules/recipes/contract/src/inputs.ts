@@ -3,6 +3,7 @@
 // module turns them into thousandths and refuses anything else.
 import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
+import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { Timestamp } from "@gramstock/shared/dates";
 import { FoodId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import { IngredientNote, IngredientRecord, RecipeName, RecipeRecord, StepRecord, StepText } from "./records.ts";
@@ -113,3 +114,54 @@ export const ScaledRecipe = z.object({
   ingredients: z.array(IngredientRecord),
 });
 export type ScaledRecipe = z.infer<typeof ScaledRecipe>;
+
+/** E8: whether one recipe can be cooked from what is in stock, for a batch of its finished weight. */
+export const RecipeCookability = z.object({
+  recipe_id: RecipeId,
+  /**
+   * The foods there isn't enough of, in the order the recipe uses them; none means cookable now. Null when
+   * that can't be said: the recipe is in a loop, or has no ingredients.
+   */
+  missing: z.array(FoodId).nullable(),
+});
+export type RecipeCookability = z.infer<typeof RecipeCookability>;
+
+export const CheckStockInput = z.object({
+  id: RecipeId,
+  /** The finished weight to make, in grams, above 0; null for the recipe's own. */
+  target_g: z.number().nullable().default(null),
+});
+export type CheckStockInput = z.input<typeof CheckStockInput>;
+
+const amount = z.union([Grams, Millilitres]);
+
+/** E8: what stock has for one ingredient line. Amounts are in the food's measure. */
+export const LineStock = z.discriminatedUnion("status", [
+  /** B9a: never kept in stock, so always there. */
+  z.object({ status: z.literal("not_stocked"), ingredient_id: RecipeIngredientId }),
+  z.object({
+    status: z.literal("stocked"),
+    ingredient_id: RecipeIngredientId,
+    /** Everything in stock of the food. */
+    in_stock: amount,
+    /** The part of it in frozen packages. */
+    frozen: amount,
+    /** What the batch needs of the food, over every line and level; for an optional line, the line's own amount. */
+    need: amount,
+    /** How much of `need` stock covers, once a product has had its share before a category holding it. */
+    have: amount,
+    /** E5: set when the food is a dish there isn't enough of, and the rest is counted through its ingredients: those of them that are missing. */
+    made_from: z.object({ missing: z.array(FoodId) }).nullable(),
+  }),
+]);
+export type LineStock = z.infer<typeof LineStock>;
+
+/** E8: a batch of one recipe against stock. */
+export const StockCheck = z.object({
+  recipe_id: RecipeId,
+  /** One per ingredient, in the recipe's order. */
+  lines: z.array(LineStock),
+  /** As in `RecipeCookability`: none means cookable now. */
+  missing: z.array(FoodId),
+});
+export type StockCheck = z.infer<typeof StockCheck>;

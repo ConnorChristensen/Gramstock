@@ -13,14 +13,16 @@ import { RequestContext } from "@gramstock/shared/request-context";
 import { createRecipes } from "../src/recipes.ts";
 import type { RecipesModule } from "../src/recipes.ts";
 import { FakeCatalog } from "./fake-catalog.ts";
+import { FakeStock } from "./fake-stock.ts";
 
-export function contextFor(permissions: string[] = ["recipes:read", "recipes:write", "catalog:read", "catalog:write"]): RequestContext {
+export function contextFor(permissions: string[] = ["recipes:read", "recipes:write", "catalog:read", "catalog:write", "stock:read"]): RequestContext {
   return RequestContext.parse({ user: newId(UserId), person: newId(PersonId), locale: "en-US", time_zone: "Europe/London", role: "owner", permissions });
 }
 
 export interface Fixture {
   readonly recipes: RecipesModule;
   readonly catalog: FakeCatalog;
+  readonly stock: FakeStock;
   readonly storage: RecipesStorage;
   readonly home: RequestContext;
   /** Moves the clock forward; it never moves by itself. */
@@ -30,10 +32,12 @@ export interface Fixture {
 export function newFixture(storage: RecipesStorage = createMemoryStorage()): Fixture {
   let millis = Date.parse("2026-03-01T10:00:00.000Z");
   const catalog = new FakeCatalog();
-  const recipes = createRecipes({ storage, catalog, now: () => timestampFromMillis(millis) });
+  const stock = new FakeStock(catalog);
+  const recipes = createRecipes({ storage, catalog, stock, now: () => timestampFromMillis(millis) });
   return {
     recipes,
     catalog,
+    stock,
     storage,
     home: contextFor(),
     advance: (ms) => {
