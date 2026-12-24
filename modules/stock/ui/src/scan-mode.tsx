@@ -1,5 +1,5 @@
 "use client";
-// The scan mode (D17): one for the household, kept by the host, shown and chosen on the scan screen and on the last hour's list.
+// The scan mode (D17): one for the household, kept by the host, shown and chosen on the scan screen.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ScanMode, ScannerState } from "@gramstock/shared/scanner";
 import { Button } from "@gramstock/ui/components/button";

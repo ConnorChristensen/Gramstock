@@ -30,9 +30,10 @@ The product owner draws the screens in Claude Design (decided by the user, [deci
 The PRDs decide what Gramstock does; the designs decide how it looks. A design that shows something no requirement describes, or that contradicts one, is a question for the owner before it is built. The answer changes the PRD or the design, and is recorded in [decisions/](../../docs/decisions/README.md). Known disagreements:
 
 1. **Expiry caution** in settings and first run is a number of days ("Expiring soon starts 5 days before"); C4 is a choice of cautious, typical or relaxed shelf lives, and no requirement sets when "expiring soon" starts.
-2. **Undo** on each line of the scan log and after a stock action has no requirement; D15's history is a later one. The kitchen screen's Undo is required (D16).
+2. **Undo** on each line of the scan log and after a stock action has no requirement; D15's history is a later one. The Undo on the last hour's list is required (D16).
 3. **Targets in settings** are energy and protein only; I1 also has carbs, fat and four limits, and the first-run design asks for energy, protein, carbs and fat.
 4. **The density margin** shows 10 % in settings; B8a's default is 15 %.
+5. **The last hour's list** is a screen of its own ("kitchen screen") in the designs, reached from a button on Scan; D16 puts it on the scan screen. The list's lines and words still apply.
 
 ## Other files
 | File | What it covers |

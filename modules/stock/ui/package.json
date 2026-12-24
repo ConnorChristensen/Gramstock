@@ -9,7 +9,6 @@
     "./stock-view": "./src/stock-view.tsx",
     "./settings-view": "./src/settings-view.tsx",
     "./scan-view": "./src/scan-view.tsx",
-    "./recent-view": "./src/recent-view.tsx",
     "./messages": "./src/messages.ts"
   },
   "dependencies": {

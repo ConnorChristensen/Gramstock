@@ -80,12 +80,12 @@ Expiring soon, overdue and expired packages are found with the status filters of
 ### D16. What was just scanned in
 **M** · For: [Organiser], [Member]
 
-The scan screen can show, in place of the camera, **every package scanned in during the last hour from any device** in the household, newest first, with how long ago each was and how many packages were added. It updates by itself (J8), so a screen in the kitchen shows what others are unpacking with their phones. An unknown barcode scanned in shows as "not in stock yet", with the way to add it as a food (D3); it leaves the list as soon as a product has that barcode. **Undo** on a package takes a wrong scan back: the package leaves stock without counting as used up or binned. A package that has been opened, frozen, drawn from or removed since can't be undone.
+The scan screen shows **every package scanned in during the last hour from any device** in the household, this one included, newest first, with how long ago each was and how many packages were added. It updates by itself (J8), so a screen in the kitchen shows what others are unpacking with their phones. An unknown barcode scanned in shows as "not in stock yet", with the way to add it as a food (D3); it leaves the list as soon as a product has that barcode. **Undo** on a package takes a wrong scan back: the package leaves stock without counting as used up or binned. A package that has been opened, frozen, drawn from or removed since can't be undone.
 
 ### D17. Scan with a scanner app on the phone
 **M** · For: [Organiser], [Member]
 
-A barcode scanner app on a phone (tried with Binary Eye) can send each scan to Gramstock, which acts on it **once**, however many screens are open. It acts in the **scan mode** chosen last on any screen: **Purchase** (scan in, D1), **Consume** (scan out, D8), **Open** (D5) or **Bin** (D9). The mode can be chosen on the scan screen and on the last hour's list (D16), so a desktop can set it while someone scans with a phone. A scan screen starts in Purchase when it opens; opening the list changes nothing. Every open one of either shows the current mode. Scan out, open and bin happen at once, with no scan screen needed. A scan-in waits until someone types its date (and amount, for a loose product) on a scan screen, or skips it. Unknown barcodes are handled as in D3 and D16. Scan screens show what each phone scan did.
+A barcode scanner app on a phone (tried with Binary Eye) can send each scan to Gramstock, which acts on it **once**, however many screens are open. It acts in the **scan mode** chosen last on any screen: **Purchase** (scan in, D1), **Consume** (scan out, D8), **Open** (D5) or **Bin** (D9). The mode is chosen on the scan screen, so a desktop can set it while someone scans with a phone. A scan screen starts in Purchase when it opens. Every open one shows the current mode. Scan out, open and bin happen at once, with no scan screen needed. A scan-in waits until someone types its date (and amount, for a loose product) on a scan screen, or skips it. Unknown barcodes are handled as in D3 and D16. Scan screens show what each phone scan did.
 
 ### D15. History and drift report
 **L** (re-check before building) · For: [Organiser]
@@ -93,7 +93,7 @@ A barcode scanner app on a phone (tried with Binary Eye) can send each scan to G
 History of additions, deductions and scan-outs, with a **drift report** (how much each scan-out corrected) and a waste overview.
 
 ## Open questions
-1. **Should a scan screen opening reset the shared mode (D17)?** It opens in Purchase, so someone opening or reloading it while another person is binning with their phone changes what that phone's next scan does.
+1. **Should a scan screen opening reset the shared mode (D17)?** It opens in Purchase, so someone opening or reloading it, even only to watch what is being scanned in (D16), while another person is binning with their phone changes what that phone's next scan does.
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

@@ -27,6 +27,12 @@ const MILK = "01900000-0000-7000-8000-000000000001";
 const RICE = "01900000-0000-7000-8000-000000000003";
 const SEALED = "01900000-0000-7000-8000-0000000000a1";
 const OPENED = "01900000-0000-7000-8000-0000000000a2";
+const SCAN = "01900000-0000-7000-8000-0000000000b1";
+const NOW = "2026-12-24T10:10:00.000Z";
+
+function packageLine(id: string, addedAt: string, canUndo: boolean) {
+  return { kind: "package", package: { id, product_id: MILK, date: "2026-12-27" }, added_at: addedAt, date_type: "use_by", can_undo: canUndo };
+}
 
 /** Barcodes the stand-in knows: a 1 L milk, a multipack of three, loose rice by weight. */
 const MILK_CODE = "4000000000001";
@@ -42,7 +48,8 @@ function match(code: string) {
   };
 }
 
-function fakeHost(options: { refuseScanIn?: string; phone?: Partial<ScannerState> } = {}) {
+function fakeHost(options: { refuseScanIn?: string; phone?: Partial<ScannerState>; recent?: unknown[] } = {}) {
+  let recent = options.recent ?? [];
   let phone: ScannerState = { mode: "in", waiting: [], results: [], ...options.phone };
   const scanner: StockApi["scanner"] = {
     state: () => Promise.resolve(phone),
@@ -70,7 +77,15 @@ function fakeHost(options: { refuseScanIn?: string; phone?: Partial<ScannerState
         case "setBarcode":
           return Promise.resolve({ barcode: UNKNOWN, product_id: MILK, packages_per_scan: 1 });
         case "recordUnknownScan":
+          recent = [{ kind: "unknown", id: SCAN, barcode: UNKNOWN, scanned_at: NOW }, ...recent];
           return Promise.resolve(null);
+        case "recentScans":
+          return Promise.resolve({ now: NOW, items: recent });
+        case "getFoods":
+          return Promise.resolve([{ kind: "product", food: { id: MILK, name: "Test Milk", measure: "ml" }, product: { brand: "Testco", package_size: 1000, loose: false } }]);
+        case "undoAdd":
+          recent = [];
+          return Promise.resolve({ id: SEALED });
         case "householdSettings":
           return Promise.resolve({ caution: "typical", reminder_time: null, printed_date_order: "dmy", updated_at: null });
         case "findByBarcode": {
@@ -82,6 +97,7 @@ function fakeHost(options: { refuseScanIn?: string; phone?: Partial<ScannerState
             return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuseScanIn, product_id: MILK } }));
           }
           const ids: unknown[] = typeof input === "object" && input !== null && "ids" in input && Array.isArray(input.ids) ? input.ids : [];
+          recent = [...ids.map((id) => packageLine(String(id), NOW, true)), ...recent];
           return Promise.resolve(ids.map((id) => ({ id })));
         }
         case "scanOut":
@@ -143,7 +159,7 @@ test("a known barcode asks for the date, adds one package with it, and is ready 
   await userEvent.type(await screen.findByLabelText(/^Date on the package/), "150327");
   expect(await screen.findByText("Read as Mar 15, 2027.")).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Add" }));
-  expect(await screen.findByText("1 package of Test Milk 1 L added.")).toBeTruthy();
+  expect(await screen.findByText("1 package added")).toBeTruthy();
   const sent = inputOf(calls, "scanIn");
   expect(sent["barcode"]).toBe(MILK_CODE);
   expect(sent["date"]).toBe("2027-03-15");
@@ -159,13 +175,13 @@ test("a multipack barcode sends one ID per package, and a loose product asks for
   await typeBarcode(PACK_CODE);
   expect(await screen.findByText("This barcode adds 3 packages.")).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Add" }));
-  expect(await screen.findByText("3 packages of Test Milk 1 L added.")).toBeTruthy();
+  expect(await screen.findByText("3 packages added")).toBeTruthy();
   expect(inputOf(calls, "scanIn")["ids"]).toHaveLength(3);
 
   await typeBarcode(RICE_CODE);
   await userEvent.type(await screen.findByLabelText(/^Amount in g/), "750");
   await userEvent.click(screen.getByRole("button", { name: "Add" }));
-  expect(await screen.findByText("1 package of Test Rice added.")).toBeTruthy();
+  expect(await screen.findByText("4 packages added")).toBeTruthy();
   const rice = calls.filter((call) => call.path === "scanIn")[1];
   expect(typeof rice?.input === "object" && rice.input !== null && "amount" in rice.input ? rice.input.amount : null).toBe(750);
 });
@@ -183,7 +199,7 @@ const UNKNOWN = "4999999999999";
 
 async function openPanel() {
   await typeBarcode(UNKNOWN);
-  expect(await screen.findByText(`Unknown barcode ${UNKNOWN}.`)).toBeTruthy();
+  expect(await screen.findByText(`Unknown barcode ${UNKNOWN}`)).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Add it as a food" }));
 }
 
@@ -228,7 +244,9 @@ test("a new product for an unknown barcode comes back to scanning only when it w
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
   await userEvent.click(screen.getByRole("button", { name: "Consume" }));
   await typeBarcode(UNKNOWN);
-  const [newest] = await screen.findAllByRole("button", { name: "Add it as a food" });
+  expect(await screen.findByText(`Unknown barcode ${UNKNOWN}.`)).toBeTruthy();
+  // The screen's own log is above the last hour's list, which still has the scan-in.
+  const [newest] = screen.getAllByRole("button", { name: "Add it as a food" });
   if (newest === undefined) {
     throw new Error("no line for the second scan");
   }
@@ -294,7 +312,7 @@ test("a scan-in from a phone asks for its date here and adds it with the host's 
   const { api, calls } = fakeHost({ phone: { waiting: [{ id: "w1", barcode: MILK_CODE, ids: PHONE_IDS }] } });
   show(api);
   await userEvent.click(await screen.findByRole("button", { name: "Add" }));
-  expect(await screen.findByText("1 package of Test Milk 1 L added.")).toBeTruthy();
+  expect(await screen.findByText("1 package added")).toBeTruthy();
   expect(inputOf(calls, "scanIn")["ids"]).toEqual(PHONE_IDS);
   expect(screen.queryByLabelText(/^Date on the package/)).toBeNull();
 });
@@ -308,4 +326,44 @@ test("shows what phone scans did after it opened, and follows a mode chosen else
   expect(await screen.findByText(`Phone scan ${MILK_CODE}: Binned a package of Test Milk, with 300 mL left in it.`, undefined, { timeout: 3000 })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Bin", pressed: true })).toBeTruthy();
   expect(screen.queryByText(/Old scan/)).toBeNull();
+});
+
+test("lists each scan with its date and age, and counts the packages", async () => {
+  show(fakeHost({ recent: [
+    packageLine(SEALED, "2026-12-24T10:09:30.000Z", true),
+    { kind: "unknown", id: SCAN, barcode: "4001234567890", scanned_at: "2026-12-24T10:07:00.000Z" },
+    packageLine(OPENED, "2026-12-24T09:46:00.000Z", false),
+  ] }).api);
+  expect(await screen.findByText("2 packages added")).toBeDefined();
+  const [first, unknown, second] = screen.getAllByRole("listitem").map((line) => line.textContent);
+  expect(first).toContain("Test Milk - 1 L - (Testco)Use by Dec 27, 2026Just nowUndo");
+  expect(unknown).toContain("Unknown barcode 4001234567890Not in stock yet3 min agoAdd it as a food");
+  // Something happened to the older one since, so it can't be taken back.
+  expect(second).toContain("24 min ago");
+  expect(second).not.toContain("Undo");
+});
+
+test("Undo takes the package back, and the list is read again", async () => {
+  const user = userEvent.setup();
+  const { api, calls } = fakeHost({ recent: [packageLine(SEALED, "2026-12-24T10:09:30.000Z", true)] });
+  show(api);
+  await user.click(await screen.findByRole("button", { name: "Undo" }));
+  expect(await screen.findByText("Nothing has been scanned in during the last hour.")).toBeDefined();
+  expect(calls.find((call) => call.path === "undoAdd")?.input).toMatchObject({ package_id: SEALED });
+});
+
+test("an unknown barcode can be added as a food from the list", async () => {
+  const user = userEvent.setup();
+  show(fakeHost({ recent: [{ kind: "unknown", id: SCAN, barcode: "4001234567890", scanned_at: "2026-12-24T10:07:00.000Z" }] }).api);
+  await user.click(await screen.findByRole("button", { name: "Add it as a food" }));
+  expect((await screen.findByRole("link", { name: "Create a new product" })).getAttribute("href")).toBe("/foods/new?barcode=4001234567890&back=scan");
+});
+
+test("a scan-in from a phone adds no line to the screen's own log", async () => {
+  const { api, elsewhere } = fakeHost();
+  show(api);
+  await screen.findByText("Nothing has been scanned in during the last hour.");
+  elsewhere((state) => ({ ...state, results: [{ id: "r1", barcode: MILK_CODE, mode: "in", outcome: { kind: "waiting", name: "Test Milk" } }], waiting: [{ id: "w1", barcode: MILK_CODE, ids: PHONE_IDS }] }));
+  expect(await screen.findByLabelText(/^Date on the package/, undefined, { timeout: 3000 })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Other scans" })).toBeNull();
 });

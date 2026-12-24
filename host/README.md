@@ -98,7 +98,7 @@ Tried with Binary Eye on Android. The phone must reach the web app over the netw
 http://192.168.1.20:3001/api/scanner/scans
 ```
 
-Choose the mode on the scan screen (`/scan`) or the last hour's list (`/scan/recent`), then scan. To try it without a phone:
+Choose the mode on the scan screen (`/scan`), then scan. To try it without a phone:
 
 ```sh
 curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/json' -d '{"content":"4000000000001"}'

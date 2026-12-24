@@ -39,14 +39,14 @@ test("scans in a known barcode with the printed date, then the next one, without
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
   await page.getByLabel(new RegExp(`^${t("add_date_label")}`)).fill("010133");
   await page.getByRole("button", { name: t("scan_entry_add"), exact: true }).click();
-  await expect(page.getByText(t("scan_added", { count: 1, name: first }))).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: first })).toHaveCount(1);
 
   await typed.fill(secondCode);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
   await expect(page.getByText(t("scan_entry_packages", { count: 2 }))).toBeVisible();
   await page.getByLabel(new RegExp(`^${t("add_date_label")}`)).fill("010133");
   await page.getByRole("button", { name: t("scan_entry_add"), exact: true }).click();
-  await expect(page.getByText(t("scan_added", { count: 2, name: second }))).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: second })).toHaveCount(2);
 
   await page.goto("/stock");
   await page.getByRole("searchbox", { name: t("search_label") }).fill(first);
@@ -86,7 +86,7 @@ test("an unknown barcode leads to the food form with the barcode already in it",
   await page.goto("/scan");
   await page.getByLabel(t("scan_typed_label")).fill(code);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
-  await page.getByRole("button", { name: t("scan_unknown_add") }).click();
+  await page.getByRole("listitem").filter({ hasText: code }).getByRole("button", { name: t("scan_unknown_add") }).click();
   await page.getByRole("link", { name: t("barcode_create") }).click();
   await expect(page).toHaveURL(new RegExp(`/foods/new\\?barcode=${code}&back=scan`));
   await expect(page.getByLabel(c("barcode_label", { number: 1 }), { exact: true })).toHaveValue(code);
@@ -101,7 +101,7 @@ test("an unknown barcode that Open Food Facts knows opens the food form filled i
   await page.goto("/scan");
   await page.getByLabel(t("scan_typed_label")).fill(code);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
-  await page.getByRole("button", { name: t("scan_unknown_add") }).click();
+  await page.getByRole("listitem").filter({ hasText: code }).getByRole("button", { name: t("scan_unknown_add") }).click();
   await page.getByRole("link", { name: t("barcode_create") }).click();
   await expect(page.getByText(c("lookup_found"))).toBeVisible();
   await expect(page.getByLabel(new RegExp(`^${c("name_label")}`))).toHaveValue("Test Cola");
@@ -126,7 +126,7 @@ test("an unknown barcode that Open Food Facts doesn't know opens an empty form a
   await page.goto("/scan");
   await page.getByLabel(t("scan_typed_label")).fill(code);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
-  await page.getByRole("button", { name: t("scan_unknown_add") }).click();
+  await page.getByRole("listitem").filter({ hasText: code }).getByRole("button", { name: t("scan_unknown_add") }).click();
   await page.getByRole("link", { name: t("barcode_create") }).click();
   await expect(page.getByText(c("lookup_not_found"))).toBeVisible();
   await expect(page.getByLabel(c("barcode_label", { number: 1 }), { exact: true })).toHaveValue(code);
@@ -141,7 +141,7 @@ test("an unknown barcode can be given to a product that already exists, which th
   await page.goto("/scan");
   await page.getByLabel(t("scan_typed_label")).fill(code);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
-  await page.getByRole("button", { name: t("scan_unknown_add") }).click();
+  await page.getByRole("listitem").filter({ hasText: code }).getByRole("button", { name: t("scan_unknown_add") }).click();
   await page.getByRole("combobox", { name: t("add_product_label") }).fill(name);
   await page.getByRole("option", { name: new RegExp(name) }).click();
   await page.getByRole("button", { name: t("barcode_attach") }).click();
@@ -160,7 +160,6 @@ test("what was scanned in shows on another screen by itself, and can be undone (
   await seedBarcode(await seedProduct(name), code);
 
   await page.goto("/scan");
-  await page.getByRole("link", { name: t("scan_recent") }).click();
   await expect(page.getByRole("heading", { name: t("recent_title") })).toBeVisible();
 
   const phone = await context.newPage();

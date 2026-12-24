@@ -1,5 +1,5 @@
 "use client";
-// An unknown barcode, from the scan log (D3): give it to a product the household already has, or go and create one. The panel sits
+// An unknown barcode, from the scan screen (D3): give it to a product the household already has, or go and create one. The panel sits
 // at the end edge and fills a phone's screen. A barcode attached here adds one package per scan; a multipack's count is set on the
 // food's form (B3).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

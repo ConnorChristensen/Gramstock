@@ -4,22 +4,29 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-24: The last hour's scans are part of the scan screen
+- **Decision:** there is one scan screen, `/scan`. It always shows what was scanned in during the last hour from any device (D16), this one included, beside the camera on a wide screen and under it on a phone. A scan-in appears only there. The screen's own log holds what that list can't: scans in the other modes and what went wrong. Decided by the user (one screen showing the last hour's scans from every device). Built this way and not yet confirmed: keeping that log, and the layout.
+- **Alternatives:** a second screen at `/scan/recent` with the list in place of the camera, for a screen in the kitchen.
+- **Why:** decided by the user: the distinction isn't needed.
+- **Given up:** a screen that only watches also has the camera on where it has one, and opening it sets the shared mode to Purchase (D17).
+- **Affects:** D16, D17; `modules/stock/ui`, [navigation](../../web/docs/navigation.md).
+
 ## 2026-12-24: A scanner app can send scans, and the host acts on them in the mode chosen last
-- **Decision:** a scanner app on a phone posts barcodes to the host (D17). The host keeps one scan mode per household, set by whatever a screen sent last (opening the scan screen sends Purchase; choosing a button, there or on the last hour's list, sends that mode), and does the stock change itself. The buttons read Purchase, Consume, Open and Bin. Bin is a fourth mode button, in place of the "thrown away" tick under scan out. Decided by the user (the host acting once and keeping the mode, the four modes and their names, and choosing them on the list too). Built this way and not yet confirmed: a scan-in waits for its date on a scan screen, as the camera's does; the mode, the waiting scans and the latest results are kept in memory, so a restart forgets them.
+- **Decision:** a scanner app on a phone posts barcodes to the host (D17). The host keeps one scan mode per household, set by whatever a screen sent last (opening the scan screen sends Purchase; choosing a button there sends that mode), and does the stock change itself. The buttons read Purchase, Consume, Open and Bin. Bin is a fourth mode button, in place of the "thrown away" tick under scan out. Decided by the user (the host acting once and keeping the mode, the four modes and their names). Built this way and not yet confirmed: a scan-in waits for its date on a scan screen, as the camera's does; the mode, the waiting scans and the latest results are kept in memory, so a restart forgets them.
 - **Alternatives:** every open scan screen acting on the scan; one screen chosen to receive phone scans.
 - **Why:** with the screens acting, two open screens would take out two packages for one scan. A chosen screen would need to stay open. The host acts once and scan out, open and bin need no screen at all.
 - **Given up:** the mode is shared, so choosing it on one screen changes it on all of them, including what their cameras do. The camera is no longer the only scanner ([phone camera only](product.md#2026-12-19-phone-camera-only-at-launch)), though the web app's camera still works without any app.
 - **Affects:** D17, D1, D5, D8, D9; `host/src/scanner.ts`, `shared/src/scanner.ts`, `modules/stock/ui`; [ERD](../erd.md) section 12.
 
 ## 2026-12-24: A wrong scan-in can be undone from the last hour's list
-- **Decision:** each package in the "scanned in, last hour" view (D16) has Undo. It takes the package out of stock as never added, neither used up nor binned, and is refused once the package has been opened, frozen, drawn from or removed. The scan log on the scan screen has no Undo yet. Decided by the user.
+- **Decision:** each package in the "scanned in, last hour" list (D16) has Undo. It takes the package out of stock as never added, neither used up nor binned, and is refused once the package has been opened, frozen, drawn from or removed. The scan screen's own log has no Undo yet. Decided by the user.
 - **Alternatives:** leave Undo out until it is decided for every list; undo as a normal "used up" removal.
 - **Why:** decided by the user; the design shows it. Counting a wrong scan as used up would put a whole package into the drift report (D15) and the waste overview as if it had been eaten.
 - **Given up:** a package opened or frozen by mistake after the scan can't be taken back, only scanned out.
 - **Affects:** D16, D9, D15; [D's ERD](../features/d-stock/erd.md).
 
 ## 2026-12-24: An unknown barcode leaves the last hour's list once a product has it
-- **Decision:** an unknown barcode in the D16 view is shown until a product has the barcode, attached or newly saved, on any device. A barcode scanned twice shows once. Decided by the user (the first part).
+- **Decision:** an unknown barcode in the D16 list is shown until a product has the barcode, attached or newly saved, on any device. A barcode scanned twice shows once. Decided by the user (the first part).
 - **Alternatives:** keep the line until a package of that product is scanned in; keep it for the whole hour without its button.
 - **Why:** decided by the user. The line is there to get the barcode into the food list; once it is, nothing is left to do on it.
 - **Given up:** a barcode attached without scanning the package in again leaves no reminder that the package isn't in stock.
@@ -29,7 +36,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Decision:** "Add it as a food" on an unknown scan opens a panel over the scan screen: find a product by name or brand and add the barcode to it, or create a new product ([design](<../../web/docs/design/Desktop/Scan, add an unknown barcode.png>)). An attached barcode adds one package per scan; a multipack's count is set on the food form (B3). Saving a new product from a barcode that was being scanned in goes back to the scan screen with its entry open; from scan out or open, the form stays. Decided by the user.
 - **Alternatives:** for attaching, a "Already have this food?" box on the new-product form; after saving, staying on the form.
 - **Why:** attaching is one short choice, so it shouldn't need the whole food form, a lookup at Open Food Facts or leaving the scan screen. After saving, the package is still in the person's hand and its date is the next thing to type (D2).
-- **Given up:** the list of what was scanned so far is lost when the food form is opened and saved (the last hour's view, D16, keeps what was scanned in); a multipack attached here needs a second step for its count.
+- **Given up:** the list of what was scanned so far is lost when the food form is opened and saved (the last hour's list, D16, keeps what was scanned in); a multipack attached here needs a second step for its count.
 - **Affects:** D3, D2, B3; `modules/stock/ui`.
 
 ## 2026-12-23: Category suggestions for a scanned product wait

@@ -1,21 +1,17 @@
 "use client";
-// What was scanned in during the last hour, from any device (D16): the scan screen with a list in place of the camera, for a screen in
-// the kitchen while others unpack with their phones. The live stream refetches it on every change (J8); the clock refetches it too, so
-// "2 min ago" moves on and old lines drop off. The scan mode can be chosen here (D17), for someone scanning with a phone; opening
-// the list leaves the mode as it is.
-// A package can be taken back with Undo, and an unknown barcode added as a food (D3).
+// What was scanned in during the last hour, from any device (D16), as a part of the scan screen. The live stream refetches it on every
+// change (J8); the clock refetches it too, so "2 min ago" moves on and old lines drop off. A package can be taken back with Undo, and
+// an unknown barcode handed to the screen to be added as a food (D3).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useRef } from "react";
 import { MovementId, newId, type FoodId, type PackageId } from "@gramstock/shared/ids";
 import type { RecentScanWire } from "@gramstock/stock-contract/wire";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
-import { AddBarcodeDialog } from "./add-barcode.tsx";
 import { useStockApi } from "./api.tsx";
 import { errorMessage } from "./errors.ts";
 import { formatDate } from "./format.ts";
-import { stockMessages, type Locale, type StockMessages } from "./messages.ts";
-import { ModeButtons, useScanner } from "./scan-mode.tsx";
+import type { Locale, StockMessages } from "./messages.ts";
 import { productName } from "./product-name.ts";
 
 /** How often the ages are brought up to date. */
@@ -39,13 +35,10 @@ function dateLine(t: StockMessages, scan: PackageScan, locale: Locale): string |
   return scan.date_type === "best_before" ? t("date_best_before", { date }) : date;
 }
 
-export function RecentView(props: { readonly locale: Locale }) {
-  const { locale } = props;
-  const t = useMemo(() => stockMessages(locale), [locale]);
+export function RecentScanList(props: { readonly t: StockMessages; readonly locale: Locale; readonly onAddFood: (barcode: string) => void }) {
+  const { t, locale } = props;
   const api = useStockApi();
   const queryClient = useQueryClient();
-  const scanner = useScanner();
-  const waiting = scanner.state?.waiting.length ?? 0;
   const recent = useQuery(api.stock.recentScans.queryOptions({ refetchInterval: REFRESH_MILLISECONDS }));
   const items = recent.data?.items ?? [];
   const productIds = [...new Set(items.flatMap((item) => (item.kind === "package" ? [item.package.product_id] : [])))].sort();
@@ -57,7 +50,6 @@ export function RecentView(props: { readonly locale: Locale }) {
       names.set(view.food.id, productName({ name, measure, brand: view.product.brand, size: view.product.package_size }, locale));
     }
   }
-  const [adding, setAdding] = useState<string | null>(null);
   // One movement ID per package, so pressing Undo again after a lost answer is the same action (ERD rule 6.8).
   const movements = useRef(new Map<PackageId, MovementId>());
   const undo = useMutation(
@@ -81,23 +73,9 @@ export function RecentView(props: { readonly locale: Locale }) {
   const added = items.filter((item) => item.kind === "package").length;
 
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-2 sm:p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1">
-          <h1 className="text-xl font-semibold">{t("recent_title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("recent_hint")}</p>
-        </div>
-        <Button asChild variant="outline" className="h-11">
-          <a href="/scan">{t("recent_scan_here")}</a>
-        </Button>
-      </div>
-      <ModeButtons t={t} mode={scanner.mode} onChoose={scanner.chooseMode} />
-      {scanner.unreachable ? <p role="alert" className="text-sm text-destructive">{t("scan_phone_unreachable")}</p> : null}
-      {waiting === 0 ? null : (
-        <p role="status" className="text-sm">
-          <a href="/scan" className="underline">{t("recent_waiting", { count: waiting })}</a>
-        </p>
-      )}
+    <section aria-labelledby="recent-heading" className="flex flex-col gap-2">
+      <h2 id="recent-heading" className="font-semibold">{t("recent_title")}</h2>
+      <p className="text-sm text-muted-foreground">{t("recent_hint")}</p>
       {undo.isError ? (
         <Alert variant="destructive">
           <AlertDescription>{errorMessage(t, undo.error)}</AlertDescription>
@@ -116,7 +94,7 @@ export function RecentView(props: { readonly locale: Locale }) {
         failed ? null : <p className="text-muted-foreground">{t("loading")}</p>
       ) : (
         <>
-          <p aria-live="polite" className="text-lg font-medium">{t("recent_count", { count: added })}</p>
+          <p aria-live="polite" className="text-sm font-medium">{t("recent_count", { count: added })}</p>
           {items.length === 0 ? (
             <p className="text-muted-foreground">{t("recent_empty")}</p>
           ) : (
@@ -132,7 +110,7 @@ export function RecentView(props: { readonly locale: Locale }) {
                     </div>
                     <span className="text-sm text-muted-foreground">{age(t, item.kind === "package" ? item.added_at : item.scanned_at, recent.data.now)}</span>
                     {item.kind === "unknown" ? (
-                      <Button type="button" variant="outline" className="h-11" aria-haspopup="dialog" aria-describedby={nameId} onClick={() => { setAdding(item.barcode); }}>
+                      <Button type="button" variant="outline" className="h-11" aria-haspopup="dialog" aria-describedby={nameId} onClick={() => { props.onAddFood(item.barcode); }}>
                         {t("scan_unknown_add")}
                       </Button>
                     ) : item.can_undo ? (
@@ -146,17 +124,6 @@ export function RecentView(props: { readonly locale: Locale }) {
             </ul>
           )}
         </>
-      )}
-      {adding === null ? null : (
-        <AddBarcodeDialog
-          t={t}
-          locale={locale}
-          barcode={adding}
-          // Saving a new product goes to the scan screen with its entry open: what was unknown was being scanned in (D3).
-          createHref={`/foods/new?barcode=${encodeURIComponent(adding)}&back=scan`}
-          onAttached={() => {}}
-          onClose={() => { setAdding(null); }}
-        />
       )}
     </section>
   );

@@ -1,10 +1,11 @@
 "use client";
-// The scan screen (D1, D2, D5, D8, D9): the camera, and what a scan does in the mode chosen. **Scan in** (unpacking mode) stays on
+// The scan screen (D1, D2, D5, D8, D9, D16): the camera, and what a scan does in the mode chosen. **Scan in** (unpacking mode) stays on
 // the camera: a known barcode opens a small entry for the printed date (and the amount, for a loose product) under the picture,
 // and one tap on Add puts the package in and the camera reads the next. **Scan out** takes out the package deductions would draw
 // from next and **Bin** does the same, recorded as thrown away. **Open** opens a sealed package. An unknown barcode can be given to a product the household has,
 // or opens the food form with it filled in (D3). A typed barcode does the same as a scanned one, which is also the way in when the camera can't be used (J9).
-// An unknown barcode scanned in is noted, so the last hour's list (`recent-view.tsx`, D16) shows it on every device.
+// What was scanned in, here or on any other device, is the last hour's list (`recent-scan-list.tsx`, D16), so an unknown barcode
+// scanned in is noted for it. The screen's own log holds only what that list doesn't: the other modes and what went wrong.
 // The mode is the host's, shared by every screen, because it also decides what a scan from a phone scanner app does (D17): a screen
 // sets it to scan in as it opens and to whatever is chosen on it. The host acts on those scans; this screen shows what they did, and
 // asks for the date of the ones scanned in.
@@ -26,11 +27,12 @@ import { errorMessage, refusalMessage } from "./errors.ts";
 import { Field, type Status } from "./field.tsx";
 import { formatAmount, formatDate } from "./format.ts";
 import { stockMessages, type Locale } from "./messages.ts";
+import { RecentScanList } from "./recent-scan-list.tsx";
 import { ModeButtons, useScanner } from "./scan-mode.tsx";
 import { isNewScan, packageToOpen, readTypedBarcode, type LastScan } from "./scan-model.ts";
 
 type Mode = ScanMode;
-/** How many lines of what was scanned stay on screen. */
+/** How many lines of the screen's own log stay on screen. */
 const LOG_LINES = 8;
 
 interface LogLine {
@@ -109,7 +111,7 @@ export function ScanView(props: ScanViewProps) {
     setLog((lines) => [line, ...lines].slice(0, LOG_LINES));
   }, []);
   const refresh = useCallback(async () => {
-    await Promise.all([queryClient.invalidateQueries({ queryKey: api.stock.listPackages.key() }), queryClient.invalidateQueries({ queryKey: api.stock.expiryList.key() })]);
+    await Promise.all([queryClient.invalidateQueries({ queryKey: api.stock.listPackages.key() }), queryClient.invalidateQueries({ queryKey: api.stock.expiryList.key() }), queryClient.invalidateQueries({ queryKey: api.stock.recentScans.key() })]);
   }, [api, queryClient]);
 
   const handleCode = useCallback(
@@ -122,9 +124,11 @@ export function ScanView(props: ScanViewProps) {
         const match = await queryClient.query(api.catalog.findByBarcode.queryOptions({ input: { barcode: code }, staleTime: 0 }));
         beep();
         if (match === null) {
-          say("problem", t("scan_unknown", { barcode: code }), { barcode: code, mode });
           if (mode === "in") {
             await recordUnknown({ id: newId(UnknownScanId), barcode: code });
+            await refresh();
+          } else {
+            say("problem", t("scan_unknown", { barcode: code }), { barcode: code, mode });
           }
           return;
         }
@@ -182,7 +186,9 @@ export function ScanView(props: ScanViewProps) {
       if (!seen.has(result.id)) {
         beep();
         const line = phoneLine(t, locale, result);
-        say(line.tone, t("scan_phone", { barcode: result.barcode, text: line.text }), result.outcome.kind === "unknown" ? { barcode: result.barcode, mode: result.mode } : null);
+        if (line !== null) {
+          say(line.tone, t("scan_phone", { barcode: result.barcode, text: line.text }), result.outcome.kind === "unknown" ? { barcode: result.barcode, mode: result.mode } : null);
+        }
       }
     }
   }, [results, locale, say, t]);
@@ -222,95 +228,96 @@ export function ScanView(props: ScanViewProps) {
   };
 
   return (
-    <section className="mx-auto flex w-full max-w-xl flex-col gap-4 p-2 sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{t("scan_title")}</h1>
-        <Button asChild variant="outline" className="h-11">
-          <a href="/scan/recent">{t("scan_recent")}</a>
-        </Button>
+    <section className="mx-auto flex w-full max-w-xl flex-col gap-4 p-2 sm:p-4 lg:max-w-6xl">
+      <h1 className="text-xl font-semibold">{t("scan_title")}</h1>
+      <div className="flex w-full max-w-xl flex-col gap-4">
+        <ModeButtons t={t} mode={mode} onChoose={chooseMode} />
+        <p className="text-sm text-muted-foreground">{t(`scan_hint_${mode}`)}</p>
+        {unreachable ? <p role="alert" className="text-sm text-destructive">{t("scan_phone_unreachable")}</p> : null}
       </div>
-      <ModeButtons t={t} mode={mode} onChoose={chooseMode} />
-      <p className="text-sm text-muted-foreground">{t(`scan_hint_${mode}`)}</p>
-      {unreachable ? <p role="alert" className="text-sm text-destructive">{t("scan_phone_unreachable")}</p> : null}
-      <BarcodeCamera t={t} wasmUrl={wasmUrl} paused={entry !== null || waiting !== undefined || adding !== null} onCode={onCameraCode} />
-      {entry === null ? null : (
-        <EntryForm
-          key={entry.ids[0]}
-          entry={entry}
-          locale={locale}
-          order={order}
-          ready={settings.data !== undefined}
-          t={t}
-          onDone={async (count) => {
-            await refresh();
-            say("done", t("scan_added", { count, name: entry.match.product.food.name }));
-            setEntry(null);
-            // The same product right after: the next package of it is a new scan.
-            last.current = null;
-          }}
-          onSkip={() => { setEntry(null); }}
-          send={(input) => scanIn.mutateAsync({ barcode: entry.match.barcode.barcode, ids: [...entry.ids], ...input })}
-        />
-      )}
-      {entry !== null || waiting === undefined ? null : waitingEntry === null ? (
-        // The barcode was taken off its product since it was scanned: nothing to add, only to skip.
-        waitingMatch.data === null ? (
-          <Button type="button" variant="outline" className="h-11" onClick={() => { void dismiss(waiting.id); }}>
-            {t("scan_entry_skip")}
-          </Button>
-        ) : null
-      ) : (
-        <EntryForm
-          key={waiting.id}
-          entry={waitingEntry}
-          locale={locale}
-          order={order}
-          ready={settings.data !== undefined}
-          t={t}
-          onDone={async (count) => {
-            await refresh();
-            say("done", t("scan_added", { count, name: waitingEntry.match.product.food.name }));
-            await dismiss(waiting.id);
-          }}
-          onSkip={() => { void dismiss(waiting.id); }}
-          send={(input) => scanIn.mutateAsync({ barcode: waiting.barcode, ids: [...waiting.ids], ...input })}
-        />
-      )}
-      <form
-        className="flex flex-col gap-1"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          onTyped();
-        }}
-      >
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          {t("scan_typed_label")}
-          <div className="flex gap-2">
-            <Input inputMode="numeric" value={typed} disabled={entry !== null || waiting !== undefined} onChange={(event) => { setTyped(event.target.value); }} />
-            <Button type="submit" variant="outline" className="h-11 px-4" disabled={entry !== null || waiting !== undefined}>{t("scan_typed_submit")}</Button>
-          </div>
-        </label>
-        {typedInvalid ? <span role="alert" className="text-sm text-destructive">{t("scan_typed_invalid")}</span> : null}
-      </form>
-      <div className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium">{t("scan_log_title")}</h2>
-        {log.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("scan_log_empty")}</p>
-        ) : (
-          <ul aria-live="polite" className="flex flex-col divide-y rounded-md border">
-            {log.map((line) => (
-              <li key={line.key} className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm ${line.tone === "problem" ? "text-destructive" : ""}`}>
-                <span>{line.text}</span>
-                {line.unknown === null ? null : (
-                  <Button type="button" variant="outline" className="h-11 text-foreground" aria-haspopup="dialog" onClick={() => { setAdding(line.unknown); }}>
-                    {t("scan_unknown_add")}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+      {/* Side by side on a desk: the camera, and beside it what was scanned. */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          <BarcodeCamera t={t} wasmUrl={wasmUrl} paused={entry !== null || waiting !== undefined || adding !== null} onCode={onCameraCode} />
+          <form
+            className="flex flex-col gap-1"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              onTyped();
+            }}
+          >
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              {t("scan_typed_label")}
+              <div className="flex gap-2">
+                <Input inputMode="numeric" value={typed} disabled={entry !== null || waiting !== undefined} onChange={(event) => { setTyped(event.target.value); }} />
+                <Button type="submit" variant="outline" className="h-11 px-4" disabled={entry !== null || waiting !== undefined}>{t("scan_typed_submit")}</Button>
+              </div>
+            </label>
+            {typedInvalid ? <span role="alert" className="text-sm text-destructive">{t("scan_typed_invalid")}</span> : null}
+          </form>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          {entry === null ? null : (
+            <EntryForm
+              key={entry.ids[0]}
+              entry={entry}
+              locale={locale}
+              order={order}
+              ready={settings.data !== undefined}
+              t={t}
+              onDone={async () => {
+                await refresh();
+                setEntry(null);
+                // The same product right after: the next package of it is a new scan.
+                last.current = null;
+              }}
+              onSkip={() => { setEntry(null); }}
+              send={(input) => scanIn.mutateAsync({ barcode: entry.match.barcode.barcode, ids: [...entry.ids], ...input })}
+            />
+          )}
+          {entry !== null || waiting === undefined ? null : waitingEntry === null ? (
+            // The barcode was taken off its product since it was scanned: nothing to add, only to skip.
+            waitingMatch.data === null ? (
+              <Button type="button" variant="outline" className="h-11" onClick={() => { void dismiss(waiting.id); }}>
+                {t("scan_entry_skip")}
+              </Button>
+            ) : null
+          ) : (
+            <EntryForm
+              key={waiting.id}
+              entry={waitingEntry}
+              locale={locale}
+              order={order}
+              ready={settings.data !== undefined}
+              t={t}
+              onDone={async () => {
+                await refresh();
+                await dismiss(waiting.id);
+              }}
+              onSkip={() => { void dismiss(waiting.id); }}
+              send={(input) => scanIn.mutateAsync({ barcode: waiting.barcode, ids: [...waiting.ids], ...input })}
+            />
+          )}
+          {log.length === 0 ? null : (
+            <div className="flex flex-col gap-2">
+              <h2 className="text-sm font-medium">{t("scan_log_title")}</h2>
+              <ul aria-live="polite" className="flex flex-col divide-y rounded-md border">
+                {log.map((line) => (
+                  <li key={line.key} className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm ${line.tone === "problem" ? "text-destructive" : ""}`}>
+                    <span>{line.text}</span>
+                    {line.unknown === null ? null : (
+                      <Button type="button" variant="outline" className="h-11 text-foreground" aria-haspopup="dialog" onClick={() => { setAdding(line.unknown); }}>
+                        {t("scan_unknown_add")}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <RecentScanList t={t} locale={locale} onAddFood={(barcode) => { setAdding({ barcode, mode: "in" }); }} />
+        </div>
       </div>
       {adding === null ? null : (
         <AddBarcodeDialog
@@ -328,12 +335,13 @@ export function ScanView(props: ScanViewProps) {
   );
 }
 
-/** What the host did with a scan from a phone, as a line of the log. */
-function phoneLine(t: ReturnType<typeof stockMessages>, locale: Locale, result: ScanResult): { tone: LogLine["tone"]; text: string } {
+/** What the host did with a scan from a phone, as a line of the log; null for a scan-in, which the screen shows otherwise. */
+function phoneLine(t: ReturnType<typeof stockMessages>, locale: Locale, result: ScanResult): { tone: LogLine["tone"]; text: string } | null {
   const { outcome, barcode } = result;
   switch (outcome.kind) {
     case "waiting":
-      return { tone: "done", text: t("scan_phone_waiting", { name: outcome.name }) };
+      // Its date is asked for on the screen.
+      return null;
     case "taken_out":
       return { tone: "done", text: t(outcome.binned ? "scan_binned_out" : "scan_taken_out", { name: outcome.name, amount: formatAmount(outcome.remaining, outcome.measure, locale) }) };
     case "opened":
@@ -341,7 +349,7 @@ function phoneLine(t: ReturnType<typeof stockMessages>, locale: Locale, result: 
     case "nothing_to_open":
       return { tone: "problem", text: t("scan_nothing_to_open", { name: outcome.name }) };
     case "unknown":
-      return { tone: "problem", text: t("scan_unknown", { barcode }) };
+      return result.mode === "in" ? null : { tone: "problem", text: t("scan_unknown", { barcode }) };
     case "not_a_product":
       return { tone: "problem", text: t("error_not_a_product") };
     case "refused": {
@@ -361,7 +369,7 @@ interface EntryProps {
   readonly ready: boolean;
   readonly t: ReturnType<typeof stockMessages>;
   readonly send: (input: { amount: number | null; date: string | null }) => Promise<readonly unknown[]>;
-  readonly onDone: (count: number) => Promise<void>;
+  readonly onDone: () => Promise<void>;
   readonly onSkip: () => void;
 }
 
@@ -394,8 +402,8 @@ function EntryForm(props: EntryProps) {
     }
     setPending(true);
     try {
-      const added = await props.send({ amount: amountResult.value, date: dateResult.value });
-      await props.onDone(added.length);
+      await props.send({ amount: amountResult.value, date: dateResult.value });
+      await props.onDone();
     } catch (error) {
       setFailure(errorMessage(t, error));
       setPending(false);
