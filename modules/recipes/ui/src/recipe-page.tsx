@@ -2,23 +2,21 @@
 // One recipe to read and scale (E1, E7): its ingredients in step order, the steps beside them, each with its own.
 // With stock, each ingredient says what there is of it (E8). Choosing an ingredient opens its food beside the recipe (E1).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChefHat, CookingPot, CircleAlert, Pencil, RotateCcw, X } from "lucide-react";
-import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Check, ChevronLeft, ChefHat, CookingPot, CircleAlert, Pencil, RotateCcw } from "lucide-react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { IngredientWire, LineStockWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { RecipeId, type FoodId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
-import { Dialog, DialogContent, DialogTitle } from "@gramstock/ui/components/dialog";
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@gramstock/ui/components/tabs";
-import { useMediaQuery } from "@gramstock/ui/hooks/use-media-query";
 import { useRecipesApi } from "./api.tsx";
 import { lastCookedSentence } from "./last-cooked.ts";
 import { UndoCook } from "./undo-cook.tsx";
 import { ingredientNotes } from "./ingredient-notes.ts";
 import { recipesErrorOf } from "./errors.ts";
+import { BesideFood, FoodButton, useFoodPanel, type FoodPanelContents } from "./food-panel.tsx";
 import { useFoodName } from "./foods.ts";
 import { amountText, namesText, scaledText } from "./format.ts";
 import { loopChain } from "./loop.ts";
@@ -27,21 +25,11 @@ import { recipesMessages, type Locale, type RecipesMessages } from "./messages.t
 
 const PAGE = "mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6";
 const CARD = "rounded-xl border";
-/** From this width a food opens beside the recipe; below it, over it. */
-const WIDE = "(min-width: 1024px)";
 
-/** What the panel shows of a food. The shell provides it, since this module can't import the catalog's or stock's screens. */
-type FoodPanel = (foodId: FoodId) => ReactNode;
-
-/** `stock` is left out without the stock module, and then the panel has no tabs. */
-interface Panels {
-  readonly food: FoodPanel;
-  readonly stock?: FoodPanel | undefined;
+interface Panels extends FoodPanelContents {
   /** Another module's button beside the recipe's own, such as "Add to plan". */
   readonly action?: ReactNode;
 }
-
-type PanelTab = "stock" | "food";
 
 export function RecipePage(props: { locale: Locale; recipeId: string } & Panels) {
   const t = useMemo(() => recipesMessages(props.locale), [props.locale]);
@@ -122,20 +110,8 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   const api = useRecipesApi();
   const nameOf = useFoodName(locale);
   const boxId = useId();
-  const wide = useMediaQuery(WIDE);
-  const [chosen, setChosen] = useState<FoodId | null>(null);
-  // Kept from one ingredient to the next, so their stock can be looked through one after another.
-  const [tab, setTab] = useState<PanelTab>("stock");
-  // What opened the panel, so that closing it beside the recipe puts the focus back there (the modal does so itself).
-  const opener = useRef<HTMLButtonElement | null>(null);
-  const choose = (id: FoodId, button: HTMLButtonElement) => {
-    opener.current = button;
-    setChosen(id);
-  };
-  const close = () => {
-    setChosen(null);
-    opener.current?.focus();
-  };
+  const panel = useFoodPanel();
+  const { chosen, choose } = panel;
   const finished = view.finished.weight_g;
   // Null until something is typed: the box then shows the recipe's own weight, and the amounts are exactly the recipe's.
   const [typed, setTyped] = useState<string | null>(null);
@@ -302,7 +278,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
                   return (
                     <tr key={line.row.id} className={line.row.food_id === chosen ? "bg-muted" : undefined}>
                       <td className="border-b px-4 py-2.5">
-                        <FoodName line={line} chosen={chosen} onChoose={choose} className="flex font-medium" />
+                        <FoodButton id={line.row.food_id} name={line.name} chosen={chosen} onChoose={choose} className="flex font-medium" />
                         {[...ingredientNotes(t, line.row, line.view), ...(found?.status === "stocked" && found.frozen > 0 ? [t("in_freezer", { amount: amountText(found.frozen, measure, locale) })] : [])].map((note) => (
                           <span key={note} className="block text-muted-foreground break-words">{note}</span>
                         ))}
@@ -342,7 +318,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
                         {own.map((line) => (
                           <li key={line.row.id} className="flex gap-3">
                             <span className="w-20 shrink-0 text-end font-semibold">{line.amount}</span>
-                            <FoodName line={line} chosen={chosen} onChoose={choose} className="min-w-0" />
+                            <FoodButton id={line.row.food_id} name={line.name} chosen={chosen} onChoose={choose} className="min-w-0" />
                           </li>
                         ))}
                       </ul>
@@ -359,75 +335,8 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
     </section>
   );
 
-  // A form of its own for each food: what was typed for one never shows under another's name.
-  const panel = chosen === null ? null : <FoodPanels key={chosen} t={t} foodId={chosen} food={props.food} stock={props.stock} tab={tab} onTab={setTab} />;
-
   // One tree with the panel open or not, so the recipe (and what is typed in "Make about") stays as it is.
-  return (
-    <div className="flex flex-1 items-start">
-      <div className="min-w-0 flex-1">{page}</div>
-      {wide && chosen !== null ? (
-        <aside className="sticky top-0 flex h-dvh w-[25rem] shrink-0 flex-col overflow-y-auto border-s bg-background text-sm" aria-label={chosenName}>
-          <div className="flex items-start justify-between gap-2 border-b p-4">
-            <h2 className="text-base font-medium break-words"><bdi>{chosenName}</bdi></h2>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("food_close")} onClick={close}>
-              <X aria-hidden="true" />
-            </Button>
-          </div>
-          {panel}
-        </aside>
-      ) : null}
-      {!wide && chosen !== null ? (
-        <Dialog open onOpenChange={(isOpen) => { if (!isOpen) { setChosen(null); } }}>
-          {/* Focus goes to the sheet itself, so opening it doesn't bring up a phone's keyboard. */}
-          <DialogContent aria-describedby={undefined} onOpenAutoFocus={focusItself} closeLabel={t("food_close")} className="top-0 start-auto end-0 flex h-dvh max-w-full translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none p-0 sm:max-w-full md:max-w-[25rem] rtl:translate-x-0">
-            <DialogTitle className="border-b p-4 pe-12 break-words"><bdi>{chosenName}</bdi></DialogTitle>
-            {panel}
-          </DialogContent>
-        </Dialog>
-      ) : null}
-    </div>
-  );
-}
-
-/** The food's stock, then the food itself, one tab each. Both stay as they are while the other shows, so nothing typed is lost by looking. */
-function FoodPanels(props: { t: RecipesMessages; foodId: FoodId; tab: PanelTab; onTab: (tab: PanelTab) => void } & Panels) {
-  const { t, foodId, stock } = props;
-  if (stock === undefined) {
-    return <div>{props.food(foodId)}</div>;
-  }
-  return (
-    <Tabs value={props.tab} onValueChange={(value) => { props.onTab(value === "stock" ? "stock" : "food"); }} className="gap-0">
-      <TabsList className="mx-4 mt-3 w-auto self-stretch group-data-horizontal/tabs:h-9 max-md:group-data-horizontal/tabs:h-11">
-        <TabsTrigger value="stock">{t("tab_stock")}</TabsTrigger>
-        <TabsTrigger value="food">{t("tab_food")}</TabsTrigger>
-      </TabsList>
-      <TabsContent value="stock" forceMount hidden={props.tab !== "stock"} className="pt-1">{stock(foodId)}</TabsContent>
-      <TabsContent value="food" forceMount hidden={props.tab !== "food"}>{props.food(foodId)}</TabsContent>
-    </Tabs>
-  );
-}
-
-function focusItself(event: Event) {
-  event.preventDefault();
-  if (event.target instanceof HTMLElement) {
-    event.target.focus();
-  }
-}
-
-/** An ingredient's food, which opens it (E1). Underlined only lightly, so a list of them still reads as a list. */
-function FoodName(props: { line: Shown; chosen: FoodId | null; onChoose: (id: FoodId, button: HTMLButtonElement) => void; className: string }) {
-  const { line } = props;
-  return (
-    <button
-      type="button"
-      aria-expanded={line.row.food_id === props.chosen}
-      className={`${props.className} items-center text-start break-words underline decoration-muted-foreground/50 underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11`}
-      onClick={(event) => { props.onChoose(line.row.food_id, event.currentTarget); }}
-    >
-      {line.name}
-    </button>
-  );
+  return <BesideFood t={t} panel={panel} name={chosenName} food={props.food} stock={props.stock}>{page}</BesideFood>;
 }
 
 /** E8: "have 300 g of 500 g", and for a dish there isn't enough of, whether the rest can be made. */
