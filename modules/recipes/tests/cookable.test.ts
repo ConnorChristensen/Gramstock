@@ -240,6 +240,16 @@ test("E12: a template is cookable when stock has one person's amount for each pa
   expect(await (await template(fixture, [seeds, 5, { optional: true }]))()).toEqual([]);
 });
 
+test("E12: a food deleted since doesn't count, though some of it is left", async () => {
+  const fixture = newFixture();
+  const rice = fixture.catalog.product("Test Rice");
+  fixture.stock.put(rice, 80);
+  const missing = await template(fixture, [rice, 80]);
+  expect(await missing()).toEqual([]);
+  fixture.catalog.remove(rice);
+  expect(await missing()).toEqual(["Test Rice"]);
+});
+
 test("E12: a part of several foods uses each food's own amount", async () => {
   const fixture = newFixture();
   const [seeds, kimchi] = [fixture.catalog.product("Test Seeds"), fixture.catalog.product("Test Kimchi")];

@@ -188,6 +188,7 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
   - **Food past its date** (E8a): the page, cook mode and the confirmation read the packages from the cook's dry run, so they say what cooking would do. The dry run is made first with only sub-recipe dishes still in date, and again with the others only if that relies on old food or is short.
   - One read of stock (`available_many`) serves a whole recipe list, templates included.
 - **Cookable now for a template** (E8, E12), for one person's bowl; optional parts are left out:
+  - A deleted food doesn't count, whatever is left of it: planning a meal doesn't offer it (F14).
   - A choice that stock doesn't cover by itself is dropped. A choice is held against stock as a recipe's ingredient is, so sharing, categories and dishes follow the rules above. A dish whose recipe is in a loop counts only through its own stock.
   - A part is filled when `pick_count` of its choices are covered at once, together with the parts already filled, no product serving two choices of the same part. Parts are taken in order and other combinations are tried before one is called missing, so the later part falls short. A part that is short of any of its foods is one missing part.
   - Only parts that could draw on the same stock are tried together. Combinations are limited to 2,000 a template; beyond that the answer is null, not a guess.

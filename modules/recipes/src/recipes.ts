@@ -47,7 +47,7 @@ import { eventOf, publish } from "./events.ts";
 import { loopFrom, loopThrough, usesOf } from "./loops.ts";
 import type { Uses } from "./loops.ts";
 import { viaStock } from "./stock-access.ts";
-import { createTemplates, partsToFill, standingTemplates } from "./templates.ts";
+import { createTemplates, partsToFill, standingTemplates, withoutDeleted } from "./templates.ts";
 import { fail, nextVersion, parseInput, positiveAmount, positiveGrams, requirePermission } from "./support.ts";
 import { finishedWeightOf, ingredientSum } from "./weight.ts";
 
@@ -508,7 +508,10 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       }
       const stored = (await standing()).filter(({ recipe }) => !isBowl(recipe));
       const uses = await graph(context);
-      const templates = await standingTemplates(storage);
+      const saved = await standingTemplates(storage);
+      // A deleted food isn't offered when a meal is planned, so what is left of it doesn't count.
+      const offered = await foodsOf(context, saved.flatMap(({ choices }) => choices.map((choice) => choice.food_id)));
+      const templates = saved.map((contents) => withoutDeleted(contents, offered));
       const { dishes, stock: views } = await kitchen(context, stock, stored, COOKABLE, templates.flatMap(({ choices }) => choices.map((choice) => choice.food_id)));
       const looped = new Set(stored.filter(({ recipe }) => loopFrom(uses, recipe.id) !== null).map(({ recipe }) => recipe.output_food_id));
       // A dish that can't be made counts for a template through its own stock only.

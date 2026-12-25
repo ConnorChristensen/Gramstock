@@ -195,6 +195,11 @@ async function requireFreeIds(tx: RecipesTransaction, { template, parts }: Conte
   }
 }
 
+/** The template with only those of its foods still in the food list. */
+export function withoutDeleted(contents: Contents, foods: ReadonlyMap<FoodId, FoodView>): Contents {
+  return { ...contents, choices: contents.choices.filter((choice) => foods.get(choice.food_id)?.food.archived_at === null) };
+}
+
 /** E8: the parts a bowl can't do without, with one person's amount of each food. */
 export function partsToFill({ parts, choices }: Contents): PartToFill[] {
   const byPart = choicesByPart(choices);
