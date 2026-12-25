@@ -192,6 +192,11 @@ Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id
   - A part is filled when `pick_count` of its choices are covered at once, together with the parts already filled, no product serving two choices of the same part. Parts are taken in order and other combinations are tried before one is called missing, so the later part falls short. A part that is short of any of its foods is one missing part.
   - Only parts that could draw on the same stock are tried together. Combinations are limited to 2,000 a template; beyond that the answer is null, not a guess.
   - A template with only optional parts is cookable, as nothing in it is required.
+- **What stock has for a template** (`check_template_stock`, E12), for a multiplier of one person's bowl: a number above 0 with at most 3 decimals, so that every amount, a whole number times it, keeps to the 3 decimals an amount may have.
+  - It gives the required parts that can't be filled, worked out as above from the multiplied amounts, so at 1x it always agrees with "cookable now".
+  - For each part, optional ones too, it gives every food that isn't deleted: the amount needed, what is in stock and how much of that is frozen, expired packages apart with their date, the first date, whether it is overdue, and whether it covers the amount, from stock or by making it. Each food is judged by itself, so two parts can both count one that is enough for only one of them; the parts that can't be filled take that into account.
+  - Foods are in the order a bowl is filled in (F14, below), expired ones last. Dates are judged on the household's today.
+  - Null without the stock module.
 
 ## Made by recipes for the planner (F14)
 A meal from a template cooks a recipe of its own, a **bowl**: `from_template_id` is set, and the recipe and its dish live and die with the meal.

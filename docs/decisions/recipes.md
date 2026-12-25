@@ -4,6 +4,28 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-25: A template has a page to read
+- **Decision:** a template's name in the recipe list opens a page that shows its parts with what is in the house for each, and its steps, at a multiplier that starts at 1x (one person's bowl) and can be any number above 0. The editor is behind its Edit button. Decided by the user, who designed the page.
+- **Alternatives:** the name opens the editor, with no page to read; a number of people in place of the multiplier.
+- **Why:** what a bowl can be made of today, and how, can be seen without planning a meal or opening a form. A multiplier also gives half a bowl, or one and a half.
+- **Given up:** changing a template takes one more tap. The multiplier isn't carried to the plan, where a meal is one bowl for each person who eats.
+- **Affects:** E12, `/recipes/templates/<id>`; supersedes the "no page to read one" part of [how a template is opened](#2026-12-24-how-a-template-is-opened-filled-in-and-deleted-no-page-to-read-one-superseded-by-a-page-to-read).
+
+## 2026-12-25: What a template's page says about the house
+- **Decision:** decided by the user, where the design differed or left a gap:
+  - A part lists the foods in stock, and also those that count without being in stock: one that is never stocked, and a dish that can be made. Other foods aren't listed. A part of several foods with none of them says "None in stock" in its step.
+  - Foods are in the order planning a meal uses: in date, frozen, past their date, then those there isn't enough of; soonest date first within each. Expired food is last and never counts.
+  - A date within 7 days reads "Date 26 Dec".
+  - A required part that falls short is marked in its heading, with no sentence on what to do about it until the shopping list is built.
+  - Nothing on the page says what 1x is.
+  - What is typed as the multiplier and isn't a number is explained under the box, and the last good number comes back on leaving it.
+  - A template no meal was cooked from yet reads "Never cooked."
+- **Chosen by the builder, to confirm:** overdue food says so and still counts, as in a recipe (E8). Without the stock module every food is listed, with nothing about stock.
+- **Alternatives:** as designed: only foods in stock, by date alone, "use by" within 5 days for every food, "Never used.", and a sentence that Gramstock picks a food to buy. A line under the multiplier saying that 1x is one person's bowl.
+- **Why:** the page agrees with "cookable now" on what counts and with the plan on what comes first. A date may be a best before, and 7 days is what the stock screen reads. Nothing is put on a shopping list yet, and only cooking is recorded, not use.
+- **Given up:** a reader has to know what 1x means, the page doesn't name allowed foods that aren't in the house (the editor does), and a planned meal that isn't cooked yet leaves "Never cooked."
+- **Affects:** C1, D7a, E8, E12.
+
 ## 2026-12-24: A bowl's dish takes its dates from the last bowl of its template
 - **Decision:** the dish made for a meal from a template starts with the date type and shelf lives of the newest dish made from the same template that has a date type, if there is one. On the plan the meal is called what the template is; its dish carries the date too ("Korean rice bowl, 26 December"). Decided by the user.
 - **Alternatives:** set them on every bowl's dish, as on a new recipe's; keep them on the template.
@@ -39,7 +61,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** picking one brand takes a search.
 - **Affects:** E12.
 
-## 2026-12-24: How a template is opened, filled in and deleted
+## 2026-12-24: How a template is opened, filled in and deleted ("no page to read one" superseded by [a page to read](#2026-12-25-a-template-has-a-page-to-read))
 - **Decision:** a template's name in the recipe list opens its editor; there is no page to read one. A new part from a category or of one food shows a search box until a food is chosen, and the choice is then fixed: to change it, the part is removed. A part of several foods has a "Name" box at the top. Foods can't be made from this editor. Deleting is a button in the editor with one confirmation, as for a recipe. Decided by the user, where the designs show only finished parts.
 - **Alternatives:** (1) a page to read a template. (2) Changing a part's category in place. (3) Making a category from the editor, as the recipe editor does (B16).
 - **Why:** there is nothing to do with a template but change it, since meals are planned from the plan. A changed category would leave none of the ticks meaning anything. A category made here would be empty, with nothing to tick.

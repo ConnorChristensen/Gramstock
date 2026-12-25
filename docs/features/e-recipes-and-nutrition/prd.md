@@ -92,7 +92,15 @@ A **template** says what a meal is made of, and the app picks the foods from wha
 - **the amount each,** where one person's bowl starts: a whole number above 0, **in the unit of whichever food is picked** (30 is 30 g of gochujang or 30 ml of soy sauce). A part of several foods has an amount for each food instead (5 g of sesame seeds, 40 g of kimchi);
 - whether it is **optional**; and what to do with it ("Fry it and lay it on top").
 
-An optional part is left out when none of its foods is in the house; the others are always there. Templates are listed with the recipes and marked as templates. A template's name in the list opens its editor, where it can also be deleted. A template is used by planning a meal from it (F14); changing it leaves meals already planned as they are ([decision](../../decisions/recipes.md#2026-12-24-a-templates-part-stores-its-kind-and-only-several-foods-have-a-name-and-amounts-of-their-own)).
+An optional part is left out when none of its foods is in the house; the others are always there. Templates are listed with the recipes and marked as templates. A template is changed and deleted in its editor. A template is used by planning a meal from it (F14); changing it leaves meals already planned as they are ([decision](../../decisions/recipes.md#2026-12-24-a-templates-part-stores-its-kind-and-only-several-foods-have-a-name-and-amounts-of-their-own)).
+
+**A template's page** opens from its name in the list. It shows ([decision](../../decisions/recipes.md#2026-12-25-what-a-templates-page-says-about-the-house)):
+
+- **a multiplier** of the amounts, 1x being one person's bowl: any number above 0, with buttons to the next whole number up or down, never below 1x;
+- **each part** with how many foods it takes, how many there are to choose from, and those foods: the ones in stock, never stocked, or a recipe's dish that can be made, each with its amount beside what there is, and its date when that is within 7 days. Food there isn't enough of, frozen, overdue or expired is marked; expired food never counts. Whether a part can be filled follows "cookable now" (E8), at the multiplier;
+- **the steps,** one for each part: what goes in, and what to do with it.
+
+A food opens beside the page as on a recipe's page (E1). From here the template is edited or added to the plan (F14).
 
 ### E9a. Paste a recipe
 **L** (re-check before building) · For: [Organiser]
