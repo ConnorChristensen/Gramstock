@@ -83,6 +83,21 @@ export function stockOf(foods: StockOn["foods"], lots: readonly Lot[]): Map<Food
   );
 }
 
+/** The first date among these packages. */
+export function earliestOf(lots: readonly Lot[]): LocalDate | null {
+  return lots.flatMap((lot) => (lot.date === null ? [] : [lot.date])).toSorted(compareDates)[0] ?? null;
+}
+
+/** The packages of these products that this much would come out of: what is past its date is taken last (D7a). */
+export function lotsFor(products: ReadonlySet<FoodId>, amount: number, lots: readonly Lot[]): Lot[] {
+  let taken = 0;
+  return [...lots.filter((lot) => lot.past === null), ...lots.filter((lot) => lot.past !== null)].filter((lot) => {
+    const takes = products.has(lot.product_id) && taken < amount;
+    taken += takes ? lot.amount : 0;
+    return takes;
+  });
+}
+
 /** What there is of a choice, and what it has to rely on to cover everyone. */
 function viewChoice(choice: Choice, dishes: ReadonlyMap<FoodId, Dish>, stocks: Readonly<Record<Reliance, Stock>>, lots: readonly Lot[]): ChoiceView {
   const missingFrom = (stock: Stock): readonly FoodId[] => checkBatch([{ food_id: choice.food, amount: choice.amount, optional: false }], dishes, stock).missing;
@@ -93,17 +108,7 @@ function viewChoice(choice: Choice, dishes: ReadonlyMap<FoodId, Dish>, stocks: R
     return { food: choice.food, need: choice.amount, left: view === undefined ? Grams.parse(0) : null, relies_on, date: null, missing };
   }
   const products = new Set(view.holdings.map((holding) => holding.product_id));
-  const dates: LocalDate[] = [];
-  let taken = 0;
-  for (const lot of lots) {
-    if (products.has(lot.product_id) && taken < choice.amount) {
-      taken += lot.amount;
-      if (lot.date !== null) {
-        dates.push(lot.date);
-      }
-    }
-  }
-  const date = dates.toSorted(compareDates)[0] ?? null;
+  const date = earliestOf(lotsFor(products, choice.amount, lots));
   return { food: choice.food, need: choice.amount, left: Grams.parse(view.amount), relies_on, date, missing };
 }
 
@@ -119,27 +124,31 @@ function compare(a: ChoiceView, b: ChoiceView): number {
   return a.date === b.date ? 0 : a.date === null ? 1 : b.date === null ? -1 : compareDates(a.date, b.date);
 }
 
-/**
- * The bowl, its parts in the order given. A part that isn't optional always gets as many foods as it asks for,
- * ones there isn't enough of if need be; an optional one only those that cover everyone.
- */
-export function fillBowl(parts: readonly BowlPart[], dishes: ReadonlyMap<FoodId, Dish>, foods: StockOn["foods"], lots: readonly Lot[], tries?: number): FilledPart[] {
-  // By then, what is past its date is taken last (D7a).
-  const inOrder = [...lots.filter((lot) => lot.past === null), ...lots.filter((lot) => lot.past !== null)];
+/** Each part's choices, best first. */
+export function viewChoices(parts: readonly PartToFill[], dishes: ReadonlyMap<FoodId, Dish>, foods: StockOn["foods"], lots: readonly Lot[]): Map<RecipeTemplatePartId, ChoiceView[]> {
   const stocks = {
     fresh: stockOf(foods, lots.filter((lot) => relianceOf(lot) === "fresh")),
     frozen: stockOf(foods, lots.filter((lot) => relianceOf(lot) !== "past_date")),
     past_date: stockOf(foods, lots),
   };
-  const views = new Map(parts.map((part) => [part.id, part.choices.map((choice) => viewChoice(choice, dishes, stocks, inOrder)).toSorted(compare)]));
+  return new Map(parts.map((part) => [part.id, part.choices.map((choice) => viewChoice(choice, dishes, stocks, lots)).toSorted(compare)]));
+}
+
+/**
+ * The bowl, its parts in the order given. A part that isn't optional always gets as many foods as it asks for,
+ * ones there isn't enough of if need be; an optional one only those that cover everyone.
+ */
+export function fillBowl(parts: readonly BowlPart[], dishes: ReadonlyMap<FoodId, Dish>, foods: StockOn["foods"], lots: readonly Lot[], tries?: number): FilledPart[] {
+  const views = viewChoices(parts, dishes, foods, lots);
+  const stock = stockOf(foods, lots);
   const viewsOf = (id: RecipeTemplatePartId): readonly ChoiceView[] => views.get(id) ?? [];
 
   const covered = parts
     .toSorted((a, b) => Number(a.optional) - Number(b.optional))
     .map((part): PartToFill => ({ id: part.id, picks: part.picks, choices: viewsOf(part.id).flatMap((view) => (view.relies_on === null ? [] : [{ food: view.food, amount: view.need }])) }));
   const picks = new Map<RecipeTemplatePartId, readonly FoodId[]>();
-  for (const group of groupsOf(covered, dishes, stocks.past_date)) {
-    const search = createSearch(dishes, stocks.past_date, tries);
+  for (const group of groupsOf(covered, dishes, stock)) {
+    const search = createSearch(dishes, stock, tries);
     const filled: PartToFill[] = [];
     let best: ReadonlyMap<RecipeTemplatePartId, readonly Choice[]> = new Map();
     for (const part of group) {

@@ -17,6 +17,8 @@ import type {
   CreateTemplateInput,
   FilledTemplate,
   FillTemplateInput,
+  CheckTemplateStockInput,
+  TemplateStock,
   OutputFoodInput,
   PlanCookInput,
   PrepareBowlInput,
@@ -72,6 +74,9 @@ export interface Recipes {
   getTemplate(context: RequestContext, input: TemplateIdInput): Promise<TemplateView>;
   /** Every template that isn't deleted, by name. */
   listTemplates(context: RequestContext): Promise<TemplateView[]>;
+
+  /** E12: what stock has today of each food a template may use, for this many times one person's bowl. Null without the stock module. Needs `stock:read` too. */
+  checkTemplateStock(context: RequestContext, input: CheckTemplateStockInput): Promise<TemplateStock | null>;
 
   /** F14: the foods that fill a template for a meal, from what stock has left on its day. Writes nothing. Without the stock module every food counts as there. Needs `stock:read` too. */
   fillTemplate(context: RequestContext, input: FillTemplateInput): Promise<FilledTemplate>;

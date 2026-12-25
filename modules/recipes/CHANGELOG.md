@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.10.0: `checkTemplateStock`, `GET /recipes/templates/{id}/stock`, says what stock has today of each food a template may use, for a multiple of one person's bowl (E12).
 - `cookableNow` no longer counts a deleted food towards a template's part, as planning a meal doesn't offer it (E8, E12).
 - Contract version 0.9.0: a meal from a template (F14). `fillTemplate` fills one for a meal from what earlier meals leave; `prepareBowl`, `createBowl` and `archiveBowl` make and delete the meal's own recipe for the host's workflows. A recipe says which template it was made from (`from_template_id`, a new column with a migration) and is then left out of `listRecipes` and `cookableNow` and refused by `updateRecipe` and `archiveRecipe` (`recipe_of_meal`). A template says when it was `last_cooked_at` (E12).
 - Screens: the recipe list says whether a template can be made and which parts are missing, finds one by its parts and foods, and counts it under "Cookable now" (E8, E12).

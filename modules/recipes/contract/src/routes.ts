@@ -7,11 +7,11 @@ import type { RecipesError } from "./errors.ts";
 import { RecipesError as RecipesErrorSchema } from "./errors.ts";
 import { RecipesEvent } from "./events.ts";
 import { refusalNameOf as stockRefusalNameOf } from "@gramstock/stock-contract/routes";
-import { CheckMealsInput, CheckStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, OutputFoodInput, PlanCookInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
-import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire } from "./wire.ts";
+import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, OutputFoodInput, PlanCookInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
+import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire, TemplateStockWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.9.0";
+export const RECIPES_CONTRACT_VERSION = "0.10.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -108,6 +108,10 @@ export const recipesContract = {
     .output(TemplateView),
   getTemplate: procedure.route({ method: "GET", path: "/templates/{id}", tags, summary: "One template, deleted or not, and which of its foods have been deleted." }).input(TemplateIdInput).output(TemplateView),
   listTemplates: procedure.route({ method: "GET", path: "/templates", tags, summary: "Every template that isn't deleted, by name." }).output(z.array(TemplateView)),
+  checkTemplateStock: procedure
+    .route({ method: "GET", path: "/templates/{id}/stock", tags, summary: "What stock has today of each food a template may use, for a multiple of one person's bowl (E12). Null without the stock module." })
+    .input(CheckTemplateStockInput)
+    .output(TemplateStockWire.nullable()),
   planCook: procedure
     .route({ method: "GET", path: "/{id}/cook-plan", tags, summary: "What cooking a batch would take from stock, for the person to confirm (F8, E5). Changes nothing." })
     .input(PlanCookInput)

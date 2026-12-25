@@ -407,6 +407,47 @@ export const TemplateView = z.object({
 });
 export type TemplateView = z.infer<typeof TemplateView>;
 
+/** E12: what stock has for a template, for this many times one person's bowl. */
+export const CheckTemplateStockInput = z.object({
+  id: RecipeTemplateId,
+  /** Above 0, with at most 3 decimals. */
+  times: z.number().default(1),
+});
+export type CheckTemplateStockInput = z.input<typeof CheckTemplateStockInput>;
+
+/** What covering an amount takes: packages in date, frozen ones, or ones past their date (D7a). */
+const Reliance = z.enum(["fresh", "frozen", "past_date"]);
+
+/** One food a part may use, judged by itself. Amounts are in the food's measure, and expired packages count only in `expired`. */
+export const TemplateFoodStock = z.object({
+  food_id: FoodId,
+  need: amount,
+  /** Null for a food never kept in stock (B9a). */
+  in_stock: amount.nullable(),
+  /** The part of `in_stock` in frozen packages. */
+  frozen: amount,
+  /** What covering `need` takes, or null when there isn't enough. With less than `need` in stock, the rest is made from the dish's recipe (E5). */
+  relies_on: Reliance.nullable(),
+  /** The first date among the packages it would take. */
+  date: LocalDate.nullable(),
+  /** Set when one of those is past its date: overdue, or not known which kind of date it is. */
+  past: PastDate.nullable(),
+  /** What there isn't enough of: the food itself, or what its recipe lacks. */
+  missing: z.array(FoodId),
+  /** What is in expired packages, and the first of their dates; null when there are none. */
+  expired: z.object({ amount, date: LocalDate.nullable() }).nullable(),
+});
+export type TemplateFoodStock = z.infer<typeof TemplateFoodStock>;
+
+export const TemplateStock = z.object({
+  template_id: RecipeTemplateId,
+  /** As in `TemplateCookability`, for the amounts asked about. */
+  missing: z.array(RecipeTemplatePartId).nullable(),
+  /** In the template's order, each with every food it may use that isn't deleted, best first. */
+  parts: z.array(z.object({ id: RecipeTemplatePartId, foods: z.array(TemplateFoodStock) })),
+});
+export type TemplateStock = z.infer<typeof TemplateStock>;
+
 /** F14: the meal a template is filled for. */
 export const FillTemplateInput = z.object({
   template_id: RecipeTemplateId,
@@ -431,7 +472,7 @@ export const BowlChoice = z.object({
   /** What the meals before this one leave of it. */
   left: amount.nullable(),
   /** What covering everyone takes: packages in date, frozen ones, or ones past their date by then (D7a). Null when there isn't enough. */
-  relies_on: z.enum(["fresh", "frozen", "past_date"]).nullable(),
+  relies_on: Reliance.nullable(),
   /** The first date among the packages it would take. */
   date: LocalDate.nullable(),
   /** What there isn't enough of: the food itself, or what its recipe lacks. */

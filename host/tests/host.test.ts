@@ -146,7 +146,7 @@ test("the registry lists the modules, at the contract version and migrations the
     { module: "catalog", contract_version: "0.7.0", schema_version: 4 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "planner", contract_version: "0.3.0", schema_version: 2 },
-    { module: "recipes", contract_version: "0.9.0", schema_version: 4 },
+    { module: "recipes", contract_version: "0.10.0", schema_version: 4 },
     { module: "stock", contract_version: "0.9.0", schema_version: 4 },
   ]);
 });
@@ -300,4 +300,23 @@ test("E8: what is in stock decides what can be cooked, over HTTP", async () => {
   });
   expect((await call(app, "PUT", `/stock/foods/${rice}/not-stocked`, { not_stocked: true })).status).toBe(200);
   expect((await call(app, "GET", `/recipes/${id}/stock`)).json).toMatchObject({ missing: [], lines: [{ status: "not_stocked" }, { have: 300 }] });
+});
+
+test("what stock has for a template, over HTTP: the multiplier is read from the address, and an expired package doesn't count", async () => {
+  const { app } = await createHost(configFor());
+  const [rice, id, part] = [newId(FoodId), newId(RecipeTemplateId), newId(RecipeTemplatePartId)];
+  await call(app, "POST", "/catalog/foods", { kind: "product", id: rice, name: "Test Rice", measure: "g", package_size: 100 });
+  await call(app, "PUT", `/stock/foods/${rice}/shelf-life`, { expected_updated_at: null, date_type: "use_by" });
+  for (const date of ["2020-01-15", "2099-01-15"]) {
+    expect((await call(app, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: rice, date })).status).toBe(200);
+  }
+  expect((await call(app, "POST", "/recipes/templates", { id, name: "Test Bowl", parts: [{ kind: "one_food", id: part, food_id: rice, amount_each: 80 }] })).status).toBe(200);
+
+  const once = await call(app, "GET", `/recipes/templates/${id}/stock`);
+  const food = { food_id: rice, need: 80, in_stock: 100, frozen: 0, relies_on: "fresh", date: "2099-01-15", past: null, missing: [], expired: { amount: 100, date: "2020-01-15" } };
+  expect(once).toEqual({ status: 200, json: { template_id: id, missing: [], parts: [{ id: part, foods: [food] }] } });
+  expect((await call(app, "GET", "/recipes/cookable")).json).toMatchObject({ templates: [{ template_id: id, missing: [] }] });
+  const more = await call(app, "GET", `/recipes/templates/${id}/stock?times=1.5`);
+  expect(more.json).toEqual({ template_id: id, missing: [part], parts: [{ id: part, foods: [{ ...food, need: 120, relies_on: null, missing: [rice] }] }] });
+  expect(Code.parse((await call(app, "GET", `/recipes/templates/${id}/stock?times=0`)).json)).toMatchObject({ status: 400, data: { code: "invalid_input", field: "times" } });
 });

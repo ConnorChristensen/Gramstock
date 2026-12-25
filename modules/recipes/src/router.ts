@@ -8,7 +8,7 @@ import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import type { RecipesError } from "@gramstock/recipes-contract/errors";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
 import { recipesContract, recipesRefusals, refusalNameOf } from "@gramstock/recipes-contract/routes";
-import { cookPlanToWire, cookToWire, recipeToWire, recipeViewToWire, scaledToWire, stockCheckToWire, summaryToWire } from "@gramstock/recipes-contract/wire";
+import { cookPlanToWire, cookToWire, recipeToWire, recipeViewToWire, scaledToWire, stockCheckToWire, summaryToWire, templateStockToWire } from "@gramstock/recipes-contract/wire";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
 
@@ -70,6 +70,10 @@ export function createRecipesRouter(recipes: Recipes, workflows: CookWorkflows) 
     archiveTemplate: os.archiveTemplate.handler(({ input, context }) => recipes.archiveTemplate(context.request, input)),
     getTemplate: os.getTemplate.handler(({ input, context }) => recipes.getTemplate(context.request, input)),
     listTemplates: os.listTemplates.handler(({ context }) => recipes.listTemplates(context.request)),
+    checkTemplateStock: os.checkTemplateStock.handler(async ({ input, context }) => {
+      const found = await recipes.checkTemplateStock(context.request, input);
+      return found === null ? null : templateStockToWire(found);
+    }),
     planCook: os.planCook.handler(async ({ input, context }) => cookPlanToWire(await recipes.planCook(context.request, input))),
     cookRecipe: os.cookRecipe.handler(async ({ input, context }) => cookToWire(await workflows.cook(context.request, input))),
     checkUndo: os.checkUndo.handler(({ input, context }) => recipes.checkUndo(context.request, input)),

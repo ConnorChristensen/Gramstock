@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
 import { PackageWire } from "@gramstock/stock-contract/wire";
-import { BowlPartView, CookPlan, CookStockPlan, FilledTemplate, FinishedWeight, LineStock, PlannedPackage, RecipeSummary, RecipeView, ScaledRecipe, StockCheck } from "./inputs.ts";
+import { BowlPartView, CookPlan, CookStockPlan, FilledTemplate, FinishedWeight, LineStock, PlannedPackage, RecipeSummary, RecipeView, ScaledRecipe, StockCheck, TemplateFoodStock, TemplateStock } from "./inputs.ts";
 import { CookRecord, IngredientRecord, RecipeRecord } from "./records.ts";
 
 export const RecipeWire = RecipeRecord.extend({ finished_weight_g: WireAmount.nullable() });
@@ -111,6 +111,31 @@ export function filledTemplateToWire(filled: FilledTemplate): FilledTemplateWire
     parts: filled.parts.map((part) => ({
       ...part,
       choices: part.choices.map((choice) => ({ ...choice, need: toNumber(choice.need), in_stock: choice.in_stock === null ? null : toNumber(choice.in_stock), left: choice.left === null ? null : toNumber(choice.left) })),
+    })),
+  };
+}
+
+const TemplateFoodStockWire = TemplateFoodStock.extend({
+  need: WireAmount,
+  in_stock: WireAmount.nullable(),
+  frozen: WireAmount,
+  expired: TemplateFoodStock.shape.expired.unwrap().extend({ amount: WireAmount }).nullable(),
+});
+export const TemplateStockWire = TemplateStock.extend({ parts: z.array(TemplateStock.shape.parts.element.extend({ foods: z.array(TemplateFoodStockWire) })) });
+export type TemplateStockWire = z.infer<typeof TemplateStockWire>;
+
+export function templateStockToWire(stock: TemplateStock): TemplateStockWire {
+  return {
+    ...stock,
+    parts: stock.parts.map((part) => ({
+      ...part,
+      foods: part.foods.map((food) => ({
+        ...food,
+        need: toNumber(food.need),
+        in_stock: food.in_stock === null ? null : toNumber(food.in_stock),
+        frozen: toNumber(food.frozen),
+        expired: food.expired === null ? null : { ...food.expired, amount: toNumber(food.expired.amount) },
+      })),
     })),
   };
 }

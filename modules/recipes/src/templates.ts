@@ -8,14 +8,14 @@ import { CreateTemplateInput, TemplateIdInput, UpdateTemplateInput } from "@gram
 import type { TemplatePartCommand, TemplateView } from "@gramstock/recipes-contract/inputs";
 import type { TemplateChoiceRecord, TemplatePartRecord, TemplateRecord } from "@gramstock/recipes-contract/records";
 import type { RecipesStorage, RecipesTransaction } from "@gramstock/recipes-contract/storage";
-import { gram } from "@gramstock/shared/amounts/gram";
+import type { Grams } from "@gramstock/shared/amounts/gram";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { foodsById } from "./catalog-access.ts";
 import type { PartToFill } from "./cookable-template.ts";
 import { publish } from "./events.ts";
-import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
+import { fail, nextVersion, parseInput, positiveGrams, requirePermission } from "./support.ts";
 
 type Templates = Pick<Recipes, "createTemplate" | "updateTemplate" | "archiveTemplate" | "getTemplate" | "listTemplates">;
 
@@ -200,8 +200,14 @@ export function withoutDeleted(contents: Contents, foods: ReadonlyMap<FoodId, Fo
   return { ...contents, choices: contents.choices.filter((choice) => foods.get(choice.food_id)?.food.archived_at === null) };
 }
 
-/** E8: the parts a bowl can't do without, with one person's amount of each food. */
-export function partsToFill({ parts, choices }: Contents): PartToFill[] {
+/** One person's amount this many times, which has to be one that can be held. */
+export function timesEach(each: number, times: number): Grams {
+  // A whole number times one with 3 decimals has no more than 3 itself, but the multiplication can leave a trace.
+  return positiveGrams(Number((each * times).toFixed(3)), "times");
+}
+
+/** E8: the parts a bowl can't do without, with one person's amount of each food, or that many times it. */
+export function partsToFill({ parts, choices }: Contents, times = 1): PartToFill[] {
   const byPart = choicesByPart(choices);
   return parts
     .filter((part) => !part.optional)
@@ -211,7 +217,7 @@ export function partsToFill({ parts, choices }: Contents): PartToFill[] {
       choices: (byPart.get(part.id) ?? []).flatMap((choice) => {
         // A part of several foods has an amount on each, the others one for the part.
         const each = choice.amount_each ?? part.amount_each;
-        return each === null ? [] : [{ food: choice.food_id, amount: gram.of(each) }];
+        return each === null ? [] : [{ food: choice.food_id, amount: timesEach(each, times) }];
       }),
     }));
 }

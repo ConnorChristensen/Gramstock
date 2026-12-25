@@ -1,11 +1,11 @@
 // F14: a meal from a template. A bowl is an ordinary recipe that belongs to one meal: filled from what the meals
 // before it leave in the house, made when the meal is planned and deleted with it. Its dish is a product outside the
-// food list, named with the date.
+// food list, named with the date. Also what stock has for a template's page (E12), which reads the same things.
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import { FoodName } from "@gramstock/catalog-contract/records";
 import type { Recipes } from "@gramstock/recipes-contract/api";
 import type { CatalogForRecipes } from "@gramstock/recipes-contract/catalog-port";
-import { BowlRecipe, FillTemplateInput, PrepareBowlInput, RecipeIdInput } from "@gramstock/recipes-contract/inputs";
+import { BowlRecipe, CheckTemplateStockInput, FillTemplateInput, PrepareBowlInput, RecipeIdInput } from "@gramstock/recipes-contract/inputs";
 import type { BowlPartView } from "@gramstock/recipes-contract/inputs";
 import { AmountEach, StepText } from "@gramstock/recipes-contract/records";
 import type { IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
@@ -13,6 +13,7 @@ import type { StockForRecipes } from "@gramstock/recipes-contract/stock-port";
 import type { RecipesStorage } from "@gramstock/recipes-contract/storage";
 import type { StockOn } from "@gramstock/stock-contract/inputs";
 import { Grams } from "@gramstock/shared/amounts/gram";
+import { localDateOf } from "@gramstock/shared/dates";
 import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { newId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import type { FoodId, RecipeId, RecipeTemplateId } from "@gramstock/shared/ids";
@@ -20,6 +21,7 @@ import type { RequestContext } from "@gramstock/shared/request-context";
 import type { Serializer } from "@gramstock/shared/serializer";
 import { fillBowl, lotsLeft, stockOf } from "./bowl.ts";
 import { foodsById, viaCatalog } from "./catalog-access.ts";
+import { unfilledParts } from "./cookable-template.ts";
 import { dishesOf, isBowl, mealsOf, recipesFor, wantedMeals } from "./dishes.ts";
 import type { StandingRecipe } from "./dishes.ts";
 import { publish } from "./events.ts";
@@ -27,8 +29,9 @@ import { loopFrom } from "./loops.ts";
 import type { Uses } from "./loops.ts";
 import { leftAfter } from "./meals.ts";
 import { viaStock } from "./stock-access.ts";
-import { fail, parseInput, positiveAmount, requirePermission } from "./support.ts";
-import { choicesByPart, requireIn } from "./templates.ts";
+import { fail, parseInput, positiveAmount, positiveGrams, requirePermission } from "./support.ts";
+import { notExpired, stockForParts } from "./template-stock.ts";
+import { choicesByPart, partsToFill, requireIn, timesEach, withoutDeleted } from "./templates.ts";
 import type { Contents } from "./templates.ts";
 
 export interface BowlsOptions {
@@ -55,7 +58,7 @@ function dishNameOf(name: string, date: LocalDate, locale: string): FoodName {
   return FoodName.parse(`${name.length <= longest ? name : name.slice(0, longest).trimEnd()}, ${day}`);
 }
 
-export function createBowls(options: BowlsOptions): Pick<Recipes, "fillTemplate" | "prepareBowl" | "createBowl" | "archiveBowl"> {
+export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplateStock" | "fillTemplate" | "prepareBowl" | "createBowl" | "archiveBowl"> {
   const { storage, catalog, stock, now, oneSave, standing, graph, archive } = options;
 
   /** A template that isn't deleted, and those of its foods still in the food list. */
@@ -91,6 +94,13 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "fillTemplate"
     return stock === undefined ? { foods: food_ids.map((food_id) => ({ status: "not_stocked", food_id })), lots: [] } : viaStock(() => stock.availableOn(context, { food_ids, on }));
   }
 
+  /** Every recipe that isn't deleted, who uses whom, and the dishes in a loop, which can't be made. */
+  async function household(context: RequestContext) {
+    const everything = await standing();
+    const uses = await graph(context);
+    return { everything, uses, looped: new Set(everything.flatMap(({ recipe }) => (loopFrom(uses, recipe.id) === null ? [] : [recipe.output_food_id]))) };
+  }
+
   /** The newest dish of the same template that has a date type, or null. */
   async function datesFrom(context: RequestContext, template: RecipeTemplateId): Promise<FoodId | null> {
     if (stock === undefined) {
@@ -107,15 +117,42 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "fillTemplate"
   }
 
   return {
+    async checkTemplateStock(context, raw) {
+      requirePermission(context, "recipes:read");
+      const { id, times } = parseInput(CheckTemplateStockInput, raw);
+      positiveGrams(times, "times");
+      if (stock === undefined) {
+        return null;
+      }
+      const { contents, foods } = await readTemplate(context, id);
+      const { everything, looped } = await household(context);
+      const recipes = recipesFor([], everything);
+      const parts = offersOf(context, contents, foods).map(({ part, offers }) => ({
+        id: part.id,
+        picks: part.pick_count,
+        choices: offers.map(({ food_id, each }) => ({ food: food_id, amount: timesEach(each, times) })),
+      }));
+      const there = await stockOn(
+        context,
+        [...recipes.flatMap((row) => row.ingredients.map((line) => line.food_id)), ...parts.flatMap(({ choices }) => choices.map((choice) => choice.food))],
+        localDateOf(now(), context.time_zone),
+      );
+      // A dish in a loop counts through its own stock only, as for "cookable now".
+      const makeable = new Map([...dishesOf(recipes)].filter(([dish]) => !looped.has(dish)));
+      return {
+        template_id: id,
+        missing: unfilledParts(partsToFill(withoutDeleted(contents, foods), times), makeable, stockOf(there.foods, notExpired(there.lots))),
+        parts: stockForParts(parts, makeable, there),
+      };
+    },
+
     async fillTemplate(context, raw) {
       requirePermission(context, "recipes:read");
       const input = parseInput(FillTemplateInput, raw);
       const wanted = wantedMeals(input.before);
       const { contents, foods } = await readTemplate(context, input.template_id);
-      const everything = await standing();
-      const uses = await graph(context);
       // A dish in a loop can't be cooked with, so it isn't offered.
-      const looped = new Set(everything.flatMap(({ recipe }) => (loopFrom(uses, recipe.id) === null ? [] : [recipe.output_food_id])));
+      const { everything, uses, looped } = await household(context);
       const parts = offersOf(context, contents, foods).map(({ part, offers }) => ({ part, offers: offers.filter((offer) => !looped.has(offer.food_id)) }));
 
       const stored = recipesFor(wanted, everything);
