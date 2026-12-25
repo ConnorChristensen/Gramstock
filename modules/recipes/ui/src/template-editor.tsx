@@ -255,6 +255,7 @@ function Editor(props: TemplateEditorProps & { t: RecipesMessages; original: Tem
       }
     }
   };
+  const back = original === null ? "/recipes" : `/recipes/templates/${original.template.id}`;
   const nameProblem = shown.find((problem) => problem.at === "name");
   const add = (kind: PartKind) => {
     const part = newPart(kind);
@@ -277,7 +278,7 @@ function Editor(props: TemplateEditorProps & { t: RecipesMessages; original: Tem
     >
       <section className={`${PAGE} flex-1`}>
         <div className="flex flex-col gap-1">
-          <BackLink href="/recipes">{t("title")}</BackLink>
+          <BackLink href={back}>{original === null ? t("title") : original.template.name}</BackLink>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold break-words">{original === null ? t("template_new_title") : t("title_edit", { name: original.template.name })}</h1>
             <Badge variant="outline">{t("template_badge")}</Badge>
@@ -343,7 +344,7 @@ function Editor(props: TemplateEditorProps & { t: RecipesMessages; original: Tem
         )}
       </section>
 
-      <SaveBar t={t} back="/recipes" problems={shown.length} saving={save.isPending} saved={save.isSuccess} note={t("template_note")} />
+      <SaveBar t={t} back={back} problems={shown.length} saving={save.isPending} saved={save.isSuccess} note={t("template_note")} />
     </form>
   );
 }

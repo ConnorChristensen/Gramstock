@@ -9092,6 +9092,10 @@
                           "type": "string",
                           "format": "uuid"
                         },
+                        "today": {
+                          "type": "string",
+                          "format": "date"
+                        },
                         "missing": {
                           "anyOf": [
                             {
@@ -9250,6 +9254,7 @@
                       },
                       "required": [
                         "template_id",
+                        "today",
                         "missing",
                         "parts"
                       ]

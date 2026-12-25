@@ -441,6 +441,8 @@ export type TemplateFoodStock = z.infer<typeof TemplateFoodStock>;
 
 export const TemplateStock = z.object({
   template_id: RecipeTemplateId,
+  /** The household's day the dates were judged on. */
+  today: LocalDate,
   /** As in `TemplateCookability`, for the amounts asked about. */
   missing: z.array(RecipeTemplatePartId).nullable(),
   /** In the template's order, each with every food it may use that isn't deleted, best first. */

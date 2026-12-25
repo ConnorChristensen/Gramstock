@@ -1,6 +1,6 @@
 # recipes/ui
 
-The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the editor, the template editor, cook mode and the cook confirmation, after the [designs](../../../web/docs/README.md). A shell mounts them inside a `RecipesApiProvider`, which gives them typed clients of the recipes and catalog APIs.
+The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the editor, a template's page and its editor, cook mode and the cook confirmation, after the [designs](../../../web/docs/README.md). A shell mounts them inside a `RecipesApiProvider`, which gives them typed clients of the recipes and catalog APIs.
 
 | File | What it holds |
 |---|---|
@@ -14,6 +14,7 @@ The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the edi
 | `src/undo-cook.tsx`, `src/last-cooked.ts` | When a recipe was last cooked, with undo or why it can't be (F8a) |
 | `src/recipe-editor.tsx` | The editor: saved whole, with a category made in place just before (B16), moving by buttons and by dragging, delete |
 | `src/editor-model.ts` | What is typed and what can be done to it, as pure functions |
+| `src/template-page.tsx`, `src/times.ts` | E12: a template to read: each part with the foods in the house for it, and the steps, at a multiplier; reading and stepping the multiplier in `times.ts` |
 | `src/template-editor.tsx`, `src/template-model.ts` | E12: a template's name and parts, saved whole; the state and its checks in the model |
 | `src/editor-parts.tsx` | What both editors share: the stale notice, the list of problems, the bar with Save and the delete confirmation |
 | `src/food-picker.tsx` | The box that chooses a food, for an ingredient or a template's part |

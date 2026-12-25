@@ -2,7 +2,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
+import type { TemplateView } from "@gramstock/recipes-contract/inputs";
 import { formatAmount } from "@gramstock/shared/format-amount";
+import type { FoodId } from "@gramstock/shared/ids";
 import { DEFAULT_PRODUCT_NAME_FORMAT, formatProductName } from "@gramstock/shared/product-name";
 import { useRecipesApi } from "./api.tsx";
 
@@ -26,4 +28,10 @@ export function useFoodName(locale: string): (view: FoodViewWire) => string {
 /** A recipe's dish (E1). */
 export function isDish(view: FoodViewWire): boolean {
   return view.kind === "product" && view.product.prepared;
+}
+
+/** What a template's part is called: its own name, or its category's or its one food's. Empty until the foods have been read. */
+export function partName(part: TemplateView["parts"][number], names: ReadonlyMap<FoodId, string>): string {
+  const food = part.category_id ?? part.choices[0]?.food_id;
+  return part.name ?? (food === undefined ? "" : (names.get(food) ?? ""));
 }

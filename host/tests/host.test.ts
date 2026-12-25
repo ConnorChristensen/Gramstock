@@ -314,9 +314,9 @@ test("what stock has for a template, over HTTP: the multiplier is read from the 
 
   const once = await call(app, "GET", `/recipes/templates/${id}/stock`);
   const food = { food_id: rice, need: 80, in_stock: 100, frozen: 0, relies_on: "fresh", date: "2099-01-15", past: null, missing: [], expired: { amount: 100, date: "2020-01-15" } };
-  expect(once).toEqual({ status: 200, json: { template_id: id, missing: [], parts: [{ id: part, foods: [food] }] } });
+  expect(once).toMatchObject({ status: 200, json: { template_id: id, missing: [], parts: [{ id: part, foods: [food] }] } });
   expect((await call(app, "GET", "/recipes/cookable")).json).toMatchObject({ templates: [{ template_id: id, missing: [] }] });
   const more = await call(app, "GET", `/recipes/templates/${id}/stock?times=1.5`);
-  expect(more.json).toEqual({ template_id: id, missing: [part], parts: [{ id: part, foods: [{ ...food, need: 120, relies_on: null, missing: [rice] }] }] });
+  expect(more.json).toMatchObject({ template_id: id, missing: [part], parts: [{ id: part, foods: [{ ...food, need: 120, relies_on: null, missing: [rice] }] }] });
   expect(Code.parse((await call(app, "GET", `/recipes/templates/${id}/stock?times=0`)).json)).toMatchObject({ status: 400, data: { code: "invalid_input", field: "times" } });
 });

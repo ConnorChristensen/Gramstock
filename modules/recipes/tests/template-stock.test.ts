@@ -5,6 +5,7 @@ import type { TemplatePartInput } from "@gramstock/recipes-contract/inputs";
 import { createMemoryStorage } from "@gramstock/recipes-memory/memory-storage";
 import { gram } from "@gramstock/shared/amounts/gram";
 import { MAX_AMOUNT } from "@gramstock/shared/amounts/shared";
+import { LocalDate } from "@gramstock/shared/dates";
 import { newId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
 import { createRecipes } from "../src/recipes.ts";
@@ -35,6 +36,7 @@ test("the multiplier scales each amount, and a part falls short once no food cov
   const [first, second] = [part([[rice, 80]]), part([[soy, 7]])];
   const { check, listed } = await template(fixture, first, second);
   const once = await check();
+  expect(once.today).toBe(LocalDate.parse("2026-03-01"));
   expect(once.missing).toEqual([second.id]);
   expect(await listed()).toEqual(once.missing);
   expect(once.parts.map((row) => row.id)).toEqual([first.id, second.id]);

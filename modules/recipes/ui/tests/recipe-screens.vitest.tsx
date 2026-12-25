@@ -206,7 +206,7 @@ test("E12: templates are listed with the recipes by name, marked, and open their
   const user = userEvent.setup();
   show(fakeHost({ stock: true, templates: true }).api, <RecipeList locale="en" />);
   const link = await screen.findByRole("link", { name: /^Test Bowl ?Template$/u });
-  expect(link.getAttribute("href")).toBe(`/recipes/templates/${uuid(50)}/edit`);
+  expect(link.getAttribute("href")).toBe(`/recipes/templates/${uuid(50)}`);
   expect(screen.getAllByRole("row").slice(1).map((row) => within(row).getByRole("link").textContent)).toEqual(["Test BowlTemplate", "Test Chili", "Test Sauce"]);
   expect(screen.getByRole("link", { name: "New template" }).getAttribute("href")).toBe("/recipes/templates/new");
   const row = screen.getByRole("row", { name: /Test Bowl/u });

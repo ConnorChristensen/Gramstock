@@ -12,6 +12,7 @@
     "./cook-confirmation": "./src/cook-confirmation.tsx",
     "./cook-mode": "./src/cook-mode.tsx",
     "./recipe-editor": "./src/recipe-editor.tsx",
+    "./template-page": "./src/template-page.tsx",
     "./template-editor": "./src/template-editor.tsx",
     "./recipe-of-food-link": "./src/recipe-of-food-link.tsx"
   },

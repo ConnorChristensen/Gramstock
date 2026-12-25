@@ -132,15 +132,17 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
         picks: part.pick_count,
         choices: offers.map(({ food_id, each }) => ({ food: food_id, amount: timesEach(each, times) })),
       }));
+      const today = localDateOf(now(), context.time_zone);
       const there = await stockOn(
         context,
         [...recipes.flatMap((row) => row.ingredients.map((line) => line.food_id)), ...parts.flatMap(({ choices }) => choices.map((choice) => choice.food))],
-        localDateOf(now(), context.time_zone),
+        today,
       );
       // A dish in a loop counts through its own stock only, as for "cookable now".
       const makeable = new Map([...dishesOf(recipes)].filter(([dish]) => !looped.has(dish)));
       return {
         template_id: id,
+        today,
         missing: unfilledParts(partsToFill(withoutDeleted(contents, foods), times), makeable, stockOf(there.foods, notExpired(there.lots))),
         parts: stockForParts(parts, makeable, there),
       };

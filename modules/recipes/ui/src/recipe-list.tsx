@@ -16,7 +16,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@gramstock/ui/
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
-import { useFoodName } from "./foods.ts";
+import { partName, useFoodName } from "./foods.ts";
 import { amountText, namesText } from "./format.ts";
 import { lastCookedCell } from "./last-cooked.ts";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
@@ -170,22 +170,14 @@ type Entry =
   | { readonly kind: "recipe"; readonly name: string; readonly summary: RecipeSummaryWire }
   | { readonly kind: "template"; readonly name: string; readonly view: TemplateView };
 
-type Part = TemplateView["parts"][number];
-
-/** What a part is called: its own name, or its category's or its one food's. Empty until the foods have been read. */
-function partName(part: Part, names: ReadonlyMap<FoodId, string>): string {
-  const food = part.category_id ?? part.choices[0]?.food_id;
-  return part.name ?? (food === undefined ? "" : (names.get(food) ?? ""));
-}
-
-/** A template's name opens its editor: there is no page to read one. It was last cooked when a meal made from it was (F14). */
+/** A template was last cooked when a meal made from it was (F14). */
 function TemplateRow(props: { t: RecipesMessages; locale: Locale; view: TemplateView; stock: { readonly missing: readonly RecipeTemplatePartId[] | null } | null; names: ReadonlyMap<FoodId, string> }) {
   const { parts } = props.view;
   const missing = props.stock?.missing ?? null;
   return (
     <tr>
       <td className="border-b px-2 py-1 sm:px-4">
-        <a href={`/recipes/templates/${props.view.template.id}/edit`} className="flex min-h-9 flex-wrap items-center gap-2 font-medium">
+        <a href={`/recipes/templates/${props.view.template.id}`} className="flex min-h-9 flex-wrap items-center gap-2 font-medium">
           <span className="break-words">{props.view.template.name}</span>
           <Badge variant="outline">{props.t("template_badge")}</Badge>
         </a>

@@ -16,6 +16,12 @@ export function dateText(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** A day near this one, "26 Dec", with the year once it isn't this one. */
+export function dayText(date: string, today: string, locale: string): string {
+  const sameYear = date.slice(0, 4) === today.slice(0, 4);
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: sameYear ? undefined : "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+}
+
 /** Foods named one after another, "Onions, Beef mince", as the language lists them. */
 export function namesText(names: readonly string[], locale: string): string {
   return new Intl.ListFormat(locale, { type: "unit", style: "short" }).format(names);
