@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
 import type { MealWire, WeekViewWire } from "@gramstock/planner-contract/wire";
 import { addDays, LocalDate } from "@gramstock/shared/dates";
-import { RecipeId, type PlanEntryId } from "@gramstock/shared/ids";
+import { RecipeId, RecipeTemplateId, type PlanEntryId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { PersonMark } from "@gramstock/ui/components/person-mark";
@@ -21,8 +21,8 @@ import { plannerMessages, type Locale, type PlannerMessages } from "./messages.t
 
 const PAGE = "flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6";
 
-/** `recipe` is a recipe to plan, from "Add to plan" on its page; `date` a day whose week to open on. */
-export function PlanView(props: { locale: Locale; recipe?: string | undefined; date?: string | undefined }) {
+/** `recipe` or `template` is one to plan, from "Add to plan" on its page; `date` a day whose week to open on. */
+export function PlanView(props: { locale: Locale; recipe?: string | undefined; template?: string | undefined; date?: string | undefined }) {
   const { locale } = props;
   const t = useMemo(() => plannerMessages(locale), [locale]);
   const api = usePlannerApi();
@@ -49,7 +49,7 @@ export function PlanView(props: { locale: Locale; recipe?: string | undefined; d
       </section>
     );
   }
-  return <Week t={t} locale={locale} week={week.data} show={setDate} wanted={LocalDate.safeParse(props.date).data ?? null} recipe={RecipeId.safeParse(props.recipe).data ?? null} />;
+  return <Week t={t} locale={locale} week={week.data} show={setDate} wanted={LocalDate.safeParse(props.date).data ?? null} recipe={RecipeId.safeParse(props.recipe).data ?? RecipeTemplateId.safeParse(props.template).data ?? null} />;
 }
 
 /** The address without what "Add to plan" put there, so that reloading does not open the panel again. */
@@ -59,7 +59,7 @@ function forgetRecipe(): void {
   }
 }
 
-function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; wanted: LocalDate | null; show: (date: LocalDate) => void; recipe: RecipeId | null }) {
+function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; wanted: LocalDate | null; show: (date: LocalDate) => void; recipe: RecipeId | RecipeTemplateId | null }) {
   const { t, locale, week } = props;
   const api = usePlannerApi();
   const people = useQuery(api.identity.listPeople.queryOptions({ input: {} })).data ?? [];

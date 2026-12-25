@@ -27,11 +27,12 @@ import { SearchSelect, type Choice } from "./search-select.tsx";
 type Kind = "recipe" | "leftovers" | "food";
 
 export interface Adding {
-  /** The day and slot of the cell it was opened from; null when it was opened for a recipe, to be chosen here. */
+  /** The day and slot of the cell it was opened from; null when it was opened for a recipe or a template, to be chosen here. */
   readonly date: LocalDate;
   readonly slot: MealSlotId;
   readonly choose: boolean;
-  readonly recipe: RecipeId | null;
+  /** A recipe or a template already chosen. */
+  readonly recipe: RecipeId | RecipeTemplateId | null;
 }
 
 export function AddPanel(props: { t: PlannerMessages; locale: string; adding: Adding; today: LocalDate; slots: readonly SlotRecord[]; close: () => void; added: (date: LocalDate) => void }) {

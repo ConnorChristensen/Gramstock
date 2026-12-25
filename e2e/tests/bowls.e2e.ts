@@ -113,3 +113,23 @@ test("a bowl of food that isn't in the house says so, and is taken off the plan 
   await expect(panel).toHaveCount(0);
   await expect(card).toHaveCount(0);
 });
+
+test("a template's page leads to a planned meal", async ({ page, locale }) => {
+  const plan = plannerMessages(languageOf(locale));
+  const [bowl, rice, tofu] = [uniqueName("Rice Bowl"), uniqueName("Rice"), uniqueName("Tofu")];
+  const products = { rice: await seedProduct(rice, "g"), tofu: await seedProduct(tofu, "g") };
+  await seedPackage(products.rice, dateIn(200));
+  await seedPackage(products.tofu, dateIn(5));
+  await seedBowlTemplate(bowl, products.rice, [products.tofu]);
+
+  await page.goto("/recipes");
+  await page.getByRole("link", { name: new RegExp(bowl, "u") }).click();
+  await page.getByRole("link", { name: plan("add_to_plan") }).click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("combobox", { name: plan("recipe") })).toHaveValue(bowl);
+  await expect(panel.getByRole("combobox", { name: "Protein" }).locator("option:checked")).toContainText(tofu);
+  await panel.locator("button[type=submit]").click();
+  await expect(panel).toHaveCount(0);
+  await expect(page).toHaveURL(/\/plan$/u);
+  await expect(page.locator("[data-slot=meal]").filter({ hasText: bowl })).toHaveCount(1);
+});

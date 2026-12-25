@@ -360,3 +360,15 @@ test("a template with nobody ticked can't be added, and says why", async () => {
   expect(screen.getByRole("alert").textContent).toBe("Tick at least one person.");
   expect(writes).toEqual([]);
 });
+
+test("a template is added from its page with its bowl already filled, for a day chosen here", async () => {
+  const user = userEvent.setup();
+  const { api, writes } = fakeHost();
+  show(api, <PlanView locale="en" template={BOWL} />);
+  expect((await screen.findByRole<HTMLInputElement>("combobox", { name: "Recipe" })).value).toBe("Test Bowl");
+  await screen.findByRole("combobox", { name: "Test Protein" });
+  const add = screen.getByRole<HTMLButtonElement>("button", { name: "Add Test Bowl to Wednesday 4" });
+  await waitFor(() => { expect(add.disabled).toBe(false); });
+  await user.click(add);
+  await waitFor(() => { expect(writes).toMatchObject([{ path: "addBowl", input: { template_id: BOWL, date: "2026-03-04", people: [ALEX, SAM] } }]); });
+});
