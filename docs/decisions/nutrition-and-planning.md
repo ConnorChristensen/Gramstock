@@ -4,6 +4,22 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-26: How automatic portions are worked out
+- **Status:** proposed, not yet confirmed.
+- **Decision:** for one person and one day, the portions of the recipe meals still to be cooked, and of leftovers from a batch still to be cooked, are chosen together so that the day comes as close as it can to their targets for kcal, protein, carbs and fat. Closeness is the sum of the squared relative misses, kcal counting four times; going over a minimum is no miss. A small pull towards an equal share of the energy settles what the targets leave open. The result is rounded to 10 g, and is 10 g when the fixed meals already reach the energy target. It needs an energy target. A single food, leftovers of a cooked batch, and anything cooked, eaten or typed count as fixed.
+- **Alternatives:** (1) one factor for all meals, aimed at the energy target alone. (2) A share of the day per meal slot, set by the household. (3) Sizing single foods too.
+- **Why:** one factor ignores protein, carbs and fat, which F3 names. Shares per slot are a setting nobody asked for. People choose the size of an apple by the apple, and what is left of a cooked batch is what it is. With one meal planned it gives the one huge portion F3 wants.
+- **Given up:** the numbers can't be checked in one's head, and a day's meals aren't given sizes by habit (a small breakfast).
+- **Affects:** F3, F14.
+
+## 2026-12-26: Automatic portions are worked out when the plan is read
+- **Status:** proposed, not yet confirmed.
+- **Decision:** an automatic portion is computed each time the plan is read. The grams stored with it are the last saved result, used when the day can't be balanced or the nutrition module isn't there. Cooking, eating and the day's end store the grams of that moment.
+- **Alternatives:** store the results and rewrite them when a meal, recipe, food, target or the stock changes.
+- **Why:** rewriting needs the planner to follow the events of four modules, and every scan would change rows of the plan, so that a meal someone has open is refused as changed. Values that can be computed aren't stored ([ERD section 6](../erd.md#6-rules-every-module-follows), rule 9).
+- **Given up:** reading a week costs more, and a planned portion can shift by some grams after shopping.
+- **Affects:** F3, F4, F9, `planner_portion.origin`.
+
 ## 2026-12-26: When a day is on target, close or off
 - **Status:** proposed, not yet confirmed.
 - **Decision:** within 10 % of a target is on target, within 20 % close, beyond that off, as in the plan's design. A minimum is missed only from below and a limit only from above. A range is judged at both ends: if they differ, the mark is that of the average and says "could be". With part of the value unknown, only what the known part already settles is marked. The week compares sums over complete days that have a meal, and names the incomplete ones it leaves out.
