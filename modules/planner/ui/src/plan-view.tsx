@@ -176,6 +176,7 @@ function MealCard(props: { t: PlannerMessages; locale: string; meal: MealWire; p
       </span>
       <bdi className={`break-words ${meal.label.deleted ? "line-through" : "font-medium"}`}>{names.meal(meal.label)}</bdi>
       {meal.label.deleted ? <span className="sr-only">{t("deleted")}</span> : null}
+      {meal.unconverted ? <span className="text-xs text-muted-foreground">{t("unconverted_short")}</span> : null}
       {missing === 0 ? null : (
         <span className="flex items-center gap-1 text-xs text-amber-800 dark:text-amber-300">
           <CircleSlash className="size-3.5 shrink-0" aria-hidden="true" />

@@ -137,4 +137,6 @@ export default {
   error_id_in_use: "That didn’t work. Close this and try again.",
   error_changed_since_read: "Someone changed this since you opened it. Close it and try again.",
   error_other: "That didn’t work. Try again.",
+  unconverted_short: "Not converted",
+  unconverted_meal: "This recipe isn't converted yet: it can be planned, but not cooked, and its stock can't be checked.",
 } as const;

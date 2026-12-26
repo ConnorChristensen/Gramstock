@@ -102,14 +102,16 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const batches = useQuery({ ...api.planner.listBatches.queryOptions({ input: { date: validDay ?? adding.date, slot_id: slot } }), enabled: kind === "leftovers" && validDay !== null });
 
   // Only a recipe with a finished weight, measured or estimated, can say what making it so many times yields (F4).
-  const weighed = (recipes.data ?? []).filter((summary) => summary.finished.weight_g !== null);
+  // An unconverted one (E9a) has none and is planned all the same: its batch is what the portions come to.
+  const plannable = (recipes.data ?? []).filter((summary) => summary.finished.weight_g !== null || summary.recipe.unconverted);
   const recipeChoices: Choice[] = [
-    ...weighed.map((summary) => ({ value: summary.recipe.id, label: summary.recipe.name })),
+    ...plannable.map((summary) => ({ value: summary.recipe.id, label: summary.recipe.name })),
     ...(templates.data ?? []).map((view) => ({ value: view.template.id, label: view.template.name, badge: t("template") })),
   ].toSorted((a, b) => a.label.localeCompare(b.label, locale));
-  const unweighed = (recipes.data?.length ?? 0) - weighed.length;
+  const unweighed = (recipes.data?.length ?? 0) - plannable.length;
   // The recipe the panel was opened for, if it is one that can't be planned yet.
-  const refused = recipes.data?.find((summary) => summary.recipe.id === recipe && summary.finished.weight_g === null);
+  const refused = recipes.data?.find((summary) => summary.recipe.id === recipe && !plannable.includes(summary));
+  const unconverted = kind === "recipe" && plannable.some((summary) => summary.recipe.id === recipe && summary.recipe.unconverted);
   const foodChoices: Choice[] = (foods.data ?? []).map((view) => ({ value: view.food.id, label: names.food(view) }));
   const batchChoices = (batches.data ?? []).map((option) => ({ value: option.dish_id, label: t("batch_option", { name: names.meal(option.label), day: longDay(option.date, locale) }), left: t("batch_left", { amount: amountText(Math.round(option.left_g), "g", locale) }) }));
   const chosen = kind === "recipe" ? recipeChoices.find((row) => row.value === recipe) : kind === "food" ? foodChoices.find((row) => row.value === food) : batchChoices.find((row) => row.value === batch);
@@ -129,7 +131,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const bowlParts = partsToSend(bowl ?? []);
   const emptyBowl = bowl !== null && bowlParts.every((part) => part.food_ids.length === 0);
 
-  const finished = weighed.find((summary) => summary.recipe.id === recipe)?.finished.weight_g ?? null;
+  const finished = plannable.find((summary) => summary.recipe.id === recipe)?.finished.weight_g ?? null;
   const make = finished === null ? null : makeOf(t, locale, { finished, saved: null, own: typedTotal(rows, locale), later: 0, typed: typedMake });
   const sent = portionsToSend(rows, locale);
   const without = "without" in sent ? props.people.find((person) => person.id === sent.without) : undefined;
@@ -179,7 +181,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
             }
             return;
           }
-          if (chosen === undefined || validDay === null || !("portions" in sent) || (kind === "recipe" && (make?.extra ?? null) === null)) {
+          if (chosen === undefined || validDay === null || !("portions" in sent) || (kind === "recipe" && !unconverted && (make?.extra ?? null) === null)) {
             return;
           }
           const what =
@@ -225,6 +227,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
           </TabsList>
           <TabsContent value="recipe" className="flex flex-col gap-1.5">
             {recipes.isError || templates.isError ? <Failure>{t("load_failed")}</Failure> : recipes.data === undefined || templates.data === undefined ? <p role="status">{t("loading")}</p> : <SearchSelect label={t("recipe")} placeholder={t("search_recipe")} empty={t("no_recipes")} choices={recipeChoices} chosen={recipe} choose={(value) => { setRecipe(value); setTypedMake(null); setSwaps(new Map()); }} />}
+            {unconverted ? <p className="text-sm text-muted-foreground">{t("unconverted_meal")}</p> : null}
             {refused === undefined ? null : <Failure>{t("no_weight", { name: refused.recipe.name })}</Failure>}
             <p className="text-sm text-muted-foreground">{t(template === undefined ? "recipe_hint" : "template_hint")}</p>
             {unweighed === 0 || template !== undefined ? null : <p className="text-sm text-muted-foreground">{t("unweighed_hidden")}</p>}

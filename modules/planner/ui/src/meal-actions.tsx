@@ -33,7 +33,7 @@ export function MealActions(props: ActionProps & { unsaved: boolean }) {
     return <p className="text-sm text-muted-foreground">{t("save_first")}</p>;
   }
   if (meal.kind === "cook") {
-    return meal.recipe_id === null || meal.label.deleted ? null : <Cook {...props} recipe={meal.recipe_id} />;
+    return meal.recipe_id === null || meal.label.deleted || meal.unconverted ? null : <Cook {...props} recipe={meal.recipe_id} />;
   }
   if (meal.kind === "from_batch" && meal.cook_id === null) {
     return <p className="text-sm text-muted-foreground">{t("error_batch_not_cooked")}</p>;

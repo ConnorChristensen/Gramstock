@@ -139,6 +139,8 @@ const messages: Record<keyof typeof en, string> = {
   error_id_in_use: "Dat is niet gelukt. Sluit dit en probeer het opnieuw.",
   error_changed_since_read: "Iemand heeft dit gewijzigd sinds je het opende. Sluit het en probeer opnieuw.",
   error_other: "Dat is niet gelukt. Probeer het opnieuw.",
+  unconverted_short: "Niet omgerekend",
+  unconverted_meal: "Dit recept is nog niet omgerekend: je kunt het plannen, maar niet koken, en de voorraad kan niet worden gecontroleerd.",
 };
 
 export default messages;

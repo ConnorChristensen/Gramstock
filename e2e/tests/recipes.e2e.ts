@@ -1,6 +1,6 @@
 // The recipe screens in every language of the run and at phone width: type a recipe, scale it, find it, change it, delete it.
 import { expect, test, type Browser, type Page, type Locator } from "@playwright/test";
-import { catalogMessages, dateIn, recipesMessages, seedPackage, seedProduct, seedRecipe, stockMessages, uniqueName } from "./support.ts";
+import { catalogMessages, dateIn, plannerMessages, recipesMessages, seedPackage, seedProduct, seedRecipe, stockMessages, uniqueName } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
@@ -256,4 +256,23 @@ test("pastes a recipe, watches what comes of it and reads it unconverted", async
   await page.goto("/recipes");
   await expect(page.getByRole("link", { name: new RegExp(name) })).toContainText(t("not_converted"));
   await fits(page);
+
+  // Planned from its page, it says so and offers no cooking.
+  const plan = plannerMessages(language);
+  await page.getByRole("link", { name: new RegExp(name) }).click();
+  await page.getByRole("link", { name: plan("add_to_plan") }).click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByText(plan("unconverted_meal"))).toBeVisible();
+  const amounts = panel.getByRole("group", { name: plan("who_label") }).getByRole("textbox");
+  await expect(amounts.first()).toBeVisible();
+  for (const box of await amounts.all()) {
+    await box.fill("300");
+  }
+  await panel.locator("button[type=submit]").click();
+  await expect(panel).toHaveCount(0);
+  const meal = page.locator("[data-slot=meal]").filter({ hasText: name, visible: true });
+  await expect(meal).toContainText(plan("unconverted_short"));
+  await meal.click();
+  await expect(panel.getByText(plan("unconverted_meal"))).toBeVisible();
+  await expect(panel.getByRole("link", { name: plan("start_cooking") })).toHaveCount(0);
 });

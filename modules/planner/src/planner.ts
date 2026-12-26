@@ -100,8 +100,12 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
   /** The names of these recipes and foods, and whether each is still there. */
   async function labelsOf(context: RequestContext, recipeIds: readonly RecipeId[], foodIds: readonly FoodId[]) {
     const byRecipe = new Map<RecipeId, MealLabel>();
+    const unconverted = new Set<RecipeId>();
     for (const id of new Set(recipeIds)) {
       const view = recipes === undefined ? undefined : await recipes.getRecipe(context, { id });
+      if (view?.recipe.unconverted === true) {
+        unconverted.add(id);
+      }
       byRecipe.set(id, { name: view?.recipe.name ?? "", brand: null, package_size: null, measure: "g", deleted: view === undefined || view.recipe.archived_at !== null });
     }
     const views = await foodsOf(context, foodIds);
@@ -112,7 +116,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
         return [id, { name: view?.food.name ?? "", brand: product?.brand ?? null, package_size: product?.package_size ?? null, measure: view?.food.measure ?? "g", deleted: view === undefined || view.food.archived_at !== null }];
       }),
     );
-    return { byRecipe, byFood };
+    return { byRecipe, byFood, unconverted };
   }
 
   /** F2: the portions of a save, each for someone in the household and above 0. */
@@ -322,7 +326,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
       const { removed } = await peopleOf(context);
       const shown = [...plan.entries.values()].filter((entry) => entry.date >= start && entry.date <= end).sort((a, b) => compareMeals(plan, a, b));
       const sourceOf = (entry: EntryRecord): DishRecord | undefined => (entry.batch_dish_id === null ? dishesOf(plan, entry.id)[0] : plan.dishes.get(entry.batch_dish_id));
-      const { byRecipe, byFood } = await labelsOf(
+      const { byRecipe, byFood, unconverted } = await labelsOf(
         context,
         shown.flatMap((entry) => sourceOf(entry)?.recipe_id ?? []),
         shown.flatMap((entry) => entry.food_id ?? []),
@@ -350,6 +354,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
           cook_id: dish?.cook_id ?? null,
           portions: portionsOf(plan, entry, today, removed).map(({ person_id, grams, origin }) => ({ person_id, grams, origin })),
           missing: missing.get(entry.id) ?? null,
+          unconverted: cooks && unconverted.has(dish.recipe_id),
           updated_at: entry.updated_at,
         };
       });

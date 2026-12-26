@@ -299,3 +299,15 @@ test("F14: a template is filled for a meal after those before it, done ones and 
   world.refuse = true;
   expect(await refused({})).toEqual({ code: "recipes_refused", refusal: { code: "template_archived", template_id } });
 });
+
+test("E9a: a meal that cooks an unconverted recipe says so", async () => {
+  const fixture = await newFixture();
+  const person = fixture.world.person("Test One");
+  const [pasted, typed] = [fixture.world.recipe("Test Bread"), fixture.world.recipe("Test Stew")];
+  const recipe = fixture.world.recipes.get(pasted) ?? expect.unreachable("no recipe");
+  fixture.world.recipes.set(pasted, { ...recipe, unconverted: true });
+  const first = await add(fixture, "2026-03-04", 1, { kind: "cook", recipe_id: pasted, extra_g: 0 }, [portion(person, 200)]);
+  const second = await add(fixture, "2026-03-04", 2, { kind: "cook", recipe_id: typed, extra_g: 0 }, [portion(person, 200)]);
+  expect((await mealOf(fixture, first)).unconverted).toBe(true);
+  expect((await mealOf(fixture, second)).unconverted).toBe(false);
+});

@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.4.0: a meal says whether it cooks a recipe that isn't converted (`unconverted`, E9a). Screens: such a recipe can be planned without a finished weight, is marked in the plan and offers no cooking.
 - Screens: "Add to plan" on a template's page opens the plan with the template chosen (E12, F14).
 - Screens: a template is found among the recipes and fills a bowl, whose foods can be swapped, left out and put back (F14).
 - Contract version 0.3.0: a meal from a template (F14). `suggestBowl` fills one for a day, slot and people; the host's `addBowl` plans it with a recipe of its own, and removing a meal goes through its `removeMeal`. `createPlannerRouter` needs both. New refusal `recipes_refused`.

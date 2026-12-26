@@ -118,6 +118,7 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
             <a href={`/recipes/${meal.recipe_id}`} className="w-fit py-1 text-sm underline">{t("open_recipe")}</a>
           )}
         </DialogHeader>
+        {meal.unconverted ? <p className="text-sm text-muted-foreground">{t("unconverted_meal")}</p> : null}
         {meal.missing === null || meal.missing.length === 0 ? null : (
           <div className="flex flex-col gap-1">
             <h3 className="text-sm font-medium">{t("missing_title")}</h3>

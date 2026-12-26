@@ -176,6 +176,8 @@ export const Meal = z.object({
   portions: z.array(PortionRecord.pick({ person_id: true, grams: true, origin: true })),
   /** F9: what stock can't cover; none if it can. Null when it isn't checked (past, done, eaten from a batch, no stock module). */
   missing: z.array(MissingFood).nullable(),
+  /** E9a: a meal that cooks a pasted recipe not converted yet. It can't be cooked, and `missing` is null. */
+  unconverted: z.boolean(),
   updated_at: Timestamp,
 });
 export type Meal = z.infer<typeof Meal>;
