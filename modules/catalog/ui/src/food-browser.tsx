@@ -30,7 +30,7 @@ function useGaps() {
   const api = useCatalogApi().nutrition;
   const settings = useQuery({ queryKey: api?.getSettings.queryKey() ?? NOT_ASKED, queryFn: api === null ? skipToken : () => api.getSettings.call() });
   const shown = api !== null && settings.data?.tracking === true;
-  const gaps = useQuery({ queryKey: api?.listGaps.queryKey() ?? NOT_ASKED, queryFn: api === null || !shown ? skipToken : () => api.listGaps.call() });
+  const gaps = useQuery({ queryKey: api?.listGaps.queryKey() ?? NOT_ASKED, queryFn: api === null ? skipToken : () => api.listGaps.call(), enabled: shown });
   return {
     shown,
     missing: shown && gaps.data !== undefined ? new Map(gaps.data.gaps.map((gap) => [gap.food_id, gap.missing])) : null,

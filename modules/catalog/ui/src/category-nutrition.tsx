@@ -48,7 +48,8 @@ export function CategoryNutrition(props: { t: CatalogMessages; locale: Locale; f
   const shown = api !== null && settings.data?.tracking === true;
   const nutrition = useQuery({
     queryKey: api?.getFoodNutrition.queryKey({ input: { food_id: foodId } }) ?? NOT_ASKED,
-    queryFn: api === null || !shown ? skipToken : () => api.getFoodNutrition.call({ food_id: foodId }),
+    queryFn: api === null ? skipToken : () => api.getFoodNutrition.call({ food_id: foodId }),
+    enabled: shown,
   });
   if (settings.data?.tracking !== true || (nutrition.data === undefined && !nutrition.isError)) {
     return null;

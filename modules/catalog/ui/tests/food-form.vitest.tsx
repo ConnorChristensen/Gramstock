@@ -6,7 +6,7 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { nutritionContract } from "@gramstock/nutrition-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
@@ -36,6 +36,8 @@ interface Options {
   readonly stock?: boolean;
   /** The food is a recipe's dish. */
   readonly dish?: boolean;
+  /** The food opened is a category, not a product. */
+  readonly category?: boolean;
   /** A category above "Test Dairy". */
   readonly aboveDairy?: string;
   /** The density "Test Dairy" gives the milk. */
@@ -64,6 +66,8 @@ function fakeHost(options: Options = {}) {
       switch (name) {
         case "getSettings":
           return Promise.resolve({ tracking: options.nutrition?.tracking === true, energy_unit: "kcal", energy_unit_is_default: true, updated_at: null });
+        case "getFoodNutrition":
+          return Promise.resolve({ food_id: MILK, per: "ml", values: {}, basis: { kind: "product" }, accuracy: {} });
         case "getFoodValues":
           return Promise.resolve({ food_id: MILK, values: options.nutrition?.values ?? [], updated_at: options.nutrition?.values === undefined ? null : VERSION });
         case "listFoods":
@@ -80,7 +84,7 @@ function fakeHost(options: Options = {}) {
           return Promise.resolve({ kind: body["kind"], food: { id: body["id"], name: body["name"], measure: body["measure"], updated_at: VERSION }, product: {} });
         case "getFood":
           // A copy, as a response over the network is: the screen's earlier read must not change when the stand-in does.
-          return Promise.resolve(structuredClone(milk));
+          return Promise.resolve(structuredClone(options.category === true ? { kind: "category", food: milk.food } : milk));
         case "updateFood":
           return Promise.resolve({ ...milk, food: { ...milk.food, name: body["name"], updated_at: "2026-12-21T09:30:00.000Z" } });
         case "parents":
@@ -639,4 +643,20 @@ test("a person with nutrition off saves a scanned product without its values", a
   await pressSave(user, "Save food");
   await waitFor(() => { expect(host.names()).toContain("setExternalRef"); });
   expect(host.names()).not.toContain("setFoodValues");
+});
+
+// A category's form has no boxes of its own, but shows a range: both ask for the settings, under one cache key.
+test("saving a category refetches what it shows without asking a query that can't be asked", async () => {
+  const user = userEvent.setup();
+  const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { api, calls } = fakeHost({ category: true, nutrition: { tracking: true } });
+  show(api, "en", MILK);
+  const [name] = await screen.findAllByRole("textbox", { name: /^Name/ });
+  await waitFor(() => { expect(calls.some((call) => call.path === "getFoodNutrition")).toBe(true); });
+  await user.type(present(name), " renamed");
+  await pressSave(user, "Save changes");
+  await waitFor(() => { expect(calls.some((call) => call.path === "updateFood")).toBe(true); });
+  await waitFor(() => { expect(screen.getByRole("button", { name: /Saved/ })).toBeDefined(); });
+  expect(logged.mock.calls.filter((call) => String(call[0]).includes("skipToken"))).toEqual([]);
+  logged.mockRestore();
 });

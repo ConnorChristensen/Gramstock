@@ -38,13 +38,16 @@ export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boo
   const api = useCatalogApi().nutrition;
   const settings = useQuery({
     queryKey: api?.getSettings.queryKey() ?? NOT_ASKED,
-    queryFn: api === null || !options.applies ? skipToken : () => api.getSettings.call(),
+    queryFn: api === null ? skipToken : () => api.getSettings.call(),
+    // Never `skipToken` under a real key: other screens read these settings, and a refetch could take this one's options.
+    enabled: options.applies,
   });
   const shown = api !== null && options.applies && settings.data?.tracking === true;
   const { foodId } = options;
   const values = useQuery({
     queryKey: api === null || foodId === null ? NOT_ASKED : api.getFoodValues.queryKey({ input: { food_id: foodId } }),
-    queryFn: api === null || foodId === null || !shown ? skipToken : () => api.getFoodValues.call({ food_id: foodId }),
+    queryFn: api === null || foodId === null ? skipToken : () => api.getFoodValues.call({ food_id: foodId }),
+    enabled: shown,
   });
   // The values as they were when the form first read them: saving is checked against this version (ERD rule 6.12).
   const [opened, setOpened] = useState<typeof values.data>(undefined);
