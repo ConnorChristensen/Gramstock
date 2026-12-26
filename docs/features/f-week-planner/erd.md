@@ -25,6 +25,7 @@ erDiagram
   identity_person ||..o{ planner_portion : "for"
   identity_person ||..o| planner_person_settings : "settings"
   identity_household ||..o| planner_household_settings : "settings"
+  identity_household ||..o| nutrition_household_settings : "settings"
   planner_entry ||..o| nutrition_snapshot_dish : "frozen as"
   nutrition_snapshot_day ||--o{ nutrition_snapshot_dish : has
   nutrition_snapshot_dish ||--o{ nutrition_snapshot_value : has
@@ -95,6 +96,14 @@ Automatic portions are rounded to 10 g for everyone (F3), so the step isn't a se
 
 ## nutrition tables
 Saved when a household's day ends (F10). Per dish: its nutrition per 100 g (per 100 ml for a food in ml). Per person: grams eaten. A person's day = Σ grams ÷ 100 × the dish's values.
+
+The first day saved is the earliest `tracking_since` in the household ([I](../i-targets-and-guidelines/erd.md#nutrition_person_settings)), and never one before `saving_since`. Days missed while the server was off are saved when it is back.
+
+### nutrition_household_settings
+| Field | Type | Notes |
+|---|---|---|
+| id | int | always 1: the instance's one household has one row |
+| saving_since | date | F10; the day saving was first installed, set once |
 
 ### nutrition_snapshot_day
 | Field | Type | Notes |

@@ -33,7 +33,7 @@ erDiagram
 |---|---|---|
 | person_id | ref → identity.person | primary key |
 | tracking | bool | A4; off by default |
-| tracking_since | date, null | the first day of the current stretch with `tracking` on; days are saved from the earliest one in the household (F10) |
+| tracking_since | date, null | the first day of the current stretch with `tracking` on; days are saved from the earliest one in the household, or from [`saving_since`](../f-week-planner/erd.md#nutrition_household_settings) if that is later (F10) |
 | energy_unit | enum(kcal, kJ), null | L5; display only, values stay in kcal; null = the usual one of the household's country |
 | on_target_percent | int | I1; 1 to 99, 10 by default: a value this close to its target is marked on target (F6) |
 | close_percent | int | I1; more than `on_target_percent`, up to 99, 20 by default: this close is marked close, further is off |

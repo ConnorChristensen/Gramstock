@@ -59,11 +59,11 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ## 2026-12-26: Which days, and whose grams, are saved
 - **Status:** proposed, not yet confirmed.
-- **Decision:** days are saved from the first day someone in the household has nutrition on, one after the other, whether or not the meals were marked cooked. A saved day has the grams of the people who had it on. Marking a forgotten meal of a saved day updates who ate and how much; the dish's saved values stay.
-- **Alternatives:** save every household's days, and everyone's grams, in case nutrition is turned on later; count only meals marked cooked.
-- **Why:** what people ate can be health data, so what nobody asked to track isn't kept by nutrition. The plan is the record, and people forget to mark meals.
-- **Given up:** someone who turns nutrition on sees no figures for earlier days.
-- **Affects:** A4, F10, `nutrition_snapshot_day`, `nutrition_snapshot_eaten`.
+- **Decision:** days are saved from the first day someone in the household has nutrition on, but not before the day saving was first installed, one after the other, whether or not the meals were marked cooked. A saved day has the grams of the people who had it on. Marking a forgotten meal of a saved day updates who ate and how much; the dish's saved values stay.
+- **Alternatives:** save every household's days, and everyone's grams, in case nutrition is turned on later; also save the days from before saving was installed; count only meals marked cooked.
+- **Why:** what people ate can be health data, so what nobody asked to track isn't kept by nutrition. The plan is the record, and people forget to mark meals. Days from before saving was installed would get values worked out from today's recipes and stock, not their own.
+- **Given up:** someone who turns nutrition on sees no figures for earlier days, and nor do days planned with nutrition on before saving was installed.
+- **Affects:** A4, F10, `nutrition_household_settings`, `nutrition_snapshot_day`, `nutrition_snapshot_eaten`.
 
 ## 2026-12-26: A food-group match is worked out, not stored
 - **Status:** proposed, not yet confirmed.
