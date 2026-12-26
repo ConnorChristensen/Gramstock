@@ -20,7 +20,7 @@ import type { Timestamp } from "@gramstock/shared/dates";
 import { MovementId, newId, ShortfallId } from "@gramstock/shared/ids";
 import type { CookId, FoodId, PackageId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
-import { shareOut } from "@gramstock/shared/share";
+import { coveredBy, shareOut } from "@gramstock/shared/share";
 import { amountIn, sumIn } from "./amounts.ts";
 import { askedOf } from "./availability.ts";
 import { treeOf, viaCatalog } from "./catalog-access.ts";
@@ -157,13 +157,14 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
       const demands = asked
         .filter((food) => !untracked.has(food.id))
         .map((food) => {
-          // A product measured the other way from its category is never drawn from (B ERD).
-          const usable = new Set(food.products.filter((product) => product.measure === food.measure).map((product) => product.id));
-          const from = rows.filter((row) => usable.has(row.product_id));
+          // A product measured the other way is drawn from only with a density to convert by (B ERD).
+          const rates = new Map(food.products.flatMap((product) => (product.rate === null ? [] : [[product.id, product.rate] as const])));
+          const from = rows.filter((row) => rates.has(row.product_id));
+          const byPackage = new Map(from.map((row) => [row.id, rates.get(row.product_id) ?? 1]));
           const products = new Set(from.map((row) => row.product_id));
-          return { key: food.id, sources: from.map((row) => row.id), products: products.size, exact: [...products].every((id) => id === food.id) };
+          return { key: food.id, sources: from.map((row) => row.id), products: products.size, exact: [...products].every((id) => id === food.id), rate: (id: PackageId) => byPackage.get(id) ?? 1 };
         });
-      // Every required amount has its share before any optional one.
+      // Every required amount has its share before any optional one. What is taken is in each package's own unit.
       const holds = new Map<PackageId, number>(rows.map((row) => [row.id, row.remaining]));
       const shared = [required, optional].map((needed) => {
         const taken = shareOut(demands.map((demand) => ({ ...demand, wanted: needed.get(demand.key) ?? 0 })), holds, lastResort);
@@ -185,14 +186,15 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
           .filter((row) => sum(row.id) > 0)
           .map((row) => ({
             package: row,
-            amount: sumIn(food.measure, sum(row.id)),
+            amount: sumIn(food.products.find((product) => product.id === row.product_id)?.measure ?? food.measure, sum(row.id)),
             past: past.get(row.id) ?? null,
             optional: (shared[0]?.get(food.id)?.get(row.id) ?? 0) === 0,
           }));
         const wanted = (required.get(food.id) ?? 0) + (optional.get(food.id) ?? 0);
-        const covered = Array.from(shared[0]?.get(food.id)?.values() ?? []).reduce((total, amount) => total + amount, 0);
+        const demand = demands.find((each) => each.key === food.id);
+        const covered = demand === undefined ? 0 : coveredBy({ ...demand, wanted: required.get(food.id) ?? 0 }, shared[0]?.get(food.id) ?? new Map<PackageId, number>());
         const leftOut = new Map<FoodId, Measure>(
-          food.products.filter((product) => product.measure !== food.measure && rows.some((row) => row.product_id === product.id)).map((product) => [product.id, product.measure]),
+          food.products.filter((product) => product.rate === null && rows.some((row) => row.product_id === product.id)).map((product) => [product.id, product.measure]),
         );
         return {
           status: "stocked",

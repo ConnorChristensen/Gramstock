@@ -241,3 +241,37 @@ test("F14: on a day to come, every package in the order cooking takes them today
   const noStock = { ...fixture.home, permissions: ["catalog:read"] } as const;
   expect(await refusal(() => fixture.stock.availableOn(noStock, { food_ids: [kale], on: day("2026-03-07") }))).toEqual({ code: "permission_denied", permission: "stock:read" });
 });
+
+test("B8: a product measured the other way is converted with the density its category sets", async () => {
+  const fixture = newFixture();
+  const oils = makeCategory(fixture, "Test Oils"); // measured in g
+  const oil = await makeProduct(fixture, "Test Oil 1 L", { measure: "ml", size: 1000, parents: [oils] });
+  await stocked(fixture, oil);
+  fixture.catalog.setDensity(oils, 0.9);
+
+  const view = await fixture.stock.available(fixture.home, { food_id: oils });
+  expect(view).toMatchObject({ status: "stocked", measure: "g", packages: 1, left_out: [], holdings: [{ product_id: oil, amount: 900_000, own_amount: 1_000_000 }] });
+  expect<number>(amountOf(view)).toBe(900_000);
+});
+
+test("B8, D7: a need in grams is taken from an ml package as ml, and a bottle isn't counted twice", async () => {
+  const fixture = newFixture();
+  const oils = makeCategory(fixture, "Test Oils");
+  const oil = await makeProduct(fixture, "Test Oil 1 L", { measure: "ml", size: 1000, parents: [oils] });
+  await stocked(fixture, oil);
+  fixture.catalog.setDensity(oils, 0.9);
+
+  const plan = await fixture.stock.planDeductions(fixture.home, { lines: [{ food_id: oils, amount: 90 }] });
+  expect(plan.foods).toMatchObject([{ measure: "g", needed: 90_000, short: 0, deductions: [{ amount: 100_000 }] }]);
+
+  // 1000 ml: the 950 asked of the product itself leave 45 g for its category.
+  const both = await fixture.stock.planDeductions(fixture.home, { lines: [{ food_id: oils, amount: 90 }, { food_id: oil, amount: 950 }] });
+  expect(both.foods).toMatchObject([
+    { short: 45_000, deductions: [{ amount: 50_000 }] },
+    { short: 0, deductions: [{ amount: 950_000 }] },
+  ]);
+
+  // An amount that doesn't divide evenly into ml is not called short.
+  const uneven = await fixture.stock.planDeductions(fixture.home, { lines: [{ food_id: oils, amount: 55 }] });
+  expect(uneven.foods).toMatchObject([{ short: 0, deductions: [{ amount: 61_111 }] }]);
+});

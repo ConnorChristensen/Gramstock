@@ -211,14 +211,15 @@ export const StockedView = z.object({
   packages: z.int(),
   /** D10: packages at 0 that are waiting for a scan-out. They are not in `amount` or `packages`. */
   probably_empty: z.int(),
-  /** Products of the other measure inside a category, with stock, left out because no density is known (B ERD). */
+  /** Products of the other measure inside a category, with stock, left out because no density applies to them (B ERD). */
   left_out: z.array(z.object({ product_id: FoodId, measure: Measure })),
   /**
    * What makes up `amount`, by product: a product's is itself, a category's are the products inside it, and
    * one with nothing is left out. A caller asking for a product and a category holding it needs this to tell
-   * that they draw on the same packages (E8). `frozen` is the part in frozen packages.
+   * that they draw on the same packages (E8). `frozen` is the part in frozen packages. `amount` and `frozen` are in
+   * the food's measure, `own_amount` is `amount` in the product's own, the same unless converted by density (B8).
    */
-  holdings: z.array(z.object({ product_id: FoodId, amount: PackageAmount, frozen: PackageAmount })),
+  holdings: z.array(z.object({ product_id: FoodId, amount: PackageAmount, frozen: PackageAmount, own_amount: PackageAmount })),
 });
 
 /** D4: a product's or category's stock, or "not stocked" (B9a). */
@@ -315,7 +316,7 @@ export const PlannedFood = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("stocked"),
     food_id: FoodId,
-    /** The unit of the amounts: the food's own measure. */
+    /** The unit of `needed` and `short`: the food's own measure. A deduction is in its package's product's. */
     measure: Measure,
     needed: PackageAmount,
     /** D11: how much of the required part of `needed` stock doesn't cover; 0 if it covers it all. */

@@ -68,7 +68,7 @@ class Kitchen {
       packages: 0,
       probably_empty: 0,
       left_out: [],
-      holdings: members.filter((member) => products.has(member)).map((product_id) => ({ product_id, amount: zero, frozen: zero })),
+      holdings: members.filter((member) => products.has(member)).map((product_id) => ({ product_id, amount: zero, frozen: zero, own_amount: zero })),
     }));
     return [...stocked, ...Array.from(this.free, (food_id): AvailableView => ({ status: "not_stocked", food_id }))];
   }

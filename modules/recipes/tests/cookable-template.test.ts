@@ -44,7 +44,7 @@ class Kitchen {
     this.views.set(id, () => {
       const holdings = members.flatMap((product_id) => {
         const grams = this.held.get(product_id) ?? 0;
-        return grams === 0 ? [] : [{ product_id, amount: gram.of(grams), frozen: gram.of(0) }];
+        return grams === 0 ? [] : [{ product_id, amount: gram.of(grams), frozen: gram.of(0), own_amount: gram.of(grams) }];
       });
       const amount = Grams.parse(holdings.reduce((sum, holding) => sum + holding.amount, 0));
       return { status: "stocked", food_id: id, measure: "g", amount, packages: holdings.length, probably_empty: 0, left_out: [], holdings };

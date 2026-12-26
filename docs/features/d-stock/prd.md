@@ -25,7 +25,7 @@ Unknown barcode: **attach it to a product already in the food list**, found by n
 ### D4. Stock totals
 **M** · For: [Organiser], [Member]
 
-A product's stock = the sum of its packages' remaining amounts, shown in g/ml (e.g. "Milk 1.3 L in 2 packages"). A **category's stock** = every product inside it, counted once even if a product sits in several of its sub-categories ("Chocolate: 350 g across 3 products").
+A product's stock = the sum of its packages' remaining amounts, shown in g/ml (e.g. "Milk 1.3 L in 2 packages"). A **category's stock** = every product inside it, counted once even if a product sits in several of its sub-categories ("Chocolate: 350 g across 3 products"). A product measured the other way from the category (ml in a category in g) is converted with the density that applies to it (B8); with none it is left out and named. An assumed density (B8a) is never used.
 
 ### D5. Open a package
 **M** · For: [Organiser], [Member]

@@ -62,6 +62,17 @@ export function lotsLeft(lots: readonly Lot[], taken: ReadonlyMap<FoodId, number
   });
 }
 
+/** How much of a food one unit of each of its products is (B8). A lot's amount is in its product's own unit. */
+export function ratesOf(view: AvailableView | undefined): ReadonlyMap<FoodId, number> {
+  const holdings = view?.status === "stocked" ? view.holdings : [];
+  return new Map(holdings.map((holding) => [holding.product_id, holding.own_amount === 0 ? 1 : holding.amount / holding.own_amount]));
+}
+
+/** What these packages hold between them, in the food's unit. */
+export function sumOf(lots: readonly Lot[], rates: ReadonlyMap<FoodId, number>): number {
+  return Math.round(lots.reduce((sum, lot) => sum + lot.amount * (rates.get(lot.product_id) ?? 1), 0));
+}
+
 /** Each food's stock, made of these packages only. */
 export function stockOf(foods: StockOn["foods"], lots: readonly Lot[]): Map<FoodId, AvailableView> {
   const held = new Map<FoodId, { amount: number; frozen: number }>();
@@ -74,9 +85,11 @@ export function stockOf(foods: StockOn["foods"], lots: readonly Lot[]): Map<Food
       if (view.status === "not_stocked") {
         return [view.food_id, view];
       }
+      const rates = ratesOf(view);
       const holdings = view.holdings.flatMap(({ product_id }) => {
         const sum = held.get(product_id);
-        return sum === undefined ? [] : [{ product_id, amount: Grams.parse(sum.amount), frozen: Grams.parse(sum.frozen) }];
+        const rate = rates.get(product_id) ?? 1;
+        return sum === undefined ? [] : [{ product_id, amount: Grams.parse(Math.round(sum.amount * rate)), frozen: Grams.parse(Math.round(sum.frozen * rate)), own_amount: Grams.parse(sum.amount) }];
       });
       return [view.food_id, { ...view, holdings, amount: Grams.parse(holdings.reduce((sum, holding) => sum + holding.amount, 0)) }];
     }),
@@ -88,12 +101,12 @@ export function earliestOf(lots: readonly Lot[]): LocalDate | null {
   return lots.flatMap((lot) => (lot.date === null ? [] : [lot.date])).toSorted(compareDates)[0] ?? null;
 }
 
-/** The packages of these products that this much would come out of: what is past its date is taken last (D7a). */
-export function lotsFor(products: ReadonlySet<FoodId>, amount: number, lots: readonly Lot[]): Lot[] {
+/** The packages of these products (with their `ratesOf`) that this much would come out of: what is past its date is taken last (D7a). */
+export function lotsFor(products: ReadonlyMap<FoodId, number>, amount: number, lots: readonly Lot[]): Lot[] {
   let taken = 0;
   return [...lots.filter((lot) => lot.past === null), ...lots.filter((lot) => lot.past !== null)].filter((lot) => {
     const takes = products.has(lot.product_id) && taken < amount;
-    taken += takes ? lot.amount : 0;
+    taken += takes ? lot.amount * (products.get(lot.product_id) ?? 1) : 0;
     return takes;
   });
 }
@@ -107,8 +120,7 @@ function viewChoice(choice: Choice, dishes: ReadonlyMap<FoodId, Dish>, stocks: R
   if (view?.status !== "stocked") {
     return { food: choice.food, need: choice.amount, left: view === undefined ? Grams.parse(0) : null, relies_on, date: null, missing };
   }
-  const products = new Set(view.holdings.map((holding) => holding.product_id));
-  const date = earliestOf(lotsFor(products, choice.amount, lots));
+  const date = earliestOf(lotsFor(ratesOf(view), choice.amount, lots));
   return { food: choice.food, need: choice.amount, left: Grams.parse(view.amount), relies_on, date, missing };
 }
 

@@ -4,6 +4,14 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-26: Stock is shared between g and ml in each package's own unit
+- **Status:** the limit under "Given up" is proposed, not yet confirmed.
+- **Decision:** a package stays in its product's measure. When a food measured the other way draws on it, the amounts are converted by the product's density, with a rate for each food and source in the one rule that shares stock (`shareOut`).
+- **Alternatives:** convert everything to grams before sharing; keep the two measures apart and serve one after the other.
+- **Why:** one bottle can be wanted in ml by a recipe asking for that product and in g through its category. A common unit would need a density for every product, also where nothing is converted; serving the measures apart would count the bottle twice or lose what a better sharing covers. Where all measures match, the sharing is unchanged.
+- **Given up:** when products of different densities are wanted both in g and in ml at once, the sharing may not be the best possible, so a batch can be called short that another sharing would cover. Nothing is counted twice.
+- **Affects:** B8, D4, D7, E8, F9; [D's ERD](../features/d-stock/erd.md).
+
 ## 2026-12-24: Food past its date is a last resort, and the person is asked before cooking
 - **Decision:** cooking takes packages past their date after all others. Only when the rest don't cover the batch does the app warn (E8a) and ask, before cooking starts, whether to use each one, with no answer filled in and none remembered (D7a).
 - **Alternatives:** take them in the usual order and only warn; warn or ask about any old package; ask in the cook confirmation, once the food is already used.

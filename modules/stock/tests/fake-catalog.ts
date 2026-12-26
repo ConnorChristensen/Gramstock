@@ -2,14 +2,16 @@
 // (`CatalogForStock`). Stock may import only the catalog's contract, never its code (ERD section 10), so
 // its tests wire this instead of the real module; the host's tests run both together.
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
-import type { FoodView } from "@gramstock/catalog-contract/inputs";
+import type { DensityView, FoodView } from "@gramstock/catalog-contract/inputs";
 import { BarcodeRecord, FoodRecord, InheritanceChoiceRecord, ProductRecord } from "@gramstock/catalog-contract/records";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
+import { Density } from "@gramstock/shared/amounts/density";
 import { gram } from "@gramstock/shared/amounts/gram";
 import { millilitre } from "@gramstock/shared/amounts/millilitre";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { Timestamp } from "@gramstock/shared/dates";
 import { FoodId, newId } from "@gramstock/shared/ids";
+import { resolveInherited } from "@gramstock/shared/inheritance";
 import type { Ancestor } from "@gramstock/shared/inheritance";
 import { hasPermission } from "@gramstock/shared/request-context";
 import type { RequestContext } from "@gramstock/shared/request-context";
@@ -22,6 +24,8 @@ export interface ProductSpec {
   readonly size?: number | null;
   readonly loose?: boolean;
   readonly parents?: readonly FoodId[];
+  /** g per ml. */
+  readonly density?: number;
 }
 
 export class FakeCatalog implements CatalogForStock {
@@ -29,6 +33,7 @@ export class FakeCatalog implements CatalogForStock {
   private readonly edges: { category: FoodId; member: FoodId }[] = [];
   private readonly barcodes = new Map<string, BarcodeRecord>();
   private readonly choices: InheritanceChoiceRecord[] = [];
+  private readonly densityOf = new Map<FoodId, Density>();
 
   private view(context: RequestContext, id: FoodId): FoodView {
     if (!hasPermission(context, "catalog:read")) {
@@ -67,11 +72,33 @@ export class FakeCatalog implements CatalogForStock {
       updated_at: STAMP,
     });
     this.foods.set(id, { kind: "product", food, product });
+    if (spec.density !== undefined) {
+      this.setDensity(id, spec.density);
+    }
     for (const parent of spec.parents ?? []) {
       this.link(context, parent, id);
     }
     return id;
   }
+
+  setDensity(food: FoodId, gramsPerMl: number): void {
+    this.densityOf.set(food, Density.parse(Math.round(gramsPerMl * 1000)));
+  }
+
+  densities: CatalogForStock["densities"] = async (context, input) => {
+    const views: DensityView[] = [];
+    for (const food_id of input.ids.map((id) => FoodId.parse(id))) {
+      const found = resolveInherited({ food: food_id, ancestors: await this.ancestors(context, { id: food_id }), values: this.densityOf });
+      if (found.kind === "own") {
+        views.push({ kind: "own", food_id, density: found.value });
+      } else if (found.kind === "inherited" || found.kind === "chosen") {
+        views.push({ kind: "inherited", food_id, density: found.value, from: found.from });
+      } else {
+        views.push({ kind: "unset", food_id });
+      }
+    }
+    return views;
+  };
 
   /** Adds a category. */
   addCategory(context: RequestContext, name: string, spec: { measure?: Measure; parents?: readonly FoodId[] } = {}): FoodId {

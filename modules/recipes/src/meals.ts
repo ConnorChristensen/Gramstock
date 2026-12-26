@@ -8,8 +8,8 @@ import type { MealCheck } from "@gramstock/recipes-contract/inputs";
 import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import type { FoodId } from "@gramstock/shared/ids";
-import { shareOut } from "@gramstock/shared/share";
-import { checkBatch, expand } from "./cookable.ts";
+import { coveredBy, shareOut } from "@gramstock/shared/share";
+import { checkBatch, demandOf, expand } from "./cookable.ts";
 import type { Dish } from "./cookable.ts";
 import type { UsableLine } from "./usable.ts";
 
@@ -21,14 +21,19 @@ export type Meal =
 
 type Stock = ReadonlyMap<FoodId, AvailableView>;
 
-/** The stock as it is once only `left` remains of each product. */
+/** The stock as it is once only `left` remains of each product, in the product's own unit. */
 function remaining(stock: Stock, left: ReadonlyMap<FoodId, number>): Map<FoodId, AvailableView> {
   return new Map(
     Array.from(stock, ([food, view]): [FoodId, AvailableView] => {
       if (view.status !== "stocked") {
         return [food, view];
       }
-      const holdings = view.holdings.map((holding) => ({ ...holding, amount: Grams.parse(left.get(holding.product_id) ?? 0) }));
+      const holdings = view.holdings.map((holding) => {
+        const own = left.get(holding.product_id) ?? 0;
+        const rate = holding.own_amount === 0 ? 1 : holding.amount / holding.own_amount;
+        // With nothing left the rate can't be read from the holding again, and nothing is left to convert.
+        return { ...holding, amount: Grams.parse(Math.round(own * rate)), own_amount: Grams.parse(own) };
+      });
       return [food, { ...view, holdings, amount: Grams.parse(holdings.reduce((sum, holding) => sum + holding.amount, 0)) }];
     }),
   );
@@ -36,20 +41,16 @@ function remaining(stock: Stock, left: ReadonlyMap<FoodId, number>): Map<FoodId,
 
 /** Takes these amounts of foods out of `left`, and says which of them there wasn't enough of. */
 function take(wanted: ReadonlyMap<FoodId, number>, stock: Stock, left: Map<FoodId, number>): Set<FoodId> {
-  const demands = Array.from(wanted, ([food, amount]) => {
-    const view = stock.get(food);
-    const sources = view?.status === "stocked" ? view.holdings.map((holding) => holding.product_id) : [];
-    return { key: food, wanted: amount, sources, products: sources.length, exact: sources.every((product) => product === food) };
-  });
+  const demands = Array.from(wanted, ([food, amount]) => demandOf(food, amount, stock.get(food)));
   const short = new Set<FoodId>();
-  for (const [food, from] of shareOut(demands, left)) {
-    let got = 0;
+  const taken = shareOut(demands, left);
+  for (const demand of demands) {
+    const from = taken.get(demand.key) ?? new Map<FoodId, number>();
     for (const [product, amount] of from) {
       left.set(product, (left.get(product) ?? 0) - amount);
-      got += amount;
     }
-    if (got < (wanted.get(food) ?? 0) && stock.get(food)?.status !== "not_stocked") {
-      short.add(food);
+    if (coveredBy(demand, from) < demand.wanted && stock.get(demand.key)?.status !== "not_stocked") {
+      short.add(demand.key);
     }
   }
   return short;
@@ -68,7 +69,7 @@ function runMeals(meals: readonly Meal[], dishes: ReadonlyMap<FoodId, Dish>, sto
   const left = new Map<FoodId, number>();
   for (const view of stock.values()) {
     for (const holding of view.status === "stocked" ? view.holdings : []) {
-      left.set(holding.product_id, holding.amount);
+      left.set(holding.product_id, holding.own_amount);
     }
   }
   const checks = meals.map((meal): MealCheck => {

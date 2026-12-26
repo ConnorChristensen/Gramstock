@@ -8,7 +8,8 @@
 import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import type { FoodId } from "@gramstock/shared/ids";
-import { shareOut } from "@gramstock/shared/share";
+import { coveredBy, shareOut } from "@gramstock/shared/share";
+import type { Demand } from "@gramstock/shared/share";
 import type { UsableLine } from "./usable.ts";
 import { scaled } from "./weight.ts";
 
@@ -67,20 +68,26 @@ function dishesInOrder(ingredients: readonly UsableLine[], dishes: ReadonlyMap<F
   return after.reverse();
 }
 
+/** A food's demand on the products that hold its stock, each in its own unit (B8). */
+export function demandOf(food: FoodId, wanted: number, view: AvailableView | undefined): Demand<FoodId, FoodId> {
+  const holdings = view?.status === "stocked" ? view.holdings : [];
+  const rates = new Map(holdings.map((holding) => [holding.product_id, holding.own_amount === 0 ? 1 : holding.amount / holding.own_amount]));
+  const sources = holdings.map((holding) => holding.product_id);
+  return { key: food, wanted, sources, products: sources.length, exact: sources.every((product) => product === food), rate: (product) => rates.get(product) ?? 1 };
+}
+
 /** How much of each food's need stock covers, one package counted once however many foods could use it. */
 function share(need: ReadonlyMap<FoodId, number>, stock: Stock): Map<FoodId, number> {
   const holds = new Map<FoodId, number>();
   const demands = Array.from(need, ([food, wanted]) => {
     const view = stock.get(food);
-    const holdings = view?.status === "stocked" ? view.holdings : [];
-    for (const holding of holdings) {
-      holds.set(holding.product_id, holding.amount);
+    for (const holding of view?.status === "stocked" ? view.holdings : []) {
+      holds.set(holding.product_id, holding.own_amount);
     }
-    const sources = holdings.map((holding) => holding.product_id);
-    return { key: food, wanted, sources, products: sources.length, exact: sources.every((product) => product === food) };
+    return demandOf(food, wanted, view);
   });
   const taken = shareOut(demands, holds);
-  return new Map(Array.from(taken, ([food, from]) => [food, [...from.values()].reduce((sum, amount) => sum + amount, 0)]));
+  return new Map(demands.map((demand) => [demand.key, coveredBy(demand, taken.get(demand.key) ?? new Map<FoodId, number>())]));
 }
 
 /** What a batch asks of one food, the required and the optional part apart. */

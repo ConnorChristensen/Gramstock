@@ -2,14 +2,16 @@
 // aren't "probably empty". A category's stock is the sum over every product inside it, each counted once
 // however many sub-categories it sits in (the catalog's `descendants` lists each once). Nothing is stored:
 // totals are computed on read (ERD rule 6.9).
-// A product measured the other way from its category (ml in a category of g) can't be added without a
-// density, and an assumed one is never used for stock totals (B ERD): it is left out and named.
+// A product measured the other way from its category (ml in a category of g) is converted with the density
+// that applies to it (B8). Without one it is left out and named: an assumed density is never used for stock
+// totals (B ERD).
 import { AvailableManyInput, AvailableOnInput, FoodIdInput, InStockProductsInput } from "@gramstock/stock-contract/inputs";
 import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
 import type { PackageRecord } from "@gramstock/stock-contract/records";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
+import { rateOf } from "@gramstock/shared/amounts/density";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId, PackageId } from "@gramstock/shared/ids";
@@ -32,44 +34,53 @@ export type AvailabilityOperations = Pick<Stock, "available" | "availableMany" |
 export interface Asked {
   readonly id: FoodId;
   readonly measure: Measure;
-  readonly products: readonly { readonly id: FoodId; readonly measure: Measure }[];
+  /** `rate` turns an amount of the product into the food's measure; null when that takes a density nothing gives. */
+  readonly products: readonly { readonly id: FoodId; readonly measure: Measure; readonly rate: number | null }[];
 }
 
 /** One food's stock, from the live packages of the products asked about. */
 function viewOf(food: Asked, rows: readonly PackageRecord[]): AvailableView {
-  const measures = new Map(food.products.map((product) => [product.id, product.measure]));
-  const holdings = new Map<FoodId, { amount: number; frozen: number }>();
-  let thousandths = 0;
+  const products = new Map(food.products.map((product) => [product.id, product]));
+  // In each product's own measure, so that a product is converted once, not package by package.
+  const own = new Map<FoodId, { amount: number; frozen: number }>();
   let packages = 0;
   let probablyEmpty = 0;
   const leftOut = new Map<FoodId, Measure>();
   for (const row of rows) {
-    const measure = measures.get(row.product_id);
-    if (measure === undefined) {
+    const product = products.get(row.product_id);
+    if (product === undefined) {
       continue;
     }
-    if (measure !== food.measure) {
+    if (product.rate === null) {
       if (isInStock(row)) {
-        leftOut.set(row.product_id, measure);
+        leftOut.set(row.product_id, product.measure);
       }
     } else if (isProbablyEmpty(row)) {
       probablyEmpty += 1;
     } else {
-      thousandths += row.remaining;
       packages += 1;
-      const held = holdings.get(row.product_id) ?? { amount: 0, frozen: 0 };
-      holdings.set(row.product_id, { amount: held.amount + row.remaining, frozen: held.frozen + (row.frozen ? row.remaining : 0) });
+      const held = own.get(row.product_id) ?? { amount: 0, frozen: 0 };
+      own.set(row.product_id, { amount: held.amount + row.remaining, frozen: held.frozen + (row.frozen ? row.remaining : 0) });
     }
   }
+  const holdings = Array.from(own, ([product_id, held]) => {
+    const rate = products.get(product_id)?.rate ?? 1;
+    return { product_id, amount: Math.round(held.amount * rate), frozen: Math.round(held.frozen * rate), own: held.amount, measure: products.get(product_id)?.measure ?? food.measure };
+  });
   return {
     status: "stocked",
     food_id: food.id,
     measure: food.measure,
-    amount: sumIn(food.measure, thousandths),
+    amount: sumIn(food.measure, holdings.reduce((sum, holding) => sum + holding.amount, 0)),
     packages,
     probably_empty: probablyEmpty,
     left_out: Array.from(leftOut, ([product_id, measure]) => ({ product_id, measure })),
-    holdings: Array.from(holdings, ([product_id, held]) => ({ product_id, amount: sumIn(food.measure, held.amount), frozen: sumIn(food.measure, held.frozen) })),
+    holdings: holdings.map((holding) => ({
+      product_id: holding.product_id,
+      amount: sumIn(food.measure, holding.amount),
+      frozen: sumIn(food.measure, holding.frozen),
+      own_amount: sumIn(holding.measure, holding.own),
+    })),
   };
 }
 
@@ -78,18 +89,31 @@ export async function askedOf(catalog: CatalogForStock, context: RequestContext,
   const unique = [...new Set(ids)];
   const found = unique.length === 0 ? [] : await viaCatalog(() => catalog.getFoods(context, { ids: unique }));
   const foods = new Map(found.map((view) => [view.food.id, view]));
-  const asked: Asked[] = [];
+  const inside = new Map<FoodId, { id: FoodId; measure: Measure }[]>();
   for (const id of unique) {
     const view = foods.get(id) ?? fail({ code: "food_not_found", food_id: id });
-    const products =
+    inside.set(
+      id,
       view.kind === "product"
         ? [{ id, measure: view.food.measure }]
-        : (await viaCatalog(() => catalog.descendants(context, { id })))
-            .filter((inside) => inside.kind === "product")
-            .map((inside) => ({ id: inside.food.id, measure: inside.food.measure }));
-    asked.push({ id, measure: view.food.measure, products });
+        : (await viaCatalog(() => catalog.descendants(context, { id }))).filter((each) => each.kind === "product").map((each) => ({ id: each.food.id, measure: each.food.measure })),
+    );
   }
-  return asked;
+  const measureOf = (id: FoodId): Measure => foods.get(id)?.food.measure ?? "g";
+  // Only a product measured the other way from its food needs a density, and most households have none.
+  const mixed = [...new Set([...inside].flatMap(([id, products]) => products.filter((product) => product.measure !== measureOf(id)).map((product) => product.id)))];
+  const densities = new Map((mixed.length === 0 ? [] : await viaCatalog(() => catalog.densities(context, { ids: mixed }))).map((view) => [view.food_id, view]));
+  return unique.map((id) => {
+    const measure = measureOf(id);
+    const products = (inside.get(id) ?? []).map((product) => {
+      if (product.measure === measure) {
+        return { ...product, rate: 1 };
+      }
+      const density = densities.get(product.id);
+      return { ...product, rate: density?.kind === "own" || density?.kind === "inherited" ? rateOf(product.measure, measure, density.density) : null };
+    });
+    return { id, measure, products };
+  });
 }
 
 export function availabilityOperations({ storage, catalog, now }: AvailabilityDeps): AvailabilityOperations {
