@@ -387,4 +387,5 @@ export default {
   copy_original: "Copy original recipe",
   copied: "Copied.",
   copy_by_hand: "This browser can't copy from here. Select the text below and copy it.",
+  preview: "Preview",
 } as const;

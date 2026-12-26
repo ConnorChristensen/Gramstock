@@ -14,9 +14,9 @@ import { useFoodName } from "./foods.ts";
 import { ingredientNotes } from "./ingredient-notes.ts";
 import { cookedDay } from "./last-cooked.ts";
 import type { Locale, RecipesMessages } from "./messages.ts";
+import { CARD, COLUMNS, PastedLines, StepList } from "./recipe-cards.tsx";
 
 const PAGE = "mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6";
-const CARD = "rounded-xl border";
 
 interface Props extends FoodPanelContents {
   readonly t: RecipesMessages;
@@ -72,46 +72,24 @@ export function Unconverted(props: Props) {
         <p className="text-sm text-muted-foreground">{t("not_converted_body")}</p>
       </div>
       <div className="@container">
-        <div className="grid items-start gap-4 @min-[44rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className={COLUMNS}>
           <div className={CARD}>
             <div className="flex flex-wrap items-center justify-between gap-2 p-4 pb-3">
               <h2 className="font-medium">{t("ingredients")}</h2>
               <CopyOriginal t={t} text={`${view.recipe.original_ingredients ?? ""}\n\n${view.recipe.original_steps ?? ""}`} />
             </div>
-            {view.ingredients.length === 0 ? (
-              <p className="border-t p-4 text-sm text-muted-foreground">{t("no_ingredients")}</p>
-            ) : (
-              <ul className="divide-y border-t text-sm">
-                {view.ingredients.map((row) => (
-                  <li key={row.id} className={`px-4 py-2.5 ${row.food_id !== null && row.food_id === chosen ? "bg-muted" : ""}`}>
-                    <p className="break-words" dir="auto">{row.original_text}</p>
-                    <div className="mt-1">{about(row)}</div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <PastedLines t={t} lines={view.ingredients.map((row) => ({ id: row.id, text: row.original_text ?? "", about: about(row), chosen: row.food_id !== null && row.food_id === chosen }))} />
           </div>
-          <div className={`${CARD} p-4`}>
-            <h2 className="mb-2 font-medium">{t("steps")}</h2>
-            <ol className="flex flex-col divide-y">
-              {view.steps.map((step, index) => {
-                const own = view.ingredients.filter((row) => row.step_id === step.id);
-                return (
-                  <li key={step.id} className="flex gap-3 py-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">{index + 1}</span>
-                    <div className="flex min-w-0 flex-1 flex-col gap-3">
-                      {own.length === 0 ? null : (
-                        <ul aria-label={t("step_ingredients", { number: index + 1 })} className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">
-                          {own.map((row) => <li key={row.id} className="break-words" dir="auto">{row.original_text}</li>)}
-                        </ul>
-                      )}
-                      <p className="text-sm leading-relaxed break-words whitespace-pre-line" dir="auto">{step.text}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
+          <StepList
+            t={t}
+            steps={view.steps.map((step) => ({
+              id: step.id,
+              text: step.text,
+              lines: view.ingredients
+                .filter((row) => row.step_id === step.id)
+                .map((row) => <li key={row.id} className="break-words" dir="auto">{row.original_text}</li>),
+            }))}
+          />
         </div>
       </div>
     </section>

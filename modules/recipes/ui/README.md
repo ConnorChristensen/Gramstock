@@ -7,6 +7,8 @@ The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the pas
 | `src/recipe-list.tsx` | Every recipe with its finished weight, and every template, searched by recipe or ingredient, a template by its parts and foods too; with stock, the foods or parts each is missing and a "Cookable now" filter |
 | `src/recipe-page.tsx` | Ingredients in step order, the steps beside them, and "Make about" (E7), which asks the module to scale; with stock, what there is of each ingredient (E8); an ingredient opens its food (E1) |
 | `src/import-page.tsx` | E9a: a name and two boxes pasted whole; what they would become is asked of the module shortly after typing stops |
+| `src/paste-preview.tsx` | The recipe a paste would become, under the boxes, before it is imported |
+| `src/recipe-cards.tsx` | The ingredients table, a pasted recipe's lines and the steps, shared by the recipe's page, the unconverted one and the preview |
 | `src/unconverted.tsx` | E9a: the page of a pasted recipe that isn't converted: each line as pasted with its food, the steps with their lines, and the original to copy |
 | `src/food-panel.tsx` | A food opened beside the page, or over it on a phone, with what the shell's `food` and `stock` props give for it in two tabs |
 | `src/cook-confirmation.tsx`, `src/cook-model.ts` | F8: what comes out of stock package by package, how much was made and eaten, and the leftovers; the sums in the model |

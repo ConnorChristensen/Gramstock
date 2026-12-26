@@ -387,4 +387,5 @@ export default {
   copy_original: "Origineel recept kopiëren",
   copied: "Gekopieerd.",
   copy_by_hand: "Deze browser kan hier niet kopiëren. Selecteer de tekst hieronder en kopieer die.",
+  preview: "Voorbeeld",
 } as const;

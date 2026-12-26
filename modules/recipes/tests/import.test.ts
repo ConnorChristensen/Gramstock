@@ -27,12 +27,12 @@ test("reading says what each line becomes and writes nothing", async () => {
   const read = await fixture.recipes.readPasted(fixture.home, { ingredients: INGREDIENTS, steps: STEPS });
   expect(read).toEqual({
     lines: [
-      { text: "▢ ½ kg Test flour", food_id: flour, amount: 500, optional: false, note: null },
-      { text: "2 Test fruit, mashed 🍌", food_id: fruit, amount: null, optional: false, note: "mashed 🍌" },
-      { text: "salt, to taste", food_id: null, amount: null, optional: false, note: "to taste" },
+      { text: "▢ ½ kg Test flour", food_id: flour, amount: 500, optional: false, note: null, step: 1 },
+      { text: "2 Test fruit, mashed 🍌", food_id: fruit, amount: null, optional: false, note: "mashed 🍌", step: 0 },
+      { text: "salt, to taste", food_id: null, amount: null, optional: false, note: "to taste", step: 0 },
     ],
     headings: ["For the batter:"],
-    steps: { count: 2, by: "paragraphs" },
+    steps: { texts: ["Mash the fruit.", "Add the flour."], by: "paragraphs" },
     problems: [],
   });
   expect(await fixture.recipes.listRecipes(fixture.home)).toEqual([]);

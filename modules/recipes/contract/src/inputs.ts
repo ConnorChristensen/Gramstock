@@ -103,6 +103,8 @@ export const PastedIngredient = z.object({
   amount: z.number().nullable(),
   optional: z.boolean(),
   note: z.string().nullable(),
+  /** The step it goes in, counting from 0. */
+  step: z.int(),
 });
 export type PastedIngredient = z.infer<typeof PastedIngredient>;
 
@@ -111,7 +113,7 @@ export const PastedRead = z.object({
   lines: z.array(PastedIngredient),
   /** The lines left out as headings. */
   headings: z.array(z.string()),
-  steps: z.object({ count: z.int(), by: z.enum(["paragraphs", "lines"]) }),
+  steps: z.object({ texts: z.array(z.string()), by: z.enum(["paragraphs", "lines"]) }),
   problems: z.array(PasteProblem),
 });
 export type PastedRead = z.infer<typeof PastedRead>;

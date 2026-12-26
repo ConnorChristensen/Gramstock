@@ -13,6 +13,7 @@ import { MAX_NAME } from "./editor-model.ts";
 import { BackLink, BOX, FieldError, PAGE, Required } from "./editor-parts.tsx";
 import { errorMessage, pasteProblemMessage, recipesErrorOf } from "./errors.ts";
 import { recipesMessages, type Locale } from "./messages.ts";
+import { PastePreview } from "./paste-preview.tsx";
 
 /** How long typing has to stop before the boxes are read. */
 const PAUSE = 400;
@@ -125,7 +126,7 @@ export function ImportPage(props: { locale: Locale; onImported: (recipeId: Recip
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           {box("ingredients", ingredients, setIngredients, read === undefined ? "" : [t("paste_ingredient_count", { count: read.lines.length }), ...(read.headings.length === 0 ? [] : [t("paste_headings", { count: read.headings.length })])].join(" "))}
-          {box("steps", steps, setSteps, read === undefined ? "" : t(read.steps.by === "lines" ? "paste_step_count_lines" : "paste_step_count", { count: read.steps.count }))}
+          {box("steps", steps, setSteps, read === undefined ? "" : t(read.steps.by === "lines" ? "paste_step_count_lines" : "paste_step_count", { count: read.steps.texts.length }))}
         </div>
         {problems.map((problem, index) => <FieldError key={index} text={pasteProblemMessage(t, problem)} />)}
         {failure === null && !unchecked ? null : (
@@ -134,6 +135,7 @@ export function ImportPage(props: { locale: Locale; onImported: (recipeId: Recip
           </Alert>
         )}
         {recipesErrorOf(failure)?.code === "id_in_use" ? <a href={`/recipes/${recipeId}`} className="w-fit py-1 text-sm underline">{t("import_open_saved")}</a> : null}
+        {read === undefined || (read.lines.length === 0 && read.steps.texts.length === 0) ? null : <PastePreview t={t} locale={props.locale} name={name.trim()} read={read} />}
       </section>
       <div className="sticky bottom-14 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background px-4 py-3 md:bottom-0 md:px-6">
         <p className="me-auto text-sm text-muted-foreground">{t("import_note")}</p>

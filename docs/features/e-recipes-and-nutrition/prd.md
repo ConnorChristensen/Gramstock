@@ -109,6 +109,7 @@ A food opens beside the page as on a recipe's page (E1). From here the template 
 
 - **Each line is an ingredient.** A line ending in a colon with no number ("For the sauce:") is a heading: it is left out, and counted under the box ("1 heading left out").
 - **Blank lines separate steps.** With no blank line anywhere, each line is a step. The count under the box shows what came of it.
+- **The recipe is previewed before it is imported,** as its page will show it ([decision](../../decisions/recipes.md#2026-12-26-the-paste-screen-previews-the-recipe)).
 - **Each ingredient goes in the first step that names it,** and one no step names goes in the first step.
 - **A food is found by its name only.** A line that matches none waits for a person to choose, and the choice isn't remembered for the next recipe.
 - **An amount is filled in only when it can be read as it stands:** g, kg, ml or l, matching the food's own measure. Anything else is left empty, never guessed: cups, spoons, ounces, pieces, "200-250 g", or grams of a food measured in ml.

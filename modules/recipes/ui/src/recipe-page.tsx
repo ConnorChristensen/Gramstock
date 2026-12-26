@@ -13,6 +13,7 @@ import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { lastCookedSentence } from "./last-cooked.ts";
+import { CARD, COLUMNS, IngredientTable, StepList } from "./recipe-cards.tsx";
 import { Unconverted } from "./unconverted.tsx";
 import { UndoCook } from "./undo-cook.tsx";
 import { ingredientNotes } from "./ingredient-notes.ts";
@@ -26,7 +27,6 @@ import { recipesMessages, type Locale, type RecipesMessages } from "./messages.t
 import { isUsable, type UsableLine } from "./usable.ts";
 
 const PAGE = "mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6";
-const CARD = "rounded-xl border";
 
 interface Panels extends FoodPanelContents {
   /** Another module's button beside the recipe's own, such as "Add to plan". */
@@ -228,7 +228,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
       {bad ? null : <PastDateWarning t={t} locale={locale} entries={reliedOn(plan.data)} />}
       {/* Two columns by the room the recipe has, not the window's width: the food's panel takes some of it. */}
       <div className="@container">
-      <div className="grid items-start gap-4 @min-[44rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className={COLUMNS}>
         <div className={CARD}>
           <div className="flex flex-col gap-3 p-4 pb-3">
             {scalable ? (
@@ -261,45 +261,30 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
             ) : null}
             <h2 className="font-medium">{t("ingredients")}</h2>
           </div>
-          {lines.length === 0 ? (
-            <p className="border-t p-4 text-sm text-muted-foreground">{t("no_ingredients")}</p>
-          ) : (
-            <table className="w-full border-separate border-spacing-0 text-sm">
-              <thead>
-                <tr>
-                  <th scope="col" className="border-y px-4 py-2 text-start font-medium">{t("column_food")}</th>
-                  <th scope="col" className="border-y px-4 py-2 text-end font-medium">{t("column_amount")}</th>
-                  {stock === null ? null : <th scope="col" className="hidden border-y px-4 py-2 text-start font-medium md:table-cell">{t("column_in_stock")}</th>}
-                </tr>
-              </thead>
-              <tbody className="[&>tr:last-child>td]:border-b-0">
-                {lines.map((line) => {
-                  const found = stock?.get(line.row.id);
-                  const measure = line.view?.food.measure ?? "g";
-                  // A box that can't be read says nothing about stock either.
-                  const said = stock === null ? null : bad || found === undefined ? <span className="text-muted-foreground">{"–"}</span> : (
-                    <InStock t={t} locale={locale} line={found} optional={line.row.optional} measure={measure} nameOf={missingName} />
-                  );
-                  return (
-                    <tr key={line.row.id} className={line.row.food_id === chosen ? "bg-muted" : undefined}>
-                      <td className="border-b px-4 py-2.5">
-                        <FoodButton id={line.row.food_id} name={line.name} chosen={chosen} onChoose={choose} className="flex font-medium" />
-                        {[...ingredientNotes(t, line.row, line.view), ...(found?.status === "stocked" && found.frozen > 0 ? [t("in_freezer", { amount: amountText(found.frozen, measure, locale) })] : [])].map((note) => (
-                          <span key={note} className="block text-muted-foreground break-words">{note}</span>
-                        ))}
-                      </td>
-                      <td className="border-b px-4 py-2.5 text-end">
-                        <span className="whitespace-nowrap">{line.amount}</span>
-                        {/* A phone has no room for a third column: what is in stock goes under the amount. */}
-                        {said === null ? null : <div className="mt-1 flex justify-end text-start text-xs md:hidden">{said}</div>}
-                      </td>
-                      {said === null ? null : <td className="hidden border-b px-4 py-2.5 md:table-cell">{said}</td>}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
+          <IngredientTable
+            t={t}
+            inStock={stock !== null}
+            rows={lines.map((line) => {
+              const found = stock?.get(line.row.id);
+              const measure = line.view?.food.measure ?? "g";
+              const notes = [...ingredientNotes(t, line.row, line.view), ...(found?.status === "stocked" && found.frozen > 0 ? [t("in_freezer", { amount: amountText(found.frozen, measure, locale) })] : [])];
+              return {
+                id: line.row.id,
+                chosen: line.row.food_id === chosen,
+                about: (
+                  <>
+                    <FoodButton id={line.row.food_id} name={line.name} chosen={chosen} onChoose={choose} className="flex font-medium" />
+                    {notes.map((note) => (
+                      <span key={note} className="block text-muted-foreground break-words">{note}</span>
+                    ))}
+                  </>
+                ),
+                amount: line.amount,
+                // A box that can't be read says nothing about stock either.
+                said: bad || found === undefined ? <span className="text-muted-foreground">{"–"}</span> : <InStock t={t} locale={locale} line={found} optional={line.row.optional} measure={measure} nameOf={missingName} />,
+              };
+            })}
+          />
           {check.isError || plan.isError ? (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t p-4">
               <p role="alert" className="text-sm text-destructive">{t("stock_failed")}</p>
@@ -309,32 +294,21 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
             <p className="border-t p-4 text-sm">{check.data.missing.length === 0 ? t("all_in_stock") : t("foods_missing", { count: check.data.missing.length })}</p>
           ) : null}
         </div>
-        <div className={`${CARD} p-4`}>
-          <h2 className="mb-2 font-medium">{t("steps")}</h2>
-          <ol className="flex flex-col divide-y">
-            {view.steps.map((step, index) => {
-              const own = lines.filter((line) => line.row.step_id === step.id);
-              return (
-                <li key={step.id} className="flex gap-3 py-3">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">{index + 1}</span>
-                  <div className="flex min-w-0 flex-1 flex-col gap-3">
-                    {own.length === 0 ? null : (
-                      <ul aria-label={t("step_ingredients", { number: index + 1 })} className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">
-                        {own.map((line) => (
-                          <li key={line.row.id} className="flex gap-3">
-                            <span className="w-20 shrink-0 text-end font-semibold">{line.amount}</span>
-                            <FoodButton id={line.row.food_id} name={line.name} chosen={chosen} onChoose={choose} className="min-w-0" />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <p className="text-sm leading-relaxed break-words whitespace-pre-line">{step.text}</p>
-                  </div>
+        <StepList
+          t={t}
+          steps={view.steps.map((step) => ({
+            id: step.id,
+            text: step.text,
+            lines: lines
+              .filter((line) => line.row.step_id === step.id)
+              .map((line) => (
+                <li key={line.row.id} className="flex gap-3">
+                  <span className="w-20 shrink-0 text-end font-semibold">{line.amount}</span>
+                  <FoodButton id={line.row.food_id} name={line.name} chosen={chosen} onChoose={choose} className="min-w-0" />
                 </li>
-              );
-            })}
-          </ol>
-        </div>
+              )),
+          }))}
+        />
       </div>
       </div>
     </section>

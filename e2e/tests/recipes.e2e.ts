@@ -237,6 +237,11 @@ test("pastes a recipe, watches what comes of it and reads it unconverted", async
   await expect(page.getByText(t("paste_ingredient_count", { count: 2 }))).toBeVisible();
   await page.getByRole("textbox", { name: t("steps") }).fill("Mash the fruit.\n\nBake.");
   await expect(page.getByText(t("paste_step_count", { count: 2 }))).toBeVisible();
+  // The preview shows the recipe as its page will.
+  const preview = page.getByRole("region", { name: t("preview") });
+  await expect(preview.getByRole("heading", { name })).toBeVisible();
+  await expect(preview.getByRole("list", { name: t("step_ingredients", { number: 1 }) })).toContainText("2 test fruit, mashed");
+  await expect(preview.getByText(t("not_in_foods"), { exact: true })).toBeVisible();
   await fits(page);
   await page.getByRole("button", { name: t("import_recipe") }).click();
 

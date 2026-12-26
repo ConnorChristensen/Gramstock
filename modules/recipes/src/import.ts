@@ -63,8 +63,10 @@ function readPaste(ingredients: string, stepsBox: string, foods: readonly FoodVi
     const { stated } = line;
     const amount = food !== null && stated !== null && stated.measure === food.measure && stated.amount <= MAX_AMOUNT ? stated.amount : null;
     const note = noteOf(line, match?.kept ?? "name");
-    return [{ line, food, amount, note: note === null ? null : normalizeText(note).trim(), names: food === null ? [line.name] : [line.name, food.name] }];
+    return [{ line, food, amount, note: note === null ? null : normalizeText(note).trim() || null, names: food === null ? [line.name] : [line.name, food.name] }];
   });
+  const places = placeInSteps(steps, found.map(({ names }) => names));
+  const placed = found.map((entry, index) => ({ ...entry, step: places[index] ?? 0 }));
 
   const problems: PasteProblem[] = [];
   if (found.length > MAX_LINES) {
@@ -83,7 +85,7 @@ function readPaste(ingredients: string, stepsBox: string, foods: readonly FoodVi
       problems.push({ code: "line_too_long", text: line.text });
     }
   }
-  return { found, steps, by, problems, headings: pasted.flatMap((line) => (line.kind === "heading" ? [line.text] : [])) };
+  return { found: placed, steps, by, problems, headings: pasted.flatMap((line) => (line.kind === "heading" ? [line.text] : [])) };
 }
 
 export function createImports(options: ImportOptions): Pick<Recipes, "readPasted" | "importRecipe"> {
@@ -95,9 +97,9 @@ export function createImports(options: ImportOptions): Pick<Recipes, "readPasted
       const input = parseInput(ReadPastedInput, raw);
       const paste = readPaste(input.ingredients, input.steps, await viaCatalog(() => catalog.listFoods(context)));
       return {
-        lines: paste.found.map(({ line, food, amount, note }): PastedIngredient => ({ text: line.text, food_id: food?.id ?? null, amount, optional: line.optional, note })),
+        lines: paste.found.map(({ line, food, amount, note, step }): PastedIngredient => ({ text: line.text, food_id: food?.id ?? null, amount, optional: line.optional, note, step })),
         headings: paste.headings,
-        steps: { count: paste.steps.length, by: paste.by },
+        steps: { texts: [...paste.steps], by: paste.by },
         problems: paste.problems,
       } satisfies PastedRead;
     },
@@ -136,10 +138,9 @@ export function createImports(options: ImportOptions): Pick<Recipes, "readPasted
         const stamp = now();
         const times = { created_at: stamp, updated_at: stamp };
         const steps: StepRecord[] = paste.steps.map((text, position) => ({ id: newId(RecipeStepId), recipe_id: input.id, position, text: StepText.parse(text), original_text: text, ...times }));
-        const places = placeInSteps(paste.steps, paste.found.map(({ names }) => names));
         const inStep = new Map<RecipeStepId, number>();
-        const ingredients = paste.found.map(({ line, food, amount, note }, index): IngredientRecord => {
-          const step = steps[places[index] ?? 0];
+        const ingredients = paste.found.map(({ line, food, amount, note, step: place }, index): IngredientRecord => {
+          const step = steps[place];
           if (step === undefined) {
             return fail({ code: "no_steps" });
           }
@@ -153,7 +154,7 @@ export function createImports(options: ImportOptions): Pick<Recipes, "readPasted
             food_id: food?.id ?? null,
             amount: food === null || amount === null ? null : positiveAmount(food.measure, amount, `ingredients.${String(index)}`),
             optional: line.optional,
-            note: note === null || note === "" ? null : IngredientNote.parse(note),
+            note: note === null ? null : IngredientNote.parse(note),
             original_text: line.text,
             ...times,
           };

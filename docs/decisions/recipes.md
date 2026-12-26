@@ -379,3 +379,10 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Why:** "serves 4" hides how much people actually eat, and gram output lets one recipe feed another. Weighing once keeps cooking quick.
 - **Given up:** dishes whose weight varies a lot between cooks (rice, reductions) are less accurate unless the user re-weighs (open question in E).
 - **Affects:** E2, E3, E4, F3.
+
+## 2026-12-26: The paste screen previews the recipe
+- **Decision:** under its two boxes, the paste screen shows the recipe it would save, drawn with the same parts as the recipe's page: foods found, amounts filled in, and each step with what goes in it. Nothing in the preview can be opened or changed.
+- **Alternatives:** the counts under the boxes only, as the design has it.
+- **Why:** a line read or matched wrong, or a step split where it shouldn't be, is seen while the text is still in the box and costs nothing to fix. An imported recipe can only be changed in the editor.
+- **Given up:** a longer screen, above all on a phone.
+- **Affects:** E9a.
