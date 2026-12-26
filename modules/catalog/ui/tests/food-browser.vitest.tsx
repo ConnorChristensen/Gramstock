@@ -7,6 +7,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
+import { nutritionContract } from "@gramstock/nutrition-contract/routes";
 import { CatalogApiProvider, type CatalogApi } from "../src/api.tsx";
 import { FoodBrowser } from "../src/food-browser.tsx";
 import type { Locale } from "../src/messages.ts";
@@ -19,11 +20,16 @@ const SALT = "01900000-0000-7000-8000-000000000012";
 
 const view = (id: string, name: string, kind: "product" | "category") => ({ kind, food: { id, name, measure: "g" }, ...(kind === "product" ? { product: { brand: null, package_size: null } } : {}) });
 
-function show(locale: Locale, top: unknown[], barcoded: unknown = null) {
+/** `nutrition` is the person's switch and the gaps, where nutrition is installed. */
+function show(locale: Locale, top: unknown[], barcoded: unknown = null, nutrition: { tracking: boolean; gaps: unknown[] } | null = null) {
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
       const body = typeof input === "object" && input !== null ? input : {};
       switch (path.join(".")) {
+        case "getSettings":
+          return Promise.resolve({ tracking: nutrition?.tracking === true, energy_unit: "kcal", energy_unit_is_default: true, updated_at: null });
+        case "listGaps":
+          return Promise.resolve({ gaps: nutrition?.gaps ?? [] });
         case "browse":
           return Promise.resolve("category_id" in body && body.category_id === DAIRY ? [view(MILK, "Test Milk 1 L", "product")] : top);
         case "parents":
@@ -37,7 +43,7 @@ function show(locale: Locale, top: unknown[], barcoded: unknown = null) {
       }
     },
   };
-  const api: CatalogApi = { catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)), stock: null, nutrition: null };
+  const api: CatalogApi = { catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)), stock: null, nutrition: nutrition === null ? null : createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof nutritionContract>>(link)) };
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <CatalogApiProvider api={api}>
@@ -81,4 +87,25 @@ test("searches by name, brand and barcode, and clears back to the tree", async (
 test("says so when there are no foods, in Dutch too", async () => {
   show("nl", []);
   expect(await screen.findByText("Nog geen voedsel")).toBeTruthy();
+});
+
+test("B11: foods that lack a value are marked, and can be listed alone", async () => {
+  const top = [view(DAIRY, "Test Dairy", "category"), view(SALT, "Test Salt", "product"), view(MILK, "Test Milk 1 L", "product")];
+  show("en", top, null, { tracking: true, gaps: [{ food_id: SALT, missing: ["carbohydrate"] }, { food_id: MILK, missing: ["protein", "fat", "salt", "fibre"] }] });
+  expect(await screen.findByText("Carbs unknown")).toBeTruthy();
+  expect(screen.getByText("Protein and 3 more unknown")).toBeTruthy();
+  expect((await screen.findByRole("button", { name: "All 3" })).getAttribute("aria-pressed")).toBe("true");
+  await userEvent.click(screen.getByRole("button", { name: "Data gaps 2" }));
+  expect(screen.queryByRole("link", { name: /^Test Dairy/ })).toBeNull();
+  expect(screen.getByRole("link", { name: /Test Salt/ })).toBeTruthy();
+  await userEvent.type(screen.getByRole("searchbox"), "milk");
+  expect(screen.queryByRole("link", { name: /Test Salt/ })).toBeNull();
+  expect(screen.getByRole("link", { name: /Test Milk/ })).toBeTruthy();
+});
+
+test("A4: a person with nutrition off sees no filters and no marks", async () => {
+  show("en", [view(SALT, "Test Salt", "product")], null, { tracking: false, gaps: [{ food_id: SALT, missing: ["protein"] }] });
+  expect(await screen.findByText("Test Salt")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Data gaps/ })).toBeNull();
+  expect(screen.queryByText("Protein unknown")).toBeNull();
 });

@@ -15,6 +15,7 @@ Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-hou
 - **On or off** (A4): each person turns nutrition on for themselves. While it is off, every read or write of a figure for them is refused with `nutrition_off`. The household can ask who has it on.
 - **Energy unit** (L5): kcal or kJ per person; until one is chosen, the usual one of the household's country.
 - **A food's values** (B3): per 100 g or ml of a product, saved as a whole, each with where it came from. A nutrient with no value is unknown, never 0. A dish and a category take none. For a food measured in grams, at most 100 g of a nutrient and 900 kcal.
+- **Data gaps** (B11): the products, not archived and not a dish, that lack a value, and which nutrients. Worked out on each read.
 - **Who may:** reading needs `nutrition:read`, writing `nutrition:write`. A person changes only their own settings.
 - **Events:** `nutrition.food_values.changed` (the food) and `nutrition.settings.changed` (the person), kept 30 days.
 

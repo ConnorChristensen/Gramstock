@@ -51,6 +51,7 @@ export function createNutritionRouter(nutrition: Nutrition) {
     listTracking: os.listTracking.handler(({ context }) => nutrition.listTracking(context.request)),
     getFoodValues: os.getFoodValues.handler(async ({ input, context }) => foodValuesToWire(await nutrition.getFoodValues(context.request, input))),
     setFoodValues: os.setFoodValues.handler(async ({ input, context }) => foodValuesToWire(await nutrition.setFoodValues(context.request, input))),
+    listGaps: os.listGaps.handler(({ context }) => nutrition.listGaps(context.request)),
     listEvents: os.listEvents.handler(({ input, context }) => nutrition.listEvents(context.request, input)),
   });
 }

@@ -6,11 +6,11 @@ import { ListEventsInput } from "@gramstock/shared/events";
 import type { NutritionError } from "./errors.ts";
 import { NutritionError as NutritionErrorSchema } from "./errors.ts";
 import { NutritionEvent } from "./events.ts";
-import { GetFoodValuesInput, SetFoodValuesInput, SettingsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import { Gaps, GetFoodValuesInput, SetFoodValuesInput, SettingsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
 import { FoodValuesWire } from "./wire.ts";
 
 /** The version of the nutrition API and events (semantic versioning; a breaking change needs a new major version). */
-export const NUTRITION_CONTRACT_VERSION = "0.1.0";
+export const NUTRITION_CONTRACT_VERSION = "0.2.0";
 
 /** The named refusals of the HTTP API, each carrying a `NutritionError`. */
 export const nutritionRefusals = {
@@ -55,6 +55,7 @@ export const nutritionContract = {
     .route({ method: "PUT", path: "/foods/{food_id}/values", tags, summary: "Save a food's values as a whole. Refused with changed_since_read if they changed after expected_updated_at." })
     .input(SetFoodValuesInput)
     .output(FoodValuesWire),
+  listGaps: procedure.route({ method: "GET", path: "/gaps", tags, summary: "The products that lack a value, and which (B11)." }).output(Gaps),
   listEvents: procedure
     .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })
     .input(ListEventsInput)

@@ -1,4 +1,5 @@
 // The module's rules: who sees figures (A4), what a food's values accept (B3), versions and events.
+import { NUTRIENTS } from "@gramstock/nutrition-contract/nutrients";
 import { expect, test } from "bun:test";
 import { createMemoryStorage } from "@gramstock/nutrition-memory/memory-storage";
 import { newId, FoodId } from "@gramstock/shared/ids";
@@ -129,4 +130,24 @@ test("events older than 30 days are deleted", async () => {
   expect(await fixture.nutrition.pruneEvents()).toBe(0);
   fixture.advance(31 * 86_400_000);
   expect(await fixture.nutrition.pruneEvents()).toBe(1);
+});
+
+test("B11: the gaps are the products that lack a value, without categories, dishes or archived foods", async () => {
+  const fixture = newFixture();
+  await turnOn(fixture);
+  const { world, nutrition, home } = fixture;
+  const oats = world.food("Test oats");
+  const water = world.food("Test water", { measure: "ml" });
+  world.food("Test category", { kind: "category" });
+  world.food("Test dish", { prepared: true });
+  world.archived.add(world.food("Test archived"));
+  const all = NUTRIENTS.map((nutrient) => nutrient.code);
+  await nutrition.setFoodValues(home, { food_id: water, values: all.map((code) => ({ code, per_100: 0, source: "label" })), expected_updated_at: null });
+  await nutrition.setFoodValues(home, { food_id: oats, values: all.filter((code) => code !== "protein").map((code) => ({ code, per_100: 1, source: "label" })), expected_updated_at: null });
+  expect(await nutrition.listGaps(home)).toEqual({ gaps: [{ food_id: oats, missing: ["protein"] }] });
+});
+
+test("B11: the gaps are refused to a person with nutrition off", async () => {
+  const fixture = newFixture();
+  expect(await refusal(() => fixture.nutrition.listGaps(fixture.home))).toEqual({ code: "nutrition_off" });
 });

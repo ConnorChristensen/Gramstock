@@ -3,5 +3,5 @@
 import type { Catalog } from "@gramstock/catalog-contract/api";
 import type { Identity } from "@gramstock/identity-contract/api";
 
-export type CatalogForNutrition = Pick<Catalog, "getFoods">;
+export type CatalogForNutrition = Pick<Catalog, "getFoods" | "listFoods">;
 export type IdentityForNutrition = Pick<Identity, "listPeople" | "getHousehold">;

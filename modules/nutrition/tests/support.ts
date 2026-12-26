@@ -45,7 +45,10 @@ export class World {
       Promise.resolve(HouseholdRecord.parse({ id: newId(HouseholdId), name: "Test Home", time_zone: "Europe/London", locale: "en-GB", country: this.country, created_at: STAMP, updated_at: STAMP })),
   };
 
+  readonly archived = new Set<FoodId>();
+
   readonly catalog: CatalogForNutrition = {
+    listFoods: (context) => this.catalog.getFoods(context, { ids: [...this.foods.keys()].filter((id) => !this.archived.has(id)) }),
     getFoods: (_context, input) =>
       Promise.resolve(
         input.ids.flatMap((id): Awaited<ReturnType<CatalogForNutrition["getFoods"]>> => {

@@ -8,6 +8,7 @@ import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
 import { eventOf } from "./events.ts";
 import { foodValuesOperations } from "./food-values.ts";
+import { gapOperations } from "./gaps.ts";
 import { settingsOperations } from "./settings.ts";
 import { parseInput, requirePermission } from "./support.ts";
 
@@ -30,6 +31,7 @@ export function createNutrition(options: NutritionOptions): NutritionModule {
   return {
     ...settingsOperations({ storage, identity, now }),
     ...foodValuesOperations({ storage, catalog, now }),
+    ...gapOperations({ storage, catalog }),
 
     async listEvents(context, raw) {
       requirePermission(context, "nutrition:read");

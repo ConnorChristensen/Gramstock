@@ -50,6 +50,13 @@ export const FoodValues = z.object({
 });
 export type FoodValues = z.infer<typeof FoodValues>;
 
+/** B11: a product with no value for some of the nutrients, in the order they are listed. */
+export const Gap = z.object({ food_id: FoodId, missing: z.array(NutrientCode).min(1) });
+export type Gap = z.infer<typeof Gap>;
+
+export const Gaps = z.object({ gaps: z.array(Gap) });
+export type Gaps = z.infer<typeof Gaps>;
+
 /** Who in the household has nutrition on. */
 export const Tracking = z.object({ person_ids: z.array(PersonId) });
 export type Tracking = z.infer<typeof Tracking>;
