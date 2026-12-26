@@ -49,7 +49,7 @@ export function nextVersion(now: Timestamp, previous: Timestamp): Timestamp {
 }
 
 /** An amount that has to be above 0, in the unit of `measure`. */
-export function positiveAmount(measure: Measure, value: number, field: string): IngredientRecord["amount"] {
+export function positiveAmount(measure: Measure, value: number, field: string): NonNullable<IngredientRecord["amount"]> {
   if (value === 0) {
     return fail({ code: "invalid_input", field, reason: "too_small" });
   }

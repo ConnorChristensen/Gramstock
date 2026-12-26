@@ -11,6 +11,7 @@ import { timestampFromMillis } from "@gramstock/shared/dates";
 import { FoodId, newId, PersonId, RecipeId, RecipeIngredientId, RecipeStepId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { createRecipes } from "../src/recipes.ts";
+import { usableLines } from "../src/usable.ts";
 import type { RecipesModule } from "../src/recipes.ts";
 import { FakeCatalog } from "./fake-catalog.ts";
 import { FakeStock } from "./fake-stock.ts";
@@ -72,7 +73,7 @@ export function inputOf(view: RecipeView): UpdateRecipeInput {
     no_cooking: recipe.no_cooking,
     finished_weight_g: recipe.finished_weight_g === null ? null : toNumber(recipe.finished_weight_g),
     steps: view.steps.map(({ id, text }) => ({ id, text })),
-    ingredients: view.ingredients.map(({ id, step_id, food_id, amount, optional, note }) => ({ id, step_id, food_id, amount: toNumber(amount), optional, note })),
+    ingredients: usableLines(view.recipe, view.ingredients).map(({ id, step_id, food_id, amount, optional, note }) => ({ id, step_id, food_id, amount: toNumber(amount), optional, note })),
   };
 }
 

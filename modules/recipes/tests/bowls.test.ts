@@ -8,6 +8,7 @@ import { LocalDate } from "@gramstock/shared/dates";
 import { CookId, FoodId, newId, PlanEntryId, RecipeId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { contextFor, inputOf, make, newFixture, refusal } from "./support.ts";
 import type { Fixture } from "./support.ts";
+import { isUsable } from "../src/usable.ts";
 
 const DAY = 86_400_000;
 const on = LocalDate.parse("2026-03-06");
@@ -128,7 +129,7 @@ test("a bowl's recipe holds everyone's amounts, a step per part, and a dish name
   expect(read.recipe).toMatchObject({ from_template_id: view.template.id, no_cooking: true });
   // In the template's order; a part without instructions says what goes in.
   expect(read.steps.map((step): string => step.text)).toEqual(["Test Tofu", "Cook the rice.", "Test Soy Sauce"]);
-  expect(read.ingredients.map((line) => [line.food_id, toNumber(line.amount)])).toEqual([[foods.tofu, 240], [foods.rice, 160], [foods.soy, 20]]);
+  expect(read.ingredients.filter(isUsable).map((line) => [line.food_id, toNumber(line.amount)])).toEqual([[foods.tofu, 240], [foods.rice, 160], [foods.soy, 20]]);
   expect(read.finished).toMatchObject({ weight_g: 420_000, estimated: false });
   const dish = fixture.catalog.foods.get(made.output_food_id);
   expect(dish).toMatchObject({ food: { name: "Test Rice Bowl, March 6" }, product: { prepared: true, listed: false } });

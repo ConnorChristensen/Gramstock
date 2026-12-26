@@ -62,6 +62,9 @@ function recipe(name: string): RecipeRecord {
     no_cooking: false,
     finished_weight_g: null,
     finished_weight_set_at: null,
+    original_ingredients: null,
+    original_steps: null,
+    unconverted: false,
     archived_at: null,
     created_at: T1,
     updated_at: T1,
@@ -69,11 +72,11 @@ function recipe(name: string): RecipeRecord {
 }
 
 function step(of: RecipeRecord, position: number): StepRecord {
-  return { id: newId(RecipeStepId), recipe_id: of.id, position, text: StepText.parse(`Test step ${String(position)}`), created_at: T1, updated_at: T1 };
+  return { id: newId(RecipeStepId), recipe_id: of.id, position, text: StepText.parse(`Test step ${String(position)}`), original_text: null, created_at: T1, updated_at: T1 };
 }
 
 function ingredient(of: StepRecord, position: number): IngredientRecord {
-  return { id: newId(RecipeIngredientId), recipe_id: of.recipe_id, step_id: of.id, position, food_id: newId(FoodId), amount: gram.of(1.001), optional: false, note: null, created_at: T1, updated_at: T1 };
+  return { id: newId(RecipeIngredientId), recipe_id: of.recipe_id, step_id: of.id, position, food_id: newId(FoodId), amount: gram.of(1.001), optional: false, note: null, original_text: null, created_at: T1, updated_at: T1 };
 }
 
 function template(name: string): TemplateRecord {
@@ -122,6 +125,19 @@ export function storageTests(create: () => RecipesStorage): StorageTest[] {
     const changed = { ...row, no_cooking: true, finished_weight_g: gram.of(1500.5), finished_weight_set_at: T2, archived_at: T2, updated_at: T2 };
     await storage.transaction((tx) => tx.updateRecipe(changed));
     expectData(await storage.transaction((tx) => tx.listRecipes()), [changed], "listRecipes after update");
+  });
+
+  add("a pasted recipe keeps its text byte for byte, and a line without a food or an amount (E9a)", async (storage) => {
+    const row = { ...recipe("Test Pasted"), original_ingredients: "½ cup Test flour\r\n\t🍌 Test fruit \r\n", original_steps: "Mix.\r\n\r\nBake at 350°F.", unconverted: true };
+    const first = { ...step(row, 0), original_text: "Mix." };
+    const line = { ...ingredient(first, 0), food_id: null, amount: null, original_text: "½ cup Test flour" };
+    await storage.transaction(async (tx) => {
+      await tx.insertRecipe(row);
+      await tx.replaceContents(row.id, [first], [line]);
+    });
+    expectData(await storage.transaction((tx) => tx.getRecipe(row.id)), row, "the recipe");
+    expectData(await storage.transaction((tx) => tx.listSteps(row.id)), [first], "its step");
+    expectData(await storage.transaction((tx) => tx.listIngredients(row.id)), [line], "its line");
   });
 
   add("a recipe made from a template says which (F14)", async (storage) => {

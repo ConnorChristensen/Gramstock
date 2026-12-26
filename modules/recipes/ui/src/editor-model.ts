@@ -6,6 +6,7 @@ import { FoodId, newId, RecipeIngredientId, RecipeStepId } from "@gramstock/shar
 import { normalizeText } from "@gramstock/shared/text";
 import type { RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { numberText } from "./format.ts";
+import { isUsable } from "./usable.ts";
 
 export const MAX_NAME = 200;
 export const MAX_STEP_TEXT = 4000;
@@ -65,6 +66,7 @@ export function draftOf(view: RecipeViewWire, locale: string): Draft {
       id: step.id,
       text: step.text,
       lines: view.ingredients
+        .filter(isUsable)
         .filter((row) => row.step_id === step.id)
         .map((row) => ({ id: row.id, food: { kind: "existing", id: row.food_id }, amount: numberText(row.amount, locale), optional: row.optional, note: row.note ?? "" })),
     })),

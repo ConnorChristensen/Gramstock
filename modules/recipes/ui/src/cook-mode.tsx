@@ -19,6 +19,7 @@ import { ingredientNotes } from "./ingredient-notes.ts";
 import { loopChain } from "./loop.ts";
 import { PastDateQuestions, PastDateWarning, useAnsweredPlan } from "./past-dates.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
+import { isUsable } from "./usable.ts";
 
 const PAGE = "mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-6";
 const CARD = "rounded-xl border bg-card";
@@ -65,7 +66,7 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId; make:
   const { t, id, make } = props;
   const api = useRecipesApi();
   const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: { id } }));
-  const ids = [...new Set((recipe.data?.ingredients ?? []).map((row) => row.food_id))].sort();
+  const ids = [...new Set((recipe.data?.ingredients ?? []).filter(isUsable).map((row) => row.food_id))].sort();
   const foods = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids } }), enabled: ids.length > 0 });
   const scalable = recipe.data !== undefined && recipe.data.finished.weight_g !== null && recipe.data.loop === null;
   const scaled = useQuery({ ...api.recipes.scaleRecipe.queryOptions({ input: { id, target_g: make ?? 1 } }), enabled: scalable && make !== null, placeholderData: keepPreviousData, retry: false });
@@ -99,7 +100,7 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId; make:
     return gate.plan.data === undefined ? <Loading t={t} /> : <PastDateQuestions t={t} locale={props.locale} name={recipe.data.recipe.name} back={back} gate={gate} />;
   }
   const frozen = new Map((check.data?.lines ?? []).flatMap((line) => (line.status === "stocked" && line.frozen > 0 ? [[line.ingredient_id, line.frozen] as const] : [])));
-  const amounts = new Map((make === null ? [] : (scaled.data?.ingredients ?? [])).map((row) => [row.id, row.amount]));
+  const amounts = new Map((make === null ? [] : (scaled.data?.ingredients ?? []).filter(isUsable)).map((row) => [row.id, row.amount]));
   return <Cooking {...props} view={recipe.data} foods={foods.data ?? []} frozen={frozen} amounts={amounts} past={gate.past} onStop={gate.forget} />;
 }
 
@@ -141,7 +142,7 @@ function Cooking(props: CookingProps) {
   };
   const back = `/recipes/${props.id}`;
   const foods = new Map<FoodId, FoodViewWire>(props.foods.map((food) => [food.food.id, food]));
-  const lines: Line[] = view.ingredients.map((row) => {
+  const lines: Line[] = view.ingredients.filter(isUsable).map((row) => {
     const food = foods.get(row.food_id);
     const measure = food?.food.measure ?? "g";
     const scaledTo = props.amounts.get(row.id);

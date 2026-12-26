@@ -254,7 +254,7 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
           const id = newId(RecipeIngredientId);
           portion += each;
           ingredients.push({ id, step_id, food_id, amount: each * input.people, optional: false, note: null });
-          rows.push({ id, recipe_id: input.recipe_id, step_id, position, food_id, amount: positiveAmount(view.food.measure, each * input.people, "people"), optional: false, note: null, created_at: stamp, updated_at: stamp });
+          rows.push({ id, recipe_id: input.recipe_id, step_id, position, food_id, amount: positiveAmount(view.food.measure, each * input.people, "people"), optional: false, note: null, original_text: null, created_at: stamp, updated_at: stamp });
         }
       }
       if (ingredients.length === 0) {
@@ -300,9 +300,10 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
           await tx.insertRecipe(recordOf(input, stamp));
           await tx.replaceContents(
             input.recipe_id,
-            input.steps.map((step, position) => ({ ...step, recipe_id: input.recipe_id, position, ...times })),
+            input.steps.map((step, position) => ({ ...step, recipe_id: input.recipe_id, position, original_text: null, ...times })),
             input.ingredients.map((line, index) => ({
               ...line,
+              original_text: null,
               recipe_id: input.recipe_id,
               position: input.ingredients.slice(0, index).filter((earlier) => earlier.step_id === line.step_id).length,
               amount: positiveAmount(foods.get(line.food_id)?.food.measure ?? "g", line.amount, `ingredients.${String(index)}.amount`),
@@ -338,6 +339,9 @@ function recordOf(bowl: { recipe_id: RecipeId; output_food_id: FoodId; template_
     no_cooking: true,
     finished_weight_g: null,
     finished_weight_set_at: null,
+    original_ingredients: null,
+    original_steps: null,
+    unconverted: false,
     archived_at: null,
     created_at: stamp,
     updated_at: stamp,

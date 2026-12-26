@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.11.0, breaking: a stored recipe can come from pasted text (E9a). A recipe carries `original_ingredients`, `original_steps` and `unconverted`, a step and an ingredient their `original_text`, and an ingredient's `food_id` and `amount` can be null. A migration adds the columns and rebuilds `recipes_ingredient`.
 - Screens: a template has a page to read, `TemplatePage`, opened from its name in the list: what the house has for each part, and the steps, at a multiplier (E12).
 - Contract version 0.10.0: `checkTemplateStock`, `GET /recipes/templates/{id}/stock`, says what stock has today of each food a template may use, for a multiple of one person's bowl (E12).
 - `cookableNow` no longer counts a deleted food towards a template's part, as planning a meal doesn't offer it (E8, E12).

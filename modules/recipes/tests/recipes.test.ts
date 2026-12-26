@@ -5,6 +5,7 @@ import { createMemoryStorage } from "@gramstock/recipes-memory/memory-storage";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import { FoodId, newId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import { contextFor, draft, inputOf, make, newFixture, refusal } from "./support.ts";
+import { isUsable } from "../src/usable.ts";
 
 test("a recipe is made with its dish, and read back with steps and ingredients in step order", async () => {
   const fixture = newFixture();
@@ -26,7 +27,7 @@ test("a recipe is made with its dish, and read back with steps and ingredients i
   const view = await fixture.recipes.createRecipe(fixture.home, input);
   expect<string>(view.recipe.name).toBe("Test Chili");
   expect(view.steps.map((step) => [step.position, String(step.text)])).toEqual([[0, "Fry"], [1, "Simmer"]]);
-  expect(view.ingredients.map((row) => [row.step_id, row.position, toNumber(row.amount)])).toEqual([[fry, 0, 15], [simmer, 0, 400.125], [simmer, 1, 1]]);
+  expect(view.ingredients.filter(isUsable).map((row) => [row.step_id, row.position, toNumber(row.amount)])).toEqual([[fry, 0, 15], [simmer, 0, 400.125], [simmer, 1, 1]]);
   expect(view.ingredients[0]).toMatchObject({ optional: true, note: "or butter" });
   expect(view.loop).toBeNull();
   expect(fixture.catalog.nameOf(input.output_food_id)).toBe("Test Chili");

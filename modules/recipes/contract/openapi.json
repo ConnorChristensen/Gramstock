@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "servers": [
     {
@@ -1205,6 +1205,29 @@
                   }
                 ]
               },
+              "original_ingredients": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "original_steps": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unconverted": {
+                "type": "boolean"
+              },
               "archived_at": {
                 "anyOf": [
                   {
@@ -1233,6 +1256,9 @@
               "no_cooking",
               "finished_weight_g",
               "finished_weight_set_at",
+              "original_ingredients",
+              "original_steps",
+              "unconverted",
               "archived_at",
               "created_at",
               "updated_at"
@@ -1261,6 +1287,16 @@
                   "minLength": 1,
                   "maxLength": 4000
                 },
+                "original_text": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time"
@@ -1275,6 +1311,7 @@
                 "recipe_id",
                 "position",
                 "text",
+                "original_text",
                 "created_at",
                 "updated_at"
               ]
@@ -1303,13 +1340,27 @@
                   "maximum": 9007199254740991
                 },
                 "food_id": {
-                  "type": "string",
-                  "format": "uuid"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "amount": {
-                  "type": "number",
-                  "minimum": 0,
-                  "maximum": 1000000000
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1000000000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "optional": {
                   "type": "boolean"
@@ -1320,6 +1371,16 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "original_text": {
+                  "anyOf": [
+                    {
+                      "type": "string"
                     },
                     {
                       "type": "null"
@@ -1344,6 +1405,7 @@
                 "amount",
                 "optional",
                 "note",
+                "original_text",
                 "created_at",
                 "updated_at"
               ]
@@ -1997,6 +2059,29 @@
                               }
                             ]
                           },
+                          "original_ingredients": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "original_steps": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unconverted": {
+                            "type": "boolean"
+                          },
                           "archived_at": {
                             "anyOf": [
                               {
@@ -2025,6 +2110,9 @@
                           "no_cooking",
                           "finished_weight_g",
                           "finished_weight_set_at",
+                          "original_ingredients",
+                          "original_steps",
+                          "unconverted",
                           "archived_at",
                           "created_at",
                           "updated_at"
@@ -3701,13 +3789,27 @@
                             "maximum": 9007199254740991
                           },
                           "food_id": {
-                            "type": "string",
-                            "format": "uuid"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "amount": {
-                            "type": "number",
-                            "minimum": 0,
-                            "maximum": 1000000000
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "optional": {
                             "type": "boolean"
@@ -3718,6 +3820,16 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 200
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "original_text": {
+                            "anyOf": [
+                              {
+                                "type": "string"
                               },
                               {
                                 "type": "null"
@@ -3742,6 +3854,7 @@
                           "amount",
                           "optional",
                           "note",
+                          "original_text",
                           "created_at",
                           "updated_at"
                         ]
@@ -5483,6 +5596,29 @@
                             }
                           ]
                         },
+                        "original_ingredients": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "original_steps": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "unconverted": {
+                          "type": "boolean"
+                        },
                         "archived_at": {
                           "anyOf": [
                             {
@@ -5511,6 +5647,9 @@
                         "no_cooking",
                         "finished_weight_g",
                         "finished_weight_set_at",
+                        "original_ingredients",
+                        "original_steps",
+                        "unconverted",
                         "archived_at",
                         "created_at",
                         "updated_at"

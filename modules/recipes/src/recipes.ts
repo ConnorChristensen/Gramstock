@@ -49,7 +49,7 @@ import type { Uses } from "./loops.ts";
 import { viaStock } from "./stock-access.ts";
 import { createTemplates, partsToFill, standingTemplates, withoutDeleted } from "./templates.ts";
 import { fail, nextVersion, parseInput, positiveAmount, positiveGrams, requirePermission } from "./support.ts";
-import { usableLines } from "./usable.ts";
+import { isUsable, usableLines } from "./usable.ts";
 import type { UsableRow } from "./usable.ts";
 import { finishedWeightOf, ingredientSum } from "./weight.ts";
 
@@ -158,11 +158,13 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     const recipes = stored.recipes.filter((recipe) => recipe.archived_at === null && recipe.id !== proposed?.recipe.id);
     const foods = new Map<RecipeId, FoodId[]>(recipes.map((recipe) => [recipe.id, []]));
     for (const ingredient of stored.ingredients) {
-      foods.get(ingredient.recipe_id)?.push(ingredient.food_id);
+      if (ingredient.food_id !== null) {
+        foods.get(ingredient.recipe_id)?.push(ingredient.food_id);
+      }
     }
     if (proposed !== undefined) {
       recipes.push(proposed.recipe);
-      foods.set(proposed.recipe.id, proposed.ingredients.map((ingredient) => ingredient.food_id));
+      foods.set(proposed.recipe.id, proposed.ingredients.flatMap((ingredient) => ingredient.food_id ?? []));
     }
     const inside = new Map<FoodId, FoodId[]>();
     for (const view of (await foodsOf(context, Array.from(foods.values()).flat())).values()) {
@@ -284,7 +286,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     }
     const foods = await foodsOf(context, input.ingredients.map((ingredient) => ingredient.food_id));
     const times = { created_at: stamp, updated_at: stamp };
-    const steps = input.steps.map((step, position) => ({ id: step.id, recipe_id: input.id, position, text: step.text, ...times }));
+    const steps = input.steps.map((step, position) => ({ id: step.id, recipe_id: input.id, position, text: step.text, original_text: null, ...times }));
     const inStep = new Map<string, number>();
     const ingredients = input.ingredients.map((ingredient, index) => {
       const view = foods.get(ingredient.food_id);
@@ -305,12 +307,13 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         amount: positiveAmount(view.food.measure, ingredient.amount, `ingredients.${String(index)}.amount`),
         optional: ingredient.optional,
         note: ingredient.note,
+        original_text: null,
         ...times,
       };
     });
     try {
       // The estimate has to be an amount that can be held, or the recipe could never be read back.
-      ingredientSum(ingredients);
+      ingredientSum(ingredients.filter(isUsable));
     } catch (error) {
       if (error instanceof AmountError) {
         return fail({ code: "invalid_amount", field: "ingredients", reason: error.code });
@@ -380,6 +383,9 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           no_cooking: input.no_cooking,
           finished_weight_g: weight,
           finished_weight_set_at: weight === null ? null : stamp,
+          original_ingredients: null,
+          original_steps: null,
+          unconverted: false,
           archived_at: null,
           created_at: stamp,
           updated_at: stamp,
@@ -484,7 +490,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           recipe,
           finished: finishedWeightOf(recipe, ingredients),
           loop: loopFrom(uses, recipe.id),
-          food_ids: [...new Set(rows.map((row) => row.food_id))],
+          food_ids: [...new Set(rows.flatMap((row) => row.food_id ?? []))],
           last_cook: lastCookOf(cooks.filter((cook) => cook.recipe_id === recipe.id)),
         }));
     },

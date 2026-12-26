@@ -13,7 +13,7 @@ export type RecipeWire = z.infer<typeof RecipeWire>;
 export const CookWire = CookRecord.extend({ batch_g: WireAmount });
 export type CookWire = z.infer<typeof CookWire>;
 
-export const IngredientWire = IngredientRecord.extend({ amount: WireAmount });
+export const IngredientWire = IngredientRecord.extend({ amount: WireAmount.nullable() });
 export type IngredientWire = z.infer<typeof IngredientWire>;
 
 export const FinishedWeightWire = FinishedWeight.extend({ weight_g: WireAmount.nullable() });
@@ -40,7 +40,7 @@ export function recipeToWire(recipe: RecipeRecord): RecipeWire {
 }
 
 function ingredientToWire(row: IngredientRecord): IngredientWire {
-  return { ...row, amount: toNumber(row.amount) };
+  return { ...row, amount: row.amount === null ? null : toNumber(row.amount) };
 }
 
 function finishedToWire(finished: FinishedWeight): FinishedWeightWire {

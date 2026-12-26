@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import { draft, make, newFixture, refusal } from "./support.ts";
 import { newId, RecipeId } from "@gramstock/shared/ids";
+import { isUsable } from "../src/usable.ts";
 
 test("until weighed the finished weight is the ingredient sum, a millilitre counting as a gram, marked estimated", async () => {
   const fixture = newFixture();
@@ -30,7 +31,7 @@ test("scaling keeps 3 decimals, rounding to the nearest thousandth", async () =>
   const [a, b, c] = [fixture.catalog.product("Test A"), fixture.catalog.product("Test B"), fixture.catalog.product("Test C", "ml")];
   const view = await fixture.recipes.createRecipe(fixture.home, { ...draft("Test Chili", [[a, 500], [b, 1], [c, 0.002]]), finished_weight_g: 1500 });
   const scaled = await fixture.recipes.scaleRecipe(fixture.home, { id: view.recipe.id, target_g: 1000 });
-  expect(scaled.ingredients.map((row) => toNumber(row.amount))).toEqual([333.333, 0.667, 0.001]);
+  expect(scaled.ingredients.filter(isUsable).map((row) => toNumber(row.amount))).toEqual([333.333, 0.667, 0.001]);
   // The recipe itself is unchanged.
   expect((await fixture.recipes.getRecipe(fixture.home, { id: view.recipe.id })).ingredients).toEqual(view.ingredients);
 });

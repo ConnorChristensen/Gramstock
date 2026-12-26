@@ -1,6 +1,6 @@
 // The recipes tables as Zod schemas (docs/features/e-recipes-and-nutrition/erd.md): what a storage adapter keeps
 // and what the module reads back. Fields are snake_case as in the ERD, which is also how they travel as JSON.
-// Only what the first build needs: no description, images, times, tags, containers, spoons, named
+// Only what is built so far: no description, images, times, tags, containers, spoons, named
 // portions or "to taste" yet, and a cook has no plan entry. Every row has created_at / updated_at (ERD rule 6.4).
 import { z } from "zod";
 import { FoodName } from "@gramstock/catalog-contract/records";
@@ -44,6 +44,11 @@ export const RecipeRecord = z.object({
   /** E2: what the household weighed, or null while it is estimated from the ingredients. */
   finished_weight_g: Grams.nullable(),
   finished_weight_set_at: Timestamp.nullable(),
+  /** E9a: the two boxes of a pasted recipe, byte for byte; never changed. Null for a recipe typed here. */
+  original_ingredients: z.string().nullable(),
+  original_steps: z.string().nullable(),
+  /** E9a: true while a line of a pasted recipe lacks a food or an amount. Such a recipe can't be cooked. */
+  unconverted: z.boolean(),
   /** Set when deleted (ERD rule 6.3): the recipe stays readable but leaves the list. */
   archived_at: Timestamp.nullable(),
   created_at: Timestamp,
@@ -58,6 +63,8 @@ export const StepRecord = z.object({
   /** From 0, within the recipe. */
   position: z.int().min(0),
   text: StepText,
+  /** E9a: the paragraph or line it was pasted as. */
+  original_text: z.string().nullable(),
   created_at: Timestamp,
   updated_at: Timestamp,
 });
@@ -70,13 +77,15 @@ export const IngredientRecord = z.object({
   step_id: RecipeStepId,
   /** From 0, within the step. */
   position: z.int().min(0),
-  /** A product, a category, or another recipe's dish (E1, E5). */
-  food_id: FoodId,
-  /** In the food's measure: grams when the food is in g, millilitres when in ml. */
-  amount: z.union([Grams, Millilitres]),
+  /** A product, a category, or another recipe's dish (E1, E5). Null only on a pasted line no food was found for (E9a). */
+  food_id: FoodId.nullable(),
+  /** In the food's measure: grams when the food is in g, millilitres when in ml. Null only while the recipe is `unconverted` (E9a). */
+  amount: z.union([Grams, Millilitres]).nullable(),
   /** Doesn't count for cookable now (E8). */
   optional: z.boolean(),
   note: IngredientNote.nullable(),
+  /** E9a: the pasted line. */
+  original_text: z.string().nullable(),
   created_at: Timestamp,
   updated_at: Timestamp,
 });

@@ -5,7 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, ChefHat, CookingPot, CircleAlert, Pencil, RotateCcw } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
-import type { IngredientWire, LineStockWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
+import type { LineStockWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { RecipeId, type FoodId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
@@ -22,6 +22,7 @@ import { amountText, namesText, scaledText } from "./format.ts";
 import { loopChain } from "./loop.ts";
 import { PastDateWarning, reliedOn } from "./past-dates.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
+import { isUsable, type UsableLine } from "./usable.ts";
 
 const PAGE = "mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6";
 const CARD = "rounded-xl border";
@@ -62,7 +63,7 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId } & Pa
   const { t } = props;
   const api = useRecipesApi();
   const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: { id: props.id } }));
-  const ids = [...new Set((recipe.data?.ingredients ?? []).map((row) => row.food_id))].sort();
+  const ids = [...new Set((recipe.data?.ingredients ?? []).filter(isUsable).map((row) => row.food_id))].sort();
   const foods = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids } }), enabled: ids.length > 0 });
   // A failed refetch must not take the recipe away from someone cooking from it: only a read that never succeeded is a failure.
   if (recipe.isError && recipe.data === undefined) {
@@ -99,7 +100,7 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId } & Pa
 
 /** A line with its food's name and its amount as shown. */
 interface Shown {
-  readonly row: IngredientWire;
+  readonly row: UsableLine;
   readonly view: FoodViewWire | undefined;
   readonly name: string;
   readonly amount: string;
@@ -152,15 +153,15 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   const recipeName = (id: RecipeId) => (recipes.data ?? []).find((summary) => summary.recipe.id === id)?.recipe.name ?? "…";
 
   const foods = new Map<FoodId, FoodViewWire>(props.foods.map((food) => [food.food.id, food]));
-  const amountOf = (row: IngredientWire): string => {
+  const amountOf = (row: UsableLine): string => {
     const measure = foods.get(row.food_id)?.food.measure ?? "g";
     if (typed === null) {
       return amountText(row.amount, measure, locale);
     }
-    const at = scaled.data?.ingredients.find((other) => other.id === row.id);
+    const at = scaled.data?.ingredients.filter(isUsable).find((other) => other.id === row.id);
     return bad || scaled.isError || at === undefined ? "–" : scaledText(at.amount, measure, locale);
   };
-  const lines: Shown[] = view.ingredients.map((row) => {
+  const lines: Shown[] = view.ingredients.filter(isUsable).map((row) => {
     const food = foods.get(row.food_id);
     return { row, view: food, name: food === undefined ? "" : nameOf(food), amount: amountOf(row) };
   });
