@@ -10,15 +10,13 @@ export interface IngredientRow {
   readonly id: string;
   /** The food's name and what is said under it. */
   readonly about: ReactNode;
-  readonly amount: string;
-  /** What stock has, when the table has that column. */
-  readonly said?: ReactNode;
+  /** With what there is of it beside it, when the table says that. */
+  readonly amount: ReactNode;
   readonly chosen?: boolean;
 }
 
 export function IngredientTable(props: { t: RecipesMessages; rows: readonly IngredientRow[]; inStock?: boolean }) {
   const { t, rows } = props;
-  const inStock = props.inStock === true;
   if (rows.length === 0) {
     return <p className="border-t p-4 text-sm text-muted-foreground">{t("no_ingredients")}</p>;
   }
@@ -27,24 +25,27 @@ export function IngredientTable(props: { t: RecipesMessages; rows: readonly Ingr
       <thead>
         <tr>
           <th scope="col" className="border-y px-4 py-2 text-start font-medium">{t("column_food")}</th>
-          <th scope="col" className="border-y px-4 py-2 text-end font-medium">{t("column_amount")}</th>
-          {inStock ? <th scope="col" className="hidden border-y px-4 py-2 text-start font-medium md:table-cell">{t("column_in_stock")}</th> : null}
+          <th scope="col" className="border-y px-4 py-2 text-end font-medium">{t(props.inStock === true ? "column_amount_stock" : "column_amount")}</th>
         </tr>
       </thead>
       <tbody className="[&>tr:last-child>td]:border-b-0">
         {rows.map((row) => (
           <tr key={row.id} className={row.chosen === true ? "bg-muted" : undefined}>
             <td className="border-b px-4 py-2.5">{row.about}</td>
-            <td className="border-b px-4 py-2.5 text-end">
-              <span className="whitespace-nowrap">{row.amount}</span>
-              {/* A phone has no room for a third column: what is in stock goes under the amount. */}
-              {inStock ? <div className="mt-1 flex justify-end text-start text-xs md:hidden">{row.said}</div> : null}
-            </td>
-            {inStock ? <td className="hidden border-b px-4 py-2.5 md:table-cell">{row.said}</td> : null}
+            <td className="border-b px-4 py-2.5 text-end tabular-nums">{row.amount}</td>
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** What is needed / what there is, the same on a recipe's page and a template's: red when there isn't enough. */
+export function AmountHeld(props: { need: string; have: string; short: boolean; quiet?: boolean }) {
+  return (
+    <span className={props.short ? "font-medium text-destructive" : props.quiet === true ? "text-muted-foreground" : undefined}>
+      <span className="whitespace-nowrap">{props.need}</span> <span className={`whitespace-nowrap ${props.short ? "" : "text-muted-foreground"}`}>{`/ ${props.have}`}</span>
+    </span>
   );
 }
 

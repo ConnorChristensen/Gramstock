@@ -2,7 +2,7 @@
 // One recipe to read and scale (E1, E7): its ingredients together, in step order, the steps beside them, each with its own.
 // With stock, each ingredient says what there is of it (E8). Choosing an ingredient opens its food beside the recipe (E1).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChefHat, CookingPot, CircleAlert, Pencil, RotateCcw, Ruler } from "lucide-react";
+import { ChevronLeft, ChefHat, CookingPot, Pencil, RotateCcw, Ruler } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { LineStockWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
@@ -14,7 +14,7 @@ import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { byFood, sum } from "./combine.ts";
 import { lastCookedSentence } from "./last-cooked.ts";
-import { CARD, COLUMNS, IngredientTable, StepList } from "./recipe-cards.tsx";
+import { AmountHeld, CARD, COLUMNS, IngredientTable, StepList } from "./recipe-cards.tsx";
 import { Unconverted } from "./unconverted.tsx";
 import { UndoCook } from "./undo-cook.tsx";
 import { togetherNotes } from "./ingredient-notes.ts";
@@ -135,7 +135,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
     placeholderData: keepPreviousData,
     retry: false,
   });
-  // Null without the stock module, in a loop and with no ingredients: then there is no In stock column.
+  // Null without the stock module, in a loop and with no ingredients: then the table says only the amounts.
   const check = useQuery({
     ...api.recipes.checkStock.queryOptions({ input: { id: view.recipe.id, target_g: target } }),
     placeholderData: keepPreviousData,
@@ -161,15 +161,19 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   const recipeName = (id: RecipeId) => (recipes.data ?? []).find((summary) => summary.recipe.id === id)?.recipe.name ?? "…";
 
   const foods = new Map<FoodId, FoodViewWire>(props.foods.map((food) => [food.food.id, food]));
-  // What the lines come to together, in the batch being looked at.
+  // What the lines come to together, in the batch being looked at; null while that can't be said.
+  const totalOf = (rows: readonly UsableLine[]): number | null => {
+    if (typed === null) {
+      return sum(rows.map((row) => row.amount));
+    }
+    const found = rows.flatMap((row) => scaled.data?.ingredients.filter(isUsable).find((other) => other.id === row.id)?.amount ?? []);
+    return bad || scaled.isError || found.length < rows.length ? null : sum(found);
+  };
   const amountOf = (rows: readonly UsableLine[]): string => {
     const first = rows[0];
     const measure = (first === undefined ? undefined : foods.get(first.food_id)?.food.measure) ?? "g";
-    if (typed === null) {
-      return amountText(sum(rows.map((row) => row.amount)), measure, locale);
-    }
-    const found = rows.flatMap((row) => scaled.data?.ingredients.filter(isUsable).find((other) => other.id === row.id)?.amount ?? []);
-    return bad || scaled.isError || found.length < rows.length ? "–" : scaledText(sum(found), measure, locale);
+    const total = totalOf(rows);
+    return total === null ? "–" : typed === null ? amountText(total, measure, locale) : scaledText(total, measure, locale);
   };
   const lines: Shown[] = view.ingredients.filter(isUsable).map((row) => {
     const food = foods.get(row.food_id);
@@ -321,6 +325,16 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
               const measure = food?.food.measure ?? "g";
               const found = stockOf(rows);
               const notes = [...togetherNotes(t, rows, food, () => amountOf(rows.filter((each) => each.optional))), ...(found?.status === "stocked" && found.frozen > 0 ? [t("in_freezer", { amount: amountText(found.frozen, measure, locale) })] : [])];
+              // A box that can't be read says nothing about stock either.
+              const said = bad || found === undefined ? null : found;
+              const total = totalOf(rows);
+              const short = said?.status === "stocked" && said.have < said.need;
+              const made = short ? said.made_from : null;
+              const none = said?.status === "stocked" && said.in_stock === 0;
+              const optional = rows.every((each) => each.optional);
+              // What the two numbers don't show: the food is used elsewhere in the batch too, or shares its stock.
+              const required = totalOf(rows.filter((each) => !each.optional));
+              const shared = short && !optional && (said.need !== required || said.have !== said.in_stock);
               const originals = rows.flatMap((each) => (each.original_text === null ? [] : [{ id: each.id, text: each.original_text }]));
               return {
                 id: row.id,
@@ -331,12 +345,22 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
                     {notes.map((note) => (
                       <span key={note} className="block text-muted-foreground break-words">{note}</span>
                     ))}
+                    {shared ? <span className="block text-muted-foreground">{t("have_of", { have: scaledText(said.have, measure, locale), need: scaledText(said.need, measure, locale) })}</span> : null}
+                    {made === null ? null : (
+                      <span className="block text-muted-foreground break-words">
+                        {made.missing.length === 0 ? t(none ? "it_can_be_made" : "rest_can_be_made") : t(none ? "it_missing" : "rest_missing", { names: namesText(made.missing.map(missingName), locale) })}
+                      </span>
+                    )}
                     {showOriginals ? originals.map((original) => <span key={original.id} className="block text-muted-foreground break-words" dir="auto">{t("original_line", { text: original.text })}</span>) : null}
                   </>
                 ),
-                amount: amountOf(rows),
-                // A box that can't be read says nothing about stock either.
-                said: bad || found === undefined ? <span className="text-muted-foreground">{"–"}</span> : <InStock t={t} locale={locale} line={found} optional={rows.every((each) => each.optional)} measure={measure} nameOf={missingName} />,
+                // A dish that can be made isn't short, and an optional ingredient that is stops nothing.
+                amount:
+                  said === null || total === null ? (
+                    amountOf(rows)
+                  ) : (
+                    <Held t={t} locale={locale} line={said} total={total} need={amountOf(rows)} measure={measure} short={short && !optional && made?.missing.length !== 0} />
+                  ),
               };
             })}
           />
@@ -376,39 +400,13 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   return <BesideFood t={t} panel={panel} name={chosenName} food={props.food} stock={props.stock}>{page}</BesideFood>;
 }
 
-/** E8: "have 300 g of 500 g", and for a dish there isn't enough of, whether the rest can be made. */
-function InStock(props: { t: RecipesMessages; locale: Locale; line: LineStockWire; optional: boolean; measure: "g" | "ml"; nameOf: (id: FoodId) => string }) {
-  const { t, locale, line, measure } = props;
+/** E8: what is needed / what stock has. Both exact when there isn't enough and rounding would make them read the same. */
+function Held(props: { t: RecipesMessages; locale: Locale; line: LineStockWire; total: number; need: string; measure: "g" | "ml"; short: boolean }) {
+  const { t, locale, line, total, measure, short } = props;
   if (line.status === "not_stocked") {
-    return <Said ok>{t("not_stocked")}</Said>;
+    return <AmountHeld need={props.need} have={t("not_stocked")} short={false} />;
   }
-  const short = line.have < line.need;
-  // Rounded as scaled amounts are, unless that would make two different amounts read the same.
-  const rounded = (value: number) => scaledText(value, measure, locale);
-  const exact = short && rounded(line.have) === rounded(line.need);
-  const text = (value: number) => (exact ? amountText(value, measure, locale) : rounded(value));
-  const made = short ? line.made_from : null;
-  const none = line.in_stock === 0;
-  const names = made === null ? "" : namesText(made.missing.map(props.nameOf), locale);
-  return (
-    <Said ok={!short || (made !== null && made.missing.length === 0)} optional={props.optional && short}>
-      {!short ? t("have", { amount: text(line.in_stock) }) : none ? t("none_in_stock") : t("have_of", { have: text(line.have), need: text(line.need) })}
-      {made === null ? null : (
-        <span className="block font-normal text-muted-foreground">
-          {made.missing.length === 0 ? t(none ? "it_can_be_made" : "rest_can_be_made") : t(none ? "it_missing" : "rest_missing", { names })}
-        </span>
-      )}
-    </Said>
-  );
-}
-
-/** A tick for what is there, a warning for what isn't; an optional ingredient that isn't there gets neither, as it stops nothing. */
-function Said(props: { ok: boolean; optional?: boolean; children: ReactNode }) {
-  const quiet = props.ok || props.optional === true;
-  return (
-    <span className={`flex items-start gap-1.5 ${quiet ? "text-muted-foreground" : "font-medium"}`}>
-      {props.optional === true ? <span className="size-4 shrink-0" aria-hidden="true" /> : props.ok ? <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> : <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}
-      <span className="min-w-0 break-words">{props.children}</span>
-    </span>
-  );
+  const exact = short && scaledText(line.in_stock, measure, locale) === scaledText(total, measure, locale);
+  const text = (value: number) => (exact ? amountText(value, measure, locale) : scaledText(value, measure, locale));
+  return <AmountHeld need={exact ? text(total) : props.need} have={text(line.in_stock)} short={short} />;
 }

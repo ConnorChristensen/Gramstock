@@ -230,7 +230,7 @@ A meal from a template cooks a recipe of its own, a **bowl**: `from_template_id`
    - A category made on an ingredient is given g or ml in the place of the unit, g until changed.
    - In the ingredient list, the different notes of the lines added up are all shown under the food. When only some of those lines are optional, the amount includes them and a note says how much of it is optional; what the list says is in stock is held against the rest, as "cookable now" is.
 4. **Built in "cookable now" but not confirmed by the product owner:**
-   - "have 300 g of 500 g" gives the food's whole need over every line and level, so it can be more than its own line says.
+   - Where a food's need over every line and level is more than its own line says, or its stock is shared with another line, a short ingredient also says "have 300 g of 500 g" under its name, as the two numbers beside it don't show that.
    - An optional ingredient that is short says so without a warning, and isn't counted as missing.
    - "300 g in the freezer" is shown under a food whenever some of its stock is frozen.
    - A recipe with no ingredients, or in a loop, says nothing about stock: it isn't "cookable now".

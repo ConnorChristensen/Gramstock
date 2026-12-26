@@ -272,10 +272,12 @@ test("without stock there is no stock column or filter", async () => {
 test("E8: the page says what there is of each ingredient and what is missing to make the rest of a dish", async () => {
   show(fakeHost({ stock: true }).api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
   expect(await screen.findByText("2 foods are missing or short.")).toBeTruthy();
-  expect(screen.getByRole("columnheader", { name: "In stock" })).toBeTruthy();
-  expect(screen.getAllByText("have 150 g of 200 g")).toHaveLength(2); // the column, and under the amount for a phone
+  expect(screen.getByRole("columnheader", { name: "Amount / in stock" })).toBeTruthy();
+  const [onions, sauce] = screen.getAllByRole("row").slice(1);
+  expect(onions?.textContent).toContain("200 g / 150 g");
+  expect(sauce?.textContent).toContain("300 g / 50 g");
   expect(screen.getByText("100 g in the freezer")).toBeTruthy();
-  expect(await screen.findAllByText("to make the rest, missing: Test Beans")).toHaveLength(2);
+  expect(await screen.findByText("to make the rest, missing: Test Beans")).toBeTruthy();
 });
 
 test("E8: the page shows an error for stock it can't count, naming the products", async () => {

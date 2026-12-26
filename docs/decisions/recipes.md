@@ -210,7 +210,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Affects:** B9a, E8.
 
 ## 2026-12-24: A short sub-recipe says whether the rest can be made
-- **Decision:** on a recipe's page, a sub-recipe's dish there isn't enough of reads "have 50 g of 150 g" and under it "the rest can be made", with a tick and not counted as missing, or "to make the rest, missing: Carrots", with a warning.
+- **Decision:** on a recipe's page, a sub-recipe's dish there isn't enough of reads "150 g / 50 g", the amount needed beside what is in stock, and under its name "the rest can be made", not marked and not counted as missing, or "to make the rest, missing: Carrots", with the amounts in red.
 - **Alternatives:** the amounts only, with missing foods named in the recipe list alone; a warning whenever the dish itself is short.
 - **Why:** what is missing inside a sub-recipe isn't among the page's own ingredients, so the line is the only place to name it. A warning on a dish that can be made would disagree with "cookable now".
 - **Given up:** a line can take three rows, and no design shows it.

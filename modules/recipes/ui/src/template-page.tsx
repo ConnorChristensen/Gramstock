@@ -16,6 +16,7 @@ import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { BackLink, Notice } from "./editor-parts.tsx";
 import { recipesErrorOf } from "./errors.ts";
+import { AmountHeld } from "./recipe-cards.tsx";
 import { BesideFood, FoodButton, useFoodPanel, type FoodPanelContents } from "./food-panel.tsx";
 import { partName, useFoodName, useOpenedFoodName } from "./foods.ts";
 import { amountText, dayText, numberText, scaledText } from "./format.ts";
@@ -330,11 +331,7 @@ function Amount(props: { t: RecipesMessages; locale: string; row: Row }) {
   const have = gone ? (found.expired?.amount ?? 0) : found.in_stock;
   const short = !gone && found.relies_on === null;
   const text = short && have !== null && rounded(have) === rounded(need) ? (value: number) => amountText(value, measure, locale) : rounded;
-  return (
-    <span className={short ? "font-medium text-destructive" : gone ? "text-muted-foreground" : undefined}>
-      <span className="whitespace-nowrap">{text(need)}</span> <span className={`whitespace-nowrap ${short ? "" : "text-muted-foreground"}`}>{`/ ${have === null ? t("not_stocked") : text(have)}`}</span>
-    </span>
-  );
+  return <AmountHeld need={text(need)} have={have === null ? t("not_stocked") : text(have)} short={short} quiet={gone} />;
 }
 
 /** What to know of a food before choosing it: its date, the freezer, what can be made, what has expired. */

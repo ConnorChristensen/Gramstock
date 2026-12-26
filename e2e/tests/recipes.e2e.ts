@@ -160,17 +160,17 @@ test("says what can be cooked from stock, on the list and on the recipe", async 
   await expect(page.getByRole("link", { name: short })).toHaveCount(0);
 
   await page.goto(`/recipes/${cookableId}`);
-  await expect(page.getByText(t("have", { amount: amount(1000) })).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("table")).toContainText(`/ ${amount(1000)}`);
   await expect(page.getByText(t("all_in_stock"))).toBeVisible();
   // More than the one package holds.
   await page.getByRole("textbox", { name: t("make_label") }).fill("1000");
   await page.getByRole("textbox", { name: t("make_label") }).fill("10000");
-  await expect(page.getByText(t("have_of", { have: amount(1000), need: amount(10000) })).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("table")).toContainText(`${amount(10000)} / ${amount(1000)}`);
   await expect(page.getByText(t("foods_missing", { count: 1 }))).toBeVisible();
   await fits(page);
 
   await page.goto(`/recipes/${shortId}`);
-  await expect(page.getByText(t("none_in_stock")).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("table")).toContainText(`/ ${amount(0)}`);
   await fits(page);
 });
 
@@ -208,8 +208,8 @@ test("opens an ingredient's food in a panel and saves a change there, keeping th
   await fits(page);
   await panel.getByRole("button", { name: s("action_label_used_up", { name: `${food} pearled` }) }).click();
   await expect(panel.getByText(s("food_none_in_stock"))).toBeVisible();
-  // The recipe's own In stock column follows.
-  await expect(page.getByText(t("none_in_stock")).filter({ visible: !isMobile })).toHaveCount(1);
+  // What the recipe says is in stock follows. On a phone the panel is over it, so it is read there too, not seen.
+  await expect(page.locator("table").first()).toContainText(`/ ${new Intl.NumberFormat(language, { style: "unit", unit: "gram" }).format(0)}`);
   await panel.getByRole("tab", { name: t("tab_food") }).click();
   await expect(name).toHaveValue(`${food} pearled`);
 

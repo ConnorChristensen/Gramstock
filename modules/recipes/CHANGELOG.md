@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: the recipe page says "Amount / in stock" in one column, as a template's page and the design do, in place of the "In stock" column (E8).
 - Screens: the recipe page, cook mode's gather list and the paste preview list each food once, its amounts added up; steps keep their own (E1, E11).
 - Screens: `RecipePage` and `TemplatePage` take a `nutrition` slot, another module's card under the steps, which can open a food beside the page.
 - Screens: `RecipeEditor`'s `onSaved` says whether the saved recipe is still unconverted, so a shell can return to the planned meal it was opened from (E9a).
