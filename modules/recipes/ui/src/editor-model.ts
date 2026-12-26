@@ -3,10 +3,9 @@
 // clamped, and nothing that was entered is silently dropped.
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { FoodId, newId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
-import { normalizeText } from "@gramstock/shared/text";
+import { foldedWords, normalizeText } from "@gramstock/shared/text";
 import type { RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { numberText } from "./format.ts";
-import { isUsable } from "./usable.ts";
 
 export const MAX_NAME = 200;
 export const MAX_STEP_TEXT = 4000;
@@ -25,11 +24,17 @@ export interface Line {
   readonly amount: string;
   readonly optional: boolean;
   readonly note: string;
+  /** E9a: the pasted line it came from; null for one added here. */
+  readonly original: string | null;
+  /** The metric amount that line states, while the line waits for its food. */
+  readonly stated: { readonly amount: number; readonly measure: Measure } | null;
 }
 
 export interface Step {
   readonly id: RecipeStepId;
   readonly text: string;
+  /** E9a: the pasted paragraph it came from. */
+  readonly original: string | null;
   readonly lines: readonly Line[];
 }
 
@@ -41,11 +46,11 @@ export interface Draft {
 }
 
 export function newStep(): Step {
-  return { id: newId(RecipeStepId), text: "", lines: [] };
+  return { id: newId(RecipeStepId), text: "", original: null, lines: [] };
 }
 
 export function newLine(): Line {
-  return { id: newId(RecipeIngredientId), food: null, amount: "", optional: false, note: "" };
+  return { id: newId(RecipeIngredientId), food: null, amount: "", optional: false, note: "", original: null, stated: null };
 }
 
 /** A step as it is added, with one empty line ready to type the first ingredient on. */
@@ -65,10 +70,18 @@ export function draftOf(view: RecipeViewWire, locale: string): Draft {
     steps: view.steps.map((step) => ({
       id: step.id,
       text: step.text,
+      original: step.original_text,
       lines: view.ingredients
-        .filter(isUsable)
         .filter((row) => row.step_id === step.id)
-        .map((row) => ({ id: row.id, food: { kind: "existing", id: row.food_id }, amount: numberText(row.amount, locale), optional: row.optional, note: row.note ?? "" })),
+        .map((row) => ({
+          id: row.id,
+          food: row.food_id === null ? null : { kind: "existing", id: row.food_id },
+          amount: numberText(row.amount, locale),
+          optional: row.optional,
+          note: row.note ?? "",
+          original: row.original_text,
+          stated: view.stated.find((stated) => stated.ingredient_id === row.id) ?? null,
+        })),
     })),
   };
 }
@@ -135,6 +148,25 @@ export function lineNeighbour(draft: Draft, id: RecipeIngredientId, by: -1 | 1):
   return next === undefined ? null : { stepId: next.id, index: by === 1 ? 0 : next.lines.length };
 }
 
+/** E9a: a pasted line of an unconverted recipe that lacks its food or its amount. It can be saved as it is. */
+export function isUnfinished(line: Line): boolean {
+  return line.original !== null && (line.food === null || line.amount.trim() === "");
+}
+
+/** Choosing a food fills in the amount its pasted line states, if that is in the food's measure and nothing is typed. */
+export function chooseFood(line: Line, food: LineFood | null, measure: Measure | undefined, locale: string): Partial<Omit<Line, "id">> {
+  const { stated } = line;
+  return line.amount.trim() === "" && food !== null && stated !== null && stated.measure === measure ? { food, amount: numberText(stated.amount, locale) } : { food };
+}
+
+/** Whether a pasted line has every word of a food's name in it, a simple plural included: such foods are offered first. */
+export function mayMean(original: string, foodName: string): boolean {
+  const words = foldedWords(original);
+  const plural = (word: string, of: string) => word === `${of}s` || word === `${of}es` || word === `${of}en` || (of.endsWith("y") && word === `${of.slice(0, -1)}ies`);
+  const wanted = foldedWords(foodName);
+  return wanted.length > 0 && wanted.every((name) => words.some((word) => word === name || plural(word, name) || plural(name, word)));
+}
+
 /** The categories the recipe will make, each once. */
 export function newFoods(draft: Draft): Extract<LineFood, { kind: "new" }>[] {
   const found = new Map<FoodId, Extract<LineFood, { kind: "new" }>>();
@@ -186,7 +218,7 @@ export interface Contents {
   readonly no_cooking: boolean;
   readonly finished_weight_g: number | null;
   readonly steps: { id: RecipeStepId; text: string }[];
-  readonly ingredients: { id: RecipeIngredientId; step_id: RecipeStepId; food_id: FoodId; amount: number; optional: boolean; note: string | null }[];
+  readonly ingredients: { id: RecipeIngredientId; step_id: RecipeStepId; food_id: FoodId | null; amount: number | null; optional: boolean; note: string | null }[];
 }
 
 export type Read = { readonly ok: true; readonly value: Contents } | { readonly ok: false; readonly problems: readonly Problem[] };
@@ -194,7 +226,7 @@ export type Read = { readonly ok: true; readonly value: Contents } | { readonly 
 const clean = (text: string): string => normalizeText(text).trim();
 
 /** A line nothing was entered on. It stands for no ingredient, since a step may have none (E1). */
-const isBlank = (line: Line): boolean => line.food === null && line.amount.trim() === "" && !line.optional && clean(line.note) === "";
+const isBlank = (line: Line): boolean => line.original === null && line.food === null && line.amount.trim() === "" && !line.optional && clean(line.note) === "";
 
 /** A typed amount: up to 3 decimals, either decimal separator, above 0. */
 function amountOf(text: string): number | null {
@@ -206,8 +238,12 @@ function amountOf(text: string): number | null {
   return value > 0 ? value : null;
 }
 
-/** `archived` are the foods that were deleted from the food list. */
-export function readDraft(draft: Draft, archived: ReadonlySet<FoodId>): Read {
+/**
+ * `archived` are the foods that were deleted from the food list. In an `unconverted` recipe (E9a) a pasted line may
+ * be left unfinished, and while one is, no finished weight is sent.
+ */
+export function readDraft(draft: Draft, archived: ReadonlySet<FoodId>, unconverted = false): Read {
+  const waiting = unconverted && draft.steps.some((step) => step.lines.some(isUnfinished));
   const problems: Problem[] = [];
   const name = clean(draft.name);
   if (name === "") {
@@ -216,7 +252,7 @@ export function readDraft(draft: Draft, archived: ReadonlySet<FoodId>): Read {
     problems.push({ at: "name", code: "name_too_long" });
   }
   // A "no cooking" recipe's weight is the sum of its ingredients, so what was typed is not sent (E3).
-  const typedWeight = draft.noCooking ? "" : draft.weight.trim();
+  const typedWeight = draft.noCooking || waiting ? "" : draft.weight.trim();
   const weight = typedWeight === "" ? null : amountOf(typedWeight);
   if (typedWeight !== "" && weight === null) {
     problems.push({ at: "weight", code: "weight_invalid" });
@@ -246,14 +282,18 @@ export function readDraft(draft: Draft, archived: ReadonlySet<FoodId>): Read {
       const problem = (code: ProblemCode) => {
         problems.push({ at: "line", step: number, line: lineIndex + 1, lineId: line.id, food: line.food?.id ?? null, code });
       };
-      if (line.food === null) {
+      const mayWait = unconverted && line.original !== null;
+      // An amount is in its food's unit, so one typed needs the food chosen.
+      if (line.food === null && (!mayWait || line.amount.trim() !== "")) {
         problem("food_required");
-      } else if (line.food.kind === "existing" && archived.has(line.food.id)) {
+      } else if (line.food?.kind === "existing" && archived.has(line.food.id)) {
         problem("food_archived");
       }
       const amount = amountOf(line.amount);
       if (line.amount.trim() === "") {
-        problem("amount_required");
+        if (!mayWait) {
+          problem("amount_required");
+        }
       } else if (amount === null) {
         problem("amount_invalid");
       }
@@ -261,8 +301,8 @@ export function readDraft(draft: Draft, archived: ReadonlySet<FoodId>): Read {
       if (note.length > MAX_NOTE) {
         problem("note_too_long");
       }
-      if (line.food !== null && amount !== null) {
-        ingredients.push({ id: line.id, step_id: step.id, food_id: line.food.id, amount, optional: line.optional, note: note === "" ? null : note });
+      if (mayWait || (line.food !== null && amount !== null)) {
+        ingredients.push({ id: line.id, step_id: step.id, food_id: line.food?.id ?? null, amount, optional: line.optional, note: note === "" ? null : note });
       }
     }
   }

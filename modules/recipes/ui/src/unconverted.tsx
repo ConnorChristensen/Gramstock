@@ -1,7 +1,7 @@
 "use client";
 // A pasted recipe that isn't converted yet (E9a): each line as it was pasted with the food found for it, the steps
 // with their lines, and the original to copy. Nothing is calculated from it, so there is no weight, stock or cooking.
-import { Copy } from "lucide-react";
+import { Copy, Scale } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { IngredientWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
@@ -65,7 +65,16 @@ export function Unconverted(props: Props) {
           </p>
           <a href={`/foods/${view.recipe.output_food_id}`} className="w-fit py-1 text-sm underline">{t("dish_link", { name: view.recipe.name })}</a>
         </div>
-        <div className="flex flex-wrap gap-2">{props.action}</div>
+        <div className="flex flex-wrap gap-2">
+          {props.action}
+          {/* E9a: converting is done in the editor, by hand. */}
+          <Button asChild className="h-11 px-4">
+            <a href={`/recipes/${view.recipe.id}/edit`}>
+              <Scale className="size-4" aria-hidden="true" />
+              {t("convert")}
+            </a>
+          </Button>
+        </div>
       </div>
       <div className={`${CARD} p-4`}>
         <h2 className="font-medium">{t("not_converted_title")}</h2>

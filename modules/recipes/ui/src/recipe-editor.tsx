@@ -15,14 +15,17 @@ import { useRecipesApi } from "./api.tsx";
 import {
   addLine,
   addStep,
+  chooseFood,
   draftOf,
   emptyDraft,
+  isUnfinished,
   lineNeighbour,
   MAX_INGREDIENTS,
   MAX_NAME,
   MAX_NOTE,
   MAX_STEPS,
   MAX_STEP_TEXT,
+  mayMean,
   moveLine,
   moveStep,
   newFood,
@@ -35,6 +38,7 @@ import {
   setStepText,
   type Draft,
   type Line,
+  type LineFood,
   type Problem,
   type ProblemCode,
   type Step,
@@ -84,10 +88,6 @@ function Loader(props: RecipeEditorProps & { t: RecipesMessages; id: RecipeId; o
   if (original.recipe.archived_at !== null) {
     return <Notice t={t} text={t("recipe_deleted")} />;
   }
-  // The editor shows lines with a food and an amount only, so a save would drop the others.
-  if (original.recipe.unconverted) {
-    return <Notice t={t} text={t("refused_not_converted")} />;
-  }
   return <Editor {...props} original={original} latest={recipe.data ?? original} />;
 }
 
@@ -96,6 +96,9 @@ type Dragged = { readonly kind: "step"; readonly id: RecipeStepId } | { readonly
 /** What a row needs to show and change itself. */
 interface Shared {
   readonly t: RecipesMessages;
+  readonly locale: string;
+  readonly unconverted: boolean;
+  readonly showOriginals: boolean;
   readonly draft: Draft;
   readonly change: (next: (draft: Draft) => Draft) => void;
   readonly problems: readonly Problem[];
@@ -150,7 +153,12 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
       .map((view): FoodChoice => ({ food: { kind: "existing", id: view.food.id }, kind: view.kind, label: labelOf(view) })),
   ];
 
-  const read = readDraft(draft, archived);
+  // E9a: pasted lines can wait for their food and amount.
+  const unconverted = original?.recipe.unconverted === true;
+  const waiting = unconverted ? draft.steps.flatMap((step) => step.lines).filter(isUnfinished).length : 0;
+  const pasted = draft.steps.some((step) => step.original !== null || step.lines.some((line) => line.original !== null));
+  const [showOriginals, setShowOriginals] = useState(true);
+  const read = readDraft(draft, archived, unconverted);
   const problems = read.ok ? [] : read.problems;
   // Nothing is called wrong before Save is pressed, except what is wrong with what is already stored.
   const shown = submitted ? problems : problems.filter((problem) => problem.code === "food_archived");
@@ -181,7 +189,9 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
         }
       }
       if (original === null) {
-        await api.recipes.createRecipe.call({ id: recipeId, output_food_id: dishId, ...read.value });
+        // Only a pasted line can lack a food or an amount, and a new recipe has none.
+        const ingredients = read.value.ingredients.flatMap((row) => (row.food_id === null || row.amount === null ? [] : [{ ...row, food_id: row.food_id, amount: row.amount }]));
+        await api.recipes.createRecipe.call({ id: recipeId, output_food_id: dishId, ...read.value, ingredients });
       } else {
         await api.recipes.updateRecipe.call({ id: recipeId, expected_updated_at: original.recipe.updated_at, ...read.value });
       }
@@ -237,7 +247,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
   };
   const nameProblem = shown.find((problem) => problem.at === "name");
   const weightProblem = shown.find((problem) => problem.at === "weight");
-  const shared: Shared = { t, draft, change, problems: shown, refused, views, labelOf, choices, foodsLoading: listed.data === undefined, foodsFailed: listed.isError, made, dragged, onDrag: setDragged };
+  const shared: Shared = { t, locale, unconverted, showOriginals, draft, change, problems: shown, refused, views, labelOf, choices, foodsLoading: listed.data === undefined, foodsFailed: listed.isError, made, dragged, onDrag: setDragged };
   const back = original === null ? "/recipes" : `/recipes/${recipeId}`;
 
   return (
@@ -283,10 +293,10 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
           <div className="flex flex-col gap-1.5 text-sm">
             <label htmlFor={`${id}-weight`} className="font-medium">{t("weight_label")}</label>
             <div className="relative w-40">
-              <Input id={`${id}-weight`} className="h-11 pe-8 text-end" inputMode="decimal" disabled={draft.noCooking} aria-invalid={weightProblem !== undefined} value={draft.noCooking ? "" : draft.weight} onChange={(event) => { const weight = event.target.value; change((current) => ({ ...current, weight })); }} />
+              <Input id={`${id}-weight`} className="h-11 pe-8 text-end" inputMode="decimal" disabled={draft.noCooking || waiting > 0} aria-invalid={weightProblem !== undefined} value={draft.noCooking || waiting > 0 ? "" : draft.weight} onChange={(event) => { const weight = event.target.value; change((current) => ({ ...current, weight })); }} />
               <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true">{"g"}</span>
             </div>
-            <span className="text-muted-foreground">{t("weight_hint")}</span>
+            <span className="text-muted-foreground">{t(waiting > 0 ? "weight_unconverted" : "weight_hint")}</span>
             {weightProblem === undefined ? null : <FieldError text={sayProblem(t, weightProblem.code)} />}
             <label className="flex min-h-11 items-center gap-2 font-medium md:min-h-8">
               <input type="checkbox" className="size-5" checked={draft.noCooking} onChange={(event) => { const noCooking = event.target.checked; change((current) => ({ ...current, noCooking })); }} />
@@ -296,12 +306,20 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
         </div>
 
         <div className="flex flex-col gap-3">
-          <div>
-            <h2 className="font-semibold">
-              {t("steps_and_ingredients")}
-              <Required />
-            </h2>
-            <p className="text-sm text-muted-foreground">{t("steps_hint")}</p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0 flex-1 basis-64">
+              <h2 className="font-semibold">
+                {t("steps_and_ingredients")}
+                <Required />
+              </h2>
+              <p className="text-sm text-muted-foreground">{t("steps_hint")}</p>
+              {waiting === 0 ? null : <p role="status" className="text-sm font-medium">{t("unfinished_count", { count: waiting })}</p>}
+            </div>
+            {pasted ? (
+              <Button type="button" variant="outline" className="h-11 px-4 md:h-9" onClick={() => { setShowOriginals((shown) => !shown); }}>
+                {t(showOriginals ? "hide_originals" : "show_originals")}
+              </Button>
+            ) : null}
           </div>
           {draft.steps.map((step, index) => <StepCard key={step.id} {...shared} step={step} index={index} added={added} onAdd={setAdded} />)}
           <div>
@@ -454,6 +472,7 @@ function StepCard(props: Shared & { step: Step; index: number; added: RecipeIngr
             onChange={(event) => { const text = event.target.value; change((current) => setStepText(current, step.id, text)); }}
           />
           {problem === undefined ? null : <FieldError text={sayProblem(t, problem.code)} />}
+          {!props.showOriginals || step.original === null || step.original === step.text ? null : <p className="text-sm text-muted-foreground break-words whitespace-pre-line" dir="auto">{t("original_line", { text: step.original })}</p>}
         </div>
       </div>
     </div>
@@ -477,8 +496,16 @@ function LineRow(props: Shared & { step: Step; line: Line; at: number; focusFood
       change((current) => moveLine(current, line.id, to.stepId, to.index));
     }
   };
+  const waits = props.unconverted && isUnfinished(line);
+  // E9a: the foods the pasted line may mean come first while it has none.
+  const { original } = line;
+  const meant = (choice: FoodChoice) => (original !== null && mayMean(original, views.get(choice.food.id)?.food.name ?? choice.label) ? 0 : 1);
+  const choices = original === null || line.food !== null ? props.choices : props.choices.toSorted((a, b) => meant(a) - meant(b));
+  const choose = (food: LineFood | null) => {
+    set(chooseFood(line, food, food === null ? undefined : food.kind === "new" ? food.measure : views.get(food.id)?.food.measure, props.locale));
+  };
   return (
-    <li data-drag-row className="flex flex-col gap-2 p-3" {...dropZone(props.dragged, "line", (item) => { if (item.kind === "line") { change((current) => moveLine(current, item.id, step.id, at)); } })}>
+    <li data-drag-row className={`flex flex-col gap-2 p-3 ${waits ? "bg-amber-50 dark:bg-amber-950/30" : ""}`} {...dropZone(props.dragged, "line", (item) => { if (item.kind === "line") { change((current) => moveLine(current, item.id, step.id, at)); } })}>
       <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
         <div className="flex items-center">
           <Handle label={t("line_drag", { name })} item={{ kind: "line", id: line.id }} onDrag={props.onDrag} />
@@ -496,10 +523,10 @@ function LineRow(props: Shared & { step: Step; line: Line; at: number; focusFood
             autoFocus={props.focusFood}
             isNew={isNew}
             invalid={bad("food_required", "food_archived") || refused !== null}
-            choices={props.choices}
+            choices={choices}
             loading={props.foodsLoading}
             failed={props.foodsFailed}
-            onChoose={(food) => { set({ food }); }}
+            onChoose={choose}
             onCreate={(typed) => { set({ food: newFood(typed) }); }}
           />
         </div>
@@ -531,6 +558,8 @@ function LineRow(props: Shared & { step: Step; line: Line; at: number; focusFood
         </label>
         <Input className="h-11 min-w-40 flex-1 md:h-9" aria-label={t("note_label", { name })} aria-invalid={bad("note_too_long")} placeholder={t("note_placeholder")} value={line.note} onChange={(event) => { set({ note: event.target.value }); }} />
       </div>
+      {!props.showOriginals || original === null ? null : <p className="text-sm text-muted-foreground break-words" dir="auto">{t("original_line", { text: original })}</p>}
+      {waits ? <p className="text-sm font-medium">{t(line.food === null ? "needs_food_and_amount" : "needs_amount")}</p> : null}
       {problems.map((problem) => <FieldError key={problem.code} text={sayProblem(t, problem.code)} />)}
       {refused === null ? null : <FieldError text={refused} />}
     </li>

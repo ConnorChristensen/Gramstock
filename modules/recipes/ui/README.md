@@ -16,7 +16,7 @@ The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the pas
 | `src/past-dates.tsx`, `src/date-answers.ts` | E8a, D7a: the warning about food past its date, and the question before cooking, with answers the browser tab keeps until the cook is saved, stopped or cancelled |
 | `src/ingredient-notes.ts` | What is said under an ingredient, on the page and in cook mode |
 | `src/undo-cook.tsx`, `src/last-cooked.ts` | When a recipe was last cooked, with undo or why it can't be (F8a) |
-| `src/recipe-editor.tsx` | The editor: saved whole, with a category made in place just before (B16), moving by buttons and by dragging, delete |
+| `src/recipe-editor.tsx` | The editor: saved whole, with a category made in place just before (B16), moving by buttons and by dragging, delete. For a pasted recipe, each original line, what is still unfinished, and the likely foods first (E9a) |
 | `src/editor-model.ts` | What is typed and what can be done to it, as pure functions |
 | `src/template-page.tsx`, `src/times.ts` | E12: a template to read: each part with the foods in the house for it, and the steps, at a multiplier; reading and stepping the multiplier in `times.ts` |
 | `src/template-editor.tsx`, `src/template-model.ts` | E12: a template's name and parts, saved whole; the state and its checks in the model |

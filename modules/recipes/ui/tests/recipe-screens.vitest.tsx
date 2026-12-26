@@ -116,6 +116,7 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
     finished: { weight_g: 500, estimated: true },
     loop: null,
     last_cook: null,
+    stated: [],
   };
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {

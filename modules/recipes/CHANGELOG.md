@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: "Convert" on an unconverted recipe opens the editor, which shows each pasted line, shades what still lacks a food or an amount, offers the likely foods first, fills in a stated metric amount and saves part way (E9a).
 - Contract version 0.14.0, breaking: `updateRecipe` saves an unconverted recipe part by part, its pasted lines with or without a food and an amount, and marks it converted once every line has both (E9a). A view carries `stated`.
 - Contract version 0.13.0, breaking: `readPasted` gives each step's text (`steps.texts`, in place of `count`) and the step each line goes in. Screens: the paste screen previews the recipe, drawn with the parts of the recipe's pages.
 - Screens: `ImportPage` pastes a recipe (E9a). An unconverted recipe is marked in the list, and its page shows each line as pasted with its food, the steps, and the original to copy; it offers no cooking or editing.

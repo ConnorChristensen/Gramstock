@@ -4,6 +4,8 @@ import { FoodId, newId } from "@gramstock/shared/ids";
 import {
   addLine,
   addStep,
+  chooseFood,
+  mayMean,
   emptyDraft,
   lineNeighbour,
   moveLine,
@@ -135,4 +137,26 @@ test("a new category is made once however many lines use it, and they share its 
   draft = setNewMeasure(draft, food.id, "ml");
   expect(newFoods(draft)[0]).toMatchObject({ name: "Test Beans", measure: "ml" });
   expect([lineAt(draft, 0, 0), lineAt(draft, 1, 0)].map((line) => line.food?.kind === "new" && line.food.measure)).toEqual(["ml", "ml"]);
+});
+
+test("E9a: a pasted line may wait in an unconverted recipe, and is never dropped", () => {
+  const start = filled();
+  const line = lineAt(start, 0, 0);
+  const waiting = setLine(start, line.id, { food: null, amount: "", original: "1 cup mystery" });
+  const read = readDraft({ ...waiting, weight: "500" }, new Set(), true);
+  expect(read.ok ? [read.value.finished_weight_g, read.value.ingredients[0]] : read.problems).toEqual([null, { id: line.id, step_id: stepAt(start, 0).id, food_id: null, amount: null, optional: false, note: null }]);
+  // In a converted recipe it has to be finished, and an amount needs its food.
+  expect(readDraft(waiting, new Set()).ok).toBe(false);
+  expect(readDraft(setLine(waiting, line.id, { amount: "5" }), new Set(), true).ok).toBe(false);
+});
+
+test("choosing a food fills in the amount the pasted line states, in the food's measure", () => {
+  const line = { ...lineAt(emptyDraft(), 0, 0), original: "250 g mystery", stated: { amount: 250, measure: "g" } as const };
+  expect(chooseFood(line, existing, "g", "en")).toEqual({ food: existing, amount: "250" });
+  expect(chooseFood(line, existing, "ml", "en")).toEqual({ food: existing });
+  expect(chooseFood({ ...line, amount: "10" }, existing, "g", "en")).toEqual({ food: existing });
+  expect(chooseFood({ ...line, stated: null }, existing, "g", "en")).toEqual({ food: existing });
+  expect(mayMean("3/4 cup packed brown sugar", "Brown sugar")).toBe(true);
+  expect(mayMean("3 ripe bananas", "Banana")).toBe(true);
+  expect(mayMean("coconut milk", "Oat milk")).toBe(false);
 });

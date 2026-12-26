@@ -281,3 +281,42 @@ test("pastes a recipe, watches what comes of it and reads it unconverted", async
   await expect(panel.getByText(plan("unconverted_meal"))).toBeVisible();
   await expect(panel.getByRole("link", { name: plan("start_cooking") })).toHaveCount(0);
 });
+
+test("converts a pasted recipe from its page, part by part, until it can be cooked", async ({ page, locale }) => {
+  const language = languageOf(locale);
+  const t = recipesMessages(language);
+  const flour = uniqueName("Flour");
+  const fruit = uniqueName("Fruit");
+  const name = uniqueName("Loaf");
+  await seedProduct(flour, "g");
+  await seedProduct(fruit, "g");
+
+  await page.goto("/recipes/import");
+  await page.getByRole("textbox", { name: t("name_label") }).fill(name);
+  await page.getByRole("textbox", { name: t("ingredients") }).fill(`1 cup ${flour}\n250 g mystery`);
+  await page.getByRole("textbox", { name: t("steps") }).fill("Mix.");
+  await page.getByRole("button", { name: t("import_recipe") }).click();
+
+  await page.getByRole("link", { name: t("convert") }).click();
+  await expect(page.getByText(t("original_line", { text: `1 cup ${flour}` }))).toBeVisible();
+  await expect(page.getByText(t("unfinished_count", { count: 2 }))).toBeVisible();
+  await fits(page);
+  const amounts = page.getByRole("list", { name: t("step_ingredients", { number: 1 }) }).locator("input[inputmode=decimal]");
+  const save = page.getByRole("button", { name: t("save"), exact: true });
+
+  // One line done: it saves, and stays unconverted.
+  await amounts.nth(0).fill("120");
+  await save.click();
+  await expect(page.getByText(t("not_converted"), { exact: true })).toBeVisible();
+
+  // Choosing the food for the other fills in the grams its line states.
+  await page.getByRole("link", { name: t("convert") }).click();
+  await expect(amounts.nth(0)).toHaveValue("120");
+  await page.getByRole("combobox", { name: t("food_label") }).nth(1).fill(fruit);
+  await page.getByRole("option", { name: new RegExp(fruit) }).first().click();
+  await expect(amounts.nth(1)).toHaveValue("250");
+  await save.click();
+
+  await expect(page.getByRole("link", { name: t("start_cooking") })).toBeVisible();
+  await expect(page.getByText(t("not_converted"), { exact: true })).toHaveCount(0);
+});
