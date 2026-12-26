@@ -4,6 +4,25 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-26: Energy is kJ by default in Australia and New Zealand
+- **Decision:** until a person chooses, energy shows in kJ in a household whose country is Australia or New Zealand, and in kcal everywhere else.
+- **Alternatives:** kcal everywhere until chosen.
+- **Why:** packs there state energy in kJ, with kcal only as an optional addition ([Food Standards Code, Standard 1.2.8, section 6(1)(d)](https://www.legislation.gov.au/F2015L00395/2026-04-30/2026-04-30/text/original/epub/OEBPS/document_1/document_1.html), as in force on 30 April 2026, read on 26 December 2026). L5 takes the default from the country.
+- **Given up:** other countries that may label in kJ are not listed until their rules are checked.
+- **Affects:** L5.
+
+## 2026-12-26: Choices made while building nutrition's first screens, not yet confirmed
+- **Decision:** chosen by the builder where no requirement or design said, for the user to confirm or change:
+  - The food form's energy box is in the person's unit: in kJ for someone who reads kJ, kept in kcal. A box left as it was keeps its saved value exactly.
+  - A box left as it was also keeps where its value came from; a typed one counts as copied from the label.
+  - For a food measured in grams, a value over 100 g, or 900 kcal, per 100 g is refused. A food measured in ml has no such limit.
+  - The switch in settings takes effect on Save, like the other settings.
+  - "Energy unit" is left out while nutrition is off.
+- **Alternatives:** a kcal box for everyone; a switch that saves on touch.
+- **Why:** L5 shows energy in the person's unit and packs print their own, so a kcal box would mean converting by hand. The rest is the smallest choice that keeps what the person typed.
+- **Given up:** energy typed in kJ is rounded to a thousandth of a kcal.
+- **Affects:** A4, B3, L5.
+
 ## 2026-12-26: A dish's food-group grams are saved as a range
 - **Decision:** the grams of a food group per 100 g are saved with cooked batches and ended days as a minimum, average and maximum.
 - **Alternatives:** one number, the average.
