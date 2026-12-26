@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, PersonId } from "@gramstock/shared/ids";
+import { FoodId, PersonId, RecipeId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { Per100 } from "./nutrients.ts";
 import { EnergyUnit, FoodValueSource } from "./records.ts";
@@ -95,6 +95,47 @@ export const FoodNutrition = z.object({
   accuracy: Accuracy,
 });
 export type FoodNutrition = z.infer<typeof FoodNutrition>;
+
+export const GetRecipeNutritionInput = z.object({ recipe_id: RecipeId });
+export type GetRecipeNutritionInput = z.input<typeof GetRecipeNutritionInput>;
+
+/** How wide a range each nutrient gets from one cause, in the figures' own basis. A nutrient that isn't known adds nothing. */
+export const Spread = z.record(NutrientCode, z.number().nonnegative());
+export type Spread = z.infer<typeof Spread>;
+
+/** E1a: a generic ingredient, and what it adds to the recipe's range. */
+export const RangeShare = z.object({
+  food_id: FoodId,
+  /** The category's energy per 100 of this. */
+  per: Measure,
+  energy: NutrientValue,
+  source: RangeSource,
+  /** How many products are behind that energy. */
+  products: z.int().nonnegative(),
+  adds: Spread,
+});
+export type RangeShare = z.infer<typeof RangeShare>;
+
+/** E6: why nothing at all can be calculated from a recipe. */
+export const RecipeProblem = z.discriminatedUnion("code", [
+  /** E5: `food_ids` are the ingredients the loop goes through. */
+  z.object({ code: z.literal("loop"), food_ids: z.array(FoodId).min(1) }),
+  z.object({ code: z.literal("no_ingredients") }),
+  /** E9a: the pasted lines that still lack a food or an amount. */
+  z.object({ code: z.literal("unconverted"), lines: z.array(z.object({ food_id: FoodId.nullable(), text: z.string().nullable() })) }),
+]);
+export type RecipeProblem = z.infer<typeof RecipeProblem>;
+
+/** E4: per 100 g of finished dish. */
+export const RecipeNutrition = z.object({
+  recipe_id: RecipeId,
+  values: NutrientValues,
+  accuracy: Accuracy,
+  problem: RecipeProblem.nullable(),
+  /** The generic ingredients, at any depth, the widest in energy first. */
+  ranges: z.array(RangeShare),
+});
+export type RecipeNutrition = z.infer<typeof RecipeNutrition>;
 
 /** B11: a product with no value for some of the nutrients, in the order they are listed. */
 export const Gap = z.object({ food_id: FoodId, missing: z.array(NutrientCode).min(1) });

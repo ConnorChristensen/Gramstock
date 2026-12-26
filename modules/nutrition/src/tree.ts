@@ -1,18 +1,29 @@
-// Reads what a calculation needs through the ports. The calculations in `calc/` get plain data.
+// Reads what a calculation needs through the ports, level by level: the foods, what is inside their categories, and the
+// recipes of their dishes, each once. Then each food's figures are worked out from what was read; `calc/` gets plain data.
+import type { FoodView } from "@gramstock/catalog-contract/inputs";
+import type { CatalogForNutrition, RecipesForNutrition, StockForNutrition } from "@gramstock/nutrition-contract/ports";
+import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
+import type { NutrientValues, ValueRange } from "@gramstock/nutrition-contract/values";
+import type { RecipeView } from "@gramstock/recipes-contract/inputs";
+import { rateOf } from "@gramstock/shared/amounts/density";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import type { Measure } from "@gramstock/shared/amounts/shared";
-import { rateOf } from "@gramstock/shared/amounts/density";
-import type { CatalogForNutrition, StockForNutrition } from "@gramstock/nutrition-contract/ports";
-import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
 import type { FoodId } from "@gramstock/shared/ids";
-import type { NutrientCode } from "@gramstock/shared/nutrient-code";
+import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import type { RequestContext } from "@gramstock/shared/request-context";
-import type { CategoryProduct } from "./calc/category.ts";
+import { amountInMeasure } from "./amounts.ts";
+import { categoryFigures } from "./calc/category.ts";
+import type { CategoryFigures, CategoryProduct } from "./calc/category.ts";
+import { eachNutrient } from "./calc/figures.ts";
+import { EXACT, mergeAccuracy, recipeFigures, spreadOf } from "./calc/recipe.ts";
+import type { Figures } from "./calc/recipe.ts";
 
 export interface TreeDependencies {
   readonly storage: NutritionStorage;
   readonly catalog: CatalogForNutrition;
   readonly stock: StockForNutrition | null;
+  /** Null without the recipes module: a dish then has no figures. */
+  readonly recipes: RecipesForNutrition | null;
 }
 
 /** A food's own known values, as plain numbers. */
@@ -24,28 +35,192 @@ export async function ownValues(tx: NutritionTransaction, food: FoodId): Promise
   return values;
 }
 
-/** The products inside a category at any depth, not archived, ready for its range. */
-export async function productsInside(deps: TreeDependencies, context: RequestContext, category: { readonly id: FoodId; readonly measure: Measure }): Promise<CategoryProduct[]> {
-  const { storage, catalog, stock } = deps;
-  const inside = (await catalog.descendants(context, { id: category.id })).filter((view) => view.kind === "product" && view.food.archived_at === null);
-  const ids = inside.map((view) => view.food.id);
-  const stocked = new Set(stock === null || ids.length === 0 ? [] : await stock.inStockProducts(context, { among: ids }));
-  const mixed = inside.filter((view) => view.food.measure !== category.measure).map((view) => view.food.id);
-  const densities = new Map((mixed.length === 0 ? [] : await catalog.densities(context, { ids: mixed })).map((view) => [view.food_id, view]));
-  const rate = (id: FoodId, measure: Measure): number | null => {
-    if (measure === category.measure) {
+/** Figures of which nothing is known, naming the food that lacks them. */
+export function unknownValues(food: FoodId): NutrientValues {
+  return eachNutrient(() => ({ status: "unknown", missing: [food] }));
+}
+
+function ownFigures(food: FoodId, values: Partial<Readonly<Record<NutrientCode, number>>>): Figures {
+  return {
+    values: eachNutrient((code) => {
+      const value = values[code];
+      return value === undefined ? { status: "unknown", missing: [food] } : { status: "known", range: { min: value, avg: value, max: value } };
+    }),
+    accuracy: EXACT,
+    spreads: new Map(),
+  };
+}
+
+/** A recipe's lines to calculate with. None while it can't be calculated: in a loop (E5), unconverted (E9a) or deleted. */
+export function linesOf(view: RecipeView): { food_id: FoodId; amount: number }[] {
+  if (view.loop !== null || view.recipe.unconverted || view.recipe.archived_at !== null) {
+    return [];
+  }
+  return view.ingredients.flatMap((row) => (row.food_id === null || row.amount === null ? [] : [{ food_id: row.food_id, amount: amountInMeasure(row.amount) }]));
+}
+
+interface Member {
+  readonly id: FoodId;
+  readonly in_stock: boolean;
+  readonly rate: number | null;
+}
+
+type Node =
+  | { readonly kind: "product"; readonly view: FoodView; readonly values: Partial<Readonly<Record<NutrientCode, number>>> }
+  | { readonly kind: "dish"; readonly view: FoodView; readonly recipe: RecipeView | null }
+  | { readonly kind: "category"; readonly view: FoodView; readonly members: readonly Member[] };
+
+export interface CategoryResult extends CategoryFigures {
+  readonly members: readonly Member[];
+}
+
+/** One request's reading. `load` before asking about a food. */
+export function openTree(deps: TreeDependencies, context: RequestContext) {
+  const { storage, catalog, stock, recipes } = deps;
+  const nodes = new Map<FoodId, Node>();
+  const computed = new Map<FoodId, Figures>();
+  const categories = new Map<FoodId, CategoryResult>();
+
+  /** How a value per 100 of `measure` becomes one per 100 of `into`. Never the assumed density (B8a). */
+  function rate(into: Measure, measure: Measure, density: Awaited<ReturnType<CatalogForNutrition["densities"]>>[number] | undefined): number | null {
+    if (measure === into) {
       return 1;
     }
-    const density = densities.get(id);
-    // Never the assumed density (B8a): a range doesn't mix units on an assumption.
-    return density?.kind === "own" || density?.kind === "inherited" ? rateOf(category.measure, measure, density.density) : null;
-  };
-  // A dish has no rows of its own: its values come from its recipe.
-  return storage.transaction(async (tx) => {
-    const products: CategoryProduct[] = [];
-    for (const { food } of inside) {
-      products.push({ id: food.id, in_stock: stocked.has(food.id), values: await ownValues(tx, food.id), rate: rate(food.id, food.measure) });
+    return density?.kind === "own" || density?.kind === "inherited" ? rateOf(into, measure, density.density) : null;
+  }
+
+  async function dishRecipe(food: FoodId): Promise<RecipeView | null> {
+    const record = recipes === null ? null : await recipes.recipeOfFood(context, { food_id: food });
+    return recipes === null || record === null ? null : recipes.getRecipe(context, { id: record.id });
+  }
+
+  /** Reads one level, and says which foods the next one asks for. */
+  async function readLevel(ids: readonly FoodId[]): Promise<FoodId[]> {
+    const asked = await catalog.getFoods(context, { ids: [...ids] });
+    const views = new Map<FoodId, FoodView>(asked.map((view) => [view.food.id, view]));
+    const inside = new Map<FoodId, FoodView[]>();
+    for (const view of asked) {
+      if (view.kind === "category") {
+        const products = (await catalog.descendants(context, { id: view.food.id })).filter((member) => member.kind === "product" && member.food.archived_at === null);
+        inside.set(view.food.id, products);
+        for (const member of products) {
+          views.set(member.food.id, member);
+        }
+      }
     }
-    return products;
-  });
+    const fresh = [...views.values()].filter((view) => !nodes.has(view.food.id));
+    const own = fresh.filter((view) => view.kind === "product" && !view.product.prepared);
+    const values = await storage.transaction(async (tx) => {
+      const found = new Map<FoodId, Partial<Record<NutrientCode, number>>>();
+      for (const { food } of own) {
+        found.set(food.id, await ownValues(tx, food.id));
+      }
+      return found;
+    });
+    for (const view of own) {
+      nodes.set(view.food.id, { kind: "product", view, values: values.get(view.food.id) ?? {} });
+    }
+
+    const next = new Set<FoodId>();
+    for (const view of fresh) {
+      if (view.kind === "product" && view.product.prepared) {
+        const recipe = await dishRecipe(view.food.id);
+        nodes.set(view.food.id, { kind: "dish", view, recipe });
+        for (const line of recipe === null ? [] : linesOf(recipe)) {
+          next.add(line.food_id);
+        }
+      }
+    }
+
+    const members = [...new Set([...inside.values()].flatMap((products) => products.map((view) => view.food.id)))];
+    const stocked = new Set(stock === null || members.length === 0 ? [] : await stock.inStockProducts(context, { among: members }));
+    const mixed = [...inside].flatMap(([category, products]) => products.filter((member) => member.food.measure !== views.get(category)?.food.measure).map((member) => member.food.id));
+    const densities = new Map((mixed.length === 0 ? [] : await catalog.densities(context, { ids: [...new Set(mixed)] })).map((view) => [view.food_id, view]));
+    for (const view of asked) {
+      const products = inside.get(view.food.id);
+      if (products !== undefined) {
+        nodes.set(view.food.id, {
+          kind: "category",
+          view,
+          members: products.map(({ food }) => ({ id: food.id, in_stock: stocked.has(food.id), rate: rate(view.food.measure, food.measure, densities.get(food.id)) })),
+        });
+      }
+    }
+    return [...next].filter((id) => !nodes.has(id));
+  }
+
+  function categoryOf(id: FoodId, members: readonly Member[], path: ReadonlySet<FoodId>): CategoryResult {
+    const before = categories.get(id);
+    if (before !== undefined) {
+      return before;
+    }
+    const inner = new Set(path).add(id);
+    const products = members.map((member): CategoryProduct => {
+      const { values } = figuresOf(member.id, inner);
+      const known: Partial<Record<NutrientCode, ValueRange>> = {};
+      for (const code of NutrientCode.options) {
+        const value = values[code];
+        // A dish with a part unknown lacks the value: its known part says nothing of where the range ends.
+        if (value.status === "known") {
+          known[code] = value.range;
+        }
+      }
+      return { ...member, values: known };
+    });
+    const result = { ...categoryFigures(id, products), members };
+    categories.set(id, result);
+    return result;
+  }
+
+  function figuresOf(id: FoodId, path: ReadonlySet<FoodId> = new Set()): Figures {
+    const before = computed.get(id);
+    if (before !== undefined) {
+      return before;
+    }
+    const node = nodes.get(id);
+    // Recipes refuses a loop (E5); the path is a guard against one made while this was being read.
+    if (node === undefined || path.has(id)) {
+      return { values: unknownValues(id), accuracy: EXACT, spreads: new Map() };
+    }
+    let figures: Figures;
+    if (node.kind === "product") {
+      figures = ownFigures(id, node.values);
+    } else if (node.kind === "category") {
+      const result = categoryOf(id, node.members, path);
+      const used = result.used.map((product) => figuresOf(product.food_id, new Set(path).add(id)).accuracy);
+      const accuracy = mergeAccuracy([{ ...EXACT, generic: [id] }, ...used]);
+      figures = { values: result.values, accuracy, spreads: new Map([[id, spreadOf(result.values)]]) };
+    } else {
+      const lines = node.recipe === null ? [] : linesOf(node.recipe);
+      const finished = node.recipe?.finished.weight_g ?? null;
+      if (lines.length === 0 || finished === null || node.recipe === null) {
+        return { values: unknownValues(id), accuracy: EXACT, spreads: new Map() };
+      }
+      const inner = new Set(path).add(id);
+      figures = recipeFigures(
+        lines.map((line) => ({ amount: line.amount, figures: figuresOf(line.food_id, inner) })),
+        toNumber(finished),
+        node.recipe.finished.estimated,
+      );
+    }
+    computed.set(id, figures);
+    return figures;
+  }
+
+  return {
+    async load(ids: readonly FoodId[]): Promise<void> {
+      let pending = [...new Set(ids)].filter((id) => !nodes.has(id));
+      while (pending.length > 0) {
+        pending = await readLevel(pending);
+      }
+    },
+    /** A food that was loaded, or undefined when the catalog doesn't know it. */
+    view: (id: FoodId): FoodView | undefined => nodes.get(id)?.view,
+    figures: (id: FoodId): Figures => figuresOf(id),
+    /** A loaded category's range and what it was made of; null for any other food. */
+    category: (id: FoodId): CategoryResult | null => {
+      const node = nodes.get(id);
+      return node?.kind === "category" ? categoryOf(id, node.members, new Set()) : null;
+    },
+  };
 }

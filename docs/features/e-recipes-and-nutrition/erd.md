@@ -181,6 +181,7 @@ Plus what the values rest on, in `nutrition_cook` (`cook_id`, and `weight_estima
 | Per 100 g of finished dish (E4) | total ÷ finished weight × 100. Finished weight = the one recipes gives: `finished_weight_g`, else the ingredient sum it estimates (E3), in which a ml with no density counts as 1 g. The estimate stays one number: an assumed density makes the line's nutrients a range, not the weight, and the recipe says its weight is estimated (F11) ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-nutrition-uses-the-finished-weight-recipes-gives)) |
 | Range contributions (E1a) | for each generic ingredient and each assumed-density ingredient, (max − min) of its share, per nutrient |
 | Unknown nutrients (E6) | per nutrient: the ingredients, at any depth, with no value for it; that nutrient is unknown for the recipe, the others are still calculated |
+| A dish inside a category (E5a) | counts with its recipe's values; a nutrient its recipe knows only in part is one it lacks, as for any product (B5a) |
 | Can't calculate (E6) | the ingredients, at any depth, pasted and still without a weight (E9a), or in a loop, with what each is missing; then every nutrient is unknown. Nothing is calculated from a recipe with no ingredients that have an amount. A missing density never causes this (B8a) |
 
 ## Computed by recipes with stock (no tables)

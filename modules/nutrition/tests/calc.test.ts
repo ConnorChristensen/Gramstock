@@ -1,9 +1,13 @@
 // The calculations as plain data: adding up (E6) and a category's range (B5, B5a).
 import { expect, test } from "bun:test";
-import type { NutrientValue } from "@gramstock/nutrition-contract/values";
+import type { NutrientValue, NutrientValues } from "@gramstock/nutrition-contract/values";
 import { FoodId, newId } from "@gramstock/shared/ids";
+import type { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { categoryFigures } from "../src/calc/category.ts";
 import type { CategoryProduct } from "../src/calc/category.ts";
+import { eachNutrient } from "../src/calc/figures.ts";
+import { EXACT, recipeFigures, spreadOf } from "../src/calc/recipe.ts";
+import type { Figures } from "../src/calc/recipe.ts";
 import { sum } from "../src/calc/sum.ts";
 
 const known = (min: number, avg = min, max = avg): NutrientValue => ({ status: "known", range: { min, avg, max } });
@@ -20,7 +24,8 @@ test("ranges add end by end, and a missing piece makes the sum at least the rest
 const category = newId(FoodId);
 
 function product(energy: number | null, options: { in_stock?: boolean; fibre?: number; rate?: number | null } = {}): CategoryProduct {
-  const values = { ...(energy === null ? {} : { energy_kcal: energy }), ...(options.fibre === undefined ? {} : { fibre: options.fibre }) };
+  const exactly = (value: number) => ({ min: value, avg: value, max: value });
+  const values = { ...(energy === null ? {} : { energy_kcal: exactly(energy) }), ...(options.fibre === undefined ? {} : { fibre: exactly(options.fibre) }) };
   return { id: newId(FoodId), in_stock: options.in_stock ?? false, values, rate: options.rate === undefined ? 1 : options.rate };
 }
 
@@ -65,4 +70,39 @@ test("a product measured the other way counts through its density, and without o
   const figures = categoryFigures(category, [dense]);
   expect(figures.values.energy_kcal).toEqual({ status: "unknown", missing: [category] });
   expect(figures.left_out).toEqual([{ reason: "no_density", food_id: dense.id }]);
+});
+
+const figured = (id: FoodId, values: Partial<Record<NutrientCode, NutrientValue>>, options: { generic?: boolean } = {}): Figures => {
+  const all: NutrientValues = eachNutrient<NutrientValue>((code) => values[code] ?? { status: "unknown", missing: [id] });
+  return { values: all, accuracy: EXACT, spreads: options.generic === true ? new Map([[id, spreadOf(all)]]) : new Map() };
+};
+
+test("a recipe is per 100 g of its finished weight, and a category's width is carried up through sub-recipes (E1a, E4, E5)", () => {
+  const oats = newId(FoodId);
+  const chocolate = newId(FoodId);
+  const water = newId(FoodId);
+  const sauce = recipeFigures(
+    [
+      { amount: 200, figures: figured(oats, { energy_kcal: known(350), fibre: known(10) }) },
+      { amount: 100, figures: figured(chocolate, { energy_kcal: known(500, 550, 600) }, { generic: true }) },
+    ],
+    400,
+    false,
+  );
+  expect(sauce.values.energy_kcal).toEqual(known(300, 312.5, 325));
+  expect(sauce.spreads.get(chocolate)?.energy_kcal).toBe(25);
+  // One ingredient lacks fibre: the known part, naming it (E6).
+  expect(sauce.values.fibre).toEqual({ status: "at_least", range: { min: 5, avg: 5, max: 5 }, missing: [chocolate] });
+
+  const outer = recipeFigures(
+    [
+      { amount: 100, figures: recipeFigures([{ amount: 100, figures: figured(chocolate, { energy_kcal: known(300, 312.5, 325) }, { generic: true }) }], 100, false) },
+      { amount: 100, figures: figured(water, { energy_kcal: known(0) }) },
+    ],
+    200,
+    true,
+  );
+  expect(outer.values.energy_kcal).toEqual(known(150, 156.25, 162.5));
+  expect(outer.spreads.get(chocolate)?.energy_kcal).toBe(12.5);
+  expect(outer.accuracy.weight_estimated).toBe(true);
 });

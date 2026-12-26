@@ -5,13 +5,16 @@ import { FoodRecord, ProductRecord } from "@gramstock/catalog-contract/records";
 import { HouseholdRecord, PersonRecord } from "@gramstock/identity-contract/records";
 import { NutritionFailure } from "@gramstock/nutrition-contract/errors";
 import type { NutritionError } from "@gramstock/nutrition-contract/errors";
-import type { CatalogForNutrition, IdentityForNutrition, StockForNutrition } from "@gramstock/nutrition-contract/ports";
+import type { CatalogForNutrition, IdentityForNutrition, RecipesForNutrition, StockForNutrition } from "@gramstock/nutrition-contract/ports";
 import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
 import { createMemoryStorage } from "@gramstock/nutrition-memory/memory-storage";
 import { Density } from "@gramstock/shared/amounts/density";
 import { timestampFromMillis } from "@gramstock/shared/dates";
 import { FoodId, HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
+import { RecipeView } from "@gramstock/recipes-contract/inputs";
+import { RecipesFailure } from "@gramstock/recipes-contract/errors";
+import { RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
 import { createNutrition } from "../src/nutrition.ts";
 import type { NutritionModule } from "../src/nutrition.ts";
 
@@ -44,6 +47,47 @@ export class World {
     listPeople: () => Promise.resolve(this.people.filter((row) => row.archived_at === null)),
     getHousehold: () =>
       Promise.resolve(HouseholdRecord.parse({ id: newId(HouseholdId), name: "Test Home", time_zone: "Europe/London", locale: "en-GB", country: this.country, created_at: STAMP, updated_at: STAMP })),
+  };
+
+  private readonly recipesById = new Map<RecipeId, RecipeView>();
+  /** A recipe with its dish. `finished` is a weighed weight in grams; left out, it is the sum of the lines, an estimate. */
+  recipe(name: string, lines: readonly (readonly [FoodId, number, { optional?: boolean }?])[], options: { finished?: number; noCooking?: boolean; loop?: FoodId[]; unconverted?: boolean; dish?: FoodId } = {}): { id: RecipeId; dish: FoodId } {
+    const id = newId(RecipeId);
+    const dish = options.dish ?? this.food(name, { prepared: true });
+    const step = newId(RecipeStepId);
+    const times = { created_at: STAMP, updated_at: STAMP };
+    const sum = lines.reduce((total, [, amount]) => total + amount, 0);
+    const weight = options.finished ?? (lines.length === 0 || options.unconverted === true ? null : sum);
+    this.recipesById.set(
+      id,
+      RecipeView.parse({
+        recipe: {
+          id, output_food_id: dish, from_template_id: null, name, no_cooking: options.noCooking ?? false,
+          finished_weight_g: options.finished === undefined ? null : options.finished * 1000, finished_weight_set_at: null,
+          original_ingredients: null, original_steps: null, unconverted: options.unconverted ?? false, archived_at: null, ...times,
+        },
+        steps: [{ id: step, recipe_id: id, position: 0, text: "Mix.", original_text: null, ...times }],
+        ingredients: lines.map(([food_id, amount, line], position) => ({
+          id: newId(RecipeIngredientId), recipe_id: id, step_id: step, position, food_id,
+          amount: options.unconverted === true ? null : amount * 1000, optional: line?.optional ?? false, note: null,
+          original_text: options.unconverted === true ? "2 cups of test" : null, ...times,
+        })),
+        finished: { weight_g: weight === null ? null : weight * 1000, estimated: weight !== null && options.finished === undefined && options.noCooking !== true },
+        loop: options.loop === undefined ? null : options.loop.map((food_id) => ({ recipe_id: id, food_id })),
+        last_cook: null,
+        stated: [],
+      }),
+    );
+    return { id, dish };
+  }
+
+  readonly recipes: RecipesForNutrition = {
+    getRecipe: (_context, input) => {
+      const id = RecipeId.parse(input.id);
+      const view = this.recipesById.get(id);
+      return view === undefined ? Promise.reject(new RecipesFailure({ code: "recipe_not_found", recipe_id: id })) : Promise.resolve(view);
+    },
+    recipeOfFood: (_context, input) => Promise.resolve([...this.recipesById.values()].find((view) => view.recipe.output_food_id === input.food_id)?.recipe ?? null),
   };
 
   readonly archived = new Set<FoodId>();
@@ -116,7 +160,7 @@ export interface Fixture {
 export function newFixture(storage: NutritionStorage = createMemoryStorage(), options: { withStock?: boolean } = {}): Fixture {
   let millis = Date.parse("2026-03-04T10:00:00.000Z");
   const world = new World();
-  const nutrition = createNutrition({ storage, catalog: world.catalog, identity: world.identity, stock: options.withStock === false ? null : world.stock, now: () => timestampFromMillis(millis) });
+  const nutrition = createNutrition({ storage, catalog: world.catalog, identity: world.identity, stock: options.withStock === false ? null : world.stock, recipes: world.recipes, now: () => timestampFromMillis(millis) });
   return {
     nutrition,
     world,

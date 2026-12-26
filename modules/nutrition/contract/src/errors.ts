@@ -2,7 +2,7 @@
 // UI `switch` that misses a new code fails to compile. No English sentences cross the contract.
 import { z } from "zod";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, PersonId } from "@gramstock/shared/ids";
+import { FoodId, PersonId, RecipeId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { Permission } from "@gramstock/shared/request-context";
 
@@ -14,6 +14,7 @@ export const NutritionError = z.discriminatedUnion("code", [
   /** A4: the person asking has nutrition off, so sees and changes no figures. */
   z.object({ code: z.literal("nutrition_off") }),
   z.object({ code: z.literal("food_not_found"), food_id: FoodId }),
+  z.object({ code: z.literal("recipe_not_found"), recipe_id: RecipeId }),
   /** A dish's values are worked out from its recipe, never typed. */
   z.object({ code: z.literal("food_is_dish"), food_id: FoodId }),
   z.object({ code: z.literal("person_not_found"), person_id: PersonId }),

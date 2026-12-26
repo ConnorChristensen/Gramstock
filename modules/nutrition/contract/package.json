@@ -10,6 +10,7 @@
   "dependencies": {
     "@gramstock/catalog-contract": "workspace:*",
     "@gramstock/identity-contract": "workspace:*",
+    "@gramstock/recipes-contract": "workspace:*",
     "@gramstock/shared": "workspace:*",
     "@gramstock/stock-contract": "workspace:*",
     "@orpc/contract": "1.17.4",

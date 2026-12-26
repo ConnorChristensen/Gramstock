@@ -2,16 +2,17 @@
 // have it; over every product inside when none in stock does; else unknown, naming the category. A product measured the
 // other way counts through its density, and is left out without one.
 import type { LeftOut, RangeSource } from "@gramstock/nutrition-contract/inputs";
-import type { NutrientValue, NutrientValues } from "@gramstock/nutrition-contract/values";
+import type { NutrientValue, NutrientValues, ValueRange } from "@gramstock/nutrition-contract/values";
 import type { FoodId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
+import { eachNutrient } from "./figures.ts";
 
 /** A product inside the category, at any depth, not archived. */
 export interface CategoryProduct {
   readonly id: FoodId;
   readonly in_stock: boolean;
-  /** Its known values per 100 of its own measure. */
-  readonly values: Partial<Readonly<Record<NutrientCode, number>>>;
+  /** Its known values per 100 of its own measure: a dish's can be a range (E4). */
+  readonly values: Partial<Readonly<Record<NutrientCode, ValueRange>>>;
   /** Turns a value per 100 of its measure into one per 100 of the category's: 1 for the same measure, null without a density. */
   readonly rate: number | null;
 }
@@ -24,9 +25,10 @@ export interface CategoryFigures {
 }
 
 /** `values[code]` of a product in the category's measure, or null when it has none that can be counted. */
-function counted(product: CategoryProduct, code: NutrientCode): number | null {
+function counted(product: CategoryProduct, code: NutrientCode): ValueRange | null {
   const value = product.values[code];
-  return value === undefined || product.rate === null ? null : value * product.rate;
+  const rate = product.rate;
+  return value === undefined || rate === null ? null : { min: value.min * rate, avg: value.avg * rate, max: value.max * rate };
 }
 
 export function categoryFigures(category: FoodId, products: readonly CategoryProduct[]): CategoryFigures {
@@ -42,36 +44,17 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
       if (found.length > 0) {
         found.forEach(({ id }) => used.add(id));
         const values = found.map((each) => each.value);
-        const min = Math.min(...values);
-        const max = Math.max(...values);
+        const min = Math.min(...values.map((value) => value.min));
+        const max = Math.max(...values.map((value) => value.max));
         // Kept inside the ends, which rounding in the division could step past.
-        const avg = Math.min(max, Math.max(min, values.reduce((total, value) => total + value, 0) / values.length));
+        const avg = Math.min(max, Math.max(min, values.reduce((total, value) => total + value.avg, 0) / values.length));
         return { value: { status: "known", range: { min, avg, max } }, source };
       }
     }
     return { value: { status: "unknown", missing: [category] }, source: "none" };
   }
 
-  const figures = {
-    energy_kcal: figure("energy_kcal"),
-    protein: figure("protein"),
-    carbohydrate: figure("carbohydrate"),
-    fat: figure("fat"),
-    fibre: figure("fibre"),
-    sugars: figure("sugars"),
-    saturated_fat: figure("saturated_fat"),
-    salt: figure("salt"),
-  };
-  const byCode = <Result>(pick: (each: (typeof figures)[NutrientCode]) => Result): Record<NutrientCode, Result> => ({
-    energy_kcal: pick(figures.energy_kcal),
-    protein: pick(figures.protein),
-    carbohydrate: pick(figures.carbohydrate),
-    fat: pick(figures.fat),
-    fibre: pick(figures.fibre),
-    sugars: pick(figures.sugars),
-    saturated_fat: pick(figures.saturated_fat),
-    salt: pick(figures.salt),
-  });
+  const figures = eachNutrient(figure);
 
   const left_out = (stocked.length > 0 ? stocked : products).flatMap((product): LeftOut[] => {
     const codes = NutrientCode.options.filter((code) => product.values[code] === undefined);
@@ -82,8 +65,8 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
   });
 
   return {
-    values: byCode((each) => each.value),
-    sources: byCode((each) => each.source),
+    values: eachNutrient((code) => figures[code].value),
+    sources: eachNutrient((code) => figures[code].source),
     used: products
       .filter((product) => used.has(product.id))
       .map((product) => {
@@ -91,7 +74,7 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
         return {
           food_id: product.id,
           in_stock: product.in_stock,
-          energy: energy === null ? { status: "unknown", missing: [product.id] } : { status: "known", range: { min: energy, avg: energy, max: energy } },
+          energy: energy === null ? { status: "unknown", missing: [product.id] } : { status: "known", range: energy },
         };
       }),
     left_out,

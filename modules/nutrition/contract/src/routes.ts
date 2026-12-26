@@ -6,11 +6,11 @@ import { ListEventsInput } from "@gramstock/shared/events";
 import type { NutritionError } from "./errors.ts";
 import { NutritionError as NutritionErrorSchema } from "./errors.ts";
 import { NutritionEvent } from "./events.ts";
-import { FoodNutrition, Gaps, GetFoodNutritionInput, GetFoodValuesInput, SetFoodValuesInput, SettingsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import { FoodNutrition, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, RecipeNutrition, SetFoodValuesInput, SettingsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
 import { FoodValuesWire } from "./wire.ts";
 
 /** The version of the nutrition API and events (semantic versioning; a breaking change needs a new major version). */
-export const NUTRITION_CONTRACT_VERSION = "0.3.0";
+export const NUTRITION_CONTRACT_VERSION = "0.4.0";
 
 /** The named refusals of the HTTP API, each carrying a `NutritionError`. */
 export const nutritionRefusals = {
@@ -31,6 +31,7 @@ export function refusalNameOf(error: NutritionError): keyof typeof nutritionRefu
       return "FORBIDDEN";
     case "food_not_found":
     case "person_not_found":
+    case "recipe_not_found":
       return "NOT_FOUND";
     case "changed_since_read":
       return "CONFLICT";
@@ -59,6 +60,10 @@ export const nutritionContract = {
     .route({ method: "GET", path: "/foods/{food_id}/nutrition", tags, summary: "A food's figures per 100 g or ml; a category's are a range over the products inside it (B5, B5a)." })
     .input(GetFoodNutritionInput)
     .output(FoodNutrition),
+  getRecipeNutrition: procedure
+    .route({ method: "GET", path: "/recipes/{recipe_id}/nutrition", tags, summary: "A recipe's figures per 100 g of finished dish, and what makes them a range (E1a, E4, E6)." })
+    .input(GetRecipeNutritionInput)
+    .output(RecipeNutrition),
   listGaps: procedure.route({ method: "GET", path: "/gaps", tags, summary: "The products that lack a value, and which (B11)." }).output(Gaps),
   listEvents: procedure
     .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })
