@@ -1,5 +1,5 @@
 // A stand-in for Open Food Facts for the end-to-end run, so no test reaches the real service. It knows one product, whatever the
-// household's language: barcodes starting with 99999 are "Test Cola"; every other barcode is unknown, as on the real service (404 and
+// household's language: barcodes starting with 99999 are "Test Cola", with label values; every other barcode is unknown, as on the real service (404 and
 // `product_not_found`). Like the real API it returns only the fields asked for. It refuses a request whose User-Agent is not the app's
 // name and version alone, so the run also checks that nothing personal goes out.
 const PORT = Number(process.env["STUB_PORT"] ?? 3102);
@@ -13,6 +13,28 @@ const product: Record<string, unknown> = {
   product_quantity: 330,
   product_quantity_unit: "ml",
   categories_tags: ["en:beverages", "en:colas"],
+  // Sold in the US and France, so whether carbohydrate includes fibre is unclear (L11). No protein, so there is a data gap (B11).
+  countries_tags: ["en:united-states", "en:france"],
+  nutrition: {
+    input_sets: [
+      {
+        source: "packaging",
+        preparation: "as_sold",
+        per: "100ml",
+        per_quantity: 100,
+        per_unit: "ml",
+        nutrients: {
+          "energy-kcal": { value: 42, unit: "kcal" },
+          carbohydrates: { value: 10.6, unit: "g" },
+          sugars: { value: 10.6, unit: "g" },
+          fat: { value: 0, unit: "g" },
+          "saturated-fat": { value: 0, unit: "g" },
+          fiber: { value: 1, unit: "g" },
+          salt: { value: 0, unit: "g" },
+        },
+      },
+    ],
+  },
 };
 
 Bun.serve({
