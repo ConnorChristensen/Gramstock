@@ -4,7 +4,7 @@ Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-hou
 
 | Folder | What it holds |
 |---|---|
-| `src/` | `@gramstock/nutrition`: the rules, `createNutrition({ storage, catalog, identity })`, and the HTTP router |
+| `src/` | `@gramstock/nutrition`: the rules, `createNutrition({ storage, catalog, identity, stock })`, and the HTTP router |
 | `contract/` | `@gramstock/nutrition-contract`: the built-in nutrients, records, views, refusal codes, events, HTTP routes, ports to other modules, the storage port and its test suite |
 | `adapters/memory/` | `@gramstock/nutrition-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/nutrition-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
@@ -15,9 +15,10 @@ Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-hou
 - **On or off** (A4): each person turns nutrition on for themselves. While it is off, every read or write of a figure for them is refused with `nutrition_off`. The household can ask who has it on.
 - **Energy unit** (L5): kcal or kJ per person; until one is chosen, the usual one of the household's country.
 - **A food's values** (B3): per 100 g or ml of a product, saved as a whole, each with where it came from. A nutrient with no value is unknown, never 0. A dish and a category take none. For a food measured in grams, at most 100 g of a nutrient and 900 kcal.
+- **A category's range** (B5, B5a): for any food, its figures per 100 g or ml. A category's are, for each nutrient on its own, the lowest, highest and mean over the products inside it, at any depth and not archived, that have it: those in stock, or all of them when none in stock does or stock isn't installed; with none, unknown. A product measured the other way counts through its density (its own or its categories'), never the assumed one, and is left out and named without it. A dish has no figures yet.
 - **Data gaps** (B11): the products, not archived and not a dish, that lack a value, and which nutrients. Worked out on each read.
 - **Who may:** reading needs `nutrition:read`, writing `nutrition:write`. A person changes only their own settings.
 - **Events:** `nutrition.food_values.changed` (the food) and `nutrition.settings.changed` (the person), kept 30 days.
 
 ## Not built yet
-Dishes' values, the USDA import and category estimates, targets, the day and week views, and food groups.
+Recipes' and templates' nutrition, the USDA import and category estimates, targets, the day and week views, and food groups.

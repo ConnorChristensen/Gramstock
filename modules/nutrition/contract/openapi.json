@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock nutrition",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "servers": [
     {
@@ -1789,6 +1789,786 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FoodValues"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "BAD_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Bad Request"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/NutritionError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "FORBIDDEN"
+                        },
+                        "status": {
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Forbidden"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/NutritionError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Not Found"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/NutritionError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "CONFLICT"
+                        },
+                        "status": {
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Conflict"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/NutritionError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "REFUSED"
+                        },
+                        "status": {
+                          "const": 422
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "REFUSED"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/NutritionError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/foods/{food_id}/nutrition": {
+      "get": {
+        "operationId": "getFoodNutrition",
+        "summary": "A food's figures per 100 g or ml; a category's are a range over the products inside it (B5, B5a).",
+        "tags": [
+          "nutrition"
+        ],
+        "parameters": [
+          {
+            "name": "food_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "food_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "per": {
+                      "enum": [
+                        "g",
+                        "ml"
+                      ],
+                      "type": "string"
+                    },
+                    "values": {
+                      "type": "object",
+                      "propertyNames": {
+                        "enum": [
+                          "energy_kcal",
+                          "protein",
+                          "carbohydrate",
+                          "fat",
+                          "fibre",
+                          "sugars",
+                          "saturated_fat",
+                          "salt"
+                        ],
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "const": "known"
+                              },
+                              "range": {
+                                "type": "object",
+                                "properties": {
+                                  "min": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  "avg": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  "max": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "min",
+                                  "avg",
+                                  "max"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "range"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "const": "at_least"
+                              },
+                              "range": {
+                                "type": "object",
+                                "properties": {
+                                  "min": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  "avg": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  "max": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "min",
+                                  "avg",
+                                  "max"
+                                ]
+                              },
+                              "missing": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "range",
+                              "missing"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "const": "unknown"
+                              },
+                              "missing": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "missing"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "basis": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "product"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "category"
+                            },
+                            "sources": {
+                              "type": "object",
+                              "propertyNames": {
+                                "enum": [
+                                  "energy_kcal",
+                                  "protein",
+                                  "carbohydrate",
+                                  "fat",
+                                  "fibre",
+                                  "sugars",
+                                  "saturated_fat",
+                                  "salt"
+                                ],
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "enum": [
+                                  "in_stock",
+                                  "all",
+                                  "none"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "listed": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "in_stock": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "used": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "food_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "in_stock": {
+                                    "type": "boolean"
+                                  },
+                                  "energy": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "status": {
+                                            "const": "known"
+                                          },
+                                          "range": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "minimum": 0
+                                              },
+                                              "avg": {
+                                                "type": "number",
+                                                "minimum": 0
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "minimum": 0
+                                              }
+                                            },
+                                            "required": [
+                                              "min",
+                                              "avg",
+                                              "max"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "status",
+                                          "range"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "status": {
+                                            "const": "at_least"
+                                          },
+                                          "range": {
+                                            "type": "object",
+                                            "properties": {
+                                              "min": {
+                                                "type": "number",
+                                                "minimum": 0
+                                              },
+                                              "avg": {
+                                                "type": "number",
+                                                "minimum": 0
+                                              },
+                                              "max": {
+                                                "type": "number",
+                                                "minimum": 0
+                                              }
+                                            },
+                                            "required": [
+                                              "min",
+                                              "avg",
+                                              "max"
+                                            ]
+                                          },
+                                          "missing": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "items": {
+                                              "type": "string",
+                                              "format": "uuid"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "status",
+                                          "range",
+                                          "missing"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "status": {
+                                            "const": "unknown"
+                                          },
+                                          "missing": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "items": {
+                                              "type": "string",
+                                              "format": "uuid"
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "status",
+                                          "missing"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "food_id",
+                                  "in_stock",
+                                  "energy"
+                                ]
+                              }
+                            },
+                            "left_out": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "reason": {
+                                        "const": "no_value"
+                                      },
+                                      "food_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "codes": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "items": {
+                                          "enum": [
+                                            "energy_kcal",
+                                            "protein",
+                                            "carbohydrate",
+                                            "fat",
+                                            "fibre",
+                                            "sugars",
+                                            "saturated_fat",
+                                            "salt"
+                                          ],
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "reason",
+                                      "food_id",
+                                      "codes"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "reason": {
+                                        "const": "no_density"
+                                      },
+                                      "food_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      }
+                                    },
+                                    "required": [
+                                      "reason",
+                                      "food_id"
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "sources",
+                            "listed",
+                            "in_stock",
+                            "used",
+                            "left_out"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "recipe"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ]
+                        }
+                      ]
+                    },
+                    "accuracy": {
+                      "type": "object",
+                      "properties": {
+                        "weight_estimated": {
+                          "type": "boolean"
+                        },
+                        "generic": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "assumed_density": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "to_taste": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        }
+                      },
+                      "required": [
+                        "weight_estimated",
+                        "generic",
+                        "assumed_density",
+                        "to_taste"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "food_id",
+                    "per",
+                    "values",
+                    "basis",
+                    "accuracy"
+                  ]
                 }
               }
             }

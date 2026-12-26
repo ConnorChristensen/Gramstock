@@ -4,7 +4,7 @@
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { NutritionEvent } from "./events.ts";
-import type { FoodValues, Gaps, GetFoodValuesInput, SetFoodValuesInput, SettingsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import type { FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, SetFoodValuesInput, SettingsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
 
 export interface Nutrition {
   /** A4, L5: the asking person's own settings. */
@@ -18,6 +18,9 @@ export interface Nutrition {
   getFoodValues(context: RequestContext, input: GetFoodValuesInput): Promise<FoodValues>;
   /** B3: saves them as a whole. Repeat-safe; refused with `changed_since_read` if they changed after `expected_updated_at`. */
   setFoodValues(context: RequestContext, input: SetFoodValuesInput): Promise<FoodValues>;
+
+  /** B5, B5a: the figures per 100 g or ml of any food; a category's are the range over the products inside it. */
+  getFoodNutrition(context: RequestContext, input: GetFoodNutritionInput): Promise<FoodNutrition>;
 
   /** B11: the products, not archived and not a recipe's dish, that lack a value, in the food list's order. */
   listGaps(context: RequestContext): Promise<Gaps>;

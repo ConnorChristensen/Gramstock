@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.3.0: `getFoodNutrition`, the figures of any food per 100 g or ml; a category's are a range over the products inside it (B5, B5a). The catalog port also needs `descendants` and `densities`, and `createNutrition` takes `stock`, a port that may be null.
 - Contract version 0.2.0: `listGaps`, the products that lack a value (B11). The catalog port also needs `listFoods`.
 - Screens: the "Nutrition and targets" switch and the "Energy unit" card of the personal settings (A4, L5), and the food form's nutrition boxes (B3).
 - Contract version 0.1.0: nutrition on or off per person and their energy unit, and a product's values per 100 g or ml (A4, B3, L5), with events, a generated OpenAPI file and in-memory and SQLite storage.

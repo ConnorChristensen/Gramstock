@@ -1,12 +1,13 @@
 // The nutrition module (ERD section 2): the business rules over its storage port and the ports of the modules it
 // asks. `createNutrition` puts the operations together; each topic has a file of its own.
 import type { Nutrition } from "@gramstock/nutrition-contract/api";
-import type { CatalogForNutrition, IdentityForNutrition } from "@gramstock/nutrition-contract/ports";
+import type { CatalogForNutrition, IdentityForNutrition, StockForNutrition } from "@gramstock/nutrition-contract/ports";
 import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
 import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
 import { eventOf } from "./events.ts";
+import { foodNutritionOperations } from "./food-nutrition.ts";
 import { foodValuesOperations } from "./food-values.ts";
 import { gapOperations } from "./gaps.ts";
 import { settingsOperations } from "./settings.ts";
@@ -16,6 +17,8 @@ export interface NutritionOptions {
   readonly storage: NutritionStorage;
   readonly catalog: CatalogForNutrition;
   readonly identity: IdentityForNutrition;
+  /** Null when the stock module is not installed. */
+  readonly stock: StockForNutrition | null;
   /** Tests set it. */
   readonly now?: () => Timestamp;
 }
@@ -26,11 +29,12 @@ export interface NutritionModule extends Nutrition {
 }
 
 export function createNutrition(options: NutritionOptions): NutritionModule {
-  const { storage, catalog, identity } = options;
+  const { storage, catalog, identity, stock } = options;
   const now = options.now ?? (() => timestampFromMillis(Date.now()));
   return {
     ...settingsOperations({ storage, identity, now }),
     ...foodValuesOperations({ storage, catalog, now }),
+    ...foodNutritionOperations({ storage, catalog, stock }),
     ...gapOperations({ storage, catalog }),
 
     async listEvents(context, raw) {

@@ -11,6 +11,7 @@
     "@gramstock/catalog-contract": "workspace:*",
     "@gramstock/identity-contract": "workspace:*",
     "@gramstock/shared": "workspace:*",
+    "@gramstock/stock-contract": "workspace:*",
     "@orpc/contract": "1.17.4",
     "zod": "4.6.7"
   }
