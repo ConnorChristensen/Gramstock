@@ -8,6 +8,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Food groups belong to the guideline** and are tagged per household on products or categories (I3), **pre-filled from built-in match rules** and confirmed later. A match is worked out when it is needed, from the food's name and its source's categories (`catalog_external_ref`), so foods already in the list and better rules need nothing done; only what the household answered is stored ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-a-food-group-match-is-worked-out-not-stored)). In the author's current system none of 197 guessed food groups was ever confirmed by hand, so the flags must work from good guesses that are clearly marked. A tag on a category flows down the tree (B6), with setting key `nutrition.food_group`.
 - **Targets are rows, not columns**, one per nutrient and kind, so new nutrients need no schema change.
 - **Targets have a start date.** Changing a target adds a row valid from that day instead of overwriting, so each past day is judged against the targets of that day (F10) and trends can show when targets changed.
+- **How close counts has no start date,** unlike a target: a mark is worked out when it is shown and never saved, so a change re-marks past days too (I1).
 - **Food groups are separate from categories.** They're nutrition's concept, tagged onto catalog foods; making them categories would put guideline ideas into the user's own category tree and into the catalog, which must stay usable without nutrition.
 - **Weights only:** food-group rules are in grams ("400 g of fruit and veg a day"), never in portion counts.
 
@@ -34,6 +35,8 @@ erDiagram
 | tracking | bool | A4; off by default |
 | tracking_since | date, null | the first day of the current stretch with `tracking` on; days are saved from the earliest one in the household (F10) |
 | energy_unit | enum(kcal, kJ), null | L5; display only, values stay in kcal; null = the usual one of the household's country |
+| on_target_percent | int | I1; 1 to 99, 10 by default: a value this close to its target is marked on target (F6) |
+| close_percent | int | I1; more than `on_target_percent`, up to 99, 20 by default: this close is marked close, further is off |
 | private | bool | later (A8): hide targets and totals from the rest of the household |
 
 ### nutrition_target

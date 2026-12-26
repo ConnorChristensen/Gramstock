@@ -28,12 +28,11 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** F3, F4, F9, `planner_portion.origin`.
 
 ## 2026-12-26: When a day is on target, close or off
-- **Status:** proposed, not yet confirmed.
-- **Decision:** within 10 % of a target is on target, within 20 % close, beyond that off, as in the plan's design. A minimum is missed only from below and a limit only from above. A range is judged at both ends; if they differ, a day shows the mark of the average, and the answer also says it could be another. With part of the value unknown, only what the known part already settles is marked. The week compares sums over complete days that have a meal, and names the incomplete ones it leaves out.
-- **Alternatives:** exact targets, which a plan in steps of 10 g always misses; thresholds each person sets.
-- **Why:** it is what the design draws, and one rule can be explained in one line. A day with nothing planned says nothing about the week.
-- **Given up:** the design marks protein over its target in red, though settings call it "at least": it is met. One tolerance fits every nutrient equally badly. A day's mark doesn't show that a range could change it.
-- **Affects:** F6, F6a.
+- **Decision:** within 10 % of a target is on target, within 20 % close, beyond that off. Each person can change both percentages in their own settings, one pair for energy, protein, carbs and fat. They apply to every day shown, past ones too. A minimum is missed only from below and a limit only from above. A range is judged at both ends; if they differ, a day shows the mark of the average, and the answer also says it could be another. With part of the value unknown, only what the known part already settles is marked. The week compares sums over complete days that have a meal, and names the incomplete ones it leaves out.
+- **Alternatives:** (1) **Exact targets,** which a plan in steps of 10 g always misses. (2) **The same 10 % and 20 % for everyone.** (3) **A pair for each nutrient,** or for above and below. (4) **Percentages with a start date,** like targets.
+- **Why:** how far off still counts as fine depends on how strictly a person tracks, so no fixed number suits everyone; the defaults mean nobody has to choose. One pair can be explained in one line beside the plan. A target is what someone aimed for on a day, so past days keep theirs; the percentages only colour a day, and one rule for all the days on screen keeps their marks comparable. A day with nothing planned says nothing about the week.
+- **Given up:** two people's marks can mean different things: the same miss can be green for one and yellow for the other. A past day's mark can change when its person changes the percentages, though its values and targets don't. One pair fits every nutrient equally badly. A day's mark doesn't show that a range could change it.
+- **Affects:** F6, F6a, I1; `nutrition_person_settings`.
 
 ## 2026-12-26: What a target can be, and who sets it
 - **Status:** proposed, not yet confirmed.
