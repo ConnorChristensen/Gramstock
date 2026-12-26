@@ -28,6 +28,14 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Given up:** correcting a rule takes a release.
 - **Affects:** [erd.md](../erd.md) sections 8 and 10; I2, I3.
 
+## 2026-12-26: Nutrition uses the finished weight recipes gives
+- **Status:** proposed, not yet confirmed.
+- **Decision:** nutrition per 100 g divides by the finished weight as the recipes module states it, weighed or estimated. In the estimate a millilitre with no density counts as 1 g. An assumed density makes a line's nutrients a range, but not the weight.
+- **Alternatives:** work out the estimated weight again in nutrition as a range over the assumed densities.
+- **Why:** one recipe has one finished weight: the portions, the batch and the nutrition must agree on it. The estimate already ignores evaporation, which is the larger error, and the recipe says it is estimated.
+- **Given up:** the range of a recipe with an assumed density is a little narrower than it could be.
+- **Affects:** E3, E4, B8a.
+
 ## 2026-12-26: Nutrient values are stored to 0.001 and calculated unrounded
 - **Status:** proposed, not yet confirmed.
 - **Decision:** a food's value per 100 is stored as whole thousandths of its unit, as amounts are, and more than 3 decimals typed are refused. A source's longer value is rounded when it is suggested. Calculations use ordinary floating-point numbers and round once, to 0.001, when a value is saved or leaves the module.
