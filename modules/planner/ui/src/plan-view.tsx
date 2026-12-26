@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
 import type { MealWire, WeekViewWire } from "@gramstock/planner-contract/wire";
 import { addDays, LocalDate } from "@gramstock/shared/dates";
-import { RecipeId, RecipeTemplateId, type PlanEntryId } from "@gramstock/shared/ids";
+import { PlanEntryId, RecipeId, RecipeTemplateId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { PersonMark } from "@gramstock/ui/components/person-mark";
@@ -21,8 +21,8 @@ import { plannerMessages, type Locale, type PlannerMessages } from "./messages.t
 
 const PAGE = "flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6";
 
-/** `recipe` or `template` is one to plan, from "Add to plan" on its page; `date` a day whose week to open on. */
-export function PlanView(props: { locale: Locale; recipe?: string | undefined; template?: string | undefined; date?: string | undefined }) {
+/** `recipe` or `template` is one to plan, from "Add to plan" on its page; `date` a day whose week to open on; `meal` one of that week's to open. */
+export function PlanView(props: { locale: Locale; recipe?: string | undefined; template?: string | undefined; date?: string | undefined; meal?: string | undefined }) {
   const { locale } = props;
   const t = useMemo(() => plannerMessages(locale), [locale]);
   const api = usePlannerApi();
@@ -49,17 +49,17 @@ export function PlanView(props: { locale: Locale; recipe?: string | undefined; t
       </section>
     );
   }
-  return <Week t={t} locale={locale} week={week.data} show={setDate} wanted={LocalDate.safeParse(props.date).data ?? null} recipe={RecipeId.safeParse(props.recipe).data ?? RecipeTemplateId.safeParse(props.template).data ?? null} />;
+  return <Week t={t} locale={locale} week={week.data} show={setDate} wanted={LocalDate.safeParse(props.date).data ?? null} recipe={RecipeId.safeParse(props.recipe).data ?? RecipeTemplateId.safeParse(props.template).data ?? null} meal={PlanEntryId.safeParse(props.meal).data ?? null} />;
 }
 
-/** The address without what "Add to plan" put there, so that reloading does not open the panel again. */
-function forgetRecipe(): void {
+/** The address without what opened a panel ("Add to plan", or a meal), so that reloading does not open it again. */
+function forgetOpening(): void {
   if (window.location.search !== "") {
     window.history.replaceState(window.history.state, "", window.location.pathname);
   }
 }
 
-function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; wanted: LocalDate | null; show: (date: LocalDate) => void; recipe: RecipeId | RecipeTemplateId | null }) {
+function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; wanted: LocalDate | null; show: (date: LocalDate) => void; recipe: RecipeId | RecipeTemplateId | null; meal: PlanEntryId | null }) {
   const { t, locale, week } = props;
   const api = usePlannerApi();
   const people = useQuery(api.identity.listPeople.queryOptions({ input: {} })).data ?? [];
@@ -71,7 +71,7 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
     const [first] = week.slots;
     return props.recipe === null || first === undefined ? null : { date: week.today, slot: first.id, choose: true, recipe: props.recipe };
   });
-  const [open, setOpen] = useState<PlanEntryId | null>(null);
+  const [open, setOpen] = useState<PlanEntryId | null>(props.meal);
   const meal = week.meals.find((row) => row.id === open);
   const dayClass = (date: LocalDate) => (date === day ? "" : "max-md:hidden");
   return (
@@ -132,10 +132,10 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
           adding={adding}
           today={week.today}
           slots={week.slots.filter((slot) => slot.archived_at === null)}
-          close={() => { setAdding(null); forgetRecipe(); }}
+          close={() => { setAdding(null); forgetOpening(); }}
           added={(date) => {
             setAdding(null);
-            forgetRecipe();
+            forgetOpening();
             setTapped(date);
             // Show the week it went into.
             if (!days.includes(date)) {
@@ -144,7 +144,7 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
           }}
         />
       )}
-      {meal === undefined ? null : <MealPanel key={meal.id} t={t} locale={locale} meal={meal} today={week.today} close={() => { setOpen(null); }} />}
+      {meal === undefined ? null : <MealPanel key={meal.id} t={t} locale={locale} meal={meal} today={week.today} close={() => { setOpen(null); forgetOpening(); }} />}
     </section>
   );
 }

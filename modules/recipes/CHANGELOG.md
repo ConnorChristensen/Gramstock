@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: `RecipeEditor`'s `onSaved` says whether the saved recipe is still unconverted, so a shell can return to the planned meal it was opened from (E9a).
 - Screens: "Show original amounts" on a converted recipe that was pasted shows each ingredient's pasted line (E9a).
 - Screens: the error for stock that can't be counted links to the food, to set a density (E8, B8).
 - "Cookable now", the plan's stock check and filling a template count stock converted by density (B8, E8, F9, F14).

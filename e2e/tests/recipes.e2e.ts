@@ -279,7 +279,9 @@ test("pastes a recipe, watches what comes of it and reads it unconverted", async
   await expect(meal).toContainText(plan("unconverted_short"));
   await meal.click();
   await expect(panel.getByText(plan("unconverted_meal"))).toBeVisible();
-  await expect(panel.getByRole("link", { name: plan("start_cooking") })).toHaveCount(0);
+  // Its Cook opens the editor (the next test goes on from there).
+  await expect(panel.getByRole("link", { name: plan("cooked"), exact: true })).toHaveCount(0);
+  await expect(panel.getByRole("link", { name: plan("start_cooking") })).toHaveAttribute("href", /\/edit\?meal=[0-9a-f-]{36}&date=\d{4}-\d{2}-\d{2}$/u);
 });
 
 test("converts a pasted recipe from its page, part by part, until it can be cooked", async ({ page, locale }) => {
@@ -319,4 +321,47 @@ test("converts a pasted recipe from its page, part by part, until it can be cook
 
   await expect(page.getByRole("link", { name: t("start_cooking") })).toBeVisible();
   await expect(page.getByText(t("not_converted"), { exact: true })).toHaveCount(0);
+});
+
+test("converts a planned recipe from its meal's Cook button, goes back to the meal and cooks it", async ({ page, locale }) => {
+  const language = languageOf(locale);
+  const t = recipesMessages(language);
+  const plan = plannerMessages(language);
+  const flour = uniqueName("Flour");
+  const name = uniqueName("Flatbread");
+  await seedProduct(flour, "g");
+
+  await page.goto("/recipes/import");
+  await page.getByRole("textbox", { name: t("name_label") }).fill(name);
+  await page.getByRole("textbox", { name: t("ingredients") }).fill(`1 cup ${flour}`);
+  await page.getByRole("textbox", { name: t("steps") }).fill("Bake.");
+  await page.getByRole("button", { name: t("import_recipe") }).click();
+  await page.getByRole("link", { name: plan("add_to_plan") }).click();
+  const panel = page.getByRole("dialog");
+  // Until the recipes are read, Add does nothing.
+  await expect(panel.getByText(plan("unconverted_meal"))).toBeVisible();
+  const amounts = panel.getByRole("group", { name: plan("who_label") }).getByRole("textbox");
+  await expect(amounts.first()).toBeVisible();
+  for (const box of await amounts.all()) {
+    await box.fill("300");
+  }
+  await panel.locator("button[type=submit]").click();
+  await expect(panel).toHaveCount(0);
+
+  const meal = page.locator("[data-slot=meal]").filter({ hasText: name, visible: true });
+  await meal.click();
+  await panel.getByRole("link", { name: plan("start_cooking") }).click();
+  await page.getByRole("list", { name: t("step_ingredients", { number: 1 }) }).locator("input[inputmode=decimal]").fill("120");
+  await page.getByRole("button", { name: t("save"), exact: true }).click();
+
+  // Back on the plan with the meal open, which can now be cooked.
+  await expect(page).toHaveURL(/\/plan\?date=[0-9-]+&meal=[0-9a-f-]{36}$/u);
+  await expect(panel.getByRole("link", { name: plan("start_cooking") })).toBeVisible();
+  await fits(page);
+  await panel.getByRole("link", { name: plan("cooked"), exact: true }).click();
+  await page.getByRole("button", { name: t("cooked_save") }).click();
+  await expect(page).toHaveURL(/\/plan\?date=[0-9-]+$/u);
+  await expect(meal).not.toContainText(plan("unconverted_short"));
+  await meal.click();
+  await expect(panel.getByRole("button", { name: plan("undo_cooked") })).toBeVisible();
 });

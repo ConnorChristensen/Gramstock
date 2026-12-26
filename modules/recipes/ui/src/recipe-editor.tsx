@@ -54,7 +54,8 @@ export interface RecipeEditorProps {
   readonly locale: Locale;
   /** Left out for a new recipe. The ID is the route's text, so a wrong one is shown as not found. */
   readonly recipeId?: string | undefined;
-  readonly onSaved: (recipeId: RecipeId) => void;
+  /** `unconverted`: a pasted line still lacks its food or amount (E9a). */
+  readonly onSaved: (recipeId: RecipeId, unconverted: boolean) => void;
   readonly onDeleted: () => void;
 }
 
@@ -198,7 +199,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries();
-      props.onSaved(recipeId);
+      props.onSaved(recipeId, waiting > 0);
     },
     onError: async (error) => {
       setFailure(error);

@@ -33,7 +33,10 @@ export function MealActions(props: ActionProps & { unsaved: boolean }) {
     return <p className="text-sm text-muted-foreground">{t("save_first")}</p>;
   }
   if (meal.kind === "cook") {
-    return meal.recipe_id === null || meal.label.deleted || meal.unconverted ? null : <Cook {...props} recipe={meal.recipe_id} />;
+    if (meal.recipe_id === null || meal.label.deleted) {
+      return null;
+    }
+    return meal.unconverted ? <ConvertFirst {...props} recipe={meal.recipe_id} /> : <Cook {...props} recipe={meal.recipe_id} />;
   }
   if (meal.kind === "from_batch" && meal.cook_id === null) {
     return <p className="text-sm text-muted-foreground">{t("error_batch_not_cooked")}</p>;
@@ -60,6 +63,19 @@ function Cook(props: ActionProps & { recipe: string }) {
         </a>
       </Button>
     </div>
+  );
+}
+
+/** E9a: a recipe that isn't converted can't be cooked, so Cook opens its editor, which returns to this meal. */
+function ConvertFirst(props: ActionProps & { recipe: string }) {
+  const { t, meal } = props;
+  return (
+    <Button asChild className="h-11 w-fit px-4">
+      <a href={`/recipes/${props.recipe}/edit?meal=${meal.id}&date=${meal.date}`}>
+        <CookingPot className="size-4" aria-hidden="true" />
+        {t("start_cooking")}
+      </a>
+    </Button>
   );
 }
 
