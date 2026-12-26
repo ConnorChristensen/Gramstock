@@ -57,3 +57,7 @@ test("a name splits into folded words without punctuation or spaces", () => {
 test("the same words in another order give the same set of words", () => {
   expect(foldedWords("Ground Cumin").sort()).toEqual(foldedWords("cumin, ground").sort());
 });
+
+test("numbers are words, also ones a word starts with", () => {
+  expect(foldedWords("Tipo 00 flour, 5cl (1.5%)")).toEqual(["tipo", "00", "flour", "5cl", "1.5"]);
+});

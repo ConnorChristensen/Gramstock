@@ -27,9 +27,12 @@ export function foldText(text: string): string {
 
 const wordSegmenter = new Intl.Segmenter("und", { granularity: "word" });
 
+/** A word has a letter or a digit. Not the segmenter's `isWordLike`: under Bun it is false for "00" and "5cl". */
+const HOLDS_A_WORD = /[\p{L}\p{N}]/u;
+
 /** The folded words of a text, without punctuation or spaces, in the order they appear. */
 export function foldedWords(text: string): string[] {
   return Array.from(wordSegmenter.segment(foldText(text)))
-    .filter((part) => part.isWordLike === true)
+    .filter((part) => HOLDS_A_WORD.test(part.segment))
     .map((part) => part.segment);
 }
