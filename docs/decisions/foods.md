@@ -4,6 +4,14 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-26: Which Open Food Facts nutrition values are suggested
+- **Status:** proposed, not yet confirmed.
+- **Decision:** only values that come from a label or another named source, never those Open Food Facts estimated from the ingredient list. One set of values is used, not a mix of several: the first, by the source's own order, that is for the product as sold and in the food's measure (per 100 g or a serving in g for a food in g, ml for one in ml). Values per serving are converted to 100. Carbohydrate is suggested only when it is known whether fibre is in it: every country the product is sold in labels it the same way, or its fibre is 0. Otherwise the box stays empty and the form shows the number found, to be checked against the package.
+- **Alternatives:** (1) Open Food Facts' own combined set, which fills gaps with estimates and mixes labels. (2) Decide the carbohydrate basis from the household's country.
+- **Why:** a guessed value would look like a label's (the PRD: never make up nutrient values). The record lists where a product is sold, not whose label was typed in, so the household's country doesn't settle it either. Read from three products on 2026-12-26 (API v3.6).
+- **Given up:** products sold in both the US and Europe, often the best-known ones, need the carbohydrate typed.
+- **Affects:** B3, L11; `sources/open-food-facts`.
+
 ## 2026-12-24: A food has one average unit weight, and nothing is typed in pieces
 - **Decision:** a food that comes in natural units (eggs, bananas) can have the weight of an average unit. Amounts are typed and stored in g or ml everywhere; the weight only shows about how many units that is, as a comment, and suggests weights for pasted recipes. It replaces named portions.
 - **Alternatives:** named portions, several per food ("1 large egg", "1 medium egg"), usable as an amount in recipes and the plan; pieces in the plan only.
