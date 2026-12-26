@@ -19,7 +19,7 @@ const SALT = "01900000-0000-7000-8000-000000000012";
 
 const view = (id: string, name: string, kind: "product" | "category") => ({ kind, food: { id, name, measure: "g" }, ...(kind === "product" ? { product: { brand: null, package_size: null } } : {}) });
 
-function show(locale: Locale, top: unknown[]) {
+function show(locale: Locale, top: unknown[], barcoded: unknown = null) {
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
       const body = typeof input === "object" && input !== null ? input : {};
@@ -28,6 +28,10 @@ function show(locale: Locale, top: unknown[]) {
           return Promise.resolve("category_id" in body && body.category_id === DAIRY ? [view(MILK, "Test Milk 1 L", "product")] : top);
         case "parents":
           return Promise.resolve("id" in body && body.id === MILK ? [view(DAIRY, "Test Dairy", "category")] : []);
+        case "listFoods":
+          return Promise.resolve(top);
+        case "findByBarcode":
+          return Promise.resolve("barcode" in body && body.barcode === "4006381333931" && barcoded !== null ? { product: barcoded } : null);
         default:
           return Promise.reject(new Error(`unexpected call ${path.join(".")}`));
       }
@@ -53,6 +57,25 @@ test("shows the top level, opens a category to its members, and names a food's c
   expect(screen.getByRole("link", { name: /Test Milk 1 L/ }).getAttribute("href")).toBe(`/foods/${MILK}`);
   await userEvent.click(screen.getByRole("button", { name: "Hide what is inside Test Dairy" }));
   expect(screen.queryByText("Test Milk 1 L")).toBeNull();
+});
+
+test("searches by name, brand and barcode, and clears back to the tree", async () => {
+  const salt = { ...view(SALT, "Test Salt", "product"), product: { brand: "Test Brand", package_size: null } };
+  show("en", [view(DAIRY, "Test Dairy", "category"), salt], salt);
+  const box = screen.getByRole("searchbox", { name: "Search foods" });
+  await userEvent.type(box, "DAIR");
+  expect(await screen.findByRole("link", { name: /Test Dairy/ })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Test Salt/ })).toBeNull();
+  await userEvent.clear(box);
+  await userEvent.type(box, "brand");
+  expect(await screen.findByRole("link", { name: /Test Salt/ })).toBeTruthy();
+  await userEvent.clear(box);
+  await userEvent.type(box, "4006381333931");
+  expect(await screen.findByRole("link", { name: /Test Salt/ })).toBeTruthy();
+  await userEvent.clear(box);
+  await userEvent.type(box, "nothing like it");
+  await userEvent.click(await screen.findByRole("button", { name: "Clear search" }));
+  expect(await screen.findByRole("link", { name: /Test Dairy/ })).toBeTruthy();
 });
 
 test("says so when there are no foods, in Dutch too", async () => {

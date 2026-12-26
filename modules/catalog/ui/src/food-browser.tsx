@@ -1,14 +1,18 @@
 "use client";
 // Browsing the food list as a tree (B10): the top level (foods in no category) first, each category opening to what is inside it.
 // A food in several categories appears under each, and every food says which categories it is in. Opening a food goes to its form.
+// Typing in the search box replaces the tree with the foods that match, at any depth, by name, brand or a whole barcode.
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Search, SearchX } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Barcode } from "@gramstock/catalog-contract/records";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { FoodId } from "@gramstock/shared/ids";
+import { foldText } from "@gramstock/shared/text";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@gramstock/ui/components/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@gramstock/ui/components/empty";
+import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useCatalogApi } from "./api.tsx";
 import { catalogMessages, type CatalogMessages, type Locale } from "./messages.ts";
@@ -18,14 +22,78 @@ const PAGE = "mx-auto flex w-full max-w-3xl flex-col gap-4 p-2 sm:p-4";
 
 export function FoodBrowser(props: { locale: Locale }) {
   const t = useMemo(() => catalogMessages(props.locale), [props.locale]);
+  const [search, setSearch] = useState("");
+  const wanted = search.trim();
   return (
     <section className={PAGE}>
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{t("browse_title")}</h1>
         <a href="/foods/new" className="text-sm underline">{t("browse_new")}</a>
       </div>
-      <Level t={t} locale={props.locale} categoryId={null} depth={0} path={[]} />
+      <div className="relative">
+        <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input type="search" className="h-11 ps-8" value={search} aria-label={t("browse_search_label")} placeholder={t("browse_search_placeholder")} onChange={(event) => { setSearch(event.target.value); }} />
+      </div>
+      {wanted === "" ? (
+        <Level t={t} locale={props.locale} categoryId={null} depth={0} path={[]} />
+      ) : (
+        <Results t={t} locale={props.locale} wanted={wanted} onClear={() => { setSearch(""); }} />
+      )}
     </section>
+  );
+}
+
+/** The foods whose name or brand holds what was typed, and the product with that barcode. */
+function Results(props: { t: CatalogMessages; locale: Locale; wanted: string; onClear: () => void }) {
+  const { t } = props;
+  const api = useCatalogApi();
+  const foods = useQuery(api.catalog.listFoods.queryOptions());
+  const barcode = Barcode.safeParse(props.wanted);
+  const scanned = useQuery({ ...api.catalog.findByBarcode.queryOptions({ input: { barcode: barcode.data ?? "" } }), enabled: barcode.success });
+  if (foods.isError || scanned.isError) {
+    return (
+      <div className="flex flex-col gap-2">
+        <Alert variant="destructive">
+          <AlertDescription>{t("browse_failed")}</AlertDescription>
+        </Alert>
+        <Button type="button" variant="outline" className="h-11 w-fit px-4" onClick={() => { void foods.refetch(); if (barcode.success) { void scanned.refetch(); } }}>{t("retry")}</Button>
+      </div>
+    );
+  }
+  if (foods.data === undefined) {
+    return <Loading t={t} />;
+  }
+  const text = foldText(props.wanted);
+  const byBarcode = scanned.data?.product.food.id;
+  const matches = foods.data.filter((view) => view.food.id === byBarcode || [view.food.name, view.kind === "product" ? (view.product.brand ?? "") : ""].some((value) => foldText(value).includes(text)));
+  // Any word may be a barcode, so the list waits for that answer only when nothing else matches.
+  if (matches.length === 0 && barcode.success && scanned.data === undefined) {
+    return <Loading t={t} />;
+  }
+  if (matches.length === 0) {
+    return (
+      <Empty className="border border-dashed">
+        <EmptyHeader>
+          <EmptyMedia variant="icon"><SearchX aria-hidden="true" /></EmptyMedia>
+          <EmptyTitle>{t("browse_no_matches")}</EmptyTitle>
+        </EmptyHeader>
+        <Button type="button" variant="outline" className="h-11 px-4" onClick={props.onClear}>{t("browse_clear_search")}</Button>
+      </Empty>
+    );
+  }
+  return (
+    <ul className="divide-y rounded-lg border">
+      {matches.map((food) => <Node key={food.food.id} t={t} locale={props.locale} food={food} depth={0} path={[]} />)}
+    </ul>
+  );
+}
+
+function Loading(props: { t: CatalogMessages }) {
+  return (
+    <div role="status" className="flex flex-col gap-1">
+      <span className="sr-only">{props.t("browse_loading")}</span>
+      {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-9 w-full" />)}
+    </div>
   );
 }
 
@@ -45,12 +113,7 @@ function Level(props: { t: CatalogMessages; locale: Locale; categoryId: FoodId |
     );
   }
   if (members.data === undefined) {
-    return (
-      <div role="status" className="flex flex-col gap-1">
-        <span className="sr-only">{t("browse_loading")}</span>
-        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-9 w-full" />)}
-      </div>
-    );
+    return <Loading t={t} />;
   }
   if (members.data.length === 0) {
     return categoryId === null ? (

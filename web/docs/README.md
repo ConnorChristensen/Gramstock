@@ -60,7 +60,7 @@ The PRDs decide what Gramstock does; the designs decide how it looks. A design t
     - **Limits in settings** (I1, I2). Plain: a fold "Limits, from the WHO guideline" in the targets card.
     - **Correcting a past day** (F10a) and **weighed plates** (F11).
 
-**Left out until what it needs is built,** and not shown greyed: on the plan the nutrition rows and "Add missing to shopping"; on the recipe screens "Add missing to shopping", the "Log meal" button (F15) and "about 1 egg" (B7) on a template's page, and the name and time in "Sam saved this recipe at 14:52", as a recipe doesn't record who saved it. Reasons: [what the first recipes build leaves out](../../docs/decisions/recipes.md#2026-12-24-what-the-first-recipes-build-leaves-out).
+**Left out until what it needs is built,** and not shown greyed: on the food list the All, Products, Categories and Data gaps filters beside its search box (what the search finds, a flat list, has no design either); on the plan the nutrition rows and "Add missing to shopping"; on the recipe screens "Add missing to shopping", the "Log meal" button (F15) and "about 1 egg" (B7) on a template's page, and the name and time in "Sam saved this recipe at 14:52", as a recipe doesn't record who saved it. Reasons: [what the first recipes build leaves out](../../docs/decisions/recipes.md#2026-12-24-what-the-first-recipes-build-leaves-out).
 
 ## Other files
 | File | What it covers |
