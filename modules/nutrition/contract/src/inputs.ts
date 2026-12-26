@@ -3,7 +3,8 @@
 import { z } from "zod";
 import { Timestamp } from "@gramstock/shared/dates";
 import { FoodId, PersonId } from "@gramstock/shared/ids";
-import { NutrientCode, Per100 } from "./nutrients.ts";
+import { NutrientCode } from "@gramstock/shared/nutrient-code";
+import { Per100 } from "./nutrients.ts";
 import { EnergyUnit, FoodValueSource } from "./records.ts";
 
 export const SettingsView = z.object({

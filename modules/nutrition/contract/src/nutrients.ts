@@ -2,9 +2,7 @@
 // names are translated by the screens (L8), so only codes, units and order are here.
 import { z } from "zod";
 import { makeUnit } from "@gramstock/shared/amounts/shared";
-
-export const NutrientCode = z.enum(["energy_kcal", "protein", "carbohydrate", "fat", "fibre", "sugars", "saturated_fat", "salt"]);
-export type NutrientCode = z.infer<typeof NutrientCode>;
+import { NutrientCode } from "@gramstock/shared/nutrient-code";
 
 export const NutrientUnit = z.enum(["kcal", "g", "mg", "µg"]);
 export type NutrientUnit = z.infer<typeof NutrientUnit>;

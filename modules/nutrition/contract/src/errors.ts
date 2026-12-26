@@ -3,8 +3,8 @@
 import { z } from "zod";
 import { Timestamp } from "@gramstock/shared/dates";
 import { FoodId, PersonId } from "@gramstock/shared/ids";
+import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { Permission } from "@gramstock/shared/request-context";
-import { NutrientCode } from "./nutrients.ts";
 
 export const NutritionError = z.discriminatedUnion("code", [
   /** The caller's context lacks the permission. */

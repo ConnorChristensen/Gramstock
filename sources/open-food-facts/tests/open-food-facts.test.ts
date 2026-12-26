@@ -46,7 +46,7 @@ test("a found product becomes a suggestion in the household's language, with its
   ]);
   expect(await source.lookupBarcode("5449000000996", "nl")).toEqual({
     status: "found",
-    product: { barcode: "5449000000996", name: "Test Cola NL", name_language: "nl", brand: "Testco", measure: "ml", package_size: 330, category_tags: ["en:beverages", "en:colas"] },
+    product: { barcode: "5449000000996", name: "Test Cola NL", name_language: "nl", brand: "Testco", measure: "ml", package_size: 330, category_tags: ["en:beverages", "en:colas"], nutrition: null },
   });
   expect(asked).toHaveLength(1);
   expect(asked[0]?.url).toBe("https://off.test/api/v3.6/product/5449000000996?fields=code%2Cproduct_name%2Clang%2Cbrands%2Cproduct_quantity%2Cproduct_quantity_unit%2Ccategories_tags%2Cproduct_name_nl");
@@ -58,7 +58,7 @@ test("without a name in the household's language, the product's own name is used
   const { source } = setup([found({ code: "12345678", product_name: "Testbrot", lang: "de", product_quantity: "500", product_quantity_unit: "g" })]);
   expect(await source.lookupBarcode("12345678", "nl")).toEqual({
     status: "found",
-    product: { barcode: "12345678", name: "Testbrot", name_language: "de", brand: null, measure: "g", package_size: 500, category_tags: [] },
+    product: { barcode: "12345678", name: "Testbrot", name_language: "de", brand: null, measure: "g", package_size: 500, category_tags: [], nutrition: null },
   });
 });
 
@@ -66,7 +66,7 @@ test("a product with only its code is found, with nothing guessed", async () => 
   const { source } = setup([found({ code: "9780000000002" })]);
   expect(await source.lookupBarcode("9780000000002", "en")).toEqual({
     status: "found",
-    product: { barcode: "9780000000002", name: null, name_language: null, brand: null, measure: null, package_size: null, category_tags: [] },
+    product: { barcode: "9780000000002", name: null, name_language: null, brand: null, measure: null, package_size: null, category_tags: [], nutrition: null },
   });
 });
 

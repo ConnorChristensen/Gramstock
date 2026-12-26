@@ -3,7 +3,8 @@
 import { z } from "zod";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { FoodId, PersonId } from "@gramstock/shared/ids";
-import { NutrientCode, Per100 } from "./nutrients.ts";
+import { NutrientCode } from "@gramstock/shared/nutrient-code";
+import { Per100 } from "./nutrients.ts";
 
 /** Where a value came from. */
 export const FoodValueSource = z.enum(["open_food_facts", "usda_fdc", "label", "manual"]);

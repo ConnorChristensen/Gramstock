@@ -3,11 +3,11 @@
 // with nutrition on (A4), and only where nutrition is installed. Left out, never greyed (principle 13).
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { NutrientCode } from "@gramstock/nutrition-contract/nutrients";
 import type { FoodValuesWire } from "@gramstock/nutrition-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId } from "@gramstock/shared/ids";
+import type { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";

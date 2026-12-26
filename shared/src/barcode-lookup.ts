@@ -3,6 +3,18 @@
 // shows it as a suggestion the household confirms (D3). A source only suggests: nothing here is written to a module.
 import { z } from "zod";
 import { Measure } from "./amounts/shared.ts";
+import { NutrientCode } from "./nutrient-code.ts";
+
+/** What a product's label says, per 100 g or ml (B3). Only values from a label or another named source, never a source's own estimate. */
+export const SuggestedNutrition = z.object({
+  /** The measure the values are per 100 of. */
+  per: Measure,
+  /** In kcal and grams, carbohydrate without fibre, salt as salt (L11). A nutrient that is left out is unknown. */
+  values: z.array(z.object({ code: NutrientCode, per_100: z.number().nonnegative() })),
+  /** The source's carbohydrate when it can't be told whether fibre is in it, so a person checks the pack; it is not among `values`. */
+  carbohydrate_unclear: z.number().nonnegative().nullable(),
+});
+export type SuggestedNutrition = z.infer<typeof SuggestedNutrition>;
 
 /** What a source knows about one product. Every field but the barcode may be missing: volunteers fill these in, and nothing is guessed. */
 export const ProductSuggestion = z.object({
@@ -17,6 +29,8 @@ export const ProductSuggestion = z.object({
   package_size: z.number().positive().nullable(),
   /** The source's category codes (Open Food Facts' `en:chocolate-spreads`), language-neutral, for suggesting categories later (D3, C3). */
   category_tags: z.array(z.string().min(1)),
+  /** Null when the source has no usable values. */
+  nutrition: SuggestedNutrition.nullable(),
 });
 export type ProductSuggestion = z.infer<typeof ProductSuggestion>;
 

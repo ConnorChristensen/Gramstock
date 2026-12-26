@@ -73,5 +73,6 @@ export function suggestionOf(barcode: string, answer: z.infer<typeof FoundAnswer
     measure,
     package_size: measure === null ? null : product.product_quantity,
     category_tags: (product.categories_tags ?? []).filter((tag) => tag !== ""),
+    nutrition: null,
   };
 }

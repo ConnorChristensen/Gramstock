@@ -1,9 +1,10 @@
 // The nutrition boxes of the food form as pure functions: what they show, and what is read from them. An empty box is
 // unknown, never 0 (E6). Values are kept in kcal and grams; a person who reads kJ types and sees kJ (L5).
-import { mostPer100g, type NutrientCode } from "@gramstock/nutrition-contract/nutrients";
+import { mostPer100g } from "@gramstock/nutrition-contract/nutrients";
 import type { FoodValueSource, EnergyUnit } from "@gramstock/nutrition-contract/records";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { KJ_PER_KCAL } from "@gramstock/shared/format-nutrient";
+import type { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { numberText } from "./food-form-model.ts";
 
 /** In the order of the boxes: two columns, read across. */

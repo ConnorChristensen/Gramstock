@@ -521,7 +521,7 @@ function showFromBarcode(api: CatalogApi, locale: Locale, find: (barcode: string
 
 const SUGGESTION: BarcodeLookup = {
   status: "found",
-  product: { barcode: "5449000000996", name: "Test Cola", name_language: "en", brand: "Testco", measure: "ml", package_size: 330, category_tags: ["en:colas"] },
+  product: { barcode: "5449000000996", name: "Test Cola", name_language: "en", brand: "Testco", measure: "ml", package_size: 330, category_tags: ["en:colas"], nutrition: null },
 };
 
 test("a found barcode fills in the name, brand, size and measure, and says to check them", async () => {
