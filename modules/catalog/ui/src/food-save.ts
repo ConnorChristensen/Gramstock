@@ -98,8 +98,8 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
   if (original === null) {
     // Create: the food itself first. Its categories and what it holds are joined after, once they all exist.
     const created = product
-      ? await catalog.createFood.call({ kind: "product", id, name: form.name, measure: input.measure, brand, package_size: size, loose: input.loose, parents: [] })
-      : await catalog.createFood.call({ kind: "category", id, name: form.name, measure: input.measure, parents: [] });
+      ? await catalog.createFood.call({ kind: "product", id, name: form.name, measure: input.measure, brand, package_size: size, loose: input.loose, density: form.density, parents: [] })
+      : await catalog.createFood.call({ kind: "category", id, name: form.name, measure: input.measure, density: form.density, parents: [] });
     progress.foodSaved = true;
     progress.foodVersion = versionOf(created.food);
   } else {
@@ -150,12 +150,14 @@ async function editFood(api: CatalogApi, input: SaveInput, original: Original, p
   const size = input.loose ? null : form.packageSize;
   const changed =
     form.name !== food.name ||
+    form.density !== food.density_g_per_ml ||
     (before !== null && (brand !== before.brand || size !== before.package_size || input.loose !== before.loose));
   if (changed) {
     const updated = await catalog.updateFood.call({
       id,
       expected_updated_at: progress.foodVersion ?? versionOf(food),
       name: form.name,
+      density: form.density,
       ...(before === null ? {} : { brand, package_size: size, loose: input.loose }),
     });
     progress.foodVersion = versionOf(updated.food);

@@ -237,7 +237,9 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
         const measure = line.view?.food.measure ?? "g";
         return (
           <Alert key={food} variant="destructive">
-            <AlertDescription>{t("left_out_alert", { name: line.name, measure: unitSymbol(measure), other: unitSymbol(measure === "g" ? "ml" : "g"), products: namesText(leftOut.map(missingName), locale) })}</AlertDescription>
+            <AlertDescription>{t("left_out_alert", { name: line.name, measure: unitSymbol(measure), other: unitSymbol(measure === "g" ? "ml" : "g"), products: namesText(leftOut.map(missingName), locale) })}{" "}
+              <a href={`/foods/${food}`} className="underline">{t("left_out_fix", { name: line.name })}</a>
+            </AlertDescription>
           </Alert>
         );
       })}

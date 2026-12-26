@@ -44,7 +44,7 @@ export function FoodStock(props: { locale: Locale; foodId: string }) {
 
   const name = tree.names.get(id);
   const inside = name === undefined ? [] : items.filter((item) => isUnder(item, id, tree));
-  const category: Row | null = inside.length === 0 ? null : { key: id, categoryId: id, name: name ?? "", items: inside, facts: factsOf(inside, statuses), partial: false };
+  const category: Row | null = inside.length === 0 ? null : { key: id, categoryId: id, name: name ?? "", items: inside, facts: factsOf(inside, statuses, tree.measures?.get(id)), partial: false };
   const product = items.find((item) => item.id === (category === null ? id : chosen)) ?? null;
   const select = (next: FoodId | null) => {
     setChosen(next);

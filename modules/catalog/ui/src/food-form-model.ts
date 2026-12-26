@@ -1,5 +1,6 @@
 // What a person types into the food form (B17), read into what the APIs take. Pure functions, so they are tested without a screen.
 // Every failure is a code the form turns into a message; nothing is guessed or clamped.
+import { MAX_DENSITY } from "@gramstock/shared/amounts/density";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { DateType } from "@gramstock/stock-contract/records";
 
@@ -27,6 +28,8 @@ export interface FormState {
   readonly loose: boolean;
   readonly brand: string;
   readonly packageSize: string;
+  /** B8: g per ml; "" leaves it unset, so the food inherits it from its categories (B6). */
+  readonly density: string;
   readonly barcodes: readonly BarcodeRow[];
   /** "" leaves it unset, so the food inherits it from its categories (B6). */
   readonly dateType: DateType | "";
@@ -48,6 +51,7 @@ export function emptyForm(kind: Kind): FormState {
     loose: false,
     brand: "",
     packageSize: "",
+    density: "",
     barcodes: [],
     dateType: "",
     sealedDays: "",
@@ -79,6 +83,12 @@ export function parseSize(text: string): FieldResult<number | null, "size_invali
   }
   const size = Number(trimmed.replace(",", "."));
   return size > 0 ? { ok: true, value: size } : { ok: false, error: "size_invalid" };
+}
+
+/** A density in g per ml above zero and at most `MAX_DENSITY`, with at most three decimals; empty is "unset". */
+export function parseDensity(text: string): FieldResult<number | null, "density_invalid"> {
+  const size = parseSize(text);
+  return size.ok && (size.value === null || size.value <= MAX_DENSITY) ? size : { ok: false, error: "density_invalid" };
 }
 
 /** A shelf life typed as a whole number of days, months or years, read into whole days from 0 to 100 years; empty is "unset". */
@@ -113,13 +123,14 @@ export type FormErrorCode =
   | "brand_too_long"
   | "size_invalid"
   | "size_required"
+  | "density_invalid"
   | "barcode_invalid"
   | "barcode_repeated"
   | "per_scan_invalid"
   | "days_invalid"
   | "slot_empty";
 
-/** The problems found, by field: `name`, `brand`, `size`, `sealed`, `opened`, `frozen`, `thawed`, and `barcode:<key>` or `per_scan:<key>` for a barcode row. */
+/** The problems found, by field: `name`, `brand`, `size`, `density`, `sealed`, `opened`, `frozen`, `thawed`, and `barcode:<key>` or `per_scan:<key>` for a barcode row. */
 export type FormErrors = Readonly<Record<string, FormErrorCode>>;
 
 export interface ShelfLifeValues {
@@ -136,6 +147,7 @@ export interface ParsedForm {
   readonly name: string;
   readonly brand: string | null;
   readonly packageSize: number | null;
+  readonly density: number | null;
   readonly barcodes: readonly { readonly code: string; readonly perScan: number }[];
   readonly shelfLife: ShelfLifeValues;
   readonly notStocked: boolean;
@@ -178,6 +190,11 @@ export function readForm(state: FormState): { readonly ok: true; readonly value:
     } else {
       packageSize = size.value;
     }
+  }
+
+  const density = parseDensity(state.density);
+  if (!density.ok) {
+    errors["density"] = density.error;
   }
 
   const barcodes: { code: string; perScan: number }[] = [];
@@ -226,7 +243,7 @@ export function readForm(state: FormState): { readonly ok: true; readonly value:
   }
   return {
     ok: true,
-    value: { name, brand: brand === "" ? null : brand, packageSize, barcodes, shelfLife, notStocked: state.notStocked },
+    value: { name, brand: brand === "" ? null : brand, packageSize, density: density.ok ? density.value : null, barcodes, shelfLife, notStocked: state.notStocked },
   };
 }
 

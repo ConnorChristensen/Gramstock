@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: a category's total is shown in its own measure, converting by density.
 - Contract version 0.10.0, breaking: a product measured the other way from its category counts towards it, converted by its density, and is drawn from when cooking (D4, D7, B8). A holding carries `own_amount`, a planned deduction is in its package's product's measure, and the catalog port gains `densities`.
 - Contract version 0.9.0: `availableOn` says what there is of several foods package by package, in the order cooking takes them, and which are past their date today and by a day to come (D7a, F14).
 - Screens: the word "More", for the phone bar's last place.

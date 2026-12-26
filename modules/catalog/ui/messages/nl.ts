@@ -162,4 +162,10 @@ export default {
   browse_kind_category: "Categorie",
   browse_kind_product: "Product",
   browse_in_categories: "In {names}",
+  density_label: "Dichtheid (g/ml)",
+  density_hint: "Hoeveel 1 ml weegt, nodig om g en ml samen te tellen. Die van een categorie geldt voor alles erin.",
+  density_inherited: "Van {name}: {value}. Typ een getal om een ander te gebruiken.",
+  density_conflict: "De categorieën zijn het niet eens ({values}), dus er is geen dichtheid. Typ hier het juiste getal.",
+  density_of: "{name} {value}",
+  error_density_invalid: "Typ een getal boven nul en hoogstens 100, zoals 1,03.",
 } as const;

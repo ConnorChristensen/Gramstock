@@ -295,6 +295,7 @@ function stateOf(original: Original, locale: Locale): FormState {
     loose: product?.loose ?? false,
     brand: product?.brand ?? "",
     packageSize: numberText(product?.package_size ?? null, locale),
+    density: numberText(view.food.density_g_per_ml, locale),
     barcodes: original.barcodes.map((barcode) => ({ key: barcode.barcode, code: barcode.barcode, perScan: String(barcode.packages_per_scan) })),
     dateType: shelfLife?.date_type ?? "",
     sealedDays: shelfLife?.sealed_days?.toString() ?? "",
@@ -359,6 +360,22 @@ function FoodFormBody(props: BodyProps) {
   const blockedByMatches = matches.length > 0 && different !== typed;
 
   const foodsQuery = useQuery(api.catalog.listFoods.queryOptions());
+  // B6, B8: what applies to a food that has no density of its own, as last saved.
+  const densities = useQuery({ ...api.catalog.densities.queryOptions({ input: { ids: [id0] } }), enabled: editing });
+  const categoryName = (categoryId: FoodId) => {
+    const found = foodsQuery.data?.find((view) => view.food.id === categoryId);
+    return found === undefined ? "…" : nameOf(found);
+  };
+  const densityText = (value: number) => numberText(value, locale);
+  const applies = densities.data?.[0];
+  const densityNote =
+    form.density.trim() !== "" || applies === undefined
+      ? null
+      : applies.kind === "inherited"
+        ? t("density_inherited", { name: categoryName(applies.from), value: densityText(applies.density) })
+        : applies.kind === "conflict"
+          ? t("density_conflict", { values: new Intl.ListFormat(locale).format(applies.candidates.map((candidate) => t("density_of", { name: categoryName(candidate.category_id), value: densityText(candidate.density) }))) })
+          : null;
   const save = useMutation({
     mutationFn: async () => {
       if (!read.ok) {
@@ -642,18 +659,27 @@ function FoodFormBody(props: BodyProps) {
               </div>
             </details>
           </fieldset>
-          <details className="rounded-md border p-3" open={props.folds.rare} onToggle={(event) => { props.onFold({ rare: event.currentTarget.open }); }}>
-            <summary className="min-h-8 cursor-pointer font-medium">{t("rare_more")}</summary>
-            <label className="mt-3 flex min-h-11 items-start gap-2 text-sm font-medium">
+        </>
+      ) : null}
+
+      {/* Open while its box is wrong, so the message is in sight. */}
+      <details className="rounded-md border p-3" open={props.folds.rare || shown("density") !== null} onToggle={(event) => { props.onFold({ rare: event.currentTarget.open }); }}>
+        <summary className="min-h-8 cursor-pointer font-medium">{t("rare_more")}</summary>
+        <div className="mt-3 flex flex-col gap-3">
+          <Field label={t("density_label")} hint={densityNote ?? t("density_hint")} error={fieldError(t, shown("density"))}>
+            <Input inputMode="decimal" value={form.density} aria-invalid={shown("density") !== null} onChange={(event) => { change({ density: event.target.value }); }} />
+          </Field>
+          {stock ? (
+            <label className="flex min-h-11 items-start gap-2 text-sm font-medium">
               <input type="checkbox" className="mt-0.5 size-5" checked={form.notStocked} onChange={(event) => { change({ notStocked: event.target.checked }); }} />
               <span className="flex flex-col gap-1">
                 {t("not_stocked_label")}
                 <span className="font-normal text-muted-foreground">{t("not_stocked_hint")}</span>
               </span>
             </label>
-          </details>
-        </>
-      ) : null}
+          ) : null}
+        </div>
+      </details>
 
     </div>
   );
@@ -761,6 +787,8 @@ function fieldError(t: CatalogMessages, code: FormErrorCode | null): string | nu
       return t("error_brand_too_long", { max: MAX_NAME });
     case "size_invalid":
       return t("error_size_invalid");
+    case "density_invalid":
+      return t("error_density_invalid");
     case "size_required":
       return t("error_size_required");
     case "barcode_invalid":

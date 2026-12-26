@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { FoodId, PackageId, newId } from "@gramstock/shared/ids";
 import { productName } from "../src/product-name.ts";
-import { buildItems, buildRows, categoriesAt, daysBetween, passes, sortRows, sum, topLevel, type PackageRow, type Product, type Row, type Status, type Tree } from "../src/stock-model.ts";
+import { buildItems, buildRows, categoriesAt, daysBetween, factsOf, passes, sortRows, sum, topLevel, type PackageRow, type Product, type Row, type Status, type Tree } from "../src/stock-model.ts";
 
 const [dark, milkBar, bread, chocolate, baking, snacks] = [newId(FoodId), newId(FoodId), newId(FoodId), newId(FoodId), newId(FoodId), newId(FoodId)];
 const darkChocolate = newId(FoodId);
@@ -116,4 +116,14 @@ test("whole days between two dates, negative once passed, unaffected by the time
 test("sums keep three decimals without crumbs", () => {
   expect(sum([0.1, 0.2])).toBe(0.3);
   expect(sum([])).toBe(0);
+});
+
+test("B8: a category's total converts a product measured the other way by its density", () => {
+  const oil = newId(FoodId);
+  const packages = [pack(oil, { remaining: 1000 })];
+  const product: Product = { name: "Test Oil", measure: "ml", brand: null, size: 1000, density: 0.9 };
+  const item = { id: oil, product, packages, categories: [] };
+  expect(factsOf([item], new Map(), "g").amounts).toEqual([{ measure: "g", amount: 900 }]);
+  expect(factsOf([item], new Map()).amounts).toEqual([{ measure: "ml", amount: 1000 }]);
+  expect(factsOf([{ ...item, product: { ...product, density: null } }], new Map(), "g").amounts).toEqual([{ measure: "ml", amount: 1000 }]);
 });

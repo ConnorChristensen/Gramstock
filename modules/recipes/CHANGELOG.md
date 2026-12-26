@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: the error for stock that can't be counted links to the food, to set a density (E8, B8).
 - "Cookable now", the plan's stock check and filling a template count stock converted by density (B8, E8, F9, F14).
 - Contract version 0.15.0: a line of `checkStock` names the products in stock it leaves out for being measured the other way (`left_out`). Screens: the recipe page shows an error naming them (E8).
 - Screens: "Convert" on an unconverted recipe opens the editor, which shows each pasted line, shades what still lacks a food or an amount, offers the likely foods first, fills in a stated metric amount and saves part way (E9a).

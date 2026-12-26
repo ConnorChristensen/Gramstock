@@ -1,6 +1,7 @@
 // What the stock screens read and do, shared by the stock view and by one food's stock shown elsewhere (`food-stock.tsx`).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { FoodId, PackageId } from "@gramstock/shared/ids";
 import { MovementId, newId } from "@gramstock/shared/ids";
 import { useStockApi } from "./api.tsx";
@@ -17,24 +18,29 @@ export function useStockData() {
   // One call for every product's details, however many there are: it answers for archived ones too.
   const productIds = useMemo(() => [...new Set((packages.data ?? []).map((row) => row.product_id))].sort(), [packages.data]);
   const foods = useQuery(api.catalog.getFoods.queryOptions({ input: { ids: productIds }, enabled: productIds.length > 0 }));
+  // B8: what a category's total converts by.
+  const densities = useQuery(api.catalog.densities.queryOptions({ input: { ids: productIds }, enabled: productIds.length > 0 }));
   const allFoods = useQuery(api.catalog.listFoods.queryOptions());
   const memberships = useQuery(api.catalog.listMemberships.queryOptions());
 
   const products = useMemo(() => {
     const map = new Map<FoodId, Product>();
+    const applies = new Map((densities.data ?? []).map((view) => [view.food_id, view.kind === "own" || view.kind === "inherited" ? view.density : null]));
     for (const view of foods.data ?? []) {
       if (view.kind === "product") {
-        map.set(view.food.id, { name: view.food.name, measure: view.food.measure, brand: view.product.brand, size: view.product.package_size });
+        map.set(view.food.id, { name: view.food.name, measure: view.food.measure, brand: view.product.brand, size: view.product.package_size, density: applies.get(view.food.id) });
       }
     }
     return map;
-  }, [foods.data]);
+  }, [foods.data, densities.data]);
 
   const tree = useMemo<Tree>(() => {
     const names = new Map<FoodId, string>();
+    const measures = new Map<FoodId, Measure>();
     for (const view of allFoods.data ?? []) {
       if (view.kind === "category") {
         names.set(view.food.id, view.food.name);
+        measures.set(view.food.id, view.food.measure);
       }
     }
     const parents = new Map<FoodId, FoodId[]>();
@@ -43,7 +49,7 @@ export function useStockData() {
         parents.set(edge.member_id, [...(parents.get(edge.member_id) ?? []), edge.category_id]);
       }
     }
-    return { names, parents };
+    return { names, parents, measures };
   }, [allFoods.data, memberships.data]);
 
   const statuses = useMemo(() => {
@@ -56,8 +62,8 @@ export function useStockData() {
 
   const items = useMemo(() => buildItems(packages.data ?? [], products, tree, memberships.data ?? []), [packages.data, products, tree, memberships.data]);
 
-  const queries = [packages, foods, allFoods, memberships];
-  const loading = packages.data === undefined || allFoods.data === undefined || memberships.data === undefined || (productIds.length > 0 && foods.data === undefined);
+  const queries = [packages, foods, densities, allFoods, memberships];
+  const loading = packages.data === undefined || allFoods.data === undefined || memberships.data === undefined || (productIds.length > 0 && (foods.data === undefined || densities.data === undefined));
   return { items, tree, statuses, today: expiry.data?.today ?? null, loading, empty: packages.data?.length === 0, failed: queries.filter((query) => query.isError) };
 }
 

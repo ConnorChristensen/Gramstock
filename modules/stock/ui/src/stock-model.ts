@@ -24,6 +24,8 @@ export interface Product {
   readonly brand: string | null;
   /** The package size; null for a loose product. */
   readonly size: number | null;
+  /** B8: the g per ml that applies to it, its own or a category's. */
+  readonly density?: number | null | undefined;
 }
 
 /** A product that has packages, and the categories it is directly in. */
@@ -39,6 +41,8 @@ export interface Item {
 export interface Tree {
   readonly names: ReadonlyMap<FoodId, string>;
   readonly parents: ReadonlyMap<FoodId, readonly FoodId[]>;
+  /** What each category's total is shown in (B8). */
+  readonly measures?: ReadonlyMap<FoodId, Measure>;
 }
 
 /** What is said about a set of packages: a product's, or all those of a category's products. */
@@ -76,11 +80,17 @@ export function sum(values: readonly number[]): number {
   return Math.round(values.reduce((total, value) => total + value * 1000, 0)) / 1000;
 }
 
-export function factsOf(items: readonly Item[], statuses: ReadonlyMap<PackageId, Status | null>): Facts {
-  const all = items.flatMap((item) => item.packages.map((pack) => ({ pack, measure: item.product.measure })));
+/** `into` is a category's measure: a product measured the other way is converted to it by its density, and without one keeps its own unit. */
+export function factsOf(items: readonly Item[], statuses: ReadonlyMap<PackageId, Status | null>, into?: Measure): Facts {
+  const all = items.flatMap((item) => {
+    const { measure, density } = item.product;
+    const converted = into !== undefined && into !== measure && density != null;
+    const rate = converted ? (measure === "ml" ? density : 1 / density) : 1;
+    return item.packages.map((pack) => ({ pack, measure: converted ? into : measure, amount: pack.remaining * rate }));
+  });
   const counted = all.filter(({ pack }) => pack.remaining > 0);
   const amounts = (["g", "ml"] as const)
-    .map((measure) => ({ measure, amount: sum(counted.filter((entry) => entry.measure === measure).map(({ pack }) => pack.remaining)) }))
+    .map((measure) => ({ measure, amount: sum(counted.filter((entry) => entry.measure === measure).map((entry) => entry.amount)) }))
     .filter((entry) => entry.amount > 0)
     .sort((a, b) => b.amount - a.amount);
   let status: Status | null = null;
@@ -184,7 +194,7 @@ export function buildRows(items: readonly Item[], level: number, tree: Tree, sta
   const rows: Row[] = alone.map((item) => ({ key: item.id, categoryId: null, name: item.product.name, items: [item], facts: factsOf([item], statuses), partial: false }));
   for (const [category, group] of groups) {
     const partial = items.filter((item) => isUnder(item, category, tree)).length > group.length;
-    rows.push({ key: category, categoryId: category, name: tree.names.get(category) ?? "", items: group, facts: factsOf(group, statuses), partial });
+    rows.push({ key: category, categoryId: category, name: tree.names.get(category) ?? "", items: group, facts: factsOf(group, statuses, tree.measures?.get(category)), partial });
   }
   return { rows, countedTwice };
 }

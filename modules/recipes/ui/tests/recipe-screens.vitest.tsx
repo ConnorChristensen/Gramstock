@@ -280,7 +280,8 @@ test("E8: the page says what there is of each ingredient and what is missing to 
 
 test("E8: the page shows an error for stock it can't count, naming the products", async () => {
   show(fakeHost({ stock: true, leftOut: [BEANS] }).api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
-  await waitFor(() => { expect(screen.getByRole("alert").textContent).toBe("Stock of Test Onions is not all counted. Test Onions is measured in g, but these are measured in ml: Test Beans."); });
+  await waitFor(() => { expect(screen.getByRole("alert").textContent).toBe("Stock of Test Onions is not all counted. Test Onions is measured in g, but these are measured in ml: Test Beans. Set a density for Test Onions"); });
+  expect(screen.getByRole("link", { name: "Set a density for Test Onions" }).getAttribute("href")).toBe(`/foods/${ONIONS}`);
 });
 
 /** Whether the screen has room for a panel beside the recipe. */

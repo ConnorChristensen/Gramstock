@@ -79,6 +79,8 @@ function fakeHost(packs: Pack[], options: { grouped?: boolean; refuse?: string; 
             { kind: "product", food: { id: LOOSE, name: "Test Loose Rice", measure: "g" }, product: { brand: null, package_size: null, loose: true } },
             { kind: "category", food: { id: CATEGORY, name: "Test Dairy", measure: "ml" } },
           ]);
+        case "densities":
+          return Promise.resolve([]);
         case "listMemberships":
           return Promise.resolve(options.grouped === true ? [{ category_id: CATEGORY, member_id: MILK }] : []);
         case "addPackages": {

@@ -37,6 +37,8 @@ interface Options {
   readonly dish?: boolean;
   /** A category above "Test Dairy". */
   readonly aboveDairy?: string;
+  /** The density "Test Dairy" gives the milk. */
+  readonly inherited?: number;
 }
 
 function bodyOf(input: unknown): Record<string, unknown> {
@@ -46,7 +48,7 @@ function bodyOf(input: unknown): Record<string, unknown> {
 function fakeHost(options: Options = {}) {
   const calls: Call[] = [];
   let refused = false;
-  const milk = { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml", archived_at: null, created_at: VERSION, updated_at: VERSION }, product: { food_id: MILK, brand: "Test Dairy Co", package_size: 1000, loose: false, prepared: options.dish === true, listed: true, created_at: VERSION, updated_at: VERSION } };
+  const milk = { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml", density_g_per_ml: null, archived_at: null, created_at: VERSION, updated_at: VERSION }, product: { food_id: MILK, brand: "Test Dairy Co", package_size: 1000, loose: false, prepared: options.dish === true, listed: true, created_at: VERSION, updated_at: VERSION } };
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
       const name = path.join(".");
@@ -63,6 +65,8 @@ function fakeHost(options: Options = {}) {
             { kind: "category", food: { id: OTHER_MILK, name: "Test Milk drinks", measure: "ml" } },
             milk,
           ]);
+        case "densities":
+          return Promise.resolve(options.inherited === undefined ? [] : [{ kind: "inherited", food_id: MILK, density: options.inherited, from: DAIRY }]);
         case "findDuplicates":
           return Promise.resolve((options.duplicates ?? []).map((duplicate) => ({ kind: "product", food: { id: MILK, name: duplicate, measure: "ml" }, product: { brand: null, package_size: null } })));
         case "createFood":
@@ -100,7 +104,7 @@ function fakeHost(options: Options = {}) {
     milk.food.name = "Test Milk 1 L Organic";
     milk.food.updated_at = "2026-12-21T10:00:00.000Z";
   };
-  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "getFoodShelfLife", "available"].includes(path)) };
+  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "getFoodShelfLife", "available", "densities"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string, queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
@@ -272,7 +276,7 @@ test("without the stock module there is nothing about dates or stock on the form
   show(api, "en");
   expect(await screen.findByLabelText(/^Name/)).toBeTruthy();
   expect(screen.queryByText("Dates")).toBeNull();
-  expect(screen.queryByText("Rarely needed")).toBeNull();
+  expect(screen.queryByText(/^Never kept in stock/u)).toBeNull();
 });
 
 test("shows foods that look the same and saves only after being told this one is different", async () => {
@@ -542,4 +546,14 @@ test("an unknown barcode and an unreachable source each open an empty form with 
   showFromBarcode(down.api, "en", () => Promise.resolve({ status: "unavailable", reason: "busy" }));
   expect(await screen.findByText(/could not be reached/u)).toBeTruthy();
   expect(screen.getByDisplayValue("5449000000996")).toBeTruthy();
+});
+
+test("B6, B8: the form shows the density a category gives, and saves one typed on the food", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ inherited: 1.03 });
+  show(host.api, "en", MILK);
+  expect(await screen.findByText("From Test Dairy: 1.03. Type a number to use another.")).toBeTruthy();
+  await user.type(screen.getByRole("textbox", { name: /^Density/u }), "1,02");
+  await user.click(screen.getByRole("button", { name: /^Save/u }));
+  await waitFor(() => { expect(host.calls.find((call) => call.path === "updateFood")?.input["density"]).toBe(1.02); });
 });
