@@ -4,6 +4,14 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-26: When a day is on target, close or off
+- **Status:** proposed, not yet confirmed.
+- **Decision:** within 10 % of a target is on target, within 20 % close, beyond that off, as in the plan's design. A minimum is missed only from below and a limit only from above. A range is judged at both ends: if they differ, the mark is that of the average and says "could be". With part of the value unknown, only what the known part already settles is marked. The week compares sums over complete days that have a meal, and names the incomplete ones it leaves out.
+- **Alternatives:** exact targets, which a plan in steps of 10 g always misses; thresholds each person sets.
+- **Why:** it is what the design draws, and one rule can be explained in one line. A day with nothing planned says nothing about the week.
+- **Given up:** the design marks protein over its target in red, though settings call it "at least": it is met. One tolerance fits every nutrient equally badly.
+- **Affects:** F6, F6a.
+
 ## 2026-12-26: What a target can be, and who sets it
 - **Status:** proposed, not yet confirmed.
 - **Decision:** kcal, carbs and fat are amounts to aim for, protein a minimum. Fibre and fruit and vegetables are minima; salt, saturated fat, total fat and sugars are limits, of which saturated and total fat can be a share of energy. The guideline fills the ones it has when a person turns nutrition on, and there is no built-in number for kcal, protein, carbs, fat or sugars. A removed target is a row without an amount. Each person sets their own; an organiser sets those of someone without a login.
@@ -11,6 +19,14 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Why:** WHO's fat limits are shares of energy, and turning them into grams would freeze them at one day's intake. What someone aims for is their own business, but a person without a login can't enter it.
 - **Given up:** fat can have an aim and a limit that contradict each other; both are shown.
 - **Affects:** A4, I1, I2, `nutrition_target`.
+
+## 2026-12-26: The known part of a dish counts in totals as "at least"
+- **Status:** proposed, not yet confirmed.
+- **Decision:** when some ingredient lacks a nutrient, the dish's own page says that nutrient is unknown and why (E6), but the part that is known goes into the day's total, which shows "at least". It is saved that way with cooked batches and ended days.
+- **Alternatives:** leave the whole dish out of that nutrient's total.
+- **Why:** a stew whose pinch of herbs has no kcal would otherwise take all its energy out of the day, and "at least 300 kcal" would be true but useless. A limit the known part exceeds would go unnoticed.
+- **Given up:** one more field on saved values, and "at least" doesn't say how much is missing.
+- **Affects:** E6, F6, F7, `nutrition_cook_value`, `nutrition_snapshot_value`.
 
 ## 2026-12-26: A food-group match is worked out, not stored
 - **Status:** proposed, not yet confirmed.

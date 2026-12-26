@@ -35,7 +35,9 @@ A later meal can be **planned from leftovers** of an earlier batch ("Tuesday lun
 ### F6. Totals against targets
 **M** · For: [Nutrition tracker]
 
-Live day and week totals vs targets per person (nutrition-on members only), each person's figures visible to everyone else who has nutrition on (A4). When a meal has a generic ingredient, totals are shown as a **min–max range** ("1,820–1,950 kcal"). When a meal's value for a nutrient is unknown (E6), that nutrient's total shows **the known part as "at least"** ("fibre: at least 18 g, pesto unknown"), never treating unknown as zero.
+Live day and week totals vs targets per person (nutrition-on members only), for energy, protein, carbs and fat, each person's figures visible to everyone else who has nutrition on (A4). When a meal has a generic ingredient, totals are shown as a **min–max range** ("1,820–1,950 kcal"). When a meal's value for a nutrient is unknown (E6), that nutrient's total shows **the known part as "at least"** ("fibre: at least 18 g, pesto unknown"), never treating unknown as zero.
+
+**Each day is marked against each target:** on target within 10 % of it, close within 20 %, off beyond that, and "data missing" when an unknown value leaves it open. A minimum ("protein, at least") is only missed from below, a limit only from above. **The week** shows the grams of protein, carbs and fat against the targets of the same days, the share of each beside the share the targets have, and the average energy per day. A day whose total is incomplete, or on which nothing is planned for the person, is left out of the week, and the app names an incomplete one ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-when-a-day-is-on-target-close-or-off)).
 
 ### F6a. Targets against a range
 **M** · For: [Nutrition tracker]
@@ -45,7 +47,7 @@ If the whole range is on one side of a target, it is judged as normal. If the ra
 ### F7. Guideline flags
 **M** · For: [Nutrition tracker]
 
-Guideline flags per person, from the built-in guideline (I2) (salt, saturated and total fat as a share of energy, fibre, grams of fruit and veg). **Unknown is not low:** with part of a nutrient unknown (F6), a limit is flagged only if the known part already exceeds it, and a minimum is met only if the known part already reaches it; otherwise the flag says "not checked" and names the foods missing the value.
+Guideline flags per person, from the built-in guideline (I2) (salt, saturated and total fat as a share of energy, fibre, grams of fruit and veg). Fibre, salt, sugars and saturated fat are shown with them. **Unknown is not low:** with part of a nutrient unknown (F6), a limit is flagged only if the known part already exceeds it, and a minimum is met only if the known part already reaches it; otherwise the flag says "not checked" and names the foods missing the value.
 
 ### F8. Mark an entry cooked
 **M** · For: [Organiser], [Member]

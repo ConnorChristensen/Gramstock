@@ -112,6 +112,8 @@ One row per plan entry of the day.
 | weight_estimated | bool | F11: finished weight was the ingredient sum |
 | has_generic | bool | F11: a category ingredient made it a range |
 | excluded_to_taste | json, null | F11: names of ingredients without an amount (E1c) left out of its values |
+| missing | json | F6: per nutrient, the names of the foods with no value for it; empty when all is known |
+| assumed_density | json, null | F11: names of ingredients counted with an assumed density (B8a) |
 | added_later | bool | added while correcting a past day (F10a), with the values of that moment |
 
 ### nutrition_snapshot_value
@@ -120,8 +122,9 @@ One row per plan entry of the day.
 | dish_id | id → nutrition_snapshot_dish | |
 | nutrient_code | text → nutrition_nutrient | primary key with `dish_id` |
 | min, avg, max | decimal | per 100 g of the dish; equal when exact |
+| partial | bool | true when some of the dish has no value for this nutrient: the numbers are the known part only (E6) |
 
-A nutrient with **no row** was unknown for that dish on that day (E6), and stays unknown: totals for that day show the known part as "at least".
+A nutrient with **no row** was wholly unknown for that dish on that day, and stays unknown. With no row or a `partial` one, totals for that day show the known part as "at least" ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-the-known-part-of-a-dish-counts-in-totals-as-at-least)).
 
 ### nutrition_snapshot_group
 Food-group content for guideline flags (F7: grams of fruit and veg).
@@ -143,7 +146,7 @@ Food-group content for guideline flags (F7: grams of fruit and veg).
 | Call | Notes |
 |---|---|
 | `nutrition.auto_portions(household, person, date, entries, locked portions)` → grams per entry | F3: averages for ranges, no limits; the planner rounds and stores them as `auto` |
-| `nutrition.totals(household, person, dates, entries with grams)` → per nutrient either min/avg/max or "at least" with the entries missing it, target checks, guideline flags, accuracy notes | F6, F6a, F7, F11; computed live for today and the future |
+| `nutrition.totals(days: person, date, entries with grams)` → per nutrient either min/avg/max or "at least" with the entries missing it, target checks, guideline flags, accuracy notes | F6, F6a, F7, F11; computed live for today and the future |
 | `nutrition.snapshot(household, date, entries with who ate how many grams)` | F10; run by the host's day-end workflow once the household's day has ended. Repeat-safe: a day already in `nutrition_snapshot_day` is left as it is |
 | `nutrition.correct_snapshot(household, date, changes)` | F10a; the planner sends corrected grams, eaters, and added or removed entries. Added entries are valued at that moment; existing dishes' values never change |
 

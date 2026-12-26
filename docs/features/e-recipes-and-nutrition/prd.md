@@ -57,7 +57,7 @@ A recipe's finished output can also belong to categories (e.g. "Tomato sauce (ho
 ### E6. Each nutrient on its own
 **M** · For: [Nutrition tracker]
 
-**Each nutrient is calculated on its own.** A recipe's kcal is known when every ingredient (with an amount, E1c) has kcal, even if one lacks fibre. A nutrient some ingredient lacks is shown as **unknown, naming the ingredients that lack it** ("fibre: unknown, no value for Brand X pesto"), never as zero. A missing density never makes an ingredient's nutrition unknown: its amount uses the assumed density (B8a), so its nutrients count as a range. When the recipe can't be calculated at all (a loop, E5, or a pasted ingredient with no weight yet, E9a), it says exactly which ingredient is missing what.
+**Each nutrient is calculated on its own.** A recipe's kcal is known when every ingredient (with an amount, E1c) has kcal, even if one lacks fibre. A nutrient some ingredient lacks is shown as **unknown, naming the ingredients that lack it** ("fibre: unknown, no value for Brand X pesto"), never as zero. The part that is known still counts where the dish is eaten: a day's total shows it as "at least" (F6) ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-the-known-part-of-a-dish-counts-in-totals-as-at-least)). A missing density never makes an ingredient's nutrition unknown: its amount uses the assumed density (B8a), so its nutrients count as a range. When the recipe can't be calculated at all (a loop, E5, or a pasted ingredient with no weight yet, E9a), it says exactly which ingredient is missing what.
 
 ### E7. Scale to a target weight
 **M** · For: [Organiser]

@@ -165,6 +165,7 @@ A batch's nutrition per 100 g, saved when it's cooked (E4, D12), so leftovers ke
 | cook_id | ref → recipes.cook | |
 | nutrient_code | text → nutrition_nutrient | primary key with `cook_id` |
 | min, avg, max | decimal | per 100 g of the finished dish; equal when exact |
+| partial | bool | true when some ingredient has no value for this nutrient: the numbers are the known part only; no row when nothing is known |
 
 Plus the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id`, `food_group_id`, `grams_per_100`).
 
