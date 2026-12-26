@@ -1,8 +1,10 @@
 // A refusal as a message. The APIs send a code with typed parameters (ERD section 13, rule 1); the catalog switch is exhaustive, so a
 // new code in the contract does not compile until it has a message here. The form also writes to stock (dates, "not stocked"):
-// the few stock refusals it can meet get a message, and any other is the general one.
+// the few stock and nutrition
+// refusals it can meet get a message, and any other is the general one.
 import { ORPCError } from "@orpc/client";
 import { CatalogError } from "@gramstock/catalog-contract/errors";
+import { NutritionError } from "@gramstock/nutrition-contract/errors";
 import { StockError } from "@gramstock/stock-contract/errors";
 import type { CatalogMessages } from "./messages.ts";
 
@@ -22,6 +24,14 @@ function stockErrorOf(error: unknown): StockError | null {
   return parsed.success ? parsed.data : null;
 }
 
+function nutritionErrorOf(error: unknown): NutritionError | null {
+  if (!(error instanceof ORPCError)) {
+    return null;
+  }
+  const parsed = NutritionError.safeParse(error.data);
+  return parsed.success ? parsed.data : null;
+}
+
 export function errorMessage(t: CatalogMessages, error: unknown): string {
   const refusal = catalogErrorOf(error);
   if (refusal === null) {
@@ -34,6 +44,13 @@ export function errorMessage(t: CatalogMessages, error: unknown): string {
     }
     if (stock?.code === "food_archived") {
       return t("error_food_archived");
+    }
+    const nutrition = nutritionErrorOf(error);
+    if (nutrition?.code === "value_too_large") {
+      return t("error_nutrient_too_large", { max: nutrition.max });
+    }
+    if (nutrition?.code === "nutrition_off") {
+      return t("error_nutrition_off");
     }
     return t("error_other");
   }

@@ -8,6 +8,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
+import { nutritionContract } from "@gramstock/nutrition-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { CatalogApiProvider, type CatalogApi } from "../src/api.tsx";
 import { FoodForm } from "../src/food-form.tsx";
@@ -39,6 +40,8 @@ interface Options {
   readonly aboveDairy?: string;
   /** The density "Test Dairy" gives the milk. */
   readonly inherited?: number;
+  /** Nutrition is installed, with the person's switch like this and the milk's values as given. */
+  readonly nutrition?: { readonly tracking: boolean; readonly values?: readonly { readonly code: string; readonly per_100: number; readonly source: string }[] };
 }
 
 function bodyOf(input: unknown): Record<string, unknown> {
@@ -59,6 +62,10 @@ function fakeHost(options: Options = {}) {
         return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuseOnce.code, barcode: "4000", product_id: MILK, food_id: MILK, current_updated_at: VERSION } }));
       }
       switch (name) {
+        case "getSettings":
+          return Promise.resolve({ tracking: options.nutrition?.tracking === true, energy_unit: "kcal", energy_unit_is_default: true, updated_at: null });
+        case "getFoodValues":
+          return Promise.resolve({ food_id: MILK, values: options.nutrition?.values ?? [], updated_at: options.nutrition?.values === undefined ? null : VERSION });
         case "listFoods":
           return Promise.resolve([
             { kind: "category", food: { id: DAIRY, name: "Test Dairy", measure: "ml" } },
@@ -98,13 +105,13 @@ function fakeHost(options: Options = {}) {
   };
   const catalog = createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link));
   const stock = createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof stockContract>>(link));
-  const api: CatalogApi = { catalog, stock: options.stock === false ? null : stock };
+  const api: CatalogApi = { catalog, stock: options.stock === false ? null : stock, nutrition: options.nutrition === undefined ? null : createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof nutritionContract>>(link)) };
   /** Someone else renames the milk on another phone: later reads of it show a newer version. */
   const changeElsewhere = () => {
     milk.food.name = "Test Milk 1 L Organic";
     milk.food.updated_at = "2026-12-21T10:00:00.000Z";
   };
-  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "getFoodShelfLife", "available", "densities"].includes(path)) };
+  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "getFoodShelfLife", "available", "densities", "getSettings", "getFoodValues"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string, queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
@@ -556,4 +563,36 @@ test("B6, B8: the form shows the density a category gives, and saves one typed o
   await user.type(screen.getByRole("textbox", { name: /^Density/u }), "1,02");
   await user.click(screen.getByRole("button", { name: /^Save/u }));
   await waitFor(() => { expect(host.calls.find((call) => call.path === "updateFood")?.input["density"]).toBe(1.02); });
+});
+
+test("a person with nutrition off sees no nutrition boxes, and none are sent", async () => {
+  const user = userEvent.setup();
+  const { api, names } = fakeHost({ nutrition: { tracking: false, values: [{ code: "protein", per_100: 3, source: "label" }] } });
+  show(api, "en", MILK);
+  await screen.findByDisplayValue("Test Milk 1 L");
+  expect(screen.queryByText(/Nutrition per 100/)).toBeNull();
+  await pressSave(user, "Save changes");
+  expect(names()).not.toContain("setFoodValues");
+});
+
+test("an empty box is unknown, a 0 is 0, and a comma is a decimal mark in Dutch", async () => {
+  const user = userEvent.setup();
+  const { api, calls } = fakeHost({ nutrition: { tracking: true, values: [{ code: "protein", per_100: 3.5, source: "open_food_facts" }, { code: "fat", per_100: 1, source: "label" }] } });
+  show(api, "nl", MILK);
+  await user.click(await screen.findByText("Voedingswaarde per 100 ml"));
+  expect(screen.getByLabelText(/^Eiwitten/)).toHaveProperty("value", "3,5");
+  await user.clear(screen.getByLabelText(/^Vet/));
+  await user.type(screen.getByLabelText(/^Zout/), "0");
+  await user.type(screen.getByLabelText(/^Suikers/), "4,75");
+  await pressSave(user, "Wijzigingen opslaan");
+  await waitFor(() => { expect(calls.map((call) => call.path)).toContain("setFoodValues"); });
+  expect(calls.find((call) => call.path === "setFoodValues")?.input).toEqual({
+    food_id: MILK,
+    expected_updated_at: VERSION,
+    values: [
+      { code: "sugars", per_100: 4.75, source: "label" },
+      { code: "protein", per_100: 3.5, source: "open_food_facts" },
+      { code: "salt", per_100: 0, source: "label" },
+    ],
+  });
 });

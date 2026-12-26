@@ -9,11 +9,13 @@
     "./food-form": "./src/food-form.tsx",
     "./food-from-barcode": "./src/food-from-barcode.tsx",
     "./food-browser": "./src/food-browser.tsx",
+    "./food-data": "./src/food-data.tsx",
     "./messages": "./src/messages.ts",
     "./product-names-settings": "./src/product-names-settings.tsx"
   },
   "dependencies": {
     "@gramstock/catalog-contract": "workspace:*",
+    "@gramstock/nutrition-contract": "workspace:*",
     "@gramstock/shared": "workspace:*",
     "@gramstock/stock-contract": "workspace:*",
     "@gramstock/ui": "workspace:*",

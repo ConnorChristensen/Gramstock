@@ -1,6 +1,9 @@
+import { FoodData } from "@gramstock/catalog-ui/food-data";
 import { ProductNamesSettings } from "@gramstock/catalog-ui/product-names-settings";
 import { ColourCard } from "@gramstock/identity-ui/colour-card";
 import { HouseholdCard } from "@gramstock/identity-ui/household-card";
+import { EnergyUnitCard } from "@gramstock/nutrition-ui/energy-unit-card";
+import { NutritionCard } from "@gramstock/nutrition-ui/nutrition-card";
 import { SlotsCard } from "@gramstock/planner-ui/slots-card";
 import { WeekStartCard } from "@gramstock/planner-ui/week-start-card";
 import { SettingsView } from "@gramstock/stock-ui/settings-view";
@@ -27,6 +30,9 @@ export default async function Page() {
         <>
           <ColourCard locale={locale} />
           <ProductNamesSettings locale={locale} />
+          <NutritionCard locale={locale} />
+          <EnergyUnitCard locale={locale} />
+          <FoodData locale={locale} />
         </>
       }
     />

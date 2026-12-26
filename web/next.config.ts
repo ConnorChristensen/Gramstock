@@ -8,7 +8,7 @@ const config: NextConfig = {
   // That build has its own generated types, so its type check does not see the development server's.
   typescript: { tsconfigPath: process.env["GRAMSTOCK_WEB_DIST"] === undefined ? "tsconfig.json" : "tsconfig.e2e.json" },
   // The workspace packages ship TypeScript source.
-  transpilePackages: ["@gramstock/ui", "@gramstock/stock-ui", "@gramstock/catalog-ui", "@gramstock/recipes-ui", "@gramstock/identity-ui", "@gramstock/planner-ui", "@gramstock/planner-contract", "@gramstock/identity-contract", "@gramstock/recipes-contract", "@gramstock/stock-contract", "@gramstock/catalog-contract", "@gramstock/shared"],
+  transpilePackages: ["@gramstock/ui", "@gramstock/stock-ui", "@gramstock/catalog-ui", "@gramstock/recipes-ui", "@gramstock/identity-ui", "@gramstock/planner-ui", "@gramstock/planner-contract", "@gramstock/nutrition-ui", "@gramstock/nutrition-contract", "@gramstock/identity-contract", "@gramstock/recipes-contract", "@gramstock/stock-contract", "@gramstock/catalog-contract", "@gramstock/shared"],
   // A module's list is at its root, which the API client asks for as `/api/recipes/`. Next would answer that with a redirect to the
   // address without the slash, which the client does not follow; the host takes both.
   skipTrailingSlashRedirect: true,

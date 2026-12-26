@@ -15,6 +15,7 @@ import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useCatalogApi, type CatalogApi } from "./api.tsx";
+import { NutritionFields, useNutritionBoxes } from "./nutrition-fields.tsx";
 import { errorMessage } from "./errors.ts";
 import {
   cleanText,
@@ -56,6 +57,7 @@ const PANEL_PAGE = "flex w-full flex-col gap-4 p-4 pb-0";
 
 /** Which folded boxes are open: kept above the form, so the fresh form after a save looks as it did. */
 interface Folds {
+  nutrition: boolean;
   shelf: boolean;
   rare: boolean;
 }
@@ -85,7 +87,7 @@ export function FoodForm(props: {
     const timer = setTimeout(() => { setSaved(null); }, SAVED_MS);
     return () => { clearTimeout(timer); };
   }, [saved]);
-  const [folds, setFolds] = useState<Folds>({ shelf: false, rare: false });
+  const [folds, setFolds] = useState<Folds>({ nutrition: false, shelf: false, rare: false });
   const fold = (patch: Partial<Folds>) => { setFolds((current) => ({ ...current, ...patch })); };
   if (props.foodId === undefined) {
     return <FoodFormBody key={generation} t={t} locale={props.locale} embedded={props.embedded === true} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} lookup={generation === 0 ? props.lookup : undefined} onBarcodeSaved={generation === 0 ? props.onBarcodeSaved : undefined} folds={folds} onFold={fold} justSaved={false} onSaved={setSaved} onAgain={again} />;
@@ -340,6 +342,14 @@ function FoodFormBody(props: BodyProps) {
   const change = (patch: Partial<FormState>) => { setForm((current) => ({ ...current, ...patch })); };
 
   const read = readForm(form);
+  // B3: only a product has values typed in, and not a recipe's dish.
+  const nutrition = useNutritionBoxes({
+    foodId: original === null ? null : id0,
+    applies: form.kind === "product" && !(original?.view.kind === "product" && original.view.product.prepared),
+    locale,
+    justSaved: props.justSaved,
+  });
+  const nutrients = nutrition.read(form.measure);
   const graphErrors = readGraph(graph);
   const errors: FormErrors = read.ok ? {} : read.errors;
   const shown = (field: string): FormErrorCode | null => (submitted ? (errors[field] ?? null) : null);
@@ -383,7 +393,7 @@ function FoodFormBody(props: BodyProps) {
       }
       await saveFood(
         api,
-        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes: changesOf(graph), original },
+        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes: changesOf(graph), nutrition: nutrients.write, original },
         progress.current,
       );
     },
@@ -469,7 +479,7 @@ function FoodFormBody(props: BodyProps) {
   const send = () => {
     setSubmitted(true);
     setFailure(null);
-    if (!read.ok || Object.keys(graphErrors).length > 0 || checking || blockedByMatches) {
+    if (!read.ok || Object.keys(graphErrors).length > 0 || Object.keys(nutrients.errors).length > 0 || checking || blockedByMatches) {
       return;
     }
     save.mutate();
@@ -485,7 +495,7 @@ function FoodFormBody(props: BodyProps) {
 
   // J8: someone else changed the food while this form was open. Saving would be refused, so say so now, and offer to start again.
   // This form's own save is not someone else's change.
-  const changedElsewhere = !started && !save.isPending && !save.isSuccess && original !== null && props.original !== null && changedSinceOpened(original, props.original);
+  const changedElsewhere = !started && !save.isPending && !save.isSuccess && original !== null && props.original !== null && (changedSinceOpened(original, props.original) || nutrition.changedElsewhere);
   const alerts = (
     <>
       {original === null && props.lookup !== undefined ? <LookupNote t={t} locale={locale} lookup={props.lookup} /> : null}
@@ -501,7 +511,7 @@ function FoodFormBody(props: BodyProps) {
           </AlertDescription>
         </Alert>
       ) : null}
-      {submitted && (!read.ok || Object.keys(graphErrors).length > 0) ? (
+      {submitted && (!read.ok || Object.keys(graphErrors).length > 0 || Object.keys(nutrients.errors).length > 0) ? (
         <Alert variant="destructive">
           <AlertDescription>{t("error_form_invalid")}</AlertDescription>
         </Alert>
@@ -628,6 +638,8 @@ function FoodFormBody(props: BodyProps) {
           </fieldset>
         </>
       ) : null}
+
+      <NutritionFields t={t} boxes={nutrition} measure={form.measure} errors={submitted ? nutrients.errors : {}} open={props.folds.nutrition} onToggle={(open) => { props.onFold({ nutrition: open }); }} />
 
       {stock ? (
         <>

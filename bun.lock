@@ -143,6 +143,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/nutrition-contract": "workspace:*",
         "@gramstock/shared": "workspace:*",
         "@gramstock/stock-contract": "workspace:*",
         "@gramstock/ui": "workspace:*",
@@ -287,6 +288,34 @@
         "@gramstock/shared": "workspace:*",
         "@orpc/contract": "1.17.4",
         "zod": "4.6.7",
+      },
+    },
+    "modules/nutrition/ui": {
+      "name": "@gramstock/nutrition-ui",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/nutrition-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@gramstock/ui": "workspace:*",
+        "@orpc/client": "1.17.4",
+        "@orpc/contract": "1.17.4",
+        "@orpc/tanstack-query": "1.17.4",
+        "@tanstack/react-query": "5.108.9",
+        "i18next": "27.2.16",
+        "i18next-icu": "2.7.1",
+        "lucide-react": "1.94.0",
+      },
+      "devDependencies": {
+        "@opentelemetry/api": "1.10.0",
+        "@testing-library/dom": "10.4.2",
+        "@testing-library/react": "16.3.3",
+        "@testing-library/user-event": "14.6.15",
+        "@types/react": "19.3.4",
+        "react-dom": "19.3.1",
+        "vitest": "5.1.2",
+      },
+      "peerDependencies": {
+        "react": "19.3.1",
       },
     },
     "modules/planner": {
@@ -570,6 +599,8 @@
         "@gramstock/catalog-ui": "workspace:*",
         "@gramstock/identity-contract": "workspace:*",
         "@gramstock/identity-ui": "workspace:*",
+        "@gramstock/nutrition-contract": "workspace:*",
+        "@gramstock/nutrition-ui": "workspace:*",
         "@gramstock/planner-contract": "workspace:*",
         "@gramstock/planner-ui": "workspace:*",
         "@gramstock/recipes-contract": "workspace:*",
@@ -721,6 +752,8 @@
     "@gramstock/nutrition-memory": ["@gramstock/nutrition-memory@workspace:modules/nutrition/adapters/memory"],
 
     "@gramstock/nutrition-sqlite": ["@gramstock/nutrition-sqlite@workspace:modules/nutrition/adapters/sqlite"],
+
+    "@gramstock/nutrition-ui": ["@gramstock/nutrition-ui@workspace:modules/nutrition/ui"],
 
     "@gramstock/open-food-facts": ["@gramstock/open-food-facts@workspace:sources/open-food-facts"],
 

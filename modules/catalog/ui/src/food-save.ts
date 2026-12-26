@@ -1,5 +1,5 @@
 // Saving the food form (B17). A food's settings live in several modules, so the form sends one write per module in turn: catalog's
-// create or edit, its categories and barcodes, then stock's shelf life and "not stocked". Every write is repeat-safe (ERD rule 6.8):
+// create or edit, its categories and barcodes, then stock's shelf life and "not stocked", then nutrition's values. Every write is repeat-safe (ERD rule 6.8):
 // the caller chose the IDs, so if one step fails the form stays open and saving again sends them all, adding nothing twice. No
 // workflow is needed because the person is there to try again. Until it succeeds, the missing settings show as data gaps (B11).
 import type { BarcodeRecord, FoodRecord } from "@gramstock/catalog-contract/records";
@@ -9,6 +9,7 @@ import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId } from "@gramstock/shared/ids";
 import type { FoodShelfLifeRecord } from "@gramstock/stock-contract/records";
 import type { CatalogApi } from "./api.tsx";
+import type { NutritionWrite } from "./nutrition-fields.tsx";
 import type { Changes } from "./food-graph.ts";
 import { cleanText, hasShelfLife, parseSize, type Kind, type ParsedForm, type ShelfLifeValues } from "./food-form-model.ts";
 
@@ -39,6 +40,8 @@ export interface SaveInput {
   readonly form: ParsedForm;
   /** The cards around the food: what is created, renamed, joined or separated (B2, B16). */
   readonly changes: Changes;
+  /** Null when the values are as they were, or the form has no nutrition boxes. */
+  readonly nutrition: NutritionWrite | null;
   /** Null when creating. */
   readonly original: Original | null;
 }
@@ -137,6 +140,10 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
     if (form.notStocked !== (original?.notStocked ?? false)) {
       await stock.setNotStocked.call({ food_id: id, not_stocked: form.notStocked });
     }
+  }
+
+  if (input.nutrition !== null && api.nutrition !== null) {
+    await api.nutrition.setFoodValues.call({ food_id: id, expected_updated_at: input.nutrition.expected_updated_at, values: [...input.nutrition.values] });
   }
 }
 

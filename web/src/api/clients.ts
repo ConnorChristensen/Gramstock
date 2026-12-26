@@ -4,26 +4,30 @@ import { createORPCClient } from "@orpc/client";
 import type { ContractRouterClient } from "@orpc/contract";
 import { OpenAPILink } from "@orpc/openapi-client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import type { CatalogApi } from "@gramstock/catalog-ui/api";
 import type { IdentityApi } from "@gramstock/identity-ui/api";
+import type { NutritionApi } from "@gramstock/nutrition-ui/api";
 import type { PlannerApi } from "@gramstock/planner-ui/api";
 import type { RecipesApi } from "@gramstock/recipes-ui/api";
 import type { StockApi } from "@gramstock/stock-ui/api";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { identityContract } from "@gramstock/identity-contract/routes";
+import { nutritionContract } from "@gramstock/nutrition-contract/routes";
 import { plannerContract } from "@gramstock/planner-contract/routes";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { SCANNER_PATH, ScannerState, type ScanMode } from "@gramstock/shared/scanner";
 
 /** `baseUrl` is read when a request is made, so a component can build the clients while it renders on the server, where `window` does not exist. */
-export function createApi(baseUrl: () => string): StockApi & RecipesApi & IdentityApi & PlannerApi {
+export function createApi(baseUrl: () => string): StockApi & CatalogApi & RecipesApi & IdentityApi & PlannerApi & NutritionApi {
   const identity: ContractRouterClient<typeof identityContract> = createORPCClient(new OpenAPILink(identityContract, { url: () => `${baseUrl()}/identity` }));
   const catalog: ContractRouterClient<typeof catalogContract> = createORPCClient(new OpenAPILink(catalogContract, { url: () => `${baseUrl()}/catalog` }));
   const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new OpenAPILink(stockContract, { url: () => `${baseUrl()}/stock` }));
   const recipes: ContractRouterClient<typeof recipesContract> = createORPCClient(new OpenAPILink(recipesContract, { url: () => `${baseUrl()}/recipes` }));
   const planner: ContractRouterClient<typeof plannerContract> = createORPCClient(new OpenAPILink(plannerContract, { url: () => `${baseUrl()}/planner` }));
-  // The planner's cache keys carry its name: `getSettings` and the like are words another module may use too.
-  return { planner: createTanstackQueryUtils(planner, { path: ["planner"] }), identity: createTanstackQueryUtils(identity), catalog: createTanstackQueryUtils(catalog), stock: createTanstackQueryUtils(stock), recipes: createTanstackQueryUtils(recipes), scanner: scannerClient(baseUrl) };
+  const nutrition: ContractRouterClient<typeof nutritionContract> = createORPCClient(new OpenAPILink(nutritionContract, { url: () => `${baseUrl()}/nutrition` }));
+  // The planner's and nutrition's cache keys carry their names: `getSettings` and the like are words another module may use too.
+  return { nutrition: createTanstackQueryUtils(nutrition, { path: ["nutrition"] }), planner: createTanstackQueryUtils(planner, { path: ["planner"] }), identity: createTanstackQueryUtils(identity), catalog: createTanstackQueryUtils(catalog), stock: createTanstackQueryUtils(stock), recipes: createTanstackQueryUtils(recipes), scanner: scannerClient(baseUrl) };
 }
 
 /** The phone scanner is the host's own, not a module's, so it has no contract client. */

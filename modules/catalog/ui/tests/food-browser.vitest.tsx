@@ -37,7 +37,7 @@ function show(locale: Locale, top: unknown[], barcoded: unknown = null) {
       }
     },
   };
-  const api: CatalogApi = { catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)), stock: null };
+  const api: CatalogApi = { catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)), stock: null, nutrition: null };
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <CatalogApiProvider api={api}>
