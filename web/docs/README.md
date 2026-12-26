@@ -5,7 +5,7 @@ How the screens of the reference web app look and behave, and why. The [PRD](../
 The screens themselves live in the modules' `ui/` packages (ERD section 10, rule 6); `web/` only mounts them. The designs cover all of them in one place, because a person meets them as one app, not as modules.
 
 ## The designs
-The product owner draws the screens in Claude Design (decided by the user, [decision](../../docs/decisions/product.md#2026-12-23-screens-are-designed-in-claude-design-and-kept-as-pictures-in-webdocsdesign)). **Every design is settled:** build what it shows, and ask before going beyond it or changing it.
+The product owner draws the screens in Claude Design ([decision](../../docs/decisions/product.md#2026-12-23-screens-are-designed-in-claude-design-and-kept-as-pictures-in-webdocsdesign)). **Every design is settled:** build what it shows, and ask before going beyond it or changing it.
 
 - **[design/](design/)** holds a PNG of each design, committed, in one folder for desktop designs and one for phone designs. A file's name is the design's title.
 - **The source** is the owner's Claude Design project "Gramstock" (artifact `84164a18-19cb-4842-a7c7-18c3f8eaa931`), which only the owner can open. Its `project/*.dc.html` files are the same designs as HTML; `project/canvas.json` gives each file's title, so `Main.dc.html` is "Stock, by smallest category (default)". An agent working for the owner may download them into `design/html/`, which git ignores: the text and the markup are quicker to read exactly than a picture. They are never committed; the PNGs are the record.

@@ -5,28 +5,28 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 ---
 
 ## 2026-12-24: People who eat different bowls have separate meals
-- **Decision:** a meal from a template is one bowl, the same for everyone who eats it, and a swap is for all of them. Someone who wants another food gets a meal of their own: the template is added again with only them ticked, and each meal is planned and cooked by itself. Decided by the user, for now, where the design has a tab per person.
+- **Decision:** a meal from a template is one bowl, the same for everyone who eats it, and a swap is for all of them. Someone who wants another food gets a meal of their own: the template is added again with only them ticked, and each meal is planned and cooked by itself. This is for now; the design has a tab per person.
 - **Alternatives:** (1) one meal with a dish per different bowl, cooked one after the other. (2) The same, cooked in one session, with shared foods listed once and each swapped food marked with who it is for.
 - **Why:** cooked one after the other, the shared rice would be asked for twice. One session is how people cook, but it has no design yet, and it isn't clear how it would look for more than two people. Separate meals need nothing new.
 - **Given up:** the plan shows two meals where the household sits down to one, and the rice is in both.
 - **Affects:** F8, F14, `planner_dish`. A meal still stores its dishes apart, so one meal of several bowls can be added later.
 
 ## 2026-12-24: A bowl is filled with foods that cover everyone eating it
-- **Decision:** a food fills a part when what earlier meals leave of it covers everyone who eats the meal: soonest date first, then frozen, then food past its date. If none does, the part takes the food there is most of and says how much is short; if there is nothing at all, it takes one that isn't in the house. An optional part is left out unless a food covers everyone. A portion is the sum of the person's amounts, a millilitre counting as a gram; the panel asks for no grams and no "Make about". Decided by the user.
+- **Decision:** a food fills a part when what earlier meals leave of it covers everyone who eats the meal: soonest date first, then frozen, then food past its date. If none does, the part takes the food there is most of and says how much is short; if there is nothing at all, it takes one that isn't in the house. An optional part is left out unless a food covers everyone. A portion is the sum of the person's amounts, a millilitre counting as a gram; the panel asks for no grams and no "Make about".
 - **Alternatives:** any food with something left counts as in the house; boxes for each person's grams, as for a recipe.
 - **Why:** a bowl that runs out halfway isn't filled. The template already says how much one person gets.
 - **Given up:** an almost sufficient food that has to be eaten first can be passed over for one that covers everyone.
 - **Affects:** F3, F4, F14.
 
 ## 2026-12-24: A bowl belongs to its meal
-- **Decision:** once planned, who eats a bowl and how much can change, but not its foods: the meal is removed and added again. Removing the meal deletes the bowl's recipe and dish too. Decided by the user.
+- **Decision:** once planned, who eats a bowl and how much can change, but not its foods: the meal is removed and added again. Removing the meal deletes the bowl's recipe and dish too.
 - **Alternatives:** swapping foods in a planned meal; keeping the recipe.
 - **Why:** it is the rule for every planned meal, and a recipe that is listed nowhere would be left behind with nothing to reach it.
 - **Given up:** changing one food means filling the bowl again.
 - **Affects:** F14, `recipes_recipe.from_template_id`.
 
 ## 2026-12-24: A template is filled with food past its date only as a last resort
-- **Decision:** when a meal from a template is filled, a food that will be past its date on that day is a last resort, and is marked as such. Whether to use it is asked before cooking, not when planning (D7a). Decided by the user.
+- **Decision:** when a meal from a template is filled, a food that will be past its date on that day is a last resort, and is marked as such. Whether to use it is asked before cooking, not when planning (D7a).
 - **Alternatives:** strictly soonest date first, past dates included; never fill with such a food; ask when planning.
 - **Why:** it is [the rule cooking follows](stock.md#2026-12-24-food-past-its-date-is-a-last-resort-and-the-person-is-asked-before-cooking), so the plan and the cook agree. Whether old food is still good is judged when it is about to be used.
 - **Given up:** a bowl can be planned around a food that is then turned down just before cooking.
@@ -47,28 +47,28 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** D7a, E12, F9, F14.
 
 ## 2026-12-24: The cook confirmation of a planned meal asks who ate
-- **Decision:** cooking a planned meal shows a box of grams for each person in the household, filled in from the plan; an empty box means they didn't eat. Saving makes these the meal's portions, and their sum is what was eaten: the rest of what was made is leftovers. A meal of a later day can be cooked too, and stays on its day. Decided by the user.
+- **Decision:** cooking a planned meal shows a box of grams for each person in the household, filled in from the plan; an empty box means they didn't eat. Saving makes these the meal's portions, and their sum is what was eaten: the rest of what was made is leftovers. A meal of a later day can be cooked too, and stays on its day.
 - **Alternatives:** the one "Eaten now" amount used without a plan; cooking only today's and past meals.
 - **Why:** the plan is the record of who ate what, and food is often cooked ahead.
 - **Given up:** cooked ahead, the meal's own portions count as eaten when saved, so they aren't in stock until the day they are eaten.
 - **Affects:** F2, F8; the cook confirmation.
 
 ## 2026-12-24: Leftovers are eaten only once their batch is cooked
-- **Decision:** a meal of leftovers can't be marked eaten until its batch is cooked. Once it is, the grams still free are what was made, less what was eaten then and what other meals take from it; before, they are the planned extra. Decided by the user.
+- **Decision:** a meal of leftovers can't be marked eaten until its batch is cooked. Once it is, the grams still free are what was made, less what was eaten then and what other meals take from it; before, they are the planned extra.
 - **Alternatives:** eating leftovers of an uncooked batch, taken from whatever stock has of the dish.
 - **Why:** there is nothing to eat before it is cooked, and after it the real weight is known.
 - **Given up:** someone who forgot to mark the batch has to do that first.
 - **Affects:** F5, F8.
 
 ## 2026-12-24: Leftovers come out of the extra first
-- **Decision:** a meal eaten from a batch takes from what is made beyond the cook's own portions; the batch grows only for what the leftovers need beyond that. Decided by the user.
+- **Decision:** a meal eaten from a batch takes from what is made beyond the cook's own portions; the batch grows only for what the leftovers need beyond that.
 - **Alternatives:** every planned leftover makes the batch bigger, on top of the extra.
 - **Why:** someone who makes a recipe twice over to have leftovers expects the planned leftovers to be those, not to cook more.
 - **Given up:** extra meant for something else, such as the freezer beyond the planned leftovers, has to be added by raising the multiplier.
 - **Affects:** F4, F5.
 
 ## 2026-12-24: "Make about" is how many times the recipe is made
-- **Decision:** the meal's panels take a multiplier and show the grams it yields, in place of a box for grams. The recipe is picked from a searchable list of those with a finished weight, measured or estimated. Decided by the user. Chosen while building, not yet confirmed: it starts at 1 (also when the portions are few), a multiplier too small for the meals is refused and not raised by itself, the food is picked from the same kind of list, and opening a planned meal shows the same multiplier.
+- **Decision:** the meal's panels take a multiplier and show the grams it yields, in place of a box for grams. The recipe is picked from a searchable list of those with a finished weight, measured or estimated. Chosen while building, not yet confirmed: it starts at 1 (also when the portions are few), a multiplier too small for the meals is refused and not raised by itself, the food is picked from the same kind of list, and opening a planned meal shows the same multiplier.
 - **Alternatives:** grams, starting at the sum of the portions.
 - **Why:** a cook thinks in "one and a half times the recipe"; the grams show what that gives. Without a finished weight there is nothing to show, so such a recipe isn't offered.
 - **Given up:** a recipe with no weight can't be planned until one is typed on it. A small meal keeps the rest of a whole recipe unless a smaller multiplier is typed.
@@ -90,51 +90,51 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** F1, F5, F9, L4; the web app's navigation.
 
 ## 2026-12-24: The planner's first build covers a meal from plan to history
-- **Decision:** planning, portions, leftovers, cooking, undo, the stock check and looking back are built; correcting a past day (F10a) waits. A forgotten meal of a past day can still be marked cooked or eaten. Decided by the user.
+- **Decision:** planning, portions, leftovers, cooking, undo, the stock check and looking back are built; correcting a past day (F10a) waits. A forgotten meal of a past day can still be marked cooked or eaten.
 - **Alternatives:** all of F at once; no changes at all to a past day.
 - **Why:** correcting mostly corrects nutrition, which isn't built, but a meal not marked in time would leave stock wrong.
 - **Given up:** who ate on a past day can't be changed yet.
 - **Affects:** F8, F10, F10a.
 
 ## 2026-12-24: The batch is the sum of the portions, plus any extra
-- **Decision:** grams are filled in per person in the add panel, and what is made above their sum is extra to keep. Decided by the user.
+- **Decision:** grams are filled in per person in the add panel, and what is made above their sum is extra to keep.
 - **Alternatives:** the design's one finished weight with no portions shown.
 - **Why:** F4 makes the batch what will be eaten plus what is kept.
 - **Given up:** a little more to fill in than a recipe's own weight; the design needs the portion boxes.
 - **Affects:** F3, F4.
 
 ## 2026-12-24: Usual portions are set by an organiser, and none is built in
-- **Decision:** each person's usual portion is a box on the Members card that only an organiser changes. While it is empty, the grams are typed for each meal. Everyone starts ticked as eating. Decided by the user.
+- **Decision:** each person's usual portion is a box on the Members card that only an organiser changes. While it is empty, the grams are typed for each meal. Everyone starts ticked as eating.
 - **Alternatives:** each person sets their own in personal settings; a built-in number of grams.
 - **Why:** someone without a login can't set their own, and no source says what a portion is.
 - **Given up:** until the boxes are filled in, every meal's grams are typed.
 - **Affects:** F2, F3.
 
 ## 2026-12-24: A food can be added to a meal; a meal isn't moved
-- **Decision:** the add panel offers Recipe, Leftovers and Food. To move a meal, remove it and add it again. Decided by the user.
+- **Decision:** the add panel offers Recipe, Leftovers and Food. To move a meal, remove it and add it again.
 - **Alternatives:** only the design's two choices; drag or a "Move" action.
 - **Why:** F1 asks for single foods, which the design's week shows but its panel can't add. No requirement asks for moving.
 - **Given up:** moving takes two steps.
 - **Affects:** F1; the add panel's design.
 
 ## 2026-12-24: Eating can be undone like a cook
-- **Decision:** leftovers or a food marked eaten can be undone under the rules of undoing a cook. Decided by the user.
+- **Decision:** leftovers or a food marked eaten can be undone under the rules of undoing a cook.
 - **Alternatives:** only cooks can be undone, as F8a first had it.
 - **Why:** a mistaken tap would otherwise leave stock wrong.
 - **Given up:** stock needs an operation to take back an eaten amount.
 - **Affects:** F8, F8a.
 
 ## 2026-12-24: A meal's dishes are stored apart from the meal
-- **Decision:** a cook entry has rows of dishes, each with its recipe, extra and cook, and each portion names its dish. The first build always has one. Decided by the user.
+- **Decision:** a cook entry has rows of dishes, each with its recipe, extra and cook, and each portion names its dish. The first build always has one.
 - **Alternatives:** a recipe and a cook on the entry itself; one recipe with per-person ingredient rows.
 - **Why:** one person's swap in a template meal (F14) makes two dishes in one meal, and an entry with one cook couldn't record both. Storing it now needs no later migration of the plan.
 - **Given up:** one more table and join before anything needs more than one dish.
 - **Affects:** F5, F8, F14.
 
 ## 2026-12-23: Nutrition is shared only among the people who have it on
-- **Decision:** a person with nutrition on sees their own figures and those of everyone in the household who has it on. A person with it off sees no nutrition for anyone, and their own figures are shown to nobody; turning it off hides them from then on (A4). Decided by the user.
+- **Decision:** a person with nutrition on sees their own figures and those of everyone in the household who has it on. A person with it off sees no nutrition for anyone, and their own figures are shown to nobody; turning it off hides them from then on (A4).
 - **Alternatives:** (1) **Everyone in the household sees everyone's figures,** whether or not they track nutrition themselves. (2) **Anyone who ever set up nutrition stays visible** after turning it off.
-- **Why:** decided by the user: a person who hasn't set up nutrition has no figures to show, and someone who turns it off has stopped tracking, so their figures would only mislead. Hiding all nutrition from someone with it off keeps the product principle "nutrition is optional" ([principle 13](../../web/docs/principles.md#13-nutrition-stays-out-of-sight-until-its-on)): their screens show no kcal, targets or ranges.
+- **Why:** a person who hasn't set up nutrition has no figures to show, and someone who turns it off has stopped tracking, so their figures would only mislead. Hiding all nutrition from someone with it off keeps the product principle "nutrition is optional" ([principle 13](../../web/docs/principles.md#13-nutrition-stays-out-of-sight-until-its-on)): their screens show no kcal, targets or ranges.
 - **Given up:** a person with nutrition off can't look at a partner's totals, for instance to help plan a meal for them, without turning it on.
 - **Affects:** A4, F6, H1; the settings and nutrition-off [designs](../../web/docs/README.md#the-designs).
 
@@ -155,7 +155,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 ## 2026-12-19: The built-in guideline is WHO's, limited to what the data can check
 - **Decision:** the one built-in guideline is the WHO healthy diet recommendations for adults: salt < 5 g a day, saturated fat < 10 % and total fat < 30 % of energy, fibre ≥ 25 g a day, fruit and vegetables ≥ 400 g a day (excluding starchy roots). No sugar flag, because food labels give total sugars and WHO limits free sugars; sugars are shown as a number. The guideline sets no kcal or macro targets; those are each person's own. Fruit and veg is the only food group at launch. Values are confirmed against the WHO sources when the data is built. This replaces averaging several guidelines (decision below).
 - **Alternatives:** average reliable guidelines (the earlier decision); include a rule only if most of WHO, UK, Nordic and US guidelines have it, using the median; WHO as a base with other guidelines filling gaps; the strictest value per rule.
-- **Why:** decided by the user: WHO is seen as less exposed to corporate lobbying than national guidelines. It's also global (no country to pick) and graded on systematic evidence reviews. Averaging turned out to be unworkable: the guidelines disagree sharply (the US 2025–2030 guidelines recommend 1.2–1.6 g/kg of protein and set no red-meat limit; the Nordic ones cap red meat at 350 g a week), and some rules measure different things (free vs added vs total sugars). WHO isn't immune to industry pressure (the US sugar industry campaigned against its 2003 diet and nutrition report), but its process has published conflict-of-interest rules.
+- **Why:** WHO is seen as less exposed to corporate lobbying than national guidelines. It's also global (no country to pick) and graded on systematic evidence reviews. Averaging turned out to be unworkable: the guidelines disagree sharply (the US 2025–2030 guidelines recommend 1.2–1.6 g/kg of protein and set no red-meat limit; the Nordic ones cap red meat at 350 g a week), and some rules measure different things (free vs added vs total sugars). WHO isn't immune to industry pressure (the US sugar industry campaigned against its 2003 diet and nutrition report), but its process has published conflict-of-interest rules.
 - **Given up:** no fish or red-meat flags (WHO sets no amounts for them), no sugar flag, and fewer food groups than the earlier Eatwell-based flags in the author's current system. WHO's values are for adults, so children's flags aren't adjusted. Users can still edit their own limits.
 - **Affects:** I2, I3, F7; supersedes the averaged-guideline decision below.
 
@@ -176,7 +176,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 ## 2026-12-19: Past days can be corrected, with frozen per-100 g values and weights only
 - **Decision:** on a saved day, who ate an entry, how many grams, and which entries there were can be corrected. Each dish's saved nutrition per 100 g never changes; an entry added later uses the values of the moment it's added. Corrections never touch stock. Snapshots store each dish's per-100 g values and each person's grams. Everything in the plan, its snapshots and the guideline's food-group rules is a weight; there are no portion counts anywhere.
 - **Alternatives:** past days read-only; corrections re-saved with today's recipes and stock.
-- **Why:** the plan is the only record, so it must be fixable (Sam skipped Tuesday's dinner), but re-saving with today's data would bring back the recalculated past rejected earlier. Weights only, decided by the user, keeps one unit through the whole plan and history.
+- **Why:** the plan is the only record, so it must be fixable (Sam skipped Tuesday's dinner), but re-saving with today's data would bring back the recalculated past rejected earlier. Weights only keeps one unit through the whole plan and history.
 - **Given up:** a past day can mix values from two moments (original dishes and ones added later). "5 a day" style guideline rules become gram amounts (400 g of fruit and veg), which may read less familiarly.
 - **Affects:** F7, F10, F10a, I2.
 

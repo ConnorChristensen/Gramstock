@@ -3,7 +3,7 @@
 Which existing open-source code Gramstock can use, port or learn from, and whether to start from scratch. It applies the licence rule in [decisions](decisions/licensing-and-reuse.md#2026-12-20-reuse-code-under-mit-compatible-licences-ported-logic-keeps-its-notice) to the architecture in the [ERD](erd.md). Product comparisons are in [comparisons/](comparisons/README.md); this file is about code.
 
 ## Decision
-**Start the application and its architecture from scratch, build on libraries, and port two pieces of logic** (Grocy's stock rules and openplate's USDA data build). No existing app is worth forking. Decided by the user ([decision](decisions/licensing-and-reuse.md#2026-12-20-build-from-scratch-on-libraries-port-grocys-stock-rules-and-openplates-usda-build)).
+**Start the application and its architecture from scratch, build on libraries, and port two pieces of logic** (Grocy's stock rules and openplate's USDA data build). No existing app is worth forking ([decision](decisions/licensing-and-reuse.md#2026-12-20-build-from-scratch-on-libraries-port-grocys-stock-rules-and-openplates-usda-build)).
 
 Why: no candidate matches the architecture (modules that meet only at oRPC + Zod contracts, a storage port per module, separable module folders: ERD sections 2, 3, 10) or the domain (everything in grams, packages as facts, recipes with a finished weight). Adapting one would mean rewriting most of it while also taking out behaviour Gramstock rules out, such as units per product, storage locations or guessed values. The parts that do carry over are small and self-contained, and they're listed below.
 

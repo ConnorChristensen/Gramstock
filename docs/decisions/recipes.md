@@ -5,14 +5,14 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 ---
 
 ## 2026-12-25: A template has a page to read
-- **Decision:** a template's name in the recipe list opens a page that shows its parts with what is in the house for each, and its steps, at a multiplier that starts at 1x (one person's bowl) and can be any number above 0. The editor is behind its Edit button. Decided by the user, who designed the page.
+- **Decision:** a template's name in the recipe list opens a page that shows its parts with what is in the house for each, and its steps, at a multiplier that starts at 1x (one person's bowl) and can be any number above 0. The editor is behind its Edit button.
 - **Alternatives:** the name opens the editor, with no page to read; a number of people in place of the multiplier.
 - **Why:** what a bowl can be made of today, and how, can be seen without planning a meal or opening a form. A multiplier also gives half a bowl, or one and a half.
 - **Given up:** changing a template takes one more tap. The multiplier isn't carried to the plan, where a meal is one bowl for each person who eats.
 - **Affects:** E12, `/recipes/templates/<id>`; supersedes the "no page to read one" part of [how a template is opened](#2026-12-24-how-a-template-is-opened-filled-in-and-deleted-no-page-to-read-one-superseded-by-a-page-to-read).
 
 ## 2026-12-25: What a template's page says about the house
-- **Decision:** decided by the user, where the design differed or left a gap:
+- **Decision:** where the design differed or left a gap:
   - A part lists the foods in stock, and also those that count without being in stock: one that is never stocked, and a dish that can be made. Other foods aren't listed. A part of several foods with none of them says "None in stock" in its step.
   - Foods are in the order planning a meal uses: in date, frozen, past their date, then those there isn't enough of; soonest date first within each. Expired food is last and never counts.
   - A date within 7 days reads "Date 26 Dec".
@@ -27,112 +27,112 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Affects:** C1, D7a, E8, E12.
 
 ## 2026-12-24: A bowl's dish takes its dates from the last bowl of its template
-- **Decision:** the dish made for a meal from a template starts with the date type and shelf lives of the newest dish made from the same template that has a date type, if there is one. On the plan the meal is called what the template is; its dish carries the date too ("Korean rice bowl, 26 December"). Decided by the user.
+- **Decision:** the dish made for a meal from a template starts with the date type and shelf lives of the newest dish made from the same template that has a date type, if there is one. On the plan the meal is called what the template is; its dish carries the date too ("Korean rice bowl, 26 December").
 - **Alternatives:** set them on every bowl's dish, as on a new recipe's; keep them on the template.
 - **Why:** leftovers can't be saved without a date type, and every bowl is a new dish, so the household would be asked each time. A template has no food to hold them.
 - **Given up:** the first bowl still has to be set by hand, and a bowl of quite different foods starts with the last one's dates.
 - **Affects:** C1, C2, D12, F14.
 
 ## 2026-12-24: A part's foods come from different products
-- **Decision:** when a template's part asks for two foods, each must be covered by products the other doesn't use. With "Spinach" and "Leafy greens" both ticked and only spinach in the house, one place is filled, not two; with kale there too, both are. When two parts compete for one food, other combinations are tried before a part is called missing, and if one still falls short it is the later one in the template. If the combinations are too many to work out, the list says nothing about that template. Decided by the user.
+- **Decision:** when a template's part asks for two foods, each must be covered by products the other doesn't use. With "Spinach" and "Leafy greens" both ticked and only spinach in the house, one place is filled, not two; with kale there too, both are. When two parts compete for one food, other combinations are tried before a part is called missing, and if one still falls short it is the later one in the template. If the combinations are too many to work out, the list says nothing about that template.
 - **Alternatives:** count every ticked food with enough in stock, so spinach fills both places. Fill the parts one after another, first come first served. Guess when there are too many combinations.
 - **Why:** "two vegetables" means two different ones. Filling in order would call a bowl missing that can be made. A guess could be wrong without anyone seeing it.
 - **Given up:** a slower and more complex calculation, and a very large template may show "–".
 - **Affects:** E8, E12.
 
 ## 2026-12-24: A template is cookable now when every part can be filled
-- **Decision:** a template counts as "cookable now" when each part that isn't optional has enough different allowed foods in stock, each covering one person's grams. The same grams never serve two parts, and expired packages don't count. A recipe allowed in a part counts through its ingredients. A template that falls short names its parts ("Missing 1: Protein"). Decided by the user.
+- **Decision:** a template counts as "cookable now" when each part that isn't optional has enough different allowed foods in stock, each covering one person's grams. The same grams never serve two parts, and expired packages don't count. A recipe allowed in a part counts through its ingredients. A template that falls short names its parts ("Missing 1: Protein").
 - **Alternatives:** name the missing foods, as for a recipe.
 - **Why:** these are a recipe's rules (E5, E8), applied to parts. Any of a part's foods would fill it, so no single food is missing.
 - **Given up:** the list doesn't say what to buy, and "cookable" promises a bowl for one person, not for the whole household.
 - **Affects:** E5, E8, E12.
 
 ## 2026-12-24: A template meal's dish stays out of the food list
-- **Decision:** the recipe made for a meal from a template has a dish like any other, but that dish is left out of the food list and the pickers, and its name carries its date. Decided by the user.
+- **Decision:** the recipe made for a meal from a template has a dish like any other, but that dish is left out of the food list and the pickers, and its name carries its date.
 - **Alternatives:** list it like any dish; make no dish for such a meal.
 - **Why:** leftovers need a dish to go into stock as (D12). Listed, every bowl planned would add another "Korean rice bowl".
 - **Given up:** a bowl's leftovers can't be picked as an ingredient of a recipe, and these dishes need handling of their own wherever foods are listed.
 - **Affects:** B1, B15, D12, E12, F14, `catalog_product.listed`; an exception to [each recipe owning a product in the food list](#2026-12-19-each-recipe-owns-a-product-in-the-food-list).
 
 ## 2026-12-24: A category's part lists only what is directly inside it
-- **Decision:** a part from a category offers the categories and products directly inside it, to tick. Anything deeper, and any recipe or food from elsewhere, is added with "Add a product or recipe", and shown as a row of its own marked Recipe, Product or Category. Decided by the user; the design shows only an added recipe.
+- **Decision:** a part from a category offers the categories and products directly inside it, to tick. Anything deeper, and any recipe or food from elsewhere, is added with "Add a product or recipe", and shown as a row of its own marked Recipe, Product or Category. The design shows only an added recipe.
 - **Alternatives:** list every food at any depth.
 - **Why:** "Basmati rice" is one choice that takes in its own products, so listing each brand beside it would offer the same rice twice and make a long list to tick.
 - **Given up:** picking one brand takes a search.
 - **Affects:** E12.
 
 ## 2026-12-24: How a template is opened, filled in and deleted ("no page to read one" superseded by [a page to read](#2026-12-25-a-template-has-a-page-to-read))
-- **Decision:** a template's name in the recipe list opens its editor; there is no page to read one. A new part from a category or of one food shows a search box until a food is chosen, and the choice is then fixed: to change it, the part is removed. A part of several foods has a "Name" box at the top. Foods can't be made from this editor. Deleting is a button in the editor with one confirmation, as for a recipe. Decided by the user, where the designs show only finished parts.
+- **Decision:** a template's name in the recipe list opens its editor; there is no page to read one. A new part from a category or of one food shows a search box until a food is chosen, and the choice is then fixed: to change it, the part is removed. A part of several foods has a "Name" box at the top. Foods can't be made from this editor. Deleting is a button in the editor with one confirmation, as for a recipe. The designs show only finished parts.
 - **Alternatives:** (1) a page to read a template. (2) Changing a part's category in place. (3) Making a category from the editor, as the recipe editor does (B16).
 - **Why:** there is nothing to do with a template but change it, since meals are planned from the plan. A changed category would leave none of the ticks meaning anything. A category made here would be empty, with nothing to tick.
 - **Given up:** a food that is missing has to be added under Foods first, leaving the editor.
 - **Affects:** B16, E12.
 
 ## 2026-12-24: The template editor names the unit of what it offers
-- **Decision:** a part's amount is labelled "Grams each" when everything it allows is measured in g, "Millilitres each" when all in ml, and "Amount each", with "g or ml" in the box, when mixed. Where the design says grams adjust to each person's targets, the editor says only that the amount is where one person's bowl starts. Decided by the user.
+- **Decision:** a part's amount is labelled "Grams each" when everything it allows is measured in g, "Millilitres each" when all in ml, and "Amount each", with "g or ml" in the box, when mixed. Where the design says grams adjust to each person's targets, the editor says only that the amount is where one person's bowl starts.
 - **Alternatives:** always "Amount each".
 - **Why:** amounts are in each food's own unit ([decision](#2026-12-24-a-templates-amounts-are-in-each-foods-own-unit)), most parts are all grams, and there are no targets yet.
 - **Given up:** the label can change as foods are ticked.
 - **Affects:** E12.
 
 ## 2026-12-24: A template's part stores its kind, and only several foods have a name and amounts of their own
-- **Decision:** a part stores whether it is from a category, one food or several foods, and the category it was ticked from. A part from a category or of one food has one amount for the part and takes its name from that category or food. A part of several foods has a name of its own and an amount on each food, none on the part. Any kind of part may allow a recipe. Decided by the user.
+- **Decision:** a part stores whether it is from a category, one food or several foods, and the category it was ticked from. A part from a category or of one food has one amount for the part and takes its name from that category or food. A part of several foods has a name of its own and an amount on each food, none on the part. Any kind of part may allow a recipe.
 - **Alternatives:** (1) store only the allowed foods. (2) Let any food in any part have its own amount. (3) A stored, editable name on every part. (4) Recipes in category parts only, the one place the design shows one.
 - **Why:** without the kind and the category, a saved part reopens as a plain list and its unticked foods are gone. The rest follows the design: one amount is enough for foods that stand in for each other, while garnishes differ too much to share one. A name that is read from the food can't go stale. A recipe's dish is a food like any other, so a rule against it would be extra.
 - **Given up:** one food in a category part can't have its own amount, and "Rice" can't be called "Base".
 - **Affects:** E12, `recipes_template_part`, `recipes_template_choice`.
 
 ## 2026-12-24: A template's amounts are in each food's own unit
-- **Decision:** an amount in a template is a number in the unit of the food it is used for: "30 each" is 30 g of gochujang or 30 ml of soy sauce, whichever is picked. Decided by the user, where the design shows grams for every food.
+- **Decision:** an amount in a template is a number in the unit of the food it is used for: "30 each" is 30 g of gochujang or 30 ml of soy sauce, whichever is picked. The design shows grams for every food.
 - **Alternatives:** (1) grams for every food, converted by density when a meal is planned. (2) A part's amount in its category's unit, with an amount of its own for each food measured the other way. (3) Refuse a part that mixes g and ml.
 - **Why:** a food is typed in its own unit everywhere else ([decision](#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)), and nothing has to be converted with a guessed density.
 - **Given up:** in a mixed part the amounts aren't the same weight, and a screen has to say "g or ml" there.
 - **Affects:** E12, F14, `recipes_template_part`, `recipes_template_choice`.
 
 ## 2026-12-24: A food added to a category later is unticked in templates
-- **Decision:** when a food is put in the category a template's part is ticked from, it appears there unticked. A category that is itself ticked ("Basmati rice") takes in its new products. Decided by the user.
+- **Decision:** when a food is put in the category a template's part is ticked from, it appears there unticked. A category that is itself ticked ("Basmati rice") takes in its new products.
 - **Alternatives:** tick it automatically, and store which foods were unticked.
 - **Why:** a template should never use a food nobody chose for it.
 - **Given up:** a new kind of rice has to be ticked in each template that should use it.
 - **Affects:** E12, F14, `recipes_template_choice`.
 
 ## 2026-12-24: A recipe warns when cooking it would use food past its date (when to warn superseded by [a last resort](stock.md#2026-12-24-food-past-its-date-is-a-last-resort-and-the-person-is-asked-before-cooking))
-- **Decision:** the warning (E8a) shows when this batch would take from a package past its date, on the recipe's page, in cook mode and in the cook confirmation. An expired package doesn't count as in stock for "cookable now"; an overdue one does. Decided by the user.
+- **Decision:** the warning (E8a) shows when this batch would take from a package past its date, on the recipe's page, in cook mode and in the cook confirmation. An expired package doesn't count as in stock for "cookable now"; an overdue one does.
 - **Alternatives:** warn about any old package of the food; count expired packages too; also warn in the recipe list.
 - **Why:** the warning matters when the food is about to be used, and one about a package that stays on the shelf would be noise. The app says to bin expired food, so it can't also call a recipe cookable with it; overdue food is usually still fine.
 - **Given up:** an old package this batch doesn't reach goes unmentioned here; the stock view still shows it.
 - **Affects:** C1, D7, E8, E8a, E11, F8.
 
 ## 2026-12-24: The ingredient panel opens on Stock
-- **Decision:** the panel's tabs are Stock, then Food, and it opens on Stock. Decided by the user, following the design.
+- **Decision:** the panel's tabs are Stock, then Food, and it opens on Stock. This follows the design.
 - **Alternatives:** Food first.
 - **Why:** while reading a recipe, "do I have this?" comes up more often than "is this food set up right?", and it matches the panel on the stock screen.
 - **Given up:** changing the food takes one more tap.
 - **Affects:** E1.
 
 ## 2026-12-24: Pasting a recipe comes before web import, and a pasted recipe is incomplete until converted
-- **Decision:** import starts with pasted text (E9a); web pages (E9) come later. Imperial units are accepted only there. Until its amounts are in g or ml the recipe is incomplete: it can be planned from suggested weights, but not cooked, and converting has to give every ingredient a food and a weight. The pasted text is kept, whole and per line. Decided by the user.
+- **Decision:** import starts with pasted text (E9a); web pages (E9) come later. Imperial units are accepted only there. Until its amounts are in g or ml the recipe is incomplete: it can be planned from suggested weights, but not cooked, and converting has to give every ingredient a food and a weight. The pasted text is kept, whole and per line.
 - **Alternatives:** start with web pages; cups and ounces as measures; cook with weights missing and take nothing from stock for those lines; bar planning too; keep only the whole text, or nothing.
 - **Why:** pasting is easier to build than reading web pages. Metric only stays true, since nothing is calculated in imperial units. Weighing while measuring out for the first cook is when the real weights are at hand. The kept line lets a doubtful weight be checked.
 - **Given up:** a recipe on a web page is copied by hand, in two parts. A pasted recipe can't be cooked in a hurry without converting it. Plans made before then rest on suggestions, which 1 g/ml can put well off for flour or syrup.
 - **Affects:** B7, B8, B8a, E9, E9a, E11, J5, `recipes_recipe`, `recipes_step`, `recipes_ingredient`.
 
 ## 2026-12-24: Portions on a "no cooking" recipe are only a multiplier
-- **Decision:** a recipe with no cooking may be scaled 1x to 6x, which multiplies its amounts. Nothing is stored, calculated or eaten in portions. Decided by the user.
+- **Decision:** a recipe with no cooking may be scaled 1x to 6x, which multiplies its amounts. Nothing is stored, calculated or eaten in portions.
 - **Alternatives:** as designed: a number of portions on the recipe, with nutrition per portion and portions counted when it is made and eaten.
 - **Why:** it keeps "no servings" (below) without exceptions, while making three sandwiches stays one tap.
 - **Given up:** the sandwich someone ate is typed in grams.
 - **Affects:** E1, E3, E4, E7, F8.
 
 ## 2026-12-24: Optional ingredients count in nutrition and in the estimated weight
-- **Decision:** a recipe's nutrition and the sum of its ingredients include the optional ones. Decided by the user.
+- **Decision:** a recipe's nutrition and the sum of its ingredients include the optional ones.
 - **Alternatives:** leave them out; show a range from without to with them.
 - **Why:** cooking takes them out of stock by default, so the numbers describe the same dish.
 - **Given up:** a dish made without one is counted slightly too high.
 - **Affects:** E3, E4.
 
 ## 2026-12-24: A template's part may allow a whole category
-- **Decision:** the foods a part may use can be categories as well as products and recipes' dishes. Decided by the user, following the design.
+- **Decision:** the foods a part may use can be categories as well as products and recipes' dishes. This follows the design.
 - **Alternatives:** products and dishes only.
 - **Why:** "Basmati rice" should cover whichever brand is in the house, and a new brand shouldn't mean editing the template.
 - **Given up:** a part can pick a product its author never thought of.
@@ -147,7 +147,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Affects:** E11.
 
 ## 2026-12-24: A cook can save the finished weight with a tick
-- **Decision:** the cook confirmation asks how much was made, filled in from the recipe. While the recipe's finished weight is still estimated, a tick under the box, "Save as the recipe's finished weight", saves it. Decided by the user. The tick is off until ticked, and isn't offered for a scaled batch (chosen while building, not yet confirmed).
+- **Decision:** the cook confirmation asks how much was made, filled in from the recipe. While the recipe's finished weight is still estimated, a tick under the box, "Save as the recipe's finished weight", saves it. The tick is off until ticked, and isn't offered for a scaled batch (chosen while building, not yet confirmed).
 - **Alternatives:** save the typed amount as the weight on the first cook without asking; only the editor sets it.
 - **Why:** the pan is being weighed at that moment, and nothing is saved on the recipe unasked. A scaled batch's weight is not the weight of what the recipe's amounts make.
 - **Given up:** someone who misses the tick types the weight again in the editor. A first cook of a scaled batch can't set it.
@@ -161,56 +161,56 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Affects:** D12, E2, F8.
 
 ## 2026-12-24: A cook takes from stock before it is recorded
-- **Decision:** the cook workflow applies the deductions first and records the cook only once they succeed. If stock refuses (a package changed since the dry run), nothing has been written and the screen plans again. Decided by the user.
+- **Decision:** the cook workflow applies the deductions first and records the cook only once they succeed. If stock refuses (a package changed since the dry run), nothing has been written and the screen plans again.
 - **Alternatives:** record the cook first, and have stock take what it can of a changed package and record the rest as a shortfall.
 - **Why:** what the person confirmed is what gets taken, or nothing. A workflow is only retried forward once a step has written something, so the one step that can refuse has to be first.
 - **Given up:** someone using a package while a cook is being confirmed means confirming it again.
 - **Affects:** E5, F8; [ERD](../erd.md#12-running-across-processes-events-request-context-workflows) section 12.
 
 ## 2026-12-24: Optional ingredients are deducted, and a missing one is no shortfall
-- **Decision:** cooking takes optional ingredients out of stock like the others, and the person can set one to 0 in the confirmation. One that isn't in stock records no shortfall. Decided by the user.
+- **Decision:** cooking takes optional ingredients out of stock like the others, and the person can set one to 0 in the confirmation. One that isn't in stock records no shortfall.
 - **Alternatives:** leave them out unless the person adds them; record a shortfall as for any ingredient.
 - **Why:** an optional ingredient usually goes in when it is there, and leaving it out of the dish isn't a sign that stock is wrong.
 - **Given up:** someone who skips one has to set it to 0, and one used without being in stock goes unnoticed.
 - **Affects:** D11, E8, F8.
 
 ## 2026-12-24: An ingredient opens its food and stock beside the recipe
-- **Decision:** on a recipe's page, choosing an ingredient opens a side panel (a modal on a phone) on its product or category, with two tabs: **Food**, the food's own form, changed and saved there, and **Stock**, the stock view's details of it with their actions. Decided by the user, as is building both from the screens that exist, not copies of them.
+- **Decision:** on a recipe's page, choosing an ingredient opens a side panel (a modal on a phone) on its product or category, with two tabs: **Food**, the food's own form, changed and saved there, and **Stock**, the stock view's details of it with their actions. Both are built from the screens that exist, not copies of them.
 - **Alternatives:** the form alone or the stock details alone; a short read-only summary with links.
 - **Why:** both questions come up at a recipe (is this food set up right, and what is there of it), and each is answered by a screen people already know. The recipe stays as it was, "Make about" included.
 - **Given up:** the food form is tall and built for a page, so it scrolls in the panel. A package can't be added from the Stock tab.
 - **Affects:** B17, D13, E1.
 
 ## 2026-12-24: A food that is never stocked reads "not stocked"
-- **Decision:** on a recipe's page, the In stock cell of a food marked never kept in stock (B9a) reads "not stocked", with a tick. Decided by the user.
+- **Decision:** on a recipe's page, the In stock cell of a food marked never kept in stock (B9a) reads "not stocked", with a tick.
 - **Alternatives:** "always there"; an empty cell.
 - **Why:** it says why there is no amount, in the words of the food's own setting.
 - **Given up:** the words don't say outright that the food is there for this recipe; the tick does.
 - **Affects:** B9a, E8.
 
 ## 2026-12-24: A short sub-recipe says whether the rest can be made
-- **Decision:** on a recipe's page, a sub-recipe's dish there isn't enough of reads "have 50 g of 150 g" and under it "the rest can be made", with a tick and not counted as missing, or "to make the rest, missing: Carrots", with a warning. Decided by the user.
+- **Decision:** on a recipe's page, a sub-recipe's dish there isn't enough of reads "have 50 g of 150 g" and under it "the rest can be made", with a tick and not counted as missing, or "to make the rest, missing: Carrots", with a warning.
 - **Alternatives:** the amounts only, with missing foods named in the recipe list alone; a warning whenever the dish itself is short.
 - **Why:** what is missing inside a sub-recipe isn't among the page's own ingredients, so the line is the only place to name it. A warning on a dish that can be made would disagree with "cookable now".
 - **Given up:** a line can take three rows, and no design shows it.
 - **Affects:** E5, E8.
 
 ## 2026-12-24: A new step starts with an empty ingredient line
-- **Decision:** every new step in the recipe editor, a new recipe's first one too, has one empty ingredient line. "Add a step" puts the focus in its food box; a new recipe starts in the name box. Decided by the user, so that the keyboard goes from a new step straight to its first ingredient. A line with nothing entered on it (no food, amount, note or "optional") is left out on save, without a complaint.
+- **Decision:** every new step in the recipe editor, a new recipe's first one too, has one empty ingredient line. "Add a step" puts the focus in its food box; a new recipe starts in the name box. The keyboard then goes from a new step straight to its first ingredient. A line with nothing entered on it (no food, amount, note or "optional") is left out on save, without a complaint.
 - **Alternatives:** a new step with no line, and the focus on "Add an ingredient" (two presses of Enter to reach the food box); refusing to save until the empty line is filled or removed.
 - **Why:** most steps add something. A step may also add nothing (E1), and its empty line shouldn't have to be removed by hand.
 - **Given up:** a step without ingredients shows an empty line in the editor until the recipe is saved.
 - **Affects:** E1.
 
 ## 2026-12-24: An ingredient's food is typed before its amount
-- **Decision:** on each ingredient line of the recipe editor, the food box comes first, then the amount and its unit. On a phone the food has its own line, with the amount below it. Decided by the user, who found it more natural to name the item and then say how much.
+- **Decision:** on each ingredient line of the recipe editor, the food box comes first, then the amount and its unit. On a phone the food has its own line, with the amount below it.
 - **Alternatives:** the amount first, as the editor's designs have it and as a written recipe reads.
-- **Why:** it is the order a person thinks in while writing a recipe down, and the unit is the food's own, so it is known once the food is chosen.
+- **Why:** it is more natural to name the item and then say how much: it is the order a person thinks in while writing a recipe down, and the unit is the food's own, so it is known once the food is chosen.
 - **Given up:** the editor reads in the other order from the recipe page's steps ("200 g Onions") and differs from its design.
 - **Affects:** E1; the editor's designs.
 
 ## 2026-12-24: What a recipe needs to be saved, and deleting one in use
-- **Decision:** decided by the user:
+- **Decision:**
   - Every step needs text, even one that holds ingredients.
   - A recipe may have no ingredients. It then has no finished weight, and can't be scaled, until it is weighed.
   - A recipe with a deleted food as an ingredient can't be saved until that ingredient is replaced. The editor shows the error on its line.
@@ -222,28 +222,28 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Affects:** E1, E3, E5, E7.
 
 ## 2026-12-24: "No cooking" is a tick under the finished weight
-- **Decision:** the recipe editor has a "No cooking" tick under Finished weight, which disables the weight box. Such a recipe's weight, the sum of its ingredients, isn't marked "estimated". Decided by the user.
+- **Decision:** the recipe editor has a "No cooking" tick under Finished weight, which disables the weight box. Such a recipe's weight, the sum of its ingredients, isn't marked "estimated".
 - **Alternatives:** leave the control out of the first editor; wait for a design; mark the weight "estimated" as for any unweighed recipe.
 - **Why:** the tick decides whether the weight box applies, so it sits with it. With nothing to weigh, an "estimated" mark could never be removed.
 - **Given up:** one more control that no design shows; a later design may move it.
 - **Affects:** E2, E3.
 
 ## 2026-12-24: An ingredient is typed in its food's own unit for now
-- **Decision:** the first recipe editor offers one unit per ingredient: g for a food measured in grams, ml for one measured in millilitres. Teaspoons, tablespoons, and ml of a food in grams (or the reverse) come later. Decided by the user. Narrows the "Named portions" point of [the entry below](#2026-12-24-what-the-first-recipes-build-leaves-out), which still had spoons.
+- **Decision:** the first recipe editor offers one unit per ingredient: g for a food measured in grams, ml for one measured in millilitres. Teaspoons, tablespoons, and ml of a food in grams (or the reverse) come later. Narrows the "Named portions" point of [the entry below](#2026-12-24-what-the-first-recipes-build-leaves-out), which still had spoons.
 - **Alternatives:** offer g, ml, tsp and tbsp for every food, as the editor's design does, and store the amount and unit as typed; keep only spoons as typed, so "200 ml" of a food in grams comes back as "200 g".
 - **Why:** foods have no density yet (B8), so any conversion would assume 1 g/ml (B8a), and cooking would take the wrong amount out of stock. With one unit per food nothing is converted.
 - **Given up:** a recipe written in spoons has to be weighed or converted by the person typing it. When more units are offered, the recipe must also store what was typed, in any unit and not only spoons.
 - **Affects:** B7a, B8, B8a, E1; [E's ERD](../features/e-recipes-and-nutrition/erd.md) (`recipes_ingredient`).
 
 ## 2026-12-24: Recipe loops are looked for when a recipe is read
-- **Decision:** a loop made by a later category change isn't stored on the recipe. The recipes module looks for loops each time it reads, scales or cooks a recipe, and names the loop it finds. Decided by the user. What a loop does to a recipe is as in the 2026-12-19 entry on recipe loops, whose stored mark this replaces.
+- **Decision:** a loop made by a later category change isn't stored on the recipe. The recipes module looks for loops each time it reads, scales or cooks a recipe, and names the loop it finds. What a loop does to a recipe is as in the 2026-12-19 entry on recipe loops, whose stored mark this replaces.
 - **Alternatives:** a stored mark, set when the catalog's `catalog.membership.changed` event arrives.
 - **Why:** computed values aren't stored (ERD rule 6.9). The check is always right and the error goes as soon as the category is fixed, while a mark can be out of date and needs modules to receive each other's events, which isn't built.
 - **Given up:** a little work on every read, small for a household's recipes.
 - **Affects:** E5; [E's ERD](../features/e-recipes-and-nutrition/erd.md) (`recipes_recipe`).
 
 ## 2026-12-24: What the first recipes build leaves out
-- **Decision:** the first build of recipes leaves out parts that lean on something not built yet. All stay requirements. Decided by the user:
+- **Decision:** the first build of recipes leaves out parts that lean on something not built yet. All stay requirements:
   - **Nutrition** (E1a, E4, E6): no nutrient values on any recipe screen.
   - **"Who ate":** the cook confirmation has one **Eaten now** amount for the whole household instead of a list of people. Made minus eaten becomes leftovers (D12). The list comes with sign-in and the planner; [a planned meal has it](nutrition-and-planning.md), and cooking from a recipe's page keeps the one amount.
   - **Templates** (E12): with the planner, the only thing that uses them.
@@ -255,49 +255,49 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Affects:** B7, D12, E1, E1a, E1c, E4, E6, E12, F8.
 
 ## 2026-12-24: The finished weight is not required
-- **Decision:** a recipe can be saved without a finished weight. The sum of the ingredients is then used, marked "estimated" (E3). Decided by the user.
+- **Decision:** a recipe can be saved without a finished weight. The sum of the ingredients is then used, marked "estimated" (E3).
 - **Alternatives:** require it.
 - **Why:** a dish that hasn't been cooked can't be weighed, so requiring a number would make people invent one.
 - **Given up:** a saved recipe's portions and nutrition may rest on an estimated weight.
 - **Affects:** E2, E3.
 
 ## 2026-12-24: Cookable now looks inside sub-recipes
-- **Decision:** when there isn't enough of a sub-recipe's dish in stock, "cookable now" checks the ingredients for the rest of it, level by level. Only the foods that are really missing are listed. Decided by the user.
+- **Decision:** when there isn't enough of a sub-recipe's dish in stock, "cookable now" checks the ingredients for the rest of it, level by level. Only the foods that are really missing are listed.
 - **Alternatives:** count the sub-recipe itself as missing until some has been made.
 - **Why:** it matches what cooking does (E5): leftovers first, then the sub-recipe's own ingredients.
 - **Given up:** "cookable now" doesn't say that a sub-recipe has to be made first, which can add a lot of time.
 - **Affects:** E5, E8.
 
 ## 2026-12-24: A dish's categories and shelf life are set on its food form
-- **Decision:** a recipe's output is a product in the food list, and its date type, shelf lives and categories are set there, on the food form, with a link from the recipe. Decided by the user.
+- **Decision:** a recipe's output is a product in the food list, and its date type, shelf lives and categories are set there, on the food form, with a link from the recipe.
 - **Alternatives:** a section in the recipe editor; asking for the leftovers' date at every cook without saving a shelf life.
 - **Why:** the form already does this for every product, so there is one place for the job and nothing new to design.
 - **Given up:** a recipe is set up on two screens, against "nothing behind a hidden step". The first time leftovers are saved, the dish may still need its date type.
 - **Affects:** C1, C2, D12, E5a.
 
 ## 2026-12-24: A dish is renamed and deleted only from its recipe
-- **Decision:** the catalog refuses to rename, delete or change the measure of a recipe's product (`prepared`) through its ordinary operations, and has separate ones for the recipes module. The food form shows the dish's name as text with a link to the recipe; its categories and shelf life stay editable there. Decided by the user.
+- **Decision:** the catalog refuses to rename, delete or change the measure of a recipe's product (`prepared`) through its ordinary operations, and has separate ones for the recipes module. The food form shows the dish's name as text with a link to the recipe; its categories and shelf life stay editable there.
 - **Alternatives:** let the food form change it and have the recipe follow, or show an error on the recipe afterwards.
 - **Why:** a recipe always has exactly one product with its name. Changing one without the other breaks that, and the catalog doesn't know about recipes, so it can only refuse.
 - **Given up:** a few more operations in the catalog's contract, and one more step for someone who starts on the food form.
 - **Affects:** B17, B18, E1, E5a; `catalog_product.prepared`.
 
 ## 2026-12-24: Undoing a cook and deleting a recipe get simple controls without a design
-- **Decision:** the recipe's page offers Undo beside its last cook while undo is possible (F8a). The recipe editor has a Delete button with one confirmation, like the food form's (B18). Decided by the user.
+- **Decision:** the recipe's page offers Undo beside its last cook while undo is possible (F8a). The recipe editor has a Delete button with one confirmation, like the food form's (B18).
 - **Alternatives:** wait for designs; leave undo out.
 - **Why:** without undo, a mistaken "Cooked" leaves stock wrong with no way to fix it.
 - **Given up:** two controls no design shows; a later design may move them.
 - **Affects:** E1, F8a.
 
 ## 2026-12-23: Template recipes build a meal from what is in the house (one person's swap superseded by [separate meals](nutrition-and-planning.md#2026-12-24-people-who-eat-different-bowls-have-separate-meals))
-- **Decision:** besides recipes, a household can keep templates: a meal described by parts (a rice, a protein, two vegetables), each with the foods it may use, how many, and starting grams. Planning a meal from a template fills the parts from stock on that day, lets anyone swap foods for everyone or for one person, and turns the result into a recipe for that meal (E12, F14). Decided by the user, in the [designs](../../web/docs/README.md#the-designs).
+- **Decision:** besides recipes, a household can keep templates: a meal described by parts (a rice, a protein, two vegetables), each with the foods it may use, how many, and starting grams. Planning a meal from a template fills the parts from stock on that day, lets anyone swap foods for everyone or for one person, and turns the result into a recipe for that meal (E12, F14). Drawn in the [designs](../../web/docs/README.md#the-designs).
 - **Alternatives:** (1) **A recipe with category ingredients** (E1a): "any rice, any protein". (2) **Many near-identical recipes,** one per combination.
 - **Why:** a category ingredient keeps the dish the same and leaves the product to stock (D7); a bowl meal changes in kind from day to day (salmon or tofu, spinach or peas), and that choice is made when planning, from what needs using up. Filling the parts soonest date first turns the template into a way to use up stock. Making a recipe for each meal keeps cooking, leftovers and saved nutrition working as for any recipe.
 - **Given up:** one more kind of thing to learn beside recipes and categories. Per-person swaps mean one meal can hold different dishes for different people, which the plan's data model doesn't yet store ([open question](../features/e-recipes-and-nutrition/erd.md#open-questions)).
 - **Affects:** E12, F3, F14, G2; [E's ERD](../features/e-recipes-and-nutrition/erd.md) (`recipes_template`, `recipes_template_part`, `recipes_template_choice`, `recipes_recipe.from_template_id`).
 
 ## 2026-12-23: Ingredients belong to the step they go in at
-- **Decision:** each step of a recipe holds the ingredients that go in at that moment; a step may hold none. The recipe still shows all its ingredients together, in step order (E1). Decided by the user, in the [designs](../../web/docs/README.md#the-designs).
+- **Decision:** each step of a recipe holds the ingredients that go in at that moment; a step may hold none. The recipe still shows all its ingredients together, in step order (E1). Drawn in the [designs](../../web/docs/README.md#the-designs).
 - **Alternatives:** one ingredient list for the recipe, with steps as text only.
 - **Why:** a cook with wet hands needs to see what goes in now, without matching the step's words against a list. Cook mode walks the steps with each one's ingredients (E11), which needs the link. Nutrition, deductions and shopping read the full list, so nothing else changes.
 - **Given up:** typing a recipe takes a little longer, since each ingredient is placed in a step; a recipe imported from a web page (E9) arrives as one list and needs its ingredients placed by hand or put in the first step.
@@ -327,14 +327,14 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 ## 2026-12-19: A batch's nutrition is saved at cooking and deleted when no longer needed
 - **Decision:** when a recipe is cooked, nutrition saves that batch's values per 100 g (and food-group grams). Leftovers use them, whatever later happens to the recipe or the stock. At the day-end workflow the rows are deleted once no package from the cook is left and every day that ate from it has been saved. Batches never create new foods: every batch is the recipe's one output product.
 - **Alternatives:** calculate leftovers' nutrition live from the current recipe; version recipes and point each cook at its version.
-- **Why:** frozen chili made in January shouldn't change because the recipe was edited in February, and a frozen brownie's chocolate range shouldn't move every time different chocolate is bought. It follows the same "the past stays as it was" rule as saved days. Deleting the rows once the leftovers are gone, decided by the user, keeps the database from filling with per-batch values.
+- **Why:** frozen chili made in January shouldn't change because the recipe was edited in February, and a frozen brownie's chocolate range shouldn't move every time different chocolate is bought. It follows the same "the past stays as it was" rule as saved days. Deleting the rows once the leftovers are gone keeps the database from filling with per-batch values.
 - **Given up:** fixing a mistake in a recipe doesn't fix leftovers already made. One more small table, with a clean-up rule.
 - **Affects:** D12, E4.
 
 ## 2026-12-19: Recipe loops through categories are refused, and loud when created later (stored mark superseded by [looked for on every read](#2026-12-24-recipe-loops-are-looked-for-when-a-recipe-is-read))
 - **Decision:** a recipe can't be saved if it would use, at any depth, a category containing its own output or the output of a recipe that uses it. If a later category change creates such a loop, every recipe in it is marked broken with the loop named, and can't be calculated, planned or cooked until it's fixed.
 - **Alternatives:** silently skip such outputs in ranges and deductions (the earlier proposal); detect loops only while calculating.
-- **Why:** decided by the user, following "strict, and loud about errors". The catalog can't refuse the category change itself, because it must not know about recipes, so the recipes module catches it and makes it visible.
+- **Why:** it follows "strict, and loud about errors". The catalog can't refuse the category change itself, because it must not know about recipes, so the recipes module catches it and makes it visible.
 - **Given up:** some reasonable category setups ("Pasta sauce" holding homemade sauce while the sauce recipe uses "Pasta sauce") must be restructured, and a category edit can break recipes until it's fixed.
 - **Affects:** E5.
 

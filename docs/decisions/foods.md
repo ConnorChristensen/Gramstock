@@ -5,7 +5,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 ---
 
 ## 2026-12-24: A food has one average unit weight, and nothing is typed in pieces
-- **Decision:** a food that comes in natural units (eggs, bananas) can have the weight of an average unit. Amounts are typed and stored in g or ml everywhere; the weight only shows about how many units that is, as a comment, and suggests weights for pasted recipes. It replaces named portions. Decided by the user.
+- **Decision:** a food that comes in natural units (eggs, bananas) can have the weight of an average unit. Amounts are typed and stored in g or ml everywhere; the weight only shows about how many units that is, as a comment, and suggests weights for pasted recipes. It replaces named portions.
 - **Alternatives:** named portions, several per food ("1 large egg", "1 medium egg"), usable as an amount in recipes and the plan; pieces in the plan only.
 - **Why:** units vary in size, so a count is an estimate and the weight is the fact. One number per food is less to set up and explain.
 - **Given up:** "2 eggs" can't be typed: the person works out or weighs the grams. Sizes of one food can't be told apart, except as foods of their own.
@@ -20,7 +20,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 
 ## 2026-12-24: A product name pattern leaves out what a product lacks
-- **Decision:** in a name pattern (B19), a placeholder the product has no value for disappears with the brackets or quotes around it and the text that separates it from the part before (after, when it would have come first). Text at the very start and end of the pattern stays. With the default pattern a loose product shows as its name alone. Decided by the user.
+- **Decision:** in a name pattern (B19), a placeholder the product has no value for disappears with the brackets or quotes around it and the text that separates it from the part before (after, when it would have come first). Text at the very start and end of the pattern stays. With the default pattern a loose product shows as its name alone.
 - **Alternatives:** empty the value only and keep everything typed; a syntax for marking optional parts, such as square brackets.
 - **Why:** loose products have no brand or size, and "Bananas -  - ()" reads as a fault. The default pattern works without the person writing anything about missing parts.
 - **Given up:** a word typed between two parts ("{amount} of {name}") counts as a separator, so it goes with the missing part.
@@ -29,7 +29,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 ---
 
 ## 2026-12-23: A saved change to a food is confirmed in the Save button
-- **Decision:** saving a change to a food keeps its form open, and the Save button shows a tick and "Saved", animated in, for two seconds (no animation where the device asks for reduced motion). Screen readers hear which food was saved. A new food still leads to a confirmation that offers to add another. Decided by the user.
+- **Decision:** saving a change to a food keeps its form open, and the Save button shows a tick and "Saved", animated in, for two seconds (no animation where the device asks for reduced motion). Screen readers hear which food was saved. A new food still leads to a confirmation that offers to add another.
 - **Alternatives:** a confirmation page that offers to keep editing.
 - **Why:** confirming a change needs no page of its own; the person stays where they were.
 - **Affects:** B17, `modules/catalog/ui`.
@@ -37,7 +37,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 ---
 
 ## 2026-12-22: Deleting a food archives it, from the food's own screen
-- **Decision:** the food form (B17) of an existing food has a "Delete food" button that asks once and then calls the catalog's `archiveFood`. The word the person sees is "delete"; the food is archived (ERD rule 6.3), so packages, past days and cooks that refer to it keep working. The button is absent on a new food and on one already deleted, which opens with a notice instead of a form that would be refused. A deleted category's members move to the top level of the food list. Proposed by the agent from the user's request to "allow a food to be deleted", not yet confirmed as the wording of the decision.
+- **Decision:** the food form (B17) of an existing food has a "Delete food" button that asks once and then calls the catalog's `archiveFood`. The word the person sees is "delete"; the food is archived (ERD rule 6.3), so packages, past days and cooks that refer to it keep working. The button is absent on a new food and on one already deleted, which opens with a notice instead of a form that would be refused. A deleted category's members move to the top level of the food list. The wording of this decision is not yet confirmed.
 - **Alternatives:** erase the row (breaks stock's packages, saved days and recipes, and the architecture decision of 2026-12-19 forbids it); a trash view with restore; a delete button in the browse list.
 - **Why:** people think "delete"; the data rule is "archive". Saying delete and archiving keeps the screen simple and the history whole. One confirmation is enough because nothing is lost.
 - **Given up:** a deleted food's name and barcodes stay taken, and there is no way to bring one back yet.
@@ -62,7 +62,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 ---
 
 ## 2026-12-22: Categories are shown as cards in a family tree on the food form
-- **Decision:** decided by the user. On the food form (B17) the food is a card with a plus on top that adds a category card above it, joined by a line, and a plus underneath that adds a food inside it, greyed out for a product with a hover note that a product can't contain other foods. A category card above is picked from the existing ones or named new, is fully editable there (renamed, given categories of its own, any depth), and a card inside is an existing food or a new category or product with a name (and a product's measure and size). One floating Save button saves everything on the screen.
+- **Decision:** on the food form (B17) the food is a card with a plus on top that adds a category card above it, joined by a line, and a plus underneath that adds a food inside it, greyed out for a product with a hover note that a product can't contain other foods. A category card above is picked from the existing ones or named new, is fully editable there (renamed, given categories of its own, any depth), and a card inside is an existing food or a new category or product with a name (and a product's measure and size). One floating Save button saves everything on the screen.
 - **Alternatives:** a list of category chips with a picker (the earlier form); pickers only, with no editing of a category from a food's form; the whole food form nested inside every new card.
 - **Why:** the parent-child relationship is the core of the food list (B1, B2, B6) and is easier to understand drawn than listed. Allowing several parents and any depth matches what the catalog stores.
 - **Given up:** a wide layout (horizontal scrolling on a phone when cards sit side by side). A food made in a card has only its name (and a product's size and measure) until it is opened. The tree shows a category's direct members but not other members of the categories above.
@@ -71,7 +71,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 ---
 
 ## 2026-12-24: A card on the food form can be changed to another food
-- **Decision:** decided by the user that a card's food can be reassigned on the food form, for example to put an "Oregano" category between a product and "Condiments & Spices". How it works was chosen without asking: a "Change" button on each card opens the same picker as an empty card, and the line moves to the food chosen.
+- **Decision:** a card's food can be reassigned on the food form, for example to put an "Oregano" category between a product and "Condiments & Spices". How it works is not yet confirmed: a "Change" button on each card opens the same picker as an empty card, and the line moves to the food chosen.
 - **Alternatives:** × then + (loses the categories just added above the card, and doesn't look like a way to reassign); a picker in the name box (renaming and reassigning would share one box); an "insert between" button on the lines (only covers inserting).
 - **Why:** the name box renames a food everywhere, so reassigning needs its own control.
 - **Given up:** one more button on every card.
@@ -89,15 +89,15 @@ The food list: products and categories, barcodes, measures, densities, portions 
 ## 2026-12-21: A loose product can have barcodes; scanning one asks for the amount
 - **Decision:** loose products (B4) may have barcodes. A scan of one asks how many g or ml to add. They still have no brand.
 - **Alternatives:** no barcodes on loose products (the earlier rule); a separate "labelled loose" kind.
-- **Why:** decided by the user: their local shop prints a barcode for every product, loose ones included, so scanning is the fastest way to find the food. The amount can't come from a package size, so the app asks.
+- **Why:** their local shop prints a barcode for every product, loose ones included, so scanning is the fastest way to find the food. The amount can't come from a package size, so the app asks.
 - **Given up:** a loose product's barcode adds one package of a typed amount, so `packages_per_scan` means nothing for it, and the scan needs one more step than a packaged product.
 - **Affects:** B3, B4, D1, D13, `catalog_product.loose`, `catalog_barcode`. Supersedes the "no barcode" part of "Loose foods are products, with exact nutrition" below.
 
 ## 2026-12-19: A recipe line with no density assumes 1 g/ml ± 15 % (household setting), shown as a range
 - **Decision:** when a recipe line crosses g and ml and the food has no density, the density is assumed to be 1 g/ml ± a margin: 15 % by default (0.85–1.15 g/ml), changeable per household from 0 % to 90 %. The line's nutrition counts as a min–max range marked "assumed density"; the middle (1 g/ml) is used where one number is needed (portions, deductions, cookable now, shopping). The food stays a data gap. Category ranges and stock totals still leave such products out.
 - **Alternatives:** the earlier rule (no density: the recipe can't be calculated, every nutrient unknown); assume exactly 1 g/ml; a fixed margin built into the code.
-- **Why a setting:** decided by the user. A household that cooks with syrups or measures flour by volume can widen the margin to cover them; one that wants tighter numbers can narrow it. Only the ends change: the middle stays 1 g/ml, so portions, deductions and shopping don't move with it. The cap of 90 % keeps the low end above 0 g/ml.
-- **Why:** decided by the user, from a Tandoor pain point: an ingredient with known nutrition was dropped from the dish's total only because its amount was in ml and its nutrition per 100 g. Losing a whole recipe's nutrition over one missing density is worse than a labelled range. A range, unlike a bare 1 g/ml, shows the uncertainty and is marked as assumed, so it isn't the "quietly wrong" value the earlier density decision ruled out.
+- **Why a setting:** a household that cooks with syrups or measures flour by volume can widen the margin to cover them; one that wants tighter numbers can narrow it. Only the ends change: the middle stays 1 g/ml, so portions, deductions and shopping don't move with it. The cap of 90 % keeps the low end above 0 g/ml.
+- **Why:** from a Tandoor pain point: an ingredient with known nutrition was dropped from the dish's total only because its amount was in ml and its nutrition per 100 g. Losing a whole recipe's nutrition over one missing density is worse than a labelled range. A range, unlike a bare 1 g/ml, shows the uncertainty and is marked as assumed, so it isn't the "quietly wrong" value the earlier density decision ruled out.
 - **Given up:** at the default 15 %, the range can be wrong rather than just wide for foods far from water: honey and syrups (about 1.4 g/ml) and dry goods measured by volume, such as flour (about 0.5–0.6 g/ml), sugar or oats. These depend on the density lookup (B8) finding a value, on the data-gap list, or on the household widening the margin (which widens every assumed range, not just theirs). Middle values used for deductions and shopping can be off by as much as the food's real density differs from 1 g/ml. One more setting.
 - **Affects:** B7a, B8, B8a, E6, F11, `catalog_household_settings`; partly supersedes "Densities are pre-filled from databases" below (recipe lines only).
 
@@ -139,7 +139,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 ## 2026-12-19: Piece weights pre-filled; spoons built in; no cups (piece weights superseded by [one average unit weight](#2026-12-24-a-food-has-one-average-unit-weight-and-nothing-is-typed-in-pieces))
 - **Decision:** named portions (1 large egg, 1 clove, 1 medium onion) are pre-filled from USDA FoodData Central's portion weights, like densities. Teaspoon (5 ml) and tablespoon (15 ml) are built-in measures for every food, converted through density. Cups, ounces and pinches aren't measures.
 - **Alternatives:** households type each food's portions (the earlier B7); per-food spoon portions (Tandoor's food-specific conversions); accept cups and pinches as measures.
-- **Why:** in the author's current system 26 of 45 recipes can't be calculated, mostly because 82 ingredient lines use spoons, cups or pieces with no gram weight. Typed-in portions didn't happen there, and the user's rule is not to rely on them for published data. Spoons are standard metric volumes, so one definition serves every food. Cups and ounces break the metric-only rule, and a pinch has no agreed size.
+- **Why:** in the author's current system 26 of 45 recipes can't be calculated, mostly because 82 ingredient lines use spoons, cups or pieces with no gram weight. Typed-in portions didn't happen there, and published data shouldn't depend on being typed. Spoons are standard metric volumes, so one definition serves every food. Cups and ounces break the metric-only rule, and a pinch has no agreed size.
 - **Given up:** recipes copied from US sources must be converted to grams or spoons when typed in. USDA's portion names are English and US-sized ("1 medium onion"), so they're translated for display and may not match local produce sizes until the household edits them.
 - **Affects:** B7, B7a, B8, B11, E1.
 
@@ -153,7 +153,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 ## 2026-12-19: Densities are pre-filled from databases; a category never mixes g and ml without one (recipe lines: superseded by the assumed density, above)
 - **Decision:** every food's density is filled automatically from food databases (USDA FoodData Central portion weights, public domain; the FAO/INFOODS density table only if its licence allows), shown with its source and editable. If a product in a mixed g/ml category still has no density, it's left out of the category's range and stock total and listed as a data gap.
 - **Alternatives:** density optional and typed by the user (the earlier B8); show two ranges, one per unit; assume 1 g per ml.
-- **Why:** decided by the user: densities are published for nearly every food, so the user shouldn't have to find them. When none is found, leaving the product out is correct; assuming 1 g/ml would be quietly wrong (oil 0.92, honey 1.4) and break "never makes up values".
+- **Why:** densities are published for nearly every food, so the user shouldn't have to find them. When none is found, leaving the product out is correct; assuming 1 g/ml would be quietly wrong (oil 0.92, honey 1.4) and break "never makes up values".
 - **Given up:** a category's range can be incomplete until a density is found or entered. Matching foods to density entries can pick a wrong match, which the shown source makes checkable. The FAO table's licence (published 2012, before FAO's open licence) must be confirmed before it ships.
 - **Affects:** B5, B8, B11, D4.
 
@@ -174,7 +174,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 ## 2026-12-19: Loose foods are products, with exact nutrition (barcode part superseded by [loose products can have barcodes](#2026-12-21-a-loose-product-can-have-barcodes-scanning-one-asks-for-the-amount))
 - **Decision:** loose foods with no brand count as products, with one exact set of nutrients from USDA or Open Food Facts. This covers fruit and veg sold loose, meat and fish from the counter, deli cheese, bakery bread, bulk-bin dry goods, home-grown food, and supermarket packs with a weighed price label.
 - **Alternative:** treat them as categories, with a range or an estimate.
-- **Why:** decided by the user; no reason was given.
+- **Why:** not recorded.
 - **Given up:** foods that vary a lot (mince at 5% vs 20% fat, different deli cheeses, bakery bread) show one exact value that may not match what was bought. A household that cares can make the variable food a category with a product for each variant ("Beef mince" containing "5% mince" and "20% mince"), and the range rule then applies.
 - **Affects:** B1, B4.
 
@@ -190,5 +190,5 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Alternative:** Grocy's single parent/child pair.
 - **Why:** real foods belong to several groups ("Dark chocolate" sits under both "Chocolate" and "Baking"), and recipes and shopping need to refer to any level.
 - **Given up:** inherited settings can conflict, so the household sometimes has to choose which one wins.
-- **Checked against real use (2026-12-19):** the author's Grocy and Tandoor data never nests deeper than one level or gives a food two parents. Kept anyway: the user wanted deeper nesting but Grocy didn't allow it, and Tandoor's food tree was never tried, so the data shows the old apps' limits rather than the need.
+- **Checked against real use (2026-12-19):** the author's Grocy and Tandoor data never nests deeper than one level or gives a food two parents. Kept anyway: deeper nesting was wanted but Grocy didn't allow it, and Tandoor's food tree was never tried, so the data shows the old apps' limits rather than the need.
 - **Affects:** B2, B6, B10.

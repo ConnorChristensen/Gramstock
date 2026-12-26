@@ -32,7 +32,7 @@ A list of many things (stock, foods, recipes) is **one compact row per thing**, 
 ### 6. Every box says what it changes
 **Settled** (product principle).
 
-Each field and setting has a one-line hint saying what it does, in the person's words, not the data model's ("What the date on the package means", not "date_type"). The multiplier on a template's page has none, by the user's choice ([decision](../../docs/decisions/recipes.md#2026-12-25-what-a-templates-page-says-about-the-house)). Required boxes carry a `*` and the page says once that `*` means required; nothing says "optional". There are no generic custom fields.
+Each field and setting has a one-line hint saying what it does, in the person's words, not the data model's ("What the date on the package means", not "date_type"). The multiplier on a template's page has none ([decision](../../docs/decisions/recipes.md#2026-12-25-what-a-templates-page-says-about-the-house)). Required boxes carry a `*` and the page says once that `*` means required; nothing says "optional". There are no generic custom fields.
 
 ### 7. Strict and loud, in place
 **Built, not reviewed.**

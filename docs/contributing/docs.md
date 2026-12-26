@@ -28,7 +28,7 @@ Don't repeat a rule in two places. State it once and link to it.
 **Keep each doc under about 300 lines.** When one grows past that, split it by topic into a folder with a `README.md` that indexes the parts, as [decisions/](../decisions/README.md) is. Long files are hard to read and review, for people and agents alike.
 
 ## Requirements
-- **Each requirement is a heading, not a table row:** `### B5. A category's nutrition is a range`, then its priority and personas on the next line, then the requirement in full. Chosen by the product owner over a table.
+- **Each requirement is a heading, not a table row:** `### B5. A category's nutrition is a range`, then its priority and personas on the next line, then the requirement in full.
 - **Numbers are permanent.** A requirement keeps its ID (B5, E1a) for life, so cross-references keep working. A new requirement between two others gets a letter suffix (B5a); a removed one is deleted, and its number is never reused.
 - **Each requirement has a priority:** **M** (must have at launch) or **L** (later).
 - **A later requirement is re-checked before building it.** Before implementation of an **L** requirement starts, ask the product owner whether it's still wanted, in the form written. Its line says so: `**L** (re-check before building)`. Then cut it, rewrite it, or make it **M**; it isn't built as written by default.

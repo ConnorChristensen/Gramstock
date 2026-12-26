@@ -5,70 +5,70 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 ---
 
 ## 2026-12-24: Food past its date is a last resort, and the person is asked before cooking
-- **Decision:** cooking takes packages past their date after all others. Only when the rest don't cover the batch does the app warn (E8a) and ask, before cooking starts, whether to use each one, with no answer filled in and none remembered (D7a). Decided by the user.
+- **Decision:** cooking takes packages past their date after all others. Only when the rest don't cover the batch does the app warn (E8a) and ask, before cooking starts, whether to use each one, with no answer filled in and none remembered (D7a).
 - **Alternatives:** take them in the usual order and only warn; warn or ask about any old package; ask in the cook confirmation, once the food is already used.
 - **Why:** opening another can from the pantry is no problem; having to go to the shop is a big one, so that is what has to be known before starting. Whether old food is still good is a person's judgement, case by case. Where judgement is involved, the app asks and doesn't assume.
 - **Given up:** someone who would happily use an overdue package first isn't offered it, so it can stay on the shelf until they notice it in the stock view.
 - **Affects:** C1, D7, D7a, D8, D11, E8a, E11, F8; [D's ERD](../features/d-stock/erd.md). Supersedes when to warn in [the recipes decision](recipes.md#2026-12-24-a-recipe-warns-when-cooking-it-would-use-food-past-its-date-when-to-warn-superseded-by-a-last-resort).
 
 ## 2026-12-24: A shortfall is a message on Today, naming the recipe and date
-- **Decision:** the warning comes before cooking, where the recipe shows what there isn't enough of (E8). If a cook still asks for more than the records hold, the recipe and date are kept, and Today shows them as a message once it is built. The stock view shows nothing. Decided by the user.
+- **Decision:** the warning comes before cooking, where the recipe shows what there isn't enough of (E8). If a cook still asks for more than the records hold, the recipe and date are kept, and Today shows them as a message once it is built. The stock view shows nothing.
 - **Alternatives:** a "Check stock" filter in the stock view; flagged foods as rows in it, with a badge; a box above its list.
 - **Why:** a food that ran out may have no row in a list of what is in stock, and the warning that matters is the one before cooking. Today already gathers what needs attention (H2).
 - **Given up:** nothing shows a shortfall until Today is built.
 - **Affects:** D11, H2; [D's ERD](../features/d-stock/erd.md). The shortfall holds the food, amount, date and cook, so the message is written from those and no sentence is stored.
 
 ## 2026-12-24: Cooking opens a sealed package it takes part of
-- **Decision:** when a cook takes some of a sealed package and leaves some, the package is opened, and its date changes as for any opening (D5). Undoing the cook seals it again with its old date. Decided by the user.
+- **Decision:** when a cook takes some of a sealed package and leaves some, the package is opened, and its date changes as for any opening (D5). Undoing the cook seals it again with its old date.
 - **Alternatives:** lower the amount and leave the package sealed until someone opens it.
 - **Why:** to take some out, it has been opened. Left sealed it would keep the sealed date, which is too late, and be drawn from after packages opened later.
 - **Given up:** one cook can shorten dates without a person tapping "open".
 - **Affects:** D5, D7, F8a; [D's ERD](../features/d-stock/erd.md).
 
 ## 2026-12-24: The last hour's scans are part of the scan screen
-- **Decision:** there is one scan screen, `/scan`. It always shows what was scanned in during the last hour from any device (D16), this one included, beside the camera on a wide screen and under it on a phone. A scan-in appears only there. The screen's own log holds what that list can't: scans in the other modes and what went wrong. Decided by the user (one screen showing the last hour's scans from every device). Built this way and not yet confirmed: keeping that log, and the layout.
+- **Decision:** there is one scan screen, `/scan`. It always shows what was scanned in during the last hour from any device (D16), this one included, beside the camera on a wide screen and under it on a phone. A scan-in appears only there. The screen's own log holds what that list can't: scans in the other modes and what went wrong. Not yet confirmed: keeping that log, and the layout.
 - **Alternatives:** a second screen at `/scan/recent` with the list in place of the camera, for a screen in the kitchen.
-- **Why:** decided by the user: the distinction isn't needed.
+- **Why:** the distinction isn't needed.
 - **Given up:** a screen that only watches also has the camera on where it has one, and opening it sets the shared mode to Purchase (D17).
 - **Affects:** D16, D17; `modules/stock/ui`, [navigation](../../web/docs/navigation.md).
 
 ## 2026-12-24: A scanner app can send scans, and the host acts on them in the mode chosen last
-- **Decision:** a scanner app on a phone posts barcodes to the host (D17). The host keeps one scan mode per household, set by whatever a screen sent last (opening the scan screen sends Purchase; choosing a button there sends that mode), and does the stock change itself. The buttons read Purchase, Consume, Open and Bin. Bin is a fourth mode button, in place of the "thrown away" tick under scan out. Decided by the user (the host acting once and keeping the mode, the four modes and their names). Built this way and not yet confirmed: a scan-in waits for its date on a scan screen, as the camera's does; the mode, the waiting scans and the latest results are kept in memory, so a restart forgets them.
+- **Decision:** a scanner app on a phone posts barcodes to the host (D17). The host keeps one scan mode per household, set by whatever a screen sent last (opening the scan screen sends Purchase; choosing a button there sends that mode), and does the stock change itself. The buttons read Purchase, Consume, Open and Bin. Bin is a fourth mode button, in place of the "thrown away" tick under scan out. Not yet confirmed: a scan-in waits for its date on a scan screen, as the camera's does; the mode, the waiting scans and the latest results are kept in memory, so a restart forgets them.
 - **Alternatives:** every open scan screen acting on the scan; one screen chosen to receive phone scans.
 - **Why:** with the screens acting, two open screens would take out two packages for one scan. A chosen screen would need to stay open. The host acts once and scan out, open and bin need no screen at all.
 - **Given up:** the mode is shared, so choosing it on one screen changes it on all of them, including what their cameras do. The camera is no longer the only scanner ([phone camera only](product.md#2026-12-19-phone-camera-only-at-launch)), though the web app's camera still works without any app.
 - **Affects:** D17, D1, D5, D8, D9; `host/src/scanner.ts`, `shared/src/scanner.ts`, `modules/stock/ui`; [ERD](../erd.md) section 12.
 
 ## 2026-12-24: A wrong scan-in can be undone from the last hour's list
-- **Decision:** each package in the "scanned in, last hour" list (D16) has Undo. It takes the package out of stock as never added, neither used up nor binned, and is refused once the package has been opened, frozen, drawn from or removed. The scan screen's own log has no Undo yet. Decided by the user.
+- **Decision:** each package in the "scanned in, last hour" list (D16) has Undo. It takes the package out of stock as never added, neither used up nor binned, and is refused once the package has been opened, frozen, drawn from or removed. The scan screen's own log has no Undo yet.
 - **Alternatives:** leave Undo out until it is decided for every list; undo as a normal "used up" removal.
-- **Why:** decided by the user; the design shows it. Counting a wrong scan as used up would put a whole package into the drift report (D15) and the waste overview as if it had been eaten.
+- **Why:** the design shows it. Counting a wrong scan as used up would put a whole package into the drift report (D15) and the waste overview as if it had been eaten.
 - **Given up:** a package opened or frozen by mistake after the scan can't be taken back, only scanned out.
 - **Affects:** D16, D9, D15; [D's ERD](../features/d-stock/erd.md).
 
 ## 2026-12-24: An unknown barcode leaves the last hour's list once a product has it
-- **Decision:** an unknown barcode in the D16 list is shown until a product has the barcode, attached or newly saved, on any device. A barcode scanned twice shows once. Decided by the user (the first part).
+- **Decision:** an unknown barcode in the D16 list is shown until a product has the barcode, attached or newly saved, on any device. A barcode scanned twice shows once. Not yet confirmed: showing a twice-scanned barcode once.
 - **Alternatives:** keep the line until a package of that product is scanned in; keep it for the whole hour without its button.
-- **Why:** decided by the user. The line is there to get the barcode into the food list; once it is, nothing is left to do on it.
+- **Why:** the line is there to get the barcode into the food list; once it is, nothing is left to do on it.
 - **Given up:** a barcode attached without scanning the package in again leaves no reminder that the package isn't in stock.
 - **Affects:** D16, D3.
 
 ## 2026-12-23: An unknown barcode is attached or created from a panel on the scan screen, and a new product returns there
-- **Decision:** "Add it as a food" on an unknown scan opens a panel over the scan screen: find a product by name or brand and add the barcode to it, or create a new product ([design](<../../web/docs/design/Desktop/Scan, add an unknown barcode.png>)). An attached barcode adds one package per scan; a multipack's count is set on the food form (B3). Saving a new product from a barcode that was being scanned in goes back to the scan screen with its entry open; from scan out or open, the form stays. Decided by the user.
+- **Decision:** "Add it as a food" on an unknown scan opens a panel over the scan screen: find a product by name or brand and add the barcode to it, or create a new product ([design](<../../web/docs/design/Desktop/Scan, add an unknown barcode.png>)). An attached barcode adds one package per scan; a multipack's count is set on the food form (B3). Saving a new product from a barcode that was being scanned in goes back to the scan screen with its entry open; from scan out or open, the form stays.
 - **Alternatives:** for attaching, a "Already have this food?" box on the new-product form; after saving, staying on the form.
 - **Why:** attaching is one short choice, so it shouldn't need the whole food form, a lookup at Open Food Facts or leaving the scan screen. After saving, the package is still in the person's hand and its date is the next thing to type (D2).
 - **Given up:** the list of what was scanned so far is lost when the food form is opened and saved (the last hour's list, D16, keeps what was scanned in); a multipack attached here needs a second step for its count.
 - **Affects:** D3, D2, B3; `modules/stock/ui`.
 
 ## 2026-12-23: Category suggestions for a scanned product wait
-- **Decision:** D3's suggestions of categories, from the product's Open Food Facts codes and from similar products, are built later, not with camera scanning. Categories are added with the plus on the food form. Decided by the user.
+- **Decision:** D3's suggestions of categories, from the product's Open Food Facts codes and from similar products, are built later, not with camera scanning. Categories are added with the plus on the food form.
 - **Alternatives:** suggest the household's own categories now, from products with the same codes; also offer new categories named after Open Food Facts' ones.
-- **Why:** decided by the user. Suggestions from the household's own categories would offer nothing until some products are categorised, and no design shows them.
+- **Why:** suggestions from the household's own categories would offer nothing until some products are categorised, and no design shows them.
 - **Given up:** every new product is categorised by hand, and the codes the lookup returns aren't saved, so products added before this is built have none.
 - **Affects:** D3, B16.
 
 ## 2026-12-23: Stock is grouped by category, at a level the person chooses
-- **Decision:** the stock view (D13) groups products under their categories. It starts with each product under the categories it is directly in; Broader and More detail move up towards the top categories or down to one row per product. A product in two categories at the shown level counts in each, and the view says so. Frozen packages are marked on their row ("some frozen") instead of filling a section of their own. Decided by the user, in the [designs](../../web/docs/README.md#the-designs). The chosen level is remembered in the browser, so leaving the view and coming back keeps it (decided by the user).
+- **Decision:** the stock view (D13) groups products under their categories. It starts with each product under the categories it is directly in; Broader and More detail move up towards the top categories or down to one row per product. A product in two categories at the shown level counts in each, and the view says so. Frozen packages are marked on their row ("some frozen") instead of filling a section of their own. Drawn in the [designs](../../web/docs/README.md#the-designs). The chosen level is remembered in the browser, so leaving the view and coming back keeps it.
 - **Alternatives:** (1) **One row per product,** in a not-frozen and a frozen section. (2) **A fixed grouping,** such as top categories only.
 - **Why:** with hundreds of products, "how much pasta do we have" is answered by a category, not by scrolling past every brand and size. The smallest categories are the default because they group like with like ("Dark chocolate") without hiding much; the levels let the same view answer "what snacks are there" and "which 100 g bar is opening soon". Categories already exist for recipes and keep-stocked (B1, B9), so the grouping costs the household no extra work.
 - **Given up:** a product in two categories appears twice at some levels, so row totals at one level can add up to more than the stock. Frozen stock no longer has its own list: finding everything in the freezer means reading the marks. A household that never makes categories sees one row per product.
@@ -84,21 +84,21 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 ---
 
 ## 2026-12-22: Expiry is a filter of the stock view, not a screen of its own
-- **Decision:** there is no expiry page. The stock view's status filters (expired, overdue, expiring soon), each with a count, answer "what is expiring"; the rows are tinted and badged by status, and the actions are right there (decided by the user). The `expiryList` operation stays: it feeds those filters and counts, and a package whose date type is unknown (`unknown_type`) is left out of it, since no status can be told; it stays visible in the stock view.
+- **Decision:** there is no expiry page. The stock view's status filters (expired, overdue, expiring soon), each with a count, answer "what is expiring"; the rows are tinted and badged by status, and the actions are right there. The `expiryList` operation stays: it feeds those filters and counts, and a package whose date type is unknown (`unknown_type`) is left out of it, since no status can be told; it stays visible in the stock view.
 - **Alternatives:** a separate read-only `/expiring` screen with a 3, 7, 14 or 30 day window, grouped worst first.
 - **Why:** the information is the same as the filters', and a second screen is one more place to keep in step and one more tab on a phone. Keep it small.
 - **Given up:** a look-ahead window other than the fixed 7 days of "expiring soon", and a worst-first grouped view; the daily reminder (D14) will have to land on the stock view with a filter.
 - **Affects:** D13, D14; `modules/stock/ui`, `web`.
 
 ## 2026-12-21: A printed date is typed day-month-year unless the household changes it
-- **Decision:** the digits typed from a package (C6) are read as day, month, year (DDMMYY) by default. The household can switch to month, day, year (MMDDYY) on the settings page; the choice is stock's household setting `printed_date_order` (`dmy` or `mdy`), shared by every phone in the household. The date box names the format it expects, with an example, and shows how the typed digits were read; a date that does not exist is explained as it is typed and blocks the Add button. Month and year alone stay month, then year in both orders (decided by the user).
+- **Decision:** the digits typed from a package (C6) are read as day, month, year (DDMMYY) by default. The household can switch to month, day, year (MMDDYY) on the settings page; the choice is stock's household setting `printed_date_order` (`dmy` or `mdy`), shared by every phone in the household. The date box names the format it expects, with an example, and shows how the typed digits were read; a date that does not exist is explained as it is typed and blocks the Add button. Month and year alone stay month, then year in both orders.
 - **Alternatives:** the order of the person's locale, read from `Intl` (the earlier rule); a setting kept per device in the browser; a setting per person (no person settings exist until the identity module is built).
 - **Why:** the order printed on a package follows where it was made, not the language of the app, and the author's household wants one order by default and the choice to change it. A household setting means every phone types dates the same way and a new phone needs no setup; the settings table already exists and is the one place a household's stock choices live. Showing the format and the reading catches a swapped day and month before it is saved, which a silent wrong date would not.
 - **Given up:** the locale no longer picks the order, so a household whose language writes dates month-first must switch once. The order is the household's, not each person's: two people who type differently in one household can't both be served until it moves to a per-person setting with the identity module.
 - **Affects:** C6, L3; `shared/` (`parsePrintedDate` takes the order), stock contract 0.2.0.
 
 ## 2026-12-21: The stock view is a dense table; details open in a side panel or a modal
-- **Decision:** the stock view (D13) is a dense table, one row per category or product at the level chosen ([grouped by category](#2026-12-23-stock-is-grouped-by-category-at-a-level-the-person-chooses)): name, total amount, and how far away the earliest date is. Choosing a row shows its details (a category's products; a product's packages with their marks, what each date means and the actions): in a panel on the right on a wide screen (1024 px and up), where the list stays visible beside it, and over the list on a smaller one. Rows never expand in place (decided by the user). The row's edge and tint show the worst status among its packages (red expired, amber overdue, yellow expiring soon). A search box (name or brand, case and accents ignored) and filters for expiring soon, overdue and expired sit above, and the columns can be sorted. What a date means is looked up only for the product whose details are showing. The screen makes four catalog and stock reads for the whole list (packages; the products in them; every food, for category names; every membership), never one per food.
+- **Decision:** the stock view (D13) is a dense table, one row per category or product at the level chosen ([grouped by category](#2026-12-23-stock-is-grouped-by-category-at-a-level-the-person-chooses)): name, total amount, and how far away the earliest date is. Choosing a row shows its details (a category's products; a product's packages with their marks, what each date means and the actions): in a panel on the right on a wide screen (1024 px and up), where the list stays visible beside it, and over the list on a smaller one. Rows never expand in place. The row's edge and tint show the worst status among its packages (red expired, amber overdue, yellow expiring soon). A search box (name or brand, case and accents ignored) and filters for expiring soon, overdue and expired sit above, and the columns can be sorted. What a date means is looked up only for the product whose details are showing. The screen makes four catalog and stock reads for the whole list (packages; the products in them; every food, for category names; every membership), never one per food.
 - **Alternatives:** a card per food with every package listed (the first version: about 5 foods per screen); a row per package; paging or infinite scroll for long lists; rows that expand in place (the second version: it shifts the list under the reader's eyes and loses their place in a long list).
 - **Why:** with 300 or more foods, scanning and finding must be fast, and the author's Grocy stock overview is a dense table with search, filters and coloured rows, which works. Most actions are on one package of a food, so they belong one click down, not on every row; a side panel keeps the list in place while the details change, and a modal suits a phone, where there is no room beside the list. One call for names (about 40 foods per screen and one request, tested with 350 made-up foods) keeps the page quick as the list grows.
 - **Given up:** a package's actions need a click to open the details. A phone shows only the name and the amount. The whole list is loaded and drawn at once (350 foods render in about a quarter of a second on the host; the page is about 1 MB with its data), so a household with several thousand foods will need paging or a virtual list.
@@ -107,7 +107,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 ---
 
 ## 2026-12-21: "Binned" is recorded from launch, before anything reports it
-- **Decision:** a scan-out can be marked "binned" from launch (D9), and the stock module stores it, but nothing shows it until the waste overview (D15, later) is built. Decided by the user.
+- **Decision:** a scan-out can be marked "binned" from launch (D9), and the stock module stores it, but nothing shows it until the waste overview (D15, later) is built.
 - **Alternatives:** make D9 later too, with D15; or bring the waste overview forward to launch.
 - **Why:** the choice is already built into the stock module, and recording it from the first day means a later waste overview has the household's whole history to report on.
 - **Given up:** the "used up or binned" choice is asked for before the household gets anything back from it.
@@ -116,21 +116,21 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 ## 2026-12-21: A food needs a date type before it can be stocked
 - **Decision:** adding a package is refused with `date_type_required` while the food has no date type: never set on the food or a category above it, or the categories disagree and nobody has picked (B6). With a date type, the person either types the printed date or accepts the food's default shelf life; with neither, the add is refused with `date_required` (see the entry below, which this refines). The date type "doesn't expire" is a date type, so such foods need no date.
 - **Alternatives:** accept a typed date for a food with no date type and list the package as `unknown_type` once its date passes; assume best before for foods with no date type.
-- **Why:** decided by the user. Every package should know what its date means, so overdue and expired are always told apart. Grocy's way is the model: a food with no default asks for the date at every add, and the date type is chosen once. What the user wants beyond Grocy is sensible defaults the first time a food is added, which the built-in shelf-life table gives (C3, C7): the date type and shelf lives then come pre-filled, and the household confirms them.
+- **Why:** every package should know what its date means, so overdue and expired are always told apart. Grocy's way is the model: a food with no default asks for the date at every add, and the date type is chosen once. What's wanted beyond Grocy is sensible defaults the first time a food is added, which the built-in shelf-life table gives (C3, C7): the date type and shelf lives then come pre-filled, and the household confirms them.
 - **Given up:** until that table exists, a brand-new food needs a date type set (in the create form, B17) before its first package. `unknown_type` in the expiry list remains possible for packages whose food later lost its date type.
 - **Affects:** C1, C3, C7, D1, D14; refines the entry below on the interim `date_required` rule.
 
 ## 2026-12-21: Until the shelf-life table exists, a package with no default needs a typed date
 - **Decision:** adding a package works out its date from the household's own shelf-life settings for the package's state (sealed, or frozen for a food usually frozen). If there is none and no date was typed, the add is refused with `date_required`; a typed date is accepted when the food has a date type (a food with none is refused, see the entry above). A food whose date type is "doesn't expire" needs no date and refuses a typed one. The rule goes when the table is built, because its group defaults then give every food something.
 - **Alternatives:** a placeholder date such as today + a fixed number of days; leaving the date empty and listing the package as "date unknown"; typing the table's values by hand.
-- **Why:** decided by the user (2026-12-20) for the build before the table: an invented default is a silent guess against the strict principle, and typing FoodKeeper values by hand is forbidden (code.md: reference data comes from a named source). A refusal is loud and costs one typed date, which is what the author does in Grocy anyway (4 of 5 purchases).
+- **Why:** an invented default is a silent guess against the strict principle, and typing FoodKeeper values by hand is forbidden (code.md: reference data comes from a named source). A refusal is loud and costs one typed date, which is what the author does in Grocy anyway (4 of 5 purchases).
 - **Given up:** until the table exists, adding a package without a date or a setting takes one more step. 
 - **Affects:** C1, C2, C6, C7, D1, D14.
 
 ## 2026-12-21: The order packages are drawn in, and what a scan-out removes
 - **Decision:** one order serves scan-outs now and cooking's deductions later: a package that is probably empty (D10) first, then opened ones, then the soonest date, with frozen packages last of all. Packages with no date come after dated ones, and the oldest package (the smaller ID) settles any tie. A scan-out removes the first package in that order, whatever amount is left on it.
 - **Alternatives:** Grocy's order (opened first, then soonest date, then the oldest purchase), which has no frozen state and no probably-empty state; putting frozen packages first because they keep longest; letting the person pick the package on every scan-out.
-- **Why:** D7, D8 and D10 give the pieces: opened first, then soonest date, frozen last, and the probably-empty package is "the next package a scan-out removes". Combining them needed two choices the PRD doesn't state, both confirmed by the user: probably-empty before opened (so a package at 0 never sits behind others), and no date after a date (a package that never expires is the last to worry about). Grocy's order is the proven base; the rest is what Gramstock's states add.
+- **Why:** D7, D8 and D10 give the pieces: opened first, then soonest date, frozen last, and the probably-empty package is "the next package a scan-out removes". Combining them needed two choices the PRD doesn't state: probably-empty before opened (so a package at 0 never sits behind others), and no date after a date (a package that never expires is the last to worry about). Grocy's order is the proven base; the rest is what Gramstock's states add.
 - **Given up:** an opened but frozen package is drawn after every sealed unfrozen one, even a sealed one that expires later. Which package a scan-out removes is the app's choice, not the person's, as D8 intends.
 - **Affects:** D7, D8, D10; `modules/stock/src/order.ts`. Ported from Grocy's `stock_next_use` view (MIT, see `modules/stock/LICENSE`).
 
@@ -144,14 +144,14 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 ## 2026-12-21: A frozen package can be opened; a state with no shelf life leaves the date as it is
 - **Decision:** a frozen package can be opened, and stays frozen: its date stays the frozen one, because the opened shelf life is for food that is not frozen. Opening (when not frozen), freezing and thawing set the date from the shelf life of the new state; if the food has none for that state (or the setting is in conflict, B6), the date is left as it is. A package with no date keeps none. Freezing again forgets the earlier thaw.
 - **Alternatives:** refuse opening a frozen package until it is thawed; treat opening a frozen package as thawing it; refuse any change until the food has the setting.
-- **Why:** decided by the user: a bag of frozen fruit is opened to make a smoothie and goes back in the freezer, so refusing would block ordinary use. Leaving the date alone when there is no information for the new state is what "don't invent data" asks for, and refusing a physical event because a setting is missing would stop the household using the app.
+- **Why:** a bag of frozen fruit is opened to make a smoothie and goes back in the freezer, so refusing would block ordinary use. Leaving the date alone when there is no information for the new state is what "don't invent data" asks for, and refusing a physical event because a setting is missing would stop the household using the app.
 - **Given up:** an opened frozen package shows no sign of being open in its date. A frozen package of a food with no frozen shelf life keeps its old date, which may read as overdue.
 - **Affects:** D5, D6, B6.
 
 ## 2026-12-19: No storage locations
 - **Decision:** packages are frozen or not, sealed or opened; there are no places such as pantry, fridge or spice drawer, and nothing moves on opening.
 - **Alternatives:** Grocy's locations, with a default location per product and a move on opening.
-- **Why:** decided by the user after seeing the data. The fridge-after-opening part, the one that affects dates, is already covered by opened shelf lives.
+- **Why:** after seeing the data. The fridge-after-opening part, the one that affects dates, is already covered by opened shelf lives.
 - **Given up:** "where is it" answers. The author's Grocy uses 7 locations, with 40 transfers in a month and 64 products that move on opening (28 to the spice drawer, 19 to the fridge).
 - **Affects:** PRD principles and section 7; C, D.
 
