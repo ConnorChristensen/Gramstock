@@ -134,11 +134,11 @@ Nutrient values per 100 of the food's measure.
 |---|---|---|
 | food_id | ref → catalog.food | a product; or a category, for the B5a last-resort estimate |
 | nutrient_code | text → nutrition_nutrient | primary key with `food_id` |
-| per_100 | decimal | |
+| per_100 | decimal | at most 3 decimals, in the nutrient's unit; typed values above what 100 g can hold (100 g of a nutrient, 900 kcal of energy) are refused for a food in g |
 | source | enum(open_food_facts, usda_fdc, label, manual) | |
 | is_estimate | bool | true for a category's fallback USDA entry (B5a) |
 
-Recipe outputs (prepared products) have **no rows** here: their values are computed from the recipe (E4).
+Recipe outputs (prepared products) have **no rows** here: their values are computed from the recipe (E4). An unknown nutrient has no row either, never a 0. A person changes a food's values as a whole, checked with `updated_at` like any other edit, in `nutrition_food` (`food_id`, `created_at`, `updated_at`).
 
 ## stock tables
 

@@ -20,6 +20,14 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Given up:** correcting a rule takes a release.
 - **Affects:** [erd.md](../erd.md) sections 8 and 10; I2, I3.
 
+## 2026-12-26: Nutrient values are stored to 0.001 and calculated unrounded
+- **Status:** proposed, not yet confirmed.
+- **Decision:** a food's value per 100 is stored as whole thousandths of its unit, as amounts are, and more than 3 decimals typed are refused. A source's longer value is rounded when it is suggested. Calculations use ordinary floating-point numbers and round once, to 0.001, when a value is saved or leaves the module.
+- **Alternatives:** exact decimals throughout; 6 decimals.
+- **Why:** labels and USDA give at most a few decimals, and the nutrients on the list are grams and kcal. Unlike stock, nothing is added and subtracted over and over, so no error builds up. A micronutrient added later gets its own unit (mg, µg).
+- **Given up:** a sum can differ from its shown parts in the last digit.
+- **Affects:** B3, [erd.md](../erd.md) section 9.
+
 ## 2026-12-24: People who eat different bowls have separate meals
 - **Decision:** a meal from a template is one bowl, the same for everyone who eats it, and a swap is for all of them. Someone who wants another food gets a meal of their own: the template is added again with only them ticked, and each meal is planned and cooked by itself. This is for now; the design has a tab per person.
 - **Alternatives:** (1) one meal with a dish per different bowl, cooked one after the other. (2) The same, cooked in one session, with shared foods listed once and each swapped food marked with who it is for.

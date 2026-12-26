@@ -165,7 +165,7 @@ erDiagram
 |---|---|---|
 | `identity_instance`, `identity_user`, `identity_credential`, `identity_household`, `identity_person`, `identity_invite` | identity | [A](features/a-accounts-and-households/erd.md) |
 | `catalog_food`, `catalog_product`, `catalog_membership`, `catalog_barcode`, `catalog_external_ref`, `catalog_household_settings`, `catalog_person_settings`, `catalog_inheritance_choice` | catalog | [B](features/b-foods/erd.md) |
-| `nutrition_nutrient`, `nutrition_food_value` | nutrition | [B](features/b-foods/erd.md) |
+| `nutrition_food`, `nutrition_food_value` (and `nutrition_nutrient`, built in) | nutrition | [B](features/b-foods/erd.md) |
 | `stock_keep_stocked`, `stock_untracked_food` | stock | [B](features/b-foods/erd.md) |
 | `stock_shelf_life_reference`, `stock_shelf_life_match`, `stock_food_shelf_life`, `stock_household_settings` | stock | [C](features/c-expiry-defaults/erd.md) |
 | `stock_package`, `stock_movement`, `stock_shortfall`, `stock_unknown_scan` | stock | [D](features/d-stock/erd.md) |
@@ -187,7 +187,7 @@ erDiagram
 | `id → table` | a foreign key to a table in the same module |
 | `ref → module.table` | the ID of a row in another module, no foreign key: `ref → catalog.food` means a row of `catalog_food` |
 | `text` | UTF-8 string |
-| `decimal` | exact decimal; amounts to 0.001 g/ml, nutrients to 0.001. An amount is held in code and storage as a whole number of thousandths (an integer, so sums and differences are exact); the HTTP API carries it as a JSON number in g or ml with at most 3 decimals, and refuses more |
+| `decimal` | exact decimal; amounts to 0.001 g/ml, nutrient values per 100 to 0.001 of their unit ([proposed](decisions/nutrition-and-planning.md#2026-12-26-nutrient-values-are-stored-to-0001-and-calculated-unrounded)). An amount is held in code and storage as a whole number of thousandths (an integer, so sums and differences are exact); the HTTP API carries it as a JSON number in g or ml with at most 3 decimals, and refuses more |
 | `int` | integer |
 | `bool` | true / false |
 | `date` | calendar date, no time zone |
