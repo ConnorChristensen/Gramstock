@@ -9,8 +9,8 @@ import type { FoodId } from "@gramstock/shared/ids";
 import { Badge } from "@gramstock/ui/components/badge";
 import { Button } from "@gramstock/ui/components/button";
 import { BackLink, BOX } from "./editor-parts.tsx";
-import { BesideFood, FoodButton, useFoodPanel, type FoodPanelContents } from "./food-panel.tsx";
-import { useFoodName } from "./foods.ts";
+import { BesideFood, FoodButton, useFoodPanel, type FoodCard, type FoodPanelContents } from "./food-panel.tsx";
+import { useFoodName, useOpenedFoodName } from "./foods.ts";
 import { ingredientNotes } from "./ingredient-notes.ts";
 import { cookedDay } from "./last-cooked.ts";
 import type { Locale, RecipesMessages } from "./messages.ts";
@@ -24,6 +24,7 @@ interface Props extends FoodPanelContents {
   readonly view: RecipeViewWire;
   readonly foods: readonly FoodViewWire[];
   readonly action?: ReactNode;
+  readonly nutrition?: FoodCard | undefined;
 }
 
 export function Unconverted(props: Props) {
@@ -32,7 +33,7 @@ export function Unconverted(props: Props) {
   const panel = useFoodPanel();
   const { chosen, choose } = panel;
   const foods = new Map<FoodId, FoodViewWire>(props.foods.map((food) => [food.food.id, food]));
-  const chosenView = chosen === null ? undefined : foods.get(chosen);
+  const chosenName = useOpenedFoodName(locale, chosen, props.foods);
   const imported = cookedDay(view.recipe.created_at, locale);
 
   const about = (row: IngredientWire) => {
@@ -89,22 +90,25 @@ export function Unconverted(props: Props) {
             </div>
             <PastedLines t={t} lines={view.ingredients.map((row) => ({ id: row.id, text: row.original_text ?? "", about: about(row), chosen: row.food_id !== null && row.food_id === chosen }))} />
           </div>
-          <StepList
-            t={t}
-            steps={view.steps.map((step) => ({
-              id: step.id,
-              text: step.text,
-              lines: view.ingredients
-                .filter((row) => row.step_id === step.id)
-                .map((row) => <li key={row.id} className="break-words" dir="auto">{row.original_text}</li>),
-            }))}
-          />
+          <div className="flex min-w-0 flex-col gap-4">
+            <StepList
+              t={t}
+              steps={view.steps.map((step) => ({
+                id: step.id,
+                text: step.text,
+                lines: view.ingredients
+                  .filter((row) => row.step_id === step.id)
+                  .map((row) => <li key={row.id} className="break-words" dir="auto">{row.original_text}</li>),
+              }))}
+            />
+            {props.nutrition?.(choose)}
+          </div>
         </div>
       </div>
     </section>
   );
 
-  return <BesideFood t={t} panel={panel} name={chosenView === undefined ? "" : nameOf(chosenView)} food={props.food} stock={props.stock}>{page}</BesideFood>;
+  return <BesideFood t={t} panel={panel} name={chosenName} food={props.food} stock={props.stock}>{page}</BesideFood>;
 }
 
 /** Puts the original on the clipboard. A browser gives that only to a secure page, so else it is shown to copy by hand. */

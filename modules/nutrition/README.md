@@ -8,7 +8,7 @@ Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-hou
 | `contract/` | `@gramstock/nutrition-contract`: the built-in nutrients, records, views, refusal codes, events, HTTP routes, ports to other modules, the storage port and its test suite |
 | `adapters/memory/` | `@gramstock/nutrition-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/nutrition-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
-| `ui/` | `@gramstock/nutrition-ui`: the nutrition and energy unit cards of the personal settings, in English and Dutch |
+| `ui/` | `@gramstock/nutrition-ui`: the nutrition and energy unit cards of the personal settings and the nutrition cards of a recipe's and a template's page, in English and Dutch |
 | `tests/` | the module's tests |
 
 ## What it does so far

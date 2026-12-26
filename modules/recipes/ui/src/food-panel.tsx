@@ -118,3 +118,6 @@ export function FoodButton(props: { id: FoodId; name: string; chosen: FoodId | n
     </button>
   );
 }
+
+/** A card from another module that shows beside the steps and can open a food of its own naming, such as nutrition. */
+export type FoodCard = (onOpenFood: (id: FoodId, button: HTMLButtonElement) => void) => ReactNode;

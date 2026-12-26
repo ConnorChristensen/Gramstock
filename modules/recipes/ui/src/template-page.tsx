@@ -17,7 +17,7 @@ import { useRecipesApi } from "./api.tsx";
 import { BackLink, Notice } from "./editor-parts.tsx";
 import { recipesErrorOf } from "./errors.ts";
 import { BesideFood, FoodButton, useFoodPanel, type FoodPanelContents } from "./food-panel.tsx";
-import { partName, useFoodName } from "./foods.ts";
+import { partName, useFoodName, useOpenedFoodName } from "./foods.ts";
 import { amountText, dayText, numberText, scaledText } from "./format.ts";
 import { lastCookedSentence } from "./last-cooked.ts";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
@@ -31,6 +31,8 @@ const SOON_DAYS = 7;
 interface Panels extends FoodPanelContents {
   /** Another module's button beside Edit, such as "Add to plan". */
   readonly action?: ReactNode;
+  /** Another module's card under the steps: nutrition, at the multiplier shown. */
+  readonly nutrition?: ((times: number, onOpenFood: (id: FoodId, button: HTMLButtonElement) => void) => ReactNode) | undefined;
 }
 
 type Part = TemplateView["parts"][number];
@@ -72,7 +74,7 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeTemplateI
   if (template.data.template.archived_at !== null) {
     return <Notice t={t} text={t("template_deleted")} />;
   }
-  return <Template t={t} locale={props.locale} view={template.data} foods={foods.data ?? []} food={props.food} stock={props.stock} action={props.action} />;
+  return <Template t={t} locale={props.locale} view={template.data} foods={foods.data ?? []} food={props.food} stock={props.stock} action={props.action} nutrition={props.nutrition} />;
 }
 
 /** A food a part can be made of, as a row shows it. */
@@ -127,6 +129,8 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
     return part.choices.filter((choice) => foods.get(choice.food_id)?.food.archived_at === null).map((choice) => rowOf(choice.food_id, null));
   };
   const parts = view.parts.map((part) => ({ part, name: partName(part, names), rows: rowsOf(part) }));
+
+  const chosenName = useOpenedFoodName(locale, chosen, props.foods);
 
   const page = (
     <section className={PAGE}>
@@ -195,6 +199,7 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
               </div>
             ) : null}
           </div>
+          <div className="flex min-w-0 flex-col gap-4">
           <div className={`${CARD} p-4`}>
             <h2 className="mb-2 font-medium">{t("steps")}</h2>
             <ol className="flex flex-col divide-y">
@@ -228,13 +233,15 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
               ))}
             </ol>
           </div>
+          {props.nutrition?.(times, choose)}
+          </div>
         </div>
       </div>
     </section>
   );
 
   // One tree with the panel open or not, so the page (and what is typed as the multiplier) stays as it is.
-  return <BesideFood t={t} panel={panel} name={chosen === null ? "" : (names.get(chosen) ?? "")} food={props.food} stock={props.stock}>{page}</BesideFood>;
+  return <BesideFood t={t} panel={panel} name={chosenName} food={props.food} stock={props.stock}>{page}</BesideFood>;
 }
 
 /** How many times one person's bowl. What isn't a number leaves the page at the last one that was, which comes back on leaving the box. */

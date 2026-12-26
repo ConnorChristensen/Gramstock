@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
+import type { catalogContract } from "@gramstock/catalog-contract/routes";
 import { nutritionContract } from "@gramstock/nutrition-contract/routes";
 import { NutritionApiProvider } from "../src/api.tsx";
 import { EnergyUnitCard } from "../src/energy-unit-card.tsx";
@@ -26,7 +27,11 @@ test("turning nutrition on saves it and brings the energy unit card", async () =
       return Promise.resolve(structuredClone(settings));
     },
   };
-  const api = { nutrition: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof nutritionContract>>(link)) };
+  const api = {
+    nutrition: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof nutritionContract>>(link)),
+    // These cards name no food.
+    catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)),
+  };
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <NutritionApiProvider api={api}>

@@ -64,6 +64,11 @@ The requirement wins:
 26. **A recipe with no cooking** shows nutrition per portion; it is per 100 g (E4, and 10 above).
 27. **The phone's planned-meal designs** show an older week behind the panel. The plan behind it is "Plan, one day at a time".
 28. **Settings' "Food data"** names USDA, which is left out until its search is built.
+29. **Where a recipe's range comes from** lists each generic ingredient's own figures; it also says how much each adds to the recipe's range (E1a).
+
+### Built on the nutrition cards without a design
+- A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).
+- A template's line under "Where the range comes from" is named by its part, and its subtitle says when a part's range covers foods that aren't in stock.
 
 ### Small nutrition gaps, built without a design
 - A grey badge names its food: "Data missing: Pesto", or "Pesto and 2 more". Only the nutrients that lack a value are grey, not all four.
@@ -72,7 +77,7 @@ The requirement wins:
 - A past day without saved nutrition says "No saved nutrition for this day" where its badges would be.
 - A recipe whose finished weight isn't measured says "Per 100 g, from an estimated finished weight."
 
-**Left out until what it needs is built,** and not shown greyed: on the food list the Products and Categories filters beside its search box, and without nutrition all four, since All would then stand alone (what the search finds or Data gaps lists, a flat list, has no design either); on the plan the nutrition rows and "Add missing to shopping"; in settings the targets and "How close counts"; on the food form where each value came from; on the recipe screens "Add missing to shopping", the "Log meal" button (F15) and "about 1 egg" (B7) on a template's page, and the name and time in "Sam saved this recipe at 14:52", as a recipe doesn't record who saved it. Reasons: [what the first recipes build leaves out](../../docs/decisions/recipes.md#2026-12-24-what-the-first-recipes-build-leaves-out).
+**Left out until what it needs is built,** and not shown greyed: on the food list the Products and Categories filters beside its search box, and without nutrition all four, since All would then stand alone (what the search finds or Data gaps lists, a flat list, has no design either); on the plan the nutrition rows and "Add missing to shopping"; in settings the targets and "How close counts"; on the food form where each value came from; on a template's nutrition card "before Gramstock adjusts it to each person", until portions are worked out (F3); on the recipe screens "Add missing to shopping", the "Log meal" button (F15) and "about 1 egg" (B7) on a template's page, and the name and time in "Sam saved this recipe at 14:52", as a recipe doesn't record who saved it. Reasons: [what the first recipes build leaves out](../../docs/decisions/recipes.md#2026-12-24-what-the-first-recipes-build-leaves-out).
 
 ## Other files
 | File | What it covers |

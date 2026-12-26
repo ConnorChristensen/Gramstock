@@ -4,10 +4,13 @@
 import type { ContractRouterClient } from "@orpc/contract";
 import type { RouterUtils } from "@orpc/tanstack-query";
 import { createContext, useContext, type ReactNode } from "react";
+import type { catalogContract } from "@gramstock/catalog-contract/routes";
 import type { nutritionContract } from "@gramstock/nutrition-contract/routes";
 
 export interface NutritionApi {
   readonly nutrition: RouterUtils<ContractRouterClient<typeof nutritionContract>>;
+  /** For the names of the foods a figure is about. */
+  readonly catalog: RouterUtils<ContractRouterClient<typeof catalogContract>>;
 }
 
 const NutritionApiContext = createContext<NutritionApi | null>(null);

@@ -18,8 +18,8 @@ import { Unconverted } from "./unconverted.tsx";
 import { UndoCook } from "./undo-cook.tsx";
 import { ingredientNotes } from "./ingredient-notes.ts";
 import { recipesErrorOf } from "./errors.ts";
-import { BesideFood, FoodButton, useFoodPanel, type FoodPanelContents } from "./food-panel.tsx";
-import { useFoodName } from "./foods.ts";
+import { BesideFood, FoodButton, useFoodPanel, type FoodCard, type FoodPanelContents } from "./food-panel.tsx";
+import { useFoodName, useOpenedFoodName } from "./foods.ts";
 import { amountText, namesText, scaledText, unitSymbol } from "./format.ts";
 import { loopChain } from "./loop.ts";
 import { PastDateWarning, reliedOn } from "./past-dates.tsx";
@@ -31,12 +31,14 @@ const PAGE = "mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6";
 interface Panels extends FoodPanelContents {
   /** Another module's button beside the recipe's own, such as "Add to plan". */
   readonly action?: ReactNode;
+  /** Another module's card under the steps: nutrition. */
+  readonly nutrition?: FoodCard | undefined;
 }
 
 export function RecipePage(props: { locale: Locale; recipeId: string } & Panels) {
   const t = useMemo(() => recipesMessages(props.locale), [props.locale]);
   const id = RecipeId.safeParse(props.recipeId);
-  return id.success ? <Loader t={t} locale={props.locale} id={id.data} food={props.food} stock={props.stock} action={props.action} /> : <Failed t={t} message={t("recipe_missing")} />;
+  return id.success ? <Loader t={t} locale={props.locale} id={id.data} food={props.food} stock={props.stock} action={props.action} nutrition={props.nutrition} /> : <Failed t={t} message={t("recipe_missing")} />;
 }
 
 function Failed(props: { t: RecipesMessages; message: string; retry?: () => void }) {
@@ -97,9 +99,9 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId } & Pa
     );
   }
   if (recipe.data.recipe.unconverted) {
-    return <Unconverted t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} food={props.food} stock={props.stock} action={props.action} />;
+    return <Unconverted t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} food={props.food} stock={props.stock} action={props.action} nutrition={props.nutrition} />;
   }
-  return <Recipe t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} food={props.food} stock={props.stock} action={props.action} />;
+  return <Recipe t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} food={props.food} stock={props.stock} action={props.action} nutrition={props.nutrition} />;
 }
 
 /** A line with its food's name and its amount as shown. */
@@ -183,9 +185,8 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   // E9a: the line each ingredient of a pasted recipe came from.
   const pasted = lines.some((line) => line.row.original_text !== null);
 
-  const chosenView = chosen === null ? undefined : foods.get(chosen);
   // An edit can take the chosen ingredient out of the recipe; its panel stays open, still under its name.
-  const chosenName = chosenView === undefined ? "" : nameOf(chosenView);
+  const chosenName = useOpenedFoodName(locale, chosen, props.foods);
 
   const page = (
     <section className={PAGE}>
@@ -325,21 +326,24 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
             <p className="border-t p-4 text-sm">{check.data.missing.length === 0 ? t("all_in_stock") : t("foods_missing", { count: check.data.missing.length })}</p>
           ) : null}
         </div>
-        <StepList
-          t={t}
-          steps={view.steps.map((step) => ({
-            id: step.id,
-            text: step.text,
-            lines: lines
-              .filter((line) => line.row.step_id === step.id)
-              .map((line) => (
-                <li key={line.row.id} className="flex gap-3">
-                  <span className="w-20 shrink-0 text-end font-semibold">{line.amount}</span>
-                  <FoodButton id={line.row.food_id} name={line.name} chosen={chosen} onChoose={choose} className="min-w-0" />
-                </li>
-              )),
-          }))}
-        />
+        <div className="flex min-w-0 flex-col gap-4">
+          <StepList
+            t={t}
+            steps={view.steps.map((step) => ({
+              id: step.id,
+              text: step.text,
+              lines: lines
+                .filter((line) => line.row.step_id === step.id)
+                .map((line) => (
+                  <li key={line.row.id} className="flex gap-3">
+                    <span className="w-20 shrink-0 text-end font-semibold">{line.amount}</span>
+                    <FoodButton id={line.row.food_id} name={line.name} chosen={chosen} onChoose={choose} className="min-w-0" />
+                  </li>
+                )),
+            }))}
+          />
+          {props.nutrition?.(choose)}
+        </div>
       </div>
       </div>
     </section>

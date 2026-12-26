@@ -7,11 +7,12 @@ import { OpenAPILink } from "@orpc/openapi-client/fetch";
 import { expect, test } from "@playwright/test";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { nutritionContract } from "@gramstock/nutrition-contract/routes";
+import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { nutritionMessages } from "@gramstock/nutrition-ui/messages";
-import { FoodId, newId, PackageId } from "@gramstock/shared/ids";
+import { FoodId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { NUTRITION_HOST_URL } from "../playwright.config.ts";
-import { catalogMessages, stockMessages, uniqueBarcode, uniqueName } from "./support.ts";
+import { catalogMessages, recipesMessages, stockMessages, uniqueBarcode, uniqueName } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
@@ -23,6 +24,8 @@ const catalog: ContractRouterClient<typeof catalogContract> = createORPCClient(n
 const nutrition: ContractRouterClient<typeof nutritionContract> = createORPCClient(new OpenAPILink(nutritionContract, { url: `${NUTRITION_HOST_URL}/nutrition` }));
 
 const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new OpenAPILink(stockContract, { url: `${NUTRITION_HOST_URL}/stock` }));
+
+const recipes: ContractRouterClient<typeof recipesContract> = createORPCClient(new OpenAPILink(recipesContract, { url: `${NUTRITION_HOST_URL}/recipes` }));
 
 test.describe.configure({ mode: "serial" });
 
@@ -153,4 +156,55 @@ test("shows a category's range from the bars in the house, and widens it with th
   await section.getByText(t("category_nutrition_used")).click();
   await expect(section.getByText(energy(600, 600), { exact: true })).toBeVisible();
   await setTrackingThroughTheApi(false);
+});
+
+test("shows a recipe's and a template's nutrition as ranges, naming what has no value (E1a, E4, E6, E12)", async ({ page, locale }) => {
+  const language = languageOf(locale);
+  const t = nutritionMessages(language);
+  await setTrackingThroughTheApi(true);
+  const category = newId(FoodId);
+  await catalog.createFood({ kind: "category", id: category, name: uniqueName("Chocolate"), measure: "g" });
+  const product = async (name: string, energy: number, parents: FoodId[] = []) => {
+    const id = newId(FoodId);
+    await catalog.createFood({ kind: "product", id, name: uniqueName(name), measure: "g", package_size: 100, parents: parents.map((parent) => ({ kind: "existing", id: parent })) });
+    await nutrition.setFoodValues({ food_id: id, values: [{ code: "energy_kcal", per_100: energy, source: "label" }], expected_updated_at: null });
+    return id;
+  };
+  const oats = await product("Oats", 400);
+  await product("Bar 500", 500, [category]);
+  await product("Bar 600", 600, [category]);
+  const recipe_id = newId(RecipeId);
+  const step = newId(RecipeStepId);
+  const line = (food_id: FoodId) => ({ id: newId(RecipeIngredientId), step_id: step, food_id, amount: 100, optional: false, note: null });
+  // "No cooking" (E3): 100 g of each, so 200 g finished, and 450 to 500 kcal in every 100 g of it.
+  await recipes.createRecipe({ id: recipe_id, output_food_id: newId(FoodId), name: uniqueName("Muesli"), no_cooking: true, steps: [{ id: step, text: "Mix." }], ingredients: [line(oats), line(category)] });
+
+  const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  const card = page.getByRole("region", { name: t("nutrition_card") });
+  await page.goto(`/recipes/${recipe_id}`);
+  await expect(card).toContainText(`${t("recipe_per")} ${t("recipe_range")}`);
+  await expect(card.getByRole("definition").first()).toHaveText(`${format.formatRange(450, 500)} kcal`);
+  await expect(card.getByRole("definition").nth(1)).toHaveText(t("value_unknown"));
+  await card.getByText(t("ranges_fold")).click();
+  // A name in the card opens its food beside the recipe, or over it on a phone.
+  await card.getByRole("button", { name: /Test Oats/ }).first().click();
+  const panel = page.getByRole("complementary", { name: /Test Oats/ }).or(page.getByRole("dialog", { name: /Test Oats/ }));
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: recipesMessages(language)("food_close") }).click();
+  await expect(card.getByText(t("range_adds_recipe", { energy: `${format.format(50)} kcal` }))).toBeVisible();
+
+  const template_id = newId(RecipeTemplateId);
+  await recipes.createTemplate({
+    id: template_id,
+    name: uniqueName("Bowl"),
+    parts: [{ id: newId(RecipeTemplatePartId), kind: "category", category_id: category, choices: [{ food_id: category }], pick_count: 1, amount_each: 50, optional: false, instructions: null }],
+  });
+  await page.goto(`/recipes/templates/${template_id}`);
+  await expect(card).toContainText(t("template_per", { times: "1" }));
+  await expect(card.getByRole("definition").first()).toHaveText(`${format.formatRange(250, 300)} kcal`);
+
+  await setTrackingThroughTheApi(false);
+  await page.goto(`/recipes/${recipe_id}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(card).toHaveCount(0);
 });

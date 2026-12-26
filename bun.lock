@@ -300,6 +300,7 @@
       "name": "@gramstock/nutrition-ui",
       "version": "0.0.0",
       "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
         "@gramstock/nutrition-contract": "workspace:*",
         "@gramstock/shared": "workspace:*",
         "@gramstock/ui": "workspace:*",

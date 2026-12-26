@@ -8,9 +8,12 @@
     "./api": "./src/api.tsx",
     "./nutrition-card": "./src/nutrition-card.tsx",
     "./energy-unit-card": "./src/energy-unit-card.tsx",
+    "./recipe-card": "./src/recipe-card.tsx",
+    "./template-card": "./src/template-card.tsx",
     "./messages": "./src/messages.ts"
   },
   "dependencies": {
+    "@gramstock/catalog-contract": "workspace:*",
     "@gramstock/nutrition-contract": "workspace:*",
     "@gramstock/shared": "workspace:*",
     "@gramstock/ui": "workspace:*",

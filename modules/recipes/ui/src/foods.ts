@@ -35,3 +35,13 @@ export function partName(part: TemplateView["parts"][number], names: ReadonlyMap
   const food = part.category_id ?? part.choices[0]?.food_id;
   return part.name ?? (food === undefined ? "" : (names.get(food) ?? ""));
 }
+
+/** The name over the food's panel. It can be one the page didn't read, such as a sub-recipe's ingredient; empty until read. */
+export function useOpenedFoodName(locale: string, chosen: FoodId | null, known: readonly FoodViewWire[]): string {
+  const api = useRecipesApi();
+  const nameOf = useFoodName(locale);
+  const view = known.find((each) => each.food.id === chosen);
+  const other = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids: chosen === null ? [] : [chosen] } }), enabled: chosen !== null && view === undefined });
+  const found = view ?? other.data?.find((each) => each.food.id === chosen);
+  return found === undefined ? "" : nameOf(found);
+}
