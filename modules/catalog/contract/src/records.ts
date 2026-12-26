@@ -9,7 +9,7 @@ import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, PersonId } from "@gramstock/shared/ids";
+import { ExternalRefId, FoodId, PersonId } from "@gramstock/shared/ids";
 import { normalizeText } from "@gramstock/shared/text";
 
 /** B1: a product is a specific thing you buy; a category collects products and other categories. */
@@ -107,6 +107,27 @@ export const BarcodeRecord = z.object({
   updated_at: Timestamp,
 });
 export type BarcodeRecord = z.infer<typeof BarcodeRecord>;
+
+/** Where a food was filled in from. */
+export const ExternalSource = z.enum(["open_food_facts", "usda_fdc"]);
+export type ExternalSource = z.infer<typeof ExternalSource>;
+
+/** catalog_external_ref: where a food's data was pre-filled from (B13). One row per food, source and ID there. */
+export const ExternalRefRecord = z.object({
+  id: ExternalRefId,
+  food_id: FoodId,
+  source: ExternalSource,
+  /** The barcode, or the FoodData Central ID. */
+  external_id: z.string().min(1).max(64),
+  /** The language of the name taken from the source, when it isn't the household's (L10). */
+  name_language: z.string().min(1).max(35).nullable(),
+  /** The source's category codes, used to suggest categories (D3), shelf life (C3) and food group (I3). */
+  source_categories: z.array(z.string().min(1).max(200)).max(500).nullable(),
+  fetched_at: Timestamp,
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type ExternalRefRecord = z.infer<typeof ExternalRefRecord>;
 
 /** catalog_inheritance_choice: the household's pick when categories at the same distance disagree (B6). */
 export const InheritanceChoiceRecord = z.object({

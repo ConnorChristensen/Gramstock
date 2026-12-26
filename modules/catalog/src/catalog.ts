@@ -16,6 +16,7 @@ import {
   MembershipInput,
   SaveDishInput,
   SetBarcodeInput,
+  SetExternalRefInput,
   UpdateFoodInput,
   UpdatePersonSettingsInput,
 } from "@gramstock/catalog-contract/inputs";
@@ -23,6 +24,7 @@ import type { DensityView, FoodView, PersonSettingsView } from "@gramstock/catal
 import type { Catalog } from "@gramstock/catalog-contract/api";
 import type {
   BarcodeRecord,
+  ExternalRefRecord,
   FoodRecord,
   InheritanceChoiceRecord,
   MembershipRecord,
@@ -38,6 +40,7 @@ import type { Measure } from "@gramstock/shared/amounts/shared";
 import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
+import { ExternalRefId, newId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
 import { resolveInherited } from "@gramstock/shared/inheritance";
 import { DEFAULT_PRODUCT_NAME_FORMAT } from "@gramstock/shared/product-name";
@@ -409,6 +412,39 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
           return fail({ code: "not_a_dish", food_id: id });
         }
         return archive(tx, food, now());
+      });
+    },
+
+    async setExternalRef(context, raw) {
+      requirePermission(context, "catalog:write");
+      const input = parseInput(SetExternalRefInput, raw);
+      return storage.transaction(async (tx) => {
+        await requireActiveFood(tx, input.food_id);
+        const existing = (await tx.listExternalRefs(input.food_id)).find((ref) => ref.source === input.source && ref.external_id === input.external_id);
+        if (
+          existing !== undefined &&
+          existing.name_language === input.name_language &&
+          JSON.stringify(existing.source_categories) === JSON.stringify(input.source_categories)
+        ) {
+          return existing;
+        }
+        const stamp = existing === undefined ? now() : nextVersion(now(), existing.updated_at);
+        const row: ExternalRefRecord = { ...input, id: existing?.id ?? newId(ExternalRefId), fetched_at: stamp, created_at: existing?.created_at ?? stamp, updated_at: stamp };
+        await (existing === undefined ? tx.insertExternalRef(row) : tx.updateExternalRef(row));
+        await publish(tx, stamp, { type: "catalog.food.changed", subject: input.food_id, data: {} });
+        return row;
+      });
+    },
+
+    async externalRefs(context, raw) {
+      requirePermission(context, "catalog:read");
+      const { ids } = parseInput(GetFoodsInput, raw);
+      return storage.transaction(async (tx) => {
+        const refs: ExternalRefRecord[] = [];
+        for (const id of new Set(ids)) {
+          refs.push(...(await tx.listExternalRefs(id)));
+        }
+        return refs;
       });
     },
 

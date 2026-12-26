@@ -157,3 +157,13 @@ test("events older than 30 days are deleted, newer ones kept", async () => {
   expect(left).toHaveLength(1);
   expect(await fixture.catalog.pruneEvents()).toBe(0);
 });
+
+test("recording where a food came from publishes a change once, and again only when the source says something else", async () => {
+  const fixture = newFixture();
+  const food_id = await makeProduct(fixture, "Test Cola");
+  const set = (categories: string[]) => () => fixture.catalog.setExternalRef(fixture.home, { food_id, source: "open_food_facts", external_id: "999", source_categories: categories });
+  expect(await published(fixture, set(["en:colas"]))).toEqual(["catalog.food.changed"]);
+  expect(await published(fixture, set(["en:colas"]))).toEqual([]);
+  expect(await published(fixture, set([]))).toEqual(["catalog.food.changed"]);
+  expect(await fixture.catalog.externalRefs(fixture.home, { ids: [food_id] })).toMatchObject([{ external_id: "999", source_categories: [] }]);
+});

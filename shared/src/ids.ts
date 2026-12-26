@@ -17,6 +17,9 @@ export type PersonId = z.infer<typeof PersonId>;
 export const FoodId = z.uuidv7().brand<"FoodId">();
 export type FoodId = z.infer<typeof FoodId>;
 
+export const ExternalRefId = z.uuidv7().brand<"ExternalRefId">();
+export type ExternalRefId = z.infer<typeof ExternalRefId>;
+
 export const PackageId = z.uuidv7().brand<"PackageId">();
 export type PackageId = z.infer<typeof PackageId>;
 

@@ -22,10 +22,11 @@ import type {
   PersonSettingsView,
   SaveDishInput,
   SetBarcodeInput,
+  SetExternalRefInput,
   UpdateFoodInput,
   UpdatePersonSettingsInput,
 } from "./inputs.ts";
-import type { BarcodeRecord, InheritanceChoiceRecord, MembershipRecord } from "./records.ts";
+import type { BarcodeRecord, ExternalRefRecord, InheritanceChoiceRecord, MembershipRecord } from "./records.ts";
 
 export interface Catalog {
   /** B1, B16, B17: creates a product or category, with its parents and any categories made in place, in one go. */
@@ -71,6 +72,11 @@ export interface Catalog {
   /** The product a scanned barcode belongs to, or null. An archived product is returned too: the caller decides. */
   findByBarcode(context: RequestContext, input: BarcodeInput): Promise<BarcodeMatch | null>;
   listBarcodes(context: RequestContext, input: FoodIdInput): Promise<BarcodeRecord[]>;
+
+  /** B13: records where a food was filled in from, or what that source now says about it. Repeating it changes nothing. */
+  setExternalRef(context: RequestContext, input: SetExternalRefInput): Promise<ExternalRefRecord>;
+  /** Where these foods were filled in from, in the order of the foods asked. */
+  externalRefs(context: RequestContext, input: GetFoodsInput): Promise<ExternalRefRecord[]>;
 
   /** B15: the foods whose name has the same words as `name`, ignoring case, accents and word order. */
   findDuplicates(context: RequestContext, input: FindDuplicatesInput): Promise<FoodView[]>;

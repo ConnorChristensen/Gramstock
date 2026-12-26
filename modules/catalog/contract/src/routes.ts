@@ -25,14 +25,15 @@ import {
   PersonSettingsView,
   SaveDishInput,
   SetBarcodeInput,
+  SetExternalRefInput,
   UpdateFoodInput,
   UpdatePersonSettingsInput,
 } from "./inputs.ts";
-import { BarcodeRecord, InheritanceChoiceRecord, MembershipRecord } from "./records.ts";
+import { BarcodeRecord, ExternalRefRecord, InheritanceChoiceRecord, MembershipRecord } from "./records.ts";
 import { AncestorWire, BarcodeMatchWire, DensityViewWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.8.0";
+export const CATALOG_CONTRACT_VERSION = "0.9.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -146,6 +147,15 @@ export const catalogContract = {
     .input(BarcodeInput)
     .output(BarcodeMatchWire.nullable()),
   listBarcodes: procedure.route({ method: "GET", path: "/foods/{id}/barcodes", tags, summary: "A product's barcodes." }).input(FoodIdInput).output(z.array(BarcodeRecord)),
+
+  setExternalRef: procedure
+    .route({ method: "PUT", path: "/foods/{food_id}/external-refs/{source}/{external_id}", tags, summary: "Record where a food was filled in from (B13). Repeat-safe." })
+    .input(SetExternalRefInput)
+    .output(ExternalRefRecord),
+  externalRefs: procedure
+    .route({ method: "POST", path: "/foods/external-refs", tags, summary: "Where each food was filled in from. A read, sent as POST because the list of IDs can be long." })
+    .input(GetFoodsInput)
+    .output(z.array(ExternalRefRecord)),
 
   findDuplicates: procedure
     .route({ method: "GET", path: "/duplicates", tags, summary: "Foods whose name has the same words, ignoring case, accents and word order (B15)." })

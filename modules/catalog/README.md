@@ -19,13 +19,14 @@ Requirements B1, B2, B3, B6, B10, B15 (exact part), B16 and B19, and the version
 - **Tree:** `addMembership` refuses loops of any length; `ancestors` returns every category above a food with its distance (the input of the inheritance rule in `shared/`); `descendants` returns every food inside a category, each once (stock's category totals); `parents` and `browse` list the tree; `getFoods` reads many foods by ID in one call (archived ones too; an unknown ID is left out); `listFoods` lists every food that is not archived, by name, for a food picker; `listMemberships` returns every edge between those foods, so a screen can group hundreds of foods by category with one call (D13).
 - **Barcodes:** unique, several per product, `packages_per_scan` of at least 1.
 - **Duplicates:** `findDuplicates` returns foods with the same words as a name, ignoring case, accents, punctuation and word order. The UI calls it before creating; `createFood` never refuses for a duplicate.
+- **Where a food came from** (B13): `setExternalRef` keeps the source, the ID there, the language of a name that isn't the household's, and the source's category codes; `externalRefs` reads them.
 - **Picks:** `chooseInheritance` records which category wins a setting for a food when categories at the same distance disagree.
 - **Person settings:** `personSettings` and `updatePersonSettings` keep how the asking person wants products shown (B19), checked with `expected_updated_at`.
 - **Events:** every change saves an event in its transaction (`catalog.food.created`, `food.changed`, `food.archived`, `membership.changed`, `barcode.changed`, `inheritance.changed`, `settings.changed`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.11).
 - **HTTP:** `createCatalogRouter(catalog)` (`src/router.ts`) implements the contract's routes (`contract/src/routes.ts`, generated `contract/openapi.json`). The host mounts it at `/catalog`.
 
 ## Not built yet
-Measure changes (B14), density, average unit weights, nutrition links, external references and merging.
+Measure changes (B14), average unit weights, nutrition links and merging.
 
 ## Using it
 ```ts

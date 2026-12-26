@@ -11,6 +11,7 @@ import type { EventId, FoodId, PersonId } from "@gramstock/shared/ids";
 import type {
   Barcode,
   BarcodeRecord,
+  ExternalRefRecord,
   FoodRecord,
   InheritanceChoiceRecord,
   MembershipRecord,
@@ -67,6 +68,12 @@ export interface CatalogTransaction {
   updateBarcode(row: BarcodeRecord): Promise<void>;
   /** Removes the barcode; false if there was none. */
   deleteBarcode(barcode: Barcode): Promise<boolean>;
+
+  /** The food's references, by source and then ID there. */
+  listExternalRefs(foodId: FoodId): Promise<ExternalRefRecord[]>;
+  /** A food has one row per source and ID there. */
+  insertExternalRef(row: ExternalRefRecord): Promise<void>;
+  updateExternalRef(row: ExternalRefRecord): Promise<void>;
 
   getInheritanceChoice(foodId: FoodId, key: SettingKey): Promise<InheritanceChoiceRecord | null>;
   listInheritanceChoices(foodId: FoodId): Promise<InheritanceChoiceRecord[]>;

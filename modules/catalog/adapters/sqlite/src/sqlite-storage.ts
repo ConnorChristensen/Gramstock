@@ -10,7 +10,7 @@ import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import {
-  BarcodeRecord,
+  BarcodeRecord, ExternalRefRecord,
   FoodRecord,
   InheritanceChoiceRecord,
   MembershipRecord,
@@ -22,7 +22,7 @@ import type { CatalogStorage, CatalogTransaction } from "@gramstock/catalog-cont
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { catalogBarcode, catalogEvent, catalogFood, catalogInheritanceChoice, catalogMembership, catalogPersonSettings, catalogProduct } from "./schema.ts";
+import { catalogBarcode, catalogEvent, catalogExternalRef, catalogFood, catalogInheritanceChoice, catalogMembership, catalogPersonSettings, catalogProduct } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -181,6 +181,37 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
             .returning({ id: catalogBarcode.barcode })
             .all().length > 0,
       ),
+
+    listExternalRefs: (foodId) =>
+      run(() =>
+        db
+          .select()
+          .from(catalogExternalRef)
+          .where(and(eq(catalogExternalRef.food_id, foodId)))
+          .orderBy(catalogExternalRef.source, catalogExternalRef.external_id)
+          .all()
+          .map((row) => ExternalRefRecord.parse(row)),
+      ),
+    insertExternalRef: (row) =>
+      run(() => {
+        const made = db.insert(catalogExternalRef).values(row).onConflictDoNothing().returning({ id: catalogExternalRef.id }).all();
+        if (made.length === 0) {
+          throw new StorageConflict("catalog_external_ref");
+        }
+      }),
+    updateExternalRef: (row) =>
+      run(() => {
+        const { food_id: foodId, source, external_id: externalId, ...changes } = row;
+        const made = db
+          .update(catalogExternalRef)
+          .set(changes)
+          .where(and(eq(catalogExternalRef.food_id, foodId), eq(catalogExternalRef.source, source), eq(catalogExternalRef.external_id, externalId)))
+          .returning({ id: catalogExternalRef.id })
+          .all();
+        if (made.length === 0) {
+          throw new StorageNotFound("catalog_external_ref");
+        }
+      }),
 
     getInheritanceChoice: (foodId, key) =>
       run(() => {

@@ -10,6 +10,7 @@ import { FoodId } from "@gramstock/shared/ids";
 import {
   Barcode,
   BarcodeRecord,
+  ExternalRefRecord,
   ProductNameFormat,
   FoodName,
   FoodRecord,
@@ -92,6 +93,16 @@ export type SetBarcodeInput = z.input<typeof SetBarcodeInput>;
 
 export const BarcodeInput = z.object({ barcode: Barcode });
 export type BarcodeInput = z.input<typeof BarcodeInput>;
+
+/** Where a food was filled in from. Sending the same again changes nothing. */
+export const SetExternalRefInput = z.object({
+  food_id: FoodId,
+  source: ExternalRefRecord.shape.source,
+  external_id: ExternalRefRecord.shape.external_id,
+  name_language: ExternalRefRecord.shape.name_language.default(null),
+  source_categories: ExternalRefRecord.shape.source_categories.default(null),
+});
+export type SetExternalRefInput = z.input<typeof SetExternalRefInput>;
 
 export const ChooseInheritanceInput = z.object({
   food_id: FoodId,

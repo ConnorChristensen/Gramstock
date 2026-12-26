@@ -4,6 +4,7 @@
 import type {
   Barcode,
   BarcodeRecord,
+  ExternalRefRecord,
   FoodRecord,
   InheritanceChoiceRecord,
   MembershipRecord,
@@ -24,12 +25,13 @@ interface Tables {
   memberships: Map<string, MembershipRecord>;
   barcodes: Map<string, BarcodeRecord>;
   choices: Map<string, InheritanceChoiceRecord>;
+  externalRefs: Map<string, ExternalRefRecord>;
   personSettings: Map<string, PersonSettingsRecord>;
   events: Map<string, EventRecord>;
 }
 
 function emptyTables(): Tables {
-  return { foods: new Map(), products: new Map(), memberships: new Map(), barcodes: new Map(), choices: new Map(), personSettings: new Map(), events: new Map() };
+  return { foods: new Map(), products: new Map(), memberships: new Map(), barcodes: new Map(), choices: new Map(), externalRefs: new Map(), personSettings: new Map(), events: new Map() };
 }
 
 function copyTable<Row extends object>(table: Map<string, Row>): Map<string, Row> {
@@ -45,6 +47,11 @@ function copyEvents(table: Map<string, EventRecord>): Map<string, EventRecord> {
   return new Map(Array.from(table, ([key, row]) => [key, copyEvent(row)]));
 }
 
+/** The categories are a list, so a copy of the row copies it too. */
+function copyExternalRef(row: ExternalRefRecord): ExternalRefRecord {
+  return { ...row, source_categories: row.source_categories === null ? null : [...row.source_categories] };
+}
+
 function copyTables(tables: Tables): Tables {
   return {
     foods: copyTable(tables.foods),
@@ -52,6 +59,7 @@ function copyTables(tables: Tables): Tables {
     memberships: copyTable(tables.memberships),
     barcodes: copyTable(tables.barcodes),
     choices: copyTable(tables.choices),
+    externalRefs: new Map(Array.from(tables.externalRefs, ([key, row]) => [key, copyExternalRef(row)])),
     personSettings: copyTable(tables.personSettings),
     events: copyEvents(tables.events),
   };
@@ -61,6 +69,7 @@ function copyTables(tables: Tables): Tables {
 const foodKey = (id: FoodId): string => id;
 const edgeKey = (category: FoodId, member: FoodId): string => `${category}|${member}`;
 const barcodeKey = (barcode: Barcode): string => barcode;
+const externalRefKey = (row: ExternalRefRecord): string => `${row.food_id}|${row.source}|${row.external_id}`;
 const choiceKey = (food: FoodId, key: SettingKey): string => `${food}|${key}`;
 
 function insertNew<Row extends object>(table: Map<string, Row>, name: string, key: string, row: Row): void {
@@ -141,6 +150,28 @@ function transactionOver(tables: Tables): CatalogTransaction {
       replaceExisting(tables.barcodes, "catalog_barcode", barcodeKey(row.barcode), row);
     }),
     deleteBarcode: (barcode) => Promise.resolve(tables.barcodes.delete(barcodeKey(barcode))),
+
+    listExternalRefs: (foodId) =>
+      Promise.resolve(
+        Array.from(tables.externalRefs)
+          .filter(([, row]) => row.food_id === foodId)
+          .sort(([a], [b]) => (a < b ? -1 : 1))
+          .map(([, row]) => copyExternalRef(row)),
+      ),
+    insertExternalRef: (row) =>
+      done(() => {
+        if (tables.externalRefs.has(externalRefKey(row))) {
+          throw new StorageConflict("catalog_external_ref");
+        }
+        tables.externalRefs.set(externalRefKey(row), copyExternalRef(row));
+      }),
+    updateExternalRef: (row) =>
+      done(() => {
+        if (!tables.externalRefs.has(externalRefKey(row))) {
+          throw new StorageNotFound("catalog_external_ref");
+        }
+        tables.externalRefs.set(externalRefKey(row), copyExternalRef(row));
+      }),
 
     getInheritanceChoice: (foodId, key) => Promise.resolve(copyOrNull(tables.choices.get(choiceKey(foodId, key)))),
     listInheritanceChoices: (foodId) =>

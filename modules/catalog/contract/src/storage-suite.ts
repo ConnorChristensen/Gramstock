@@ -5,10 +5,11 @@
 import { gram } from "@gramstock/shared/amounts/gram";
 import { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { EventId, FoodId, newId, PersonId } from "@gramstock/shared/ids";
+import { EventId, ExternalRefId, FoodId, newId, PersonId } from "@gramstock/shared/ids";
 import { Barcode, FoodName, PackagesPerScan, ProductBrand, ProductNameFormat, SettingKey } from "./records.ts";
 import type {
   BarcodeRecord,
+  ExternalRefRecord,
   FoodRecord,
   InheritanceChoiceRecord,
   MembershipRecord,
@@ -94,6 +95,20 @@ function barcodeOf(code: string, product: FoodRecord, perScan = 1): BarcodeRecor
     barcode: Barcode.parse(code),
     product_id: product.id,
     packages_per_scan: PackagesPerScan.parse(perScan),
+    created_at: T1,
+    updated_at: T1,
+  };
+}
+
+function refOf(row: FoodRecord, externalId: string): ExternalRefRecord {
+  return {
+    id: newId(ExternalRefId),
+    food_id: row.id,
+    source: "open_food_facts",
+    external_id: externalId,
+    name_language: null,
+    source_categories: ["en:test-colas"],
+    fetched_at: T1,
     created_at: T1,
     updated_at: T1,
   };
@@ -235,6 +250,24 @@ export function storageTests(create: () => CatalogStorage): StorageTest[] {
     check(await storage.transaction((tx) => tx.deleteBarcode(Barcode.parse("111"))), "delete of an existing barcode");
     check(!(await storage.transaction((tx) => tx.deleteBarcode(Barcode.parse("111")))), "delete of a missing barcode");
     await expectThrows(() => storage.transaction((tx) => tx.updateBarcode(sixPack)), StorageNotFound, "update of a missing barcode");
+  });
+
+  add("external references list per food, update, and are one per source and ID", async (storage) => {
+    const rice = food("product", "Test Rice");
+    const second = refOf(rice, "222");
+    const first = { ...refOf(rice, "111"), name_language: "de", source_categories: null };
+    await storage.transaction(async (tx) => {
+      await tx.insertFood(rice);
+      await tx.insertExternalRef(second);
+      await tx.insertExternalRef(first);
+    });
+    expectData(await storage.transaction((tx) => tx.listExternalRefs(rice.id)), [first, second], "refs by ID there");
+    expectData(await storage.transaction((tx) => tx.listExternalRefs(newId(FoodId))), [], "another food's");
+    await expectThrows(() => storage.transaction((tx) => tx.insertExternalRef(refOf(rice, "111"))), StorageConflict, "same source and ID");
+    const later = { ...second, source_categories: [], fetched_at: T2, updated_at: T2 };
+    await storage.transaction((tx) => tx.updateExternalRef(later));
+    expectData(await storage.transaction((tx) => tx.listExternalRefs(rice.id)), [first, later], "after update");
+    await expectThrows(() => storage.transaction((tx) => tx.updateExternalRef(refOf(rice, "333"))), StorageNotFound, "update of a missing ref");
   });
 
   add("an inheritance choice is replaced, listed and deleted", async (storage) => {

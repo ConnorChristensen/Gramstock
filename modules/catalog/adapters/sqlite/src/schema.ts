@@ -71,6 +71,25 @@ export const catalogBarcode = sqliteTable(
   ],
 );
 
+export const catalogExternalRef = sqliteTable(
+  "catalog_external_ref",
+  {
+    id: text("id").notNull(),
+    food_id: text("food_id").notNull(),
+    source: text("source", { enum: ["open_food_facts", "usda_fdc"] }).notNull(),
+    external_id: text("external_id").notNull(),
+    name_language: text("name_language"),
+    source_categories: text("source_categories", { mode: "json" }),
+    fetched_at: text("fetched_at").notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.food_id, table.source, table.external_id] }),
+    foreignKey({ columns: [table.food_id], foreignColumns: [catalogFood.id] }),
+  ],
+);
+
 export const catalogInheritanceChoice = sqliteTable(
   "catalog_inheritance_choice",
   {

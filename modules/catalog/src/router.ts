@@ -83,6 +83,9 @@ export function createCatalogRouter(catalog: Catalog) {
     findByBarcode: os.findByBarcode.handler(async ({ input, context }) => barcodeMatchToWire(await catalog.findByBarcode(context.request, input))),
     listBarcodes: os.listBarcodes.handler(({ input, context }) => catalog.listBarcodes(context.request, input)),
 
+    setExternalRef: os.setExternalRef.handler(({ input, context }) => catalog.setExternalRef(context.request, input)),
+    externalRefs: os.externalRefs.handler(({ input, context }) => catalog.externalRefs(context.request, input)),
+
     findDuplicates: os.findDuplicates.handler(async ({ input, context }) => (await catalog.findDuplicates(context.request, input)).map(foodViewToWire)),
 
     chooseInheritance: os.chooseInheritance.handler(({ input, context }) => catalog.chooseInheritance(context.request, input)),
