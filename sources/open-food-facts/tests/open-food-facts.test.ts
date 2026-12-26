@@ -49,7 +49,7 @@ test("a found product becomes a suggestion in the household's language, with its
     product: { barcode: "5449000000996", name: "Test Cola NL", name_language: "nl", brand: "Testco", measure: "ml", package_size: 330, category_tags: ["en:beverages", "en:colas"], nutrition: null },
   });
   expect(asked).toHaveLength(1);
-  expect(asked[0]?.url).toBe("https://off.test/api/v3.6/product/5449000000996?fields=code%2Cproduct_name%2Clang%2Cbrands%2Cproduct_quantity%2Cproduct_quantity_unit%2Ccategories_tags%2Cproduct_name_nl");
+  expect(asked[0]?.url).toBe("https://off.test/api/v3.6/product/5449000000996?fields=code%2Cproduct_name%2Clang%2Cbrands%2Cproduct_quantity%2Cproduct_quantity_unit%2Ccategories_tags%2Ccountries_tags%2Cnutrition%2Cproduct_name_nl");
   // No contact, no personal detail: the app's name and version only.
   expect(asked[0]?.headers["user-agent"]).toBe("Gramstock/1.2.3");
 });

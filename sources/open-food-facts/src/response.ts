@@ -5,9 +5,10 @@
 import { z } from "zod";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { ProductSuggestion } from "@gramstock/shared/barcode-lookup";
+import { Nutrition, nutritionOf } from "./nutrition.ts";
 
 /** The fields asked for, besides the name in the household's language, which is `product_name_<language>`. */
-export const FIELDS = ["code", "product_name", "lang", "brands", "product_quantity", "product_quantity_unit", "categories_tags"] as const;
+export const FIELDS = ["code", "product_name", "lang", "brands", "product_quantity", "product_quantity_unit", "categories_tags", "countries_tags", "nutrition"] as const;
 
 /** A text field that is missing, null or blank is "not known". */
 const text = z
@@ -37,6 +38,9 @@ export const FoundAnswer = z.object({
     product_quantity: quantity,
     product_quantity_unit: text,
     categories_tags: z.array(z.string()).nullish(),
+    // Extra to the product's identity: a shape this adapter doesn't know loses the values, never the rest.
+    countries_tags: z.array(z.string()).nullish().catch(null),
+    nutrition: Nutrition.nullish().catch(null),
   }),
 });
 
@@ -73,6 +77,6 @@ export function suggestionOf(barcode: string, answer: z.infer<typeof FoundAnswer
     measure,
     package_size: measure === null ? null : product.product_quantity,
     category_tags: (product.categories_tags ?? []).filter((tag) => tag !== ""),
-    nutrition: null,
+    nutrition: product.nutrition == null ? null : nutritionOf(product.nutrition, measureOf(product.product_quantity_unit), product.countries_tags ?? []),
   };
 }
