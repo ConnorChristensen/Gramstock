@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-26: A day shows rough marks, the week shows the numbers
+- **Decision:** a day shows each person only a mark for energy, protein, carbs and fat (on target, close, off, or data missing with the food that lacks a value), and no nutrition numbers. The figures, ranges, guideline flags and accuracy notes are shown for the week. This limits the screens only: each day's exact values are still calculated, saved when the day ends, and returned by the API.
+- **Alternatives:** (1) each day in full, in a panel behind its marks. (2) Not calculating or keeping daily values at all.
+- **Why:** the aim is a balanced week, and numbers per day invite people to fine-tune every meal. A rough mark is enough to see which day to change. Whether people miss the numbers is only known once they use it, so the exact values are kept: showing them later is then a change of screen, with the history already there.
+- **Given up:** someone who wants a day's exact figures can't see them in the app, nor why a day is marked off beyond its direction. Anyone can still work out a meal's energy from its grams and the recipe's nutrition per 100 g: this is a nudge, not a lock.
+- **Affects:** PRD sections 3 and 4; F6, F6a, F7, F10, F11, H1. Where earlier decisions speak of what a day's total or flag shows, the week shows it.
+
 ## 2026-12-26: How automatic portions are worked out
 - **Status:** proposed, not yet confirmed.
 - **Decision:** for one person and one day, the portions of the recipe meals still to be cooked, and of leftovers from a batch still to be cooked, are chosen together so that the day comes as close as it can to their targets for kcal, protein, carbs and fat. Closeness is the sum of the squared relative misses, kcal counting four times; going over a minimum is no miss. A small pull towards an equal share of the energy settles what the targets leave open. The result is rounded to 10 g, and is 10 g when the fixed meals already reach the energy target. It needs an energy target. A single food, leftovers of a cooked batch, and anything cooked, eaten or typed count as fixed.
@@ -22,10 +29,10 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ## 2026-12-26: When a day is on target, close or off
 - **Status:** proposed, not yet confirmed.
-- **Decision:** within 10 % of a target is on target, within 20 % close, beyond that off, as in the plan's design. A minimum is missed only from below and a limit only from above. A range is judged at both ends: if they differ, the mark is that of the average and says "could be". With part of the value unknown, only what the known part already settles is marked. The week compares sums over complete days that have a meal, and names the incomplete ones it leaves out.
+- **Decision:** within 10 % of a target is on target, within 20 % close, beyond that off, as in the plan's design. A minimum is missed only from below and a limit only from above. A range is judged at both ends; if they differ, a day shows the mark of the average, and the answer also says it could be another. With part of the value unknown, only what the known part already settles is marked. The week compares sums over complete days that have a meal, and names the incomplete ones it leaves out.
 - **Alternatives:** exact targets, which a plan in steps of 10 g always misses; thresholds each person sets.
 - **Why:** it is what the design draws, and one rule can be explained in one line. A day with nothing planned says nothing about the week.
-- **Given up:** the design marks protein over its target in red, though settings call it "at least": it is met. One tolerance fits every nutrient equally badly.
+- **Given up:** the design marks protein over its target in red, though settings call it "at least": it is met. One tolerance fits every nutrient equally badly. A day's mark doesn't show that a range could change it.
 - **Affects:** F6, F6a.
 
 ## 2026-12-26: What a target can be, and who sets it
@@ -38,7 +45,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ## 2026-12-26: The known part of a dish counts in totals as "at least"
 - **Status:** proposed, not yet confirmed.
-- **Decision:** when some ingredient lacks a nutrient, the dish's own page says that nutrient is unknown and why (E6), but the part that is known goes into the day's total, which shows "at least". It is saved that way with cooked batches and ended days.
+- **Decision:** when some ingredient lacks a nutrient, the dish's own page says that nutrient is unknown and why (E6), but the part that is known goes into the totals as "at least". It is saved that way with cooked batches and ended days.
 - **Alternatives:** leave the whole dish out of that nutrient's total.
 - **Why:** a stew whose pinch of herbs has no kcal would otherwise take all its energy out of the day, and "at least 300 kcal" would be true but useless. A limit the known part exceeds would go unnoticed.
 - **Given up:** one more field on saved values, and "at least" doesn't say how much is missing.

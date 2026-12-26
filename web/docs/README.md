@@ -54,11 +54,11 @@ The PRDs decide what Gramstock does; the designs decide how it looks. A design t
     - **The food form's nutrition:** the nutrient boxes per 100 g or ml with their source (B3, B17), the search in USDA's list (B4), and "Counts as fruit or vegetables" (I3). Plain: a "Nutrition" card under the package size.
     - **A category's range:** designed as one line of energy; the other nutrients and the products behind it (B5) open below it.
     - **A recipe's card** shows four nutrients and no unknown value. Plain: the other four in a fold, "Unknown" with the foods that lack it (E6), and a fold "Where the range comes from" (E1a).
-    - **A day in full:** what a badge rests on, a range that could be over (F6a), the guideline's flags (F7) and the accuracy notes (F11). Plain: a panel that opens from a person's badges. The design has only the fold "How exact is this?".
-    - **A badge for a range that crosses the edge** of "on target" (F6). Plain: the badge of the average, in outline, saying "could be".
+    - **The week in full:** the guideline's flags with fibre, sugars, saturated fat and salt (F7), and a range that could be over a target (F6a). Plain: a fold in each person's week row. The accuracy notes (F11) go in the designed fold "How exact is this?". A day has no such detail: its badges are all it shows, on purpose ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-26-a-day-shows-rough-marks-the-week-shows-the-numbers)).
+    - **The plan on a phone:** the design shows "Energy for the day" in kcal, but a day shows no numbers (F6), and it has no badges and no week. Plain: the badges in place of the kcal, and each person's week row stacked below.
+    - **A grey badge's food** (F6). Plain: "Data missing: Pesto" where the design says "Data missing".
     - **Limits in settings** (I1, I2). Plain: a fold "Limits, from the WHO guideline" in the targets card.
     - **Correcting a past day** (F10a) and **weighed plates** (F11).
-    - **Home's totals** (H1): the current Home design has none.
 
 **Left out until what it needs is built,** and not shown greyed: on the plan the nutrition rows and "Add missing to shopping"; on the recipe screens "Import recipe", "Add missing to shopping", the "Log meal" button (F15) and "about 1 egg" (B7) on a template's page, and the name and time in "Sam saved this recipe at 14:52", as a recipe doesn't record who saved it. Reasons: [what the first recipes build leaves out](../../docs/decisions/recipes.md#2026-12-24-what-the-first-recipes-build-leaves-out).
 

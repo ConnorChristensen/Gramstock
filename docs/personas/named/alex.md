@@ -7,7 +7,7 @@ Part of the [personas](../README.md). Builds on: [Host](../generic/host.md), [Or
 ## A week with Gramstock
 - **Sunday:** plans the week on their phone. The chili goes on Monday for Alex (450 g) and Sam (300 g), plus 750 g for Tuesday's lunches, and the shopping list fills in what's short (journeys 3 and 4).
 - **Monday:** unpacks the shopping in one go in unpacking mode, then cooks the chili and weighs the pot once, so the recipe has a finished weight from then on (E2).
-- **Thursday:** a brownie made with "Chocolate, any" puts their day at 1,905–1,930 kcal, just under their 2,000 target either way (journey 6a). A range is fine with them; they don't weigh their plate.
+- **Thursday:** a brownie made with "Chocolate, any" makes their week's average a range, 1,960–1,964 kcal a day, just under their 2,000 target either way; the day itself is marked on target (journey 6a). A range is fine with them; they don't weigh their plate.
 - **Now and then:** applies an upgrade and checks the backup works (J3, J4).
 
 ## What matters most to them

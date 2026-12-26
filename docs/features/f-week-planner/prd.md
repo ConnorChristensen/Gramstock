@@ -35,19 +35,21 @@ A later meal can be **planned from leftovers** of an earlier batch ("Tuesday lun
 ### F6. Totals against targets
 **M** · For: [Nutrition tracker]
 
-Live day and week totals vs targets per person (nutrition-on members only), for energy, protein, carbs and fat, each person's figures visible to everyone else who has nutrition on (A4). When a meal has a generic ingredient, totals are shown as a **min–max range** ("1,820–1,950 kcal"). When a meal's value for a nutrient is unknown (E6), that nutrient's total shows **the known part as "at least"** ("fibre: at least 18 g, pesto unknown"), never treating unknown as zero.
+Each person's plan against their targets (nutrition-on members only), for energy, protein, carbs and fat, live, and visible to everyone else who has nutrition on (A4). **A day shows rough marks and no nutrition numbers; the week shows the numbers** ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-a-day-shows-rough-marks-the-week-shows-the-numbers)).
 
-**Each day is marked against each target:** on target within 10 % of it, close within 20 %, off beyond that, and "data missing" when an unknown value leaves it open. A minimum ("protein, at least") is only missed from below, a limit only from above. **The week** shows the grams of protein, carbs and fat against the targets of the same days, the share of each beside the share the targets have, and the average energy per day. A day whose total is incomplete, or on which nothing is planned for the person, is left out of the week, and the app names an incomplete one ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-when-a-day-is-on-target-close-or-off)).
+**Each day is marked against each target:** on target within 10 % of it, close within 20 %, off beyond that, with the direction (over or under), and "data missing" when an unknown value (E6) leaves it open, naming the food that lacks it. When a range (B5) leaves the mark open, the day shows that of the average. A minimum ("protein, at least") is only missed from below, a limit only from above. **The week** shows the grams of protein, carbs and fat against the targets of the same days, the share of each beside the share the targets have, and the average energy per day. When a meal has a generic ingredient, these are a **min–max range** ("1,820–1,950 kcal"). A day whose total is incomplete, or on which nothing is planned for the person, is left out of the week, and the app names an incomplete one ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-when-a-day-is-on-target-close-or-off)).
+
+**Each day's exact totals are kept all the same:** every nutrient's range, or its known part as "at least", never treating unknown as zero. They are calculated live for today and later, come from the saved values for past days (F10), and are returned by the API; only the screens leave them out.
 
 ### F6a. Targets against a range
 **M** · For: [Nutrition tracker]
 
-If the whole range is on one side of a target, it is judged as normal. If the range straddles the target, the app says so ("could be over your 2,000 kcal") and shows which generic ingredients cause it. It doesn't suggest making them specific; that is the user's call (E1b).
+If the whole range of the week is on one side of a target, it is judged as normal. If it straddles the target, the week says so ("could be over your 2,000 kcal a day") and shows which generic ingredients cause it. It doesn't suggest making them specific; that is the user's call (E1b).
 
 ### F7. Guideline flags
 **M** · For: [Nutrition tracker]
 
-Guideline flags per person, from the built-in guideline (I2) (salt, saturated and total fat as a share of energy, fibre, grams of fruit and veg). Fibre, salt, sugars and saturated fat are shown with them. **Unknown is not low:** with part of a nutrient unknown (F6), a limit is flagged only if the known part already exceeds it, and a minimum is met only if the known part already reaches it; otherwise the flag says "not checked" and names the foods missing the value.
+Guideline flags per person **for the week**, from the built-in guideline (I2) (salt, saturated and total fat as a share of energy, fibre, grams of fruit and veg). The average per day, over the days with a meal planned for the person, is compared with their daily limits and minima; a share of energy is that of the week's energy. No day is flagged. Fibre, salt, sugars and saturated fat are shown with them. **Unknown is not low:** with part of a nutrient unknown (F6), a limit is flagged only if the known part already exceeds it, and a minimum is met only if the known part already reaches it; otherwise the flag says "not checked" and names the foods missing the value.
 
 ### F8. Mark an entry cooked
 **M** · For: [Organiser], [Member]
@@ -67,7 +69,7 @@ Stock check across the week: which meals are covered by stock, in plan order, so
 ### F10. Past weeks are history
 **M** · For: [Organiser], [Nutrition tracker]
 
-Past weeks stay browsable as the household's history. A past meal can still be marked cooked or eaten, for one that was forgotten: who ate and how much is then updated, and its saved nutrition per 100 g stays; other changes to a past day are corrections (F10a). **When a day ends, its entries' nutrition is saved as it was** (values, ranges and the averages used for portions) and is **never recalculated**, even if a recipe, product, category or the stock changes later. Today and future days stay live. Meals count whether or not they were marked cooked: the plan is the record. Days are saved from the first day someone in the household has nutrition on, with the grams of the people who have it on ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-which-days-and-whose-grams-are-saved)). Each day is judged against the targets the person had **on that day** (I1).
+Past weeks stay browsable as the household's history. A past meal can still be marked cooked or eaten, for one that was forgotten: who ate and how much is then updated, and its saved nutrition per 100 g stays; other changes to a past day are corrections (F10a). **When a day ends, its entries' nutrition is saved as it was** (every nutrient's exact values, ranges and the averages used for portions, though a day shows only marks, F6) and is **never recalculated**, even if a recipe, product, category or the stock changes later. Today and future days stay live. Meals count whether or not they were marked cooked: the plan is the record. Days are saved from the first day someone in the household has nutrition on, with the grams of the people who have it on ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-which-days-and-whose-grams-are-saved)). Each day is judged against the targets the person had **on that day** (I1).
 
 ### F10a. Correcting a past day
 **M** · For: [Organiser], [Nutrition tracker]
@@ -77,7 +79,7 @@ Change who ate an entry and how many grams, or add or remove an entry. Existing 
 ### F11. Accuracy note
 **M** · For: [Nutrition tracker]
 
-Each person's totals say what they rest on: plates eyeballed vs weighed, recipes with a weighed finished weight vs "estimated" weights, **generic ingredients** (categories rather than products) whose nutrition is a range, ingredients with an **assumed density** (B8a), and ingredients without an amount (E1c, e.g. "salt to taste") that aren't counted. Users know how far to trust the numbers.
+Each person's week says what its totals rest on: plates eyeballed vs weighed, recipes with a weighed finished weight vs "estimated" weights, **generic ingredients** (categories rather than products) whose nutrition is a range, ingredients with an **assumed density** (B8a), and ingredients without an amount (E1c, e.g. "salt to taste") that aren't counted. Users know how far to trust the numbers.
 
 ### F14. A meal from a template
 **M** · For: [Organiser], [Nutrition tracker]

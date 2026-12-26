@@ -5,8 +5,8 @@ Part of the [personas](../README.md). Builds on: [Member](../generic/member.md),
 **Who:** lives with [Alex](alex.md) and eats the meals Alex plans, in their own portion. Sam has nutrition on and wants **exact values rather than ranges**, so unlike most members they sometimes edit a recipe. They are the Sam of PRD journeys 4 and 6a.
 
 ## A week with Gramstock
-- **Every day:** opens Today to see their portion ("plate 300 g") and their running totals (H1).
-- **Tuesday:** skips dinner, so the next day they correct the past day: they come off that meal and their totals change; stock doesn't (F10a).
+- **Every day:** opens Today to see their portion ("plate 300 g") (H1).
+- **Tuesday:** skips dinner, so the next day they correct the past day: they come off that meal and their week's totals change; stock doesn't (F10a).
 - **Once:** sees the brownie shown as a range because it uses "Chocolate, any", and edits the ingredient to the one bar the household buys. From then on it shows one value (E1b, journey 6a). Nobody asked them to.
 - **When a milk runs out:** scans the carton out, which keeps stock right (D8).
 

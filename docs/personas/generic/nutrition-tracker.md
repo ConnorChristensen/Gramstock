@@ -8,11 +8,12 @@ Part of the [personas](../README.md).
 
 ## What they need
 - **Their own portion of a shared meal**, in grams, set so their day balances toward their targets ([F3](../../features/f-week-planner/prd.md)). Nutrition apps are built for one person and don't plan one meal with different portions for different people ([PRD section 1](../../prd.md#1-problem)).
-- **Day and week totals against their own targets** ([F6](../../features/f-week-planner/prd.md), [I1](../../features/i-targets-and-guidelines/prd.md)), without keeping a food diary: the plan is the record.
+- **A balanced week against their own targets,** with a rough mark per day to see which one to change ([F6](../../features/f-week-planner/prd.md), [I1](../../features/i-targets-and-guidelines/prd.md)), without keeping a food diary: the plan is the record.
 - **Honest numbers.** A generic ingredient gives a range, an unknown value is shown as unknown and never as zero, and the accuracy note says what the totals rest on ([E6](../../features/e-recipes-and-nutrition/prd.md), [F11](../../features/f-week-planner/prd.md)). A Tandoor pain point: an ingredient with known nutrition was dropped from a dish's total because its amount was in ml ([decision](../../decisions/foods.md)).
 - **Accuracy at the level they choose.** Some weigh their plate and make every recipe ingredient a specific product, to get one exact value; others eyeball portions and accept a range. The app supports both and nags neither ([E1b](../../features/e-recipes-and-nutrition/prd.md), journey 6a).
 
 ## What they don't need
+- Exact figures per day, which invite fine-tuning every meal ([F6](../../features/f-week-planner/prd.md)).
 - A food diary beside the plan: a snack or meal that wasn't planned is logged into today's plan ([F15](../../features/f-week-planner/prd.md)).
 - A diet chosen for them. The built-in WHO guideline fills only the limits the data can check; kcal and macro targets are their own ([I2](../../features/i-targets-and-guidelines/prd.md)).
 
