@@ -19,7 +19,7 @@ const TABS = ["household", "personal"] as const;
  * `household` and `personal` are other modules' cards: the household's come before stock's, the asking person's are on
  * their own tab. Without any personal ones the page is the household's alone.
  */
-export function SettingsView(props: { locale: Locale; household?: ReactNode; personal?: ReactNode }) {
+export function SettingsView(props: { locale: Locale; household?: ReactNode; personal?: ReactNode; open?: string | undefined }) {
   const t = useMemo(() => stockMessages(props.locale), [props.locale]);
   const api = useStockApi();
   const queryClient = useQueryClient();
@@ -33,7 +33,7 @@ export function SettingsView(props: { locale: Locale; household?: ReactNode; per
   const [choice, setChoice] = useState<DateOrder | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [tab, setTab] = useState<(typeof TABS)[number]>("household");
+  const [tab, setTab] = useState<(typeof TABS)[number]>(() => TABS.find((each) => each === props.open) ?? "household");
   const save = useMutation(
     api.stock.updateHouseholdSettings.mutationOptions({
       onSuccess: async (saved) => {

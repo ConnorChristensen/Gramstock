@@ -54,13 +54,15 @@ const filledBowl = {
   ],
 };
 
-function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string } = {}) {
+function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string; nutrition?: unknown } = {}) {
   const writes: { path: string; input: unknown }[] = [];
   const filledFor: unknown[] = [];
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
       const name = path.join(".");
       switch (name) {
+        case "getWeekNutrition":
+          return options.nutrition === undefined ? Promise.reject(new ORPCError("FORBIDDEN", { defined: true, status: 403, data: { code: "nutrition_off" } })) : Promise.resolve(options.nutrition);
         case "getWeek":
           return Promise.resolve({ start: "2026-03-02", end: "2026-03-08", today: "2026-03-04", slots: SLOTS, meals: options.meals ?? [] });
         case "listPeople":
@@ -371,4 +373,60 @@ test("a template is added from its page with its bowl already filled, for a day 
   await waitFor(() => { expect(add.disabled).toBe(false); });
   await user.click(add);
   await waitFor(() => { expect(writes).toMatchObject([{ path: "addBowl", input: { template_id: BOWL, date: "2026-03-04", people: [ALEX, SAM] } }]); });
+});
+
+const PESTO = uuid(20);
+const known = (min: number, max = min) => ({ status: "known", range: { min, max } });
+const on = { status: "on", side: null, could_be: "on" };
+const lacking = { status: "data_missing", missing: [PESTO] };
+const values = { energy_kcal: known(1960, 2130), protein: known(98), fat: known(60), carbohydrate: known(250), fibre: { status: "at_least", range: { min: 12, max: 12 }, missing: [PESTO] }, sugars: known(40), saturated_fat: known(18), salt: known(4) };
+const weekOf = (code: string, mark: unknown) => ({ days: 1, total: code === "energy_kcal" ? { min: 1960, max: 2130 } : { min: 98, max: 98 }, target: code === "energy_kcal" ? 2000 : 100, average: code === "energy_kcal" ? { min: 1960, max: 2130 } : { min: 98, max: 98 }, average_target: code === "energy_kcal" ? 2000 : 100, left_out: [], mark, could_be_over: code === "energy_kcal" });
+const accuracy = { generic: [PESTO], assumed_density: [], to_taste: [] };
+const NUTRITION = {
+  start: "2026-03-02",
+  end: "2026-03-08",
+  reader: { energy_unit: "kcal", on_target_percent: 10, close_percent: 20 },
+  person_ids: [ALEX, SAM],
+  not_saved: ["2026-03-02", "2026-03-03"],
+  days: [{ person_id: ALEX, date: "2026-03-04", values, marks: { energy_kcal: on, protein: { status: "close", side: "under", could_be: "close" }, fat: lacking }, accuracy, causes: [] }],
+  weeks: [
+    {
+      person_id: ALEX,
+      nutrients: { energy_kcal: weekOf("energy_kcal", on), protein: weekOf("protein", on), fat: weekOf("fat", lacking), carbohydrate: weekOf("carbohydrate", on) },
+      per_day: values,
+      mix: { planned: { protein: 0.25, carbohydrate: 0.5, fat: 0.25 }, target: null },
+      ranged_by: [{ food_id: PESTO, adds: { energy_kcal: 170, protein: 0, fat: 0, carbohydrate: 0, fibre: 0, sugars: 0, saturated_fat: 0, salt: 0 } }],
+      accuracy,
+      estimated: [],
+    },
+  ],
+  foods: [{ food_id: PESTO, label: { name: "Test Pesto", brand: null, package_size: null, measure: "g", deleted: false } }],
+};
+
+test("a day has each person's marks and no numbers (F6)", async () => {
+  const { api } = fakeHost({ meals: [meal("2026-03-04")], nutrition: NUTRITION });
+  show(api, <PlanView locale="en" />);
+  const row = await screen.findByRole("group", { name: "Energy and macros" });
+  const day = within(row).getByRole("group", { name: /Wednesday/u });
+  const marks = within(day).getAllByRole("img").map((mark) => mark.getAttribute("aria-label"));
+  expect(marks).toEqual(["Energy: on target", "Protein: slightly below target", "Fat: data missing"]);
+  expect(within(day).getByText("Data missing: Test Pesto")).toBeDefined();
+  expect(`${day.textContent}${marks.join()}`).not.toMatch(/\d/u);
+  expect(within(within(row).getByRole("group", { name: /Monday/u })).getByText("No saved nutrition for this day")).toBeDefined();
+  // One line for a desktop and one for a phone; only one is ever shown.
+  expect(screen.getAllByRole("link", { name: "Change" }).length).toBeGreaterThan(0);
+
+});
+
+test("choosing a person shows their meals in grams and leaves out the reader's line for someone else (F6)", async () => {
+  const user = userEvent.setup();
+  const { api } = fakeHost({ meals: [meal("2026-03-04")], nutrition: NUTRITION });
+  show(api, <PlanView locale="en" />);
+  await user.selectOptions(await screen.findByRole("combobox", { name: "Show plan for" }), "Test Alex");
+  expect(screen.getAllByText("500 g").length).toBeGreaterThan(0);
+  // One line for a desktop and one for a phone; only one is ever shown.
+  expect(screen.getAllByRole("link", { name: "Change" }).length).toBeGreaterThan(0);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Show plan for" }), "Test Sam");
+  expect(screen.queryAllByRole("link", { name: "Change" })).toEqual([]);
+  expect(screen.queryByText("Test Chili")).toBeNull();
 });

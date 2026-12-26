@@ -7,12 +7,15 @@ import { OpenAPILink } from "@orpc/openapi-client/fetch";
 import { expect, test } from "@playwright/test";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { nutritionContract } from "@gramstock/nutrition-contract/routes";
+import { identityContract } from "@gramstock/identity-contract/routes";
+import { plannerContract } from "@gramstock/planner-contract/routes";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { nutritionMessages } from "@gramstock/nutrition-ui/messages";
-import { FoodId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
+import { addDays } from "@gramstock/shared/dates";
+import { FoodId, newId, PackageId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { NUTRITION_HOST_URL } from "../playwright.config.ts";
-import { catalogMessages, recipesMessages, stockMessages, uniqueBarcode, uniqueName } from "./support.ts";
+import { catalogMessages, plannerMessages, recipesMessages, stockMessages, uniqueBarcode, uniqueName } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
@@ -26,6 +29,10 @@ const nutrition: ContractRouterClient<typeof nutritionContract> = createORPCClie
 const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new OpenAPILink(stockContract, { url: `${NUTRITION_HOST_URL}/stock` }));
 
 const recipes: ContractRouterClient<typeof recipesContract> = createORPCClient(new OpenAPILink(recipesContract, { url: `${NUTRITION_HOST_URL}/recipes` }));
+
+const planner: ContractRouterClient<typeof plannerContract> = createORPCClient(new OpenAPILink(plannerContract, { url: `${NUTRITION_HOST_URL}/planner` }));
+
+const identity: ContractRouterClient<typeof identityContract> = createORPCClient(new OpenAPILink(identityContract, { url: `${NUTRITION_HOST_URL}/identity` }));
 
 test.describe.configure({ mode: "serial" });
 
@@ -207,4 +214,67 @@ test("shows a recipe's and a template's nutrition as ranges, naming what has no 
   await page.goto(`/recipes/${recipe_id}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(card).toHaveCount(0);
+});
+
+test("sets targets and sees each day's marks and the week's figures against them (I1, F6)", async ({ page, locale }, testInfo) => {
+  const language = languageOf(locale);
+  const nt = nutritionMessages(language);
+  const t = plannerMessages(language);
+  await setTrackingThroughTheApi(true);
+
+  // 500 g is 2000 kcal, 100 g protein and 250 g carbs; the label has no fat.
+  const food = newId(FoodId);
+  const name = uniqueName("Muesli");
+  await catalog.createFood({ kind: "product", id: food, name, measure: "g", package_size: 500 });
+  const values = [
+    { code: "energy_kcal" as const, per_100: 400, source: "label" as const },
+    { code: "protein" as const, per_100: 20, source: "label" as const },
+    { code: "carbohydrate" as const, per_100: 50, source: "label" as const },
+  ];
+  await nutrition.setFoodValues({ food_id: food, values, expected_updated_at: null });
+  // A week to come of each project's own: a day gone by isn't worked out, and the projects share one plan.
+  const ahead = ["en", "nl", "en-XA", "en-XB", "phone"].indexOf(testInfo.project.name.replace("nutrition-", "")) + 1;
+  const [{ start }, { slots }, people] = await Promise.all([planner.getWeek({}), planner.getSlots(), identity.listPeople({})]);
+  const [person, slot] = [people[0], slots[0]];
+  if (person === undefined || slot === undefined) {
+    throw new Error("no person or slot");
+  }
+  await planner.addEntry({
+    id: newId(PlanEntryId),
+    date: addDays(start, 7 * ahead),
+    slot_id: slot.id,
+    what: { kind: "food", food_id: food },
+    portions: [{ person_id: person.id, grams: 500, origin: "manual" }],
+  });
+
+  await page.goto("/settings?tab=personal");
+  const card = page.getByRole("form", { name: nt("nutrition_title") });
+  const targets = [["energy_kcal", "2000"], ["protein", "100"], ["carbohydrate", "200"], ["fat", "70"]] as const;
+  for (const [code, amount] of targets) {
+    await card.getByRole("textbox", { name: nt(`target_${code}`) }).fill(amount);
+  }
+  await expect(card.getByRole("table")).toContainText("2");
+  // An earlier project saved the same targets; then there is nothing new to keep.
+  await card.getByRole("button", { name: nt("save") }).click();
+  await expect(card.getByText(nt("saved"))).toBeVisible();
+
+  await page.goto("/plan");
+  for (let week = 0; week < ahead; week += 1) {
+    await page.getByRole("button", { name: t("next_week") }).click();
+  }
+  const row = page.getByRole("group", { name: t("nutrition_row"), exact: true });
+  const mark = (nutrient: "energy_kcal" | "protein" | "carbohydrate" | "fat", level: string) => t("mark_label", { nutrient: t(`nutrient_${nutrient}`), level });
+  const marks = [mark("energy_kcal", "on"), mark("protein", "on"), mark("fat", "none"), mark("carbohydrate", "off_over")];
+  await expect(row.getByRole("img")).toHaveCount(4);
+  for (const [index, label] of marks.entries()) {
+    await expect(row.getByRole("img").nth(index)).toHaveAccessibleName(label);
+    expect(label).not.toMatch(/\d/u);
+  }
+  await expect(row).toContainText(t("data_missing", { name: `${name} - 500 g` }));
+  // A day shows marks and no numbers: the only digits are in the name of the food it lacks data for.
+  const lines = (await row.getByRole("group").first().innerText()).split("\n");
+  expect(lines.filter((line) => !line.includes(name)).join(" ")).not.toMatch(/\d/u);
+
+  // Once beside the rings, once on the phone's card; only one is shown.
+  await expect(page.getByText(t("week_person", { name: person.display_name })).filter({ visible: true })).toHaveCount(1);
 });

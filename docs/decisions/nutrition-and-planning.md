@@ -4,6 +4,18 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-26: Choices made while building targets and the plan's totals, not yet confirmed
+- **Decision:** chosen by the builder where no requirement or design said, for the user to confirm or change:
+  - A week's figure against a target counts only the complete days that have that target. A week with targets and no complete day is "data missing".
+  - The rings are drawn only when protein, carbs and fat are all known for the days counted.
+  - The energy target's box is in the person's unit and kept in kcal. A box left as it was keeps its saved amount exactly.
+  - The plan's "Change" link opens settings on the personal tab.
+  - A day gone by says it has no saved nutrition until days are saved (F10).
+- **Alternatives:** averaging every complete day against the average of the targets it has; rings with a gap for what is unknown.
+- **Why:** an average and its target should be of the same days, and a ring of two parts would read as the whole.
+- **Given up:** a day from before a target was set is left out of that week's average.
+- **Affects:** F6, I1.
+
 ## 2026-12-26: Energy is kJ by default in Australia and New Zealand
 - **Decision:** until a person chooses, energy shows in kJ in a household whose country is Australia or New Zealand, and in kcal everywhere else.
 - **Alternatives:** kcal everywhere until chosen.

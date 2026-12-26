@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
 import type { MealWire, WeekViewWire } from "@gramstock/planner-contract/wire";
 import { addDays, LocalDate } from "@gramstock/shared/dates";
-import { PlanEntryId, RecipeId, RecipeTemplateId } from "@gramstock/shared/ids";
+import { PersonId, PlanEntryId, RecipeId, RecipeTemplateId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { PersonMark } from "@gramstock/ui/components/person-mark";
@@ -15,9 +15,13 @@ import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { AddPanel, type Adding } from "./add-panel.tsx";
 import { usePlannerApi } from "./api.tsx";
 import { useNames } from "./food-name.ts";
-import { longDay, shortDay, weekRange } from "./format.ts";
+import { amountText, longDay, shortDay, weekRange } from "./format.ts";
 import { MealPanel } from "./meal-panel.tsx";
 import { plannerMessages, type Locale, type PlannerMessages } from "./messages.ts";
+import { NutritionRow } from "./nutrition-row.tsx";
+import { useWeekNutrition } from "./nutrition.ts";
+import { PersonSelect } from "./person-select.tsx";
+import { WeekSummary } from "./week-summary.tsx";
 
 const PAGE = "flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6";
 
@@ -73,12 +77,29 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
   });
   const [open, setOpen] = useState<PlanEntryId | null>(props.meal);
   const meal = week.meals.find((row) => row.id === open);
+  // Nutrition is there for those who have it on (A4), about those who do.
+  const nutrition = useWeekNutrition(week.start);
+  const me = useQuery(api.identity.getMe.queryOptions()).data;
+  const trackers = people.filter((person) => nutrition.data?.person_ids.includes(person.id));
+  const [chosen, setChosen] = useState<PersonId | null>(null);
+  const one = trackers.find((person) => person.id === chosen) ?? null;
+  const marked = one === null ? trackers : [one];
+  const reader = nutrition.data?.reader;
+  // The percentages are the reader's own, so the line is left out while someone else's plan is shown.
+  const legend =
+    reader === undefined || (one !== null && one.id !== me?.id) || nutrition.data?.days.every((row) => Object.keys(row.marks).length === 0) === true ? null : (
+      <p className="text-xs text-muted-foreground">
+        {t("legend", { near: reader.on_target_percent, close: reader.close_percent })}{" "}
+        <a href="/settings?tab=personal" className="underline underline-offset-4">{t("change")}</a>
+      </p>
+    );
   const dayClass = (date: LocalDate) => (date === day ? "" : "max-md:hidden");
   return (
     <section className={PAGE}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
+          {trackers.length === 0 ? null : <PersonSelect t={t} people={trackers} value={one?.id ?? null} pick={setChosen} />}
           <Button type="button" variant="outline" size="icon" className="size-11" aria-label={t("previous_week")} onClick={() => { props.show(addDays(week.start, -7)); }}>
             <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
           </Button>
@@ -88,6 +109,15 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
           </Button>
         </div>
       </div>
+      {legend === null ? null : <div className="max-md:hidden">{legend}</div>}
+      {nutrition.failed ? (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {t("nutrition_failed")}{" "}
+            <button type="button" className="underline underline-offset-4" onClick={nutrition.retry}>{t("retry")}</button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <nav className="grid grid-cols-7 gap-1 md:hidden" aria-label={t("days")}>
         {days.map((date) => (
           <button key={date} type="button" aria-pressed={date === day} aria-label={longDay(date, locale)} className={`flex min-h-12 flex-col items-center justify-center rounded-lg border text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${date === day ? "border-foreground bg-foreground font-semibold text-background" : date === week.today ? "border-foreground" : ""}`} onClick={() => { setTapped(date); }}>
@@ -111,9 +141,9 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
             {days.map((date) => (
               <div key={date} role="group" aria-label={`${longDay(date, locale)}, ${slot.name}`} className={`flex min-w-0 flex-col gap-1 md:min-h-20 md:border-s md:p-1 ${dayClass(date)}`}>
                 {week.meals
-                  .filter((row) => row.date === date && row.slot_id === slot.id)
+                  .filter((row) => row.date === date && row.slot_id === slot.id && (one === null || row.portions.some((portion) => portion.person_id === one.id)))
                   .map((row) => (
-                    <MealCard key={row.id} t={t} locale={locale} meal={row} people={people} past={date < week.today} open={() => { setOpen(row.id); }} />
+                    <MealCard key={row.id} t={t} locale={locale} meal={row} people={people} only={one} past={date < week.today} open={() => { setOpen(row.id); }} />
                   ))}
                 {date < week.today || slot.archived_at !== null ? null : (
                   <Button type="button" variant="ghost" className="h-11 w-full border border-dashed text-muted-foreground" aria-label={t("add_to", { day: longDay(date, locale), slot: slot.name })} onClick={() => { setAdding({ date, slot: slot.id, choose: false, recipe: null }); }}>
@@ -124,6 +154,12 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
             ))}
           </div>
         ))}
+        {nutrition.data === undefined ? null : (
+          <>
+            <NutritionRow t={t} locale={locale} data={nutrition.data} days={days} people={marked} named={one === null} dayClass={dayClass} />
+            <WeekSummary t={t} locale={locale} data={nutrition.data} end={week.end} people={marked} named={one === null} legend={legend} />
+          </>
+        )}
       </div>
       {adding === null ? null : (
         <AddPanel
@@ -151,7 +187,7 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
 
 const KIND_ICON = { cook: CookingPot, from_batch: Package, food: Apple };
 
-function MealCard(props: { t: PlannerMessages; locale: string; meal: MealWire; people: readonly PersonRecord[]; past: boolean; open: () => void }) {
+function MealCard(props: { t: PlannerMessages; locale: string; meal: MealWire; people: readonly PersonRecord[]; only: PersonRecord | null; past: boolean; open: () => void }) {
   const { t, meal } = props;
   const names = useNames(props.locale);
   const eaters = meal.portions.flatMap((portion) => props.people.find((person) => person.id === portion.person_id) ?? []);
@@ -161,10 +197,14 @@ function MealCard(props: { t: PlannerMessages; locale: string; meal: MealWire; p
   return (
     <button type="button" data-slot="meal" className={`flex w-full min-w-0 flex-col gap-1 rounded-lg border bg-card p-2 text-start text-sm outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 ${props.past ? "opacity-60" : ""}`} onClick={props.open}>
       <span className="flex flex-wrap items-center gap-1">
-        {eaters.map((person) => (
-          <PersonMark key={person.id} name={person.display_name} colour={person.colour} className="size-5 text-[0.625rem]" />
-        ))}
-        <span className="sr-only">{t("eaters", { names: new Intl.ListFormat(props.locale).format(eaters.map((person) => person.display_name)) })}</span>
+        {props.only !== null ? null : (
+          <>
+            {eaters.map((person) => (
+              <PersonMark key={person.id} name={person.display_name} colour={person.colour} className="size-5 text-[0.625rem]" />
+            ))}
+            <span className="sr-only">{t("eaters", { names: new Intl.ListFormat(props.locale).format(eaters.map((person) => person.display_name)) })}</span>
+          </>
+        )}
         <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="sr-only">{kind}</span>
         {meal.done ? (
@@ -176,6 +216,11 @@ function MealCard(props: { t: PlannerMessages; locale: string; meal: MealWire; p
       </span>
       <bdi className={`break-words ${meal.label.deleted ? "line-through" : "font-medium"}`}>{names.meal(meal.label)}</bdi>
       {meal.label.deleted ? <span className="sr-only">{t("deleted")}</span> : null}
+      {props.only === null ? null : meal.portions.filter((portion) => portion.person_id === props.only?.id).map((portion) => (
+        <span key={portion.person_id} className="text-xs text-muted-foreground">
+          <bdi>{props.only?.display_name}</bdi> {amountText(portion.grams, meal.label.measure, props.locale)}
+        </span>
+      ))}
       {meal.unconverted ? <span className="text-xs text-muted-foreground">{t("unconverted_short")}</span> : null}
       {missing === 0 ? null : (
         <span className="flex items-center gap-1 text-xs text-amber-800 dark:text-amber-300">
