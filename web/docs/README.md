@@ -8,8 +8,8 @@ The screens themselves live in the modules' `ui/` packages (ERD section 10, rule
 The product owner draws the screens in Claude Design ([decision](../../docs/decisions/product.md#2026-12-23-screens-are-designed-in-claude-design-and-kept-as-pictures-in-webdocsdesign)). **Every design is settled:** build what it shows, and ask before going beyond it or changing it.
 
 - **[design/](design/)** holds a PNG of each design, committed, in one folder for desktop designs and one for phone designs. A file's name is the design's title.
-- **The source** is the owner's Claude Design project "Gramstock" (artifact `84164a18-19cb-4842-a7c7-18c3f8eaa931`), which only the owner can open. Its `project/*.dc.html` files are the same designs as HTML; `project/canvas.json` gives each file's title, so `Main.dc.html` is "Stock, by smallest category (default)". An agent working for the owner may download them into `design/html/`, which git ignores: the text and the markup are quicker to read exactly than a picture. They are never committed; the PNGs are the record.
-- **Changing a design** is done by the owner in Claude Design, followed by a fresh PNG here. An agent proposes changes; it doesn't edit the designs unless asked.
+- **The source** is the owner's Claude Design project "Gramstock" (artifact `84164a18-19cb-4842-a7c7-18c3f8eaa931`), which only the owner can open. Its `project/*.dc.html` files are the same designs as HTML; `project/canvas.json` gives each file's title, so `Main.dc.html` is "Stock, by smallest category (default)". Updating the pictures leaves a copy of them in `design/html/`, which git ignores: the text and the markup are quicker to read exactly than a picture. They are never committed; the PNGs are the record.
+- **Changing a design** is done by the owner in Claude Design. When they say so, Claude redraws the pictures that changed, following [design/README.md](design/README.md). An agent proposes changes; it doesn't edit the designs unless asked.
 
 | Folder | What it shows |
 |---|---|
