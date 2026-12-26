@@ -134,7 +134,7 @@ Food-group content for guideline flags (F7: grams of fruit and veg).
 |---|---|---|
 | dish_id | id → nutrition_snapshot_dish | |
 | food_group_id | id → nutrition_food_group | primary key with `dish_id` |
-| grams_per_100 | decimal | |
+| min, avg, max | decimal | grams of the group per 100 g of the dish; equal when exact. A category holding foods in and out of the group gives a range |
 
 `food_group_id` is the group's code (`fruit_veg`, [I](../i-targets-and-guidelines/erd.md)).
 

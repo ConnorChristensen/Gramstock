@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-26: A dish's food-group grams are saved as a range
+- **Decision:** the grams of a food group per 100 g are saved with cooked batches and ended days as a minimum, average and maximum.
+- **Alternatives:** one number, the average.
+- **Why:** a category may hold foods in and out of the group, and a flag that could go either way must stay so once the day is saved.
+- **Given up:** three columns where one would do for most dishes.
+- **Affects:** E4, F7, F10; `nutrition_cook_group`, `nutrition_snapshot_group`.
+
 ## 2026-12-26: A day shows rough marks, the week shows the numbers
 - **Decision:** a day shows each person only a mark for energy, protein, carbs and fat (on target, close, off, or data missing with the food that lacks a value), and no nutrition numbers. The figures, ranges, guideline flags and accuracy notes are shown for the week. This limits the screens only: each day's exact values are still calculated, saved when the day ends, and returned by the API.
 - **Alternatives:** (1) each day in full, in a panel behind its marks. (2) Not calculating or keeping daily values at all.

@@ -49,7 +49,7 @@ If the whole range of the week is on one side of a target, it is judged as norma
 ### F7. Guideline flags
 **M** · For: [Nutrition tracker]
 
-Guideline flags per person **for the week**, from the built-in guideline (I2) (salt, saturated and total fat as a share of energy, fibre, grams of fruit and veg). The average per day, over the days with a meal planned for the person, is compared with their daily limits and minima; a share of energy is that of the week's energy. No day is flagged. Fibre, salt, sugars and saturated fat are shown with them. **Unknown is not low:** with part of a nutrient unknown (F6), a limit is flagged only if the known part already exceeds it, and a minimum is met only if the known part already reaches it; otherwise the flag says "not checked" and names the foods missing the value.
+Guideline flags per person **for the week**, from the built-in guideline (I2) (salt, saturated and total fat as a share of energy, fibre, grams of fruit and veg). The average per day, over the days with a meal planned for the person, is compared with their daily limits and minima; a share of energy is that of the week's energy. No day is flagged. A category holding foods in and out of a food group counts as a range, saved days included, so a flag can say it could go either way. Fibre, salt, sugars and saturated fat are shown with them. **Unknown is not low:** with part of a nutrient unknown (F6), a limit is flagged only if the known part already exceeds it, and a minimum is met only if the known part already reaches it; otherwise the flag says "not checked" and names the foods missing the value.
 
 ### F8. Mark an entry cooked
 **M** · For: [Organiser], [Member]

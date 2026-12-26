@@ -169,7 +169,7 @@ A batch's nutrition per 100 g, saved when it's cooked (E4, D12), so leftovers ke
 
 The values are the recipe's at the start of the cook, **before stock is deducted**, since using up a package can change a category's range; they use the finished weight as the cook leaves it (E2). A batch cooked before nutrition was installed has no rows, and its leftovers take the recipe's live values.
 
-Plus what the values rest on, in `nutrition_cook` (`cook_id`, and `weight_estimated`, `has_generic`, `excluded_to_taste`, `assumed_density` and `missing` as in [`nutrition_snapshot_dish`](../f-week-planner/erd.md#nutrition_snapshot_dish)), and the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id`, `food_group_id`, `grams_per_100`).
+Plus what the values rest on, in `nutrition_cook` (`cook_id`, and `weight_estimated`, `has_generic`, `excluded_to_taste`, `assumed_density` and `missing` as in [`nutrition_snapshot_dish`](../f-week-planner/erd.md#nutrition_snapshot_dish)), and the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id`, `food_group_id`, `min`, `avg`, `max`; a category holding foods in and out of the group gives a range).
 
 **Deleted when no longer needed,** so these rows don't pile up: at the day-end workflow, nutrition deletes a cook's rows once (1) stock has no live package from that cook (all eaten or binned) and (2) every plan day that ate from it has been saved (F10 copies the values into the day's snapshot). No new foods are created per cook: every batch of a recipe is the same output product; only these values are per cook.
 
