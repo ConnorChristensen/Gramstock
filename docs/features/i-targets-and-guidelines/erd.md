@@ -47,7 +47,7 @@ I1.
 | person_id | ref → identity.person | |
 | nutrient_code | text → nutrition_nutrient, null | one of these two is set |
 | food_group_code | text → nutrition_food_group, null | |
-| kind | enum(target, min, max) | kcal, carbohydrate and fat are targets; protein, fibre and fruit and veg are minima; sugars, saturated fat, total fat and salt are maxima. Fat can have both a target and a maximum |
+| kind | enum(target, min, max) | kcal, protein, carbohydrate and fat are targets; fibre and fruit and veg are minima; sugars, saturated fat, total fat and salt are maxima. Fat can have both a target and a maximum |
 | amount | decimal, null | per day; null = no target from this day on |
 | unit | enum(absolute, percent_energy) | absolute = the nutrient's unit, or grams for a food group; a share of energy is for saturated fat and total fat |
 | origin | enum(guideline, manual) | |
