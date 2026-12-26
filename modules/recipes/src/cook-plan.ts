@@ -2,7 +2,7 @@
 // `cookable.ts`, as "cookable now" does it), stock does a dry run over it, and the result is turned round to
 // one entry per package, with what the screen needs to say about each and about the leftovers.
 import type { CookStockPlan, LeftoverPlan, PlannedPackage } from "@gramstock/recipes-contract/inputs";
-import type { IngredientRecord, RecipeRecord } from "@gramstock/recipes-contract/records";
+import type { RecipeRecord } from "@gramstock/recipes-contract/records";
 import type { StockForRecipes } from "@gramstock/recipes-contract/stock-port";
 import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import type { DateType } from "@gramstock/stock-contract/records";
@@ -16,6 +16,7 @@ import { expand } from "./cookable.ts";
 import type { Dish } from "./cookable.ts";
 import { viaStock } from "./stock-access.ts";
 import { fail } from "./support.ts";
+import type { UsableLine } from "./usable.ts";
 
 export interface Kitchen {
   readonly dishes: ReadonlyMap<FoodId, Dish>;
@@ -70,7 +71,7 @@ export async function cookStockPlan(
   stock: StockForRecipes,
   kitchen: Kitchen,
   recipe: RecipeRecord,
-  ingredients: readonly IngredientRecord[],
+  ingredients: readonly UsableLine[],
   without: readonly PackageId[],
   now: Timestamp,
 ): Promise<CookStockPlan> {

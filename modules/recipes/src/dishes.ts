@@ -10,12 +10,16 @@ import { loopFrom } from "./loops.ts";
 import type { Uses } from "./loops.ts";
 import type { Meal } from "./meals.ts";
 import { fail, positiveGrams } from "./support.ts";
+import type { UsableRow } from "./usable.ts";
 import { finishedWeightOf, scaled, scaledIngredient } from "./weight.ts";
 
 /** A recipe that isn't deleted, with its ingredients in step order. */
 export interface StandingRecipe {
   readonly recipe: RecipeRecord;
-  readonly ingredients: IngredientRecord[];
+  /** The stored rows, to say and search what it holds. */
+  readonly rows: readonly IngredientRecord[];
+  /** What to calculate with. */
+  readonly ingredients: UsableRow[];
 }
 
 /** F14: made for one meal from a template. It is no recipe of the household: not listed, and nothing is made from it. */
@@ -36,7 +40,7 @@ export function dishesOf(recipes: readonly StandingRecipe[]): Map<FoodId, Dish> 
 }
 
 /** The amounts for a batch of `target`, refused if one is more than can be held. */
-export function scaledTo(ingredients: readonly IngredientRecord[], target: Grams, finished: Grams): IngredientRecord[] {
+export function scaledTo(ingredients: readonly UsableRow[], target: Grams, finished: Grams): UsableRow[] {
   if (ingredients.some((ingredient) => scaled(ingredient.amount, target, finished) > MAX_AMOUNT * 1000)) {
     return fail({ code: "invalid_amount", field: "target_g", reason: "amount_too_large" });
   }

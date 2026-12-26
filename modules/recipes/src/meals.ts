@@ -5,17 +5,17 @@
 // A meal takes its optional ingredients when they are there, as cooking does (D11), but is never short of one.
 // A short meal still takes what there is, so a later meal isn't called covered by food this one would use.
 import type { MealCheck } from "@gramstock/recipes-contract/inputs";
-import type { IngredientRecord } from "@gramstock/recipes-contract/records";
 import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import type { FoodId } from "@gramstock/shared/ids";
 import { shareOut } from "@gramstock/shared/share";
 import { checkBatch, expand } from "./cookable.ts";
 import type { Dish } from "./cookable.ts";
+import type { UsableLine } from "./usable.ts";
 
 /** A batch's ingredients at its size, or one food eaten as it is, or a meal nothing can be said about. */
 export type Meal =
-  | { readonly id: string; readonly ingredients: readonly IngredientRecord[] }
+  | { readonly id: string; readonly ingredients: readonly UsableLine[] }
   | { readonly id: string; readonly ingredients: null; readonly food_id: FoodId; readonly amount: number }
   | { readonly id: string; readonly unknown: true };
 

@@ -49,6 +49,8 @@ import type { Uses } from "./loops.ts";
 import { viaStock } from "./stock-access.ts";
 import { createTemplates, partsToFill, standingTemplates, withoutDeleted } from "./templates.ts";
 import { fail, nextVersion, parseInput, positiveAmount, positiveGrams, requirePermission } from "./support.ts";
+import { usableLines } from "./usable.ts";
+import type { UsableRow } from "./usable.ts";
 import { finishedWeightOf, ingredientSum } from "./weight.ts";
 
 export interface RecipesOptions {
@@ -194,7 +196,8 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       for (const recipe of await tx.listRecipes()) {
         if (recipe.archived_at === null) {
           const steps = await tx.listSteps(recipe.id);
-          rows.push({ recipe, ingredients: inStepOrder(steps, await tx.listIngredients(recipe.id)) });
+          const stored = inStepOrder(steps, await tx.listIngredients(recipe.id));
+          rows.push({ recipe, rows: stored, ingredients: usableLines(recipe, stored) });
         }
       }
       return rows;
@@ -209,7 +212,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   }
 
   /** What one ingredient line says about stock. */
-  function lineStock(line: IngredientRecord, batch: Batch, stock: ReadonlyMap<FoodId, AvailableView>): LineStock {
+  function lineStock(line: UsableRow, batch: Batch, stock: ReadonlyMap<FoodId, AvailableView>): LineStock {
     const view = stock.get(line.food_id);
     if (view === undefined || view.status === "not_stocked") {
       return { status: "not_stocked", ingredient_id: line.id };
@@ -237,7 +240,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       recipe: contents.recipe,
       steps: [...contents.steps],
       ingredients: [...contents.ingredients],
-      finished: finishedWeightOf(contents.recipe, contents.ingredients),
+      finished: finishedWeightOf(contents.recipe, usableLines(contents.recipe, contents.ingredients)),
       loop,
       last_cook: lastCook,
     };
@@ -263,9 +266,9 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   }
 
   /** The dishes and stock a batch of one recipe can draw on. */
-  async function kitchenFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: IngredientRecord[], counting: Counting) {
+  async function kitchenFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: UsableRow[], counting: Counting) {
     const others = (await standing()).filter((row) => row.recipe.id !== recipe.id && !isBowl(row.recipe));
-    return kitchen(context, source, [...others, { recipe, ingredients }], counting);
+    return kitchen(context, source, [...others, { recipe, rows: ingredients, ingredients }], counting);
   }
 
   /** The rows a save asks for. Every ingredient's food must exist and be in the food list. */
@@ -477,11 +480,11 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       const byName = new Intl.Collator(context.locale);
       return stored
         .sort((a, b) => byName.compare(a.recipe.name, b.recipe.name) || (a.recipe.id < b.recipe.id ? -1 : 1))
-        .map(({ recipe, ingredients }) => ({
+        .map(({ recipe, rows, ingredients }) => ({
           recipe,
           finished: finishedWeightOf(recipe, ingredients),
           loop: loopFrom(uses, recipe.id),
-          food_ids: [...new Set(ingredients.map((ingredient) => ingredient.food_id))],
+          food_ids: [...new Set(rows.map((row) => row.food_id))],
           last_cook: lastCookOf(cooks.filter((cook) => cook.recipe_id === recipe.id)),
         }));
     },
@@ -498,7 +501,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       if (finished === null) {
         return fail({ code: "no_finished_weight", recipe_id: input.id });
       }
-      return { recipe_id: input.id, target_g: target, ingredients: scaledTo(view.ingredients, target, finished) };
+      return { recipe_id: input.id, target_g: target, ingredients: scaledTo(usableLines(view.recipe, view.ingredients), target, finished) };
     },
 
     async cookableNow(context) {
@@ -534,10 +537,11 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       }
       const view = await read(context, input.id);
       const finished = view.finished.weight_g;
-      if (view.loop !== null || view.ingredients.length === 0 || finished === null) {
+      const usable = usableLines(view.recipe, view.ingredients);
+      if (view.loop !== null || usable.length === 0 || finished === null) {
         return null;
       }
-      const ingredients = target === null ? view.ingredients : scaledTo(view.ingredients, target, finished);
+      const ingredients = target === null ? usable : scaledTo(usable, target, finished);
       const { dishes, stock: views } = await kitchenFor(context, stock, view.recipe, ingredients, COOKABLE);
       const batch = checkBatch(ingredients, dishes, views);
       return { recipe_id: input.id, lines: ingredients.map((line) => lineStock(line, batch, views)), missing: [...batch.missing] };
@@ -569,7 +573,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       const target = input.target_g === null ? null : positiveGrams(input.target_g, "target_g");
       const view = await readCookable(context, input.id);
       const finished = view.finished.weight_g;
-      let { ingredients } = view;
+      let ingredients = usableLines(view.recipe, view.ingredients);
       if (target !== null) {
         if (finished === null) {
           return fail({ code: "no_finished_weight", recipe_id: input.id });
