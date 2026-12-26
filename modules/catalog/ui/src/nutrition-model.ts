@@ -40,29 +40,40 @@ export function nutrientText(value: NutrientValue | undefined, code: NutrientCod
   return numberText(isEnergyInKj(code, unit) ? rounded(value.per_100 * KJ_PER_KCAL, 1) : value.per_100, locale);
 }
 
-/** What the boxes say, in the order of the boxes. A box left as it was keeps its saved value and where it came from. */
+/**
+ * What the boxes say, in the order of the boxes. A box left as it was keeps its saved value and where it came from, or
+ * else what a lookup `suggested`. A value from anywhere but the pack is `manual` once it is typed over.
+ */
 export function readNutrients(
   typed: TypedNutrients,
   saved: readonly NutrientValue[],
   options: { readonly unit: EnergyUnit; readonly measure: Measure; readonly locale: string },
+  suggested: readonly NutrientValue[] = [],
 ): { readonly values: readonly NutrientValue[]; readonly errors: Partial<Readonly<Record<NutrientCode, NutrientError>>> } {
   const values: NutrientValue[] = [];
   const errors: Partial<Record<NutrientCode, NutrientError>> = {};
   for (const code of NUTRIENT_BOXES) {
-    const before = saved.find((value) => value.code === code);
+    const kept = saved.find((value) => value.code === code);
+    const before = kept ?? suggested.find((value) => value.code === code);
     const text = typed[code]?.trim();
+    // 100 ml can weigh more than 100 g, so only a food measured in grams has a most.
+    const factor = isEnergyInKj(code, options.unit) ? KJ_PER_KCAL : 1;
+    const max = rounded(mostPer100g(code) * factor, 1);
     if (text === undefined || text === nutrientText(before, code, options.unit, options.locale)) {
-      if (before !== undefined) {
-        values.push(before);
+      if (before === undefined) {
+        continue;
       }
+      // Volunteers type the source's figures in, so a suggested one is checked like a typed one.
+      if (kept === undefined && options.measure === "g" && before.per_100 > mostPer100g(code)) {
+        errors[code] = { code: "nutrient_too_large", max };
+        continue;
+      }
+      values.push(before);
       continue;
     }
     if (text === "") {
       continue;
     }
-    // 100 ml can weigh more than 100 g, so only a food measured in grams has a most.
-    const factor = isEnergyInKj(code, options.unit) ? KJ_PER_KCAL : 1;
-    const max = rounded(mostPer100g(code) * factor, 1);
     if (!/^\d{1,7}([.,]\d{1,3})?$/u.test(text)) {
       errors[code] = { code: "nutrient_invalid", max };
       continue;
@@ -72,7 +83,7 @@ export function readNutrients(
       errors[code] = { code: "nutrient_too_large", max };
       continue;
     }
-    values.push({ code, per_100, source: "label" });
+    values.push({ code, per_100, source: before === undefined || before.source === "label" ? "label" : "manual" });
   }
   return { values, errors };
 }

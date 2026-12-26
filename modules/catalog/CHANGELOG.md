@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- UI: a new food from a barcode has its label's values filled in, says when carbohydrate needs a look at the package, and keeps where it came from (B3, D3, L11).
 - Contract version 0.9.0: where a food was filled in from (`catalog_external_ref`: source, ID there, the name's language and the source's categories), with `setExternalRef` and `externalRefs` (B13, D3). A new table, with a migration.
 - UI: the food form has the density, showing what its categories give it or that they disagree (B6, B8).
 - Contract version 0.8.0: a food has a density (`density_g_per_ml`, `density_source`), typed when it is made or edited, and `densities` gives the one that applies to each food, inherited from its categories (B6, B8). Two new columns, with a migration.

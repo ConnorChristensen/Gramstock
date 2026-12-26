@@ -2,10 +2,12 @@
 // The "Nutrition per 100 g" box of the food form (B3): only for a product that isn't a recipe's dish, only to a person
 // with nutrition on (A4), and only where nutrition is installed. Left out, never greyed (principle 13).
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FoodValuesWire } from "@gramstock/nutrition-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
+import type { SuggestedNutrition } from "@gramstock/shared/barcode-lookup";
 import type { Timestamp } from "@gramstock/shared/dates";
+import { formatNutrient } from "@gramstock/shared/format-nutrient";
 import type { FoodId } from "@gramstock/shared/ids";
 import type { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
@@ -13,7 +15,7 @@ import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
 import { useCatalogApi } from "./api.tsx";
 import type { CatalogMessages } from "./messages.ts";
-import { NUTRIENT_BOXES, nutrientText, readNutrients, sameNutrients, type NutrientError, type TypedNutrients } from "./nutrition-model.ts";
+import { NUTRIENT_BOXES, nutrientText, readNutrients, sameNutrients, type NutrientError, type NutrientValue, type TypedNutrients } from "./nutrition-model.ts";
 
 /** What the save sends to nutrition. */
 export interface NutritionWrite {
@@ -22,15 +24,17 @@ export interface NutritionWrite {
 }
 
 const NO_VALUES: FoodValuesWire["values"] = [];
+const NOTHING_SUGGESTED: readonly NutrientValue[] = [];
 
 /** In place of a query that can't be asked (nutrition isn't installed, or the food is new): it never runs. */
 const NOT_ASKED = ["nutrition", "not asked"];
 
 /**
  * The boxes' state. `foodId` is the food being edited, or null for a new one; `applies` says whether this food can have
- * values at all.
+ * values at all. `suggestion` is what a barcode lookup found, for a new food (B3): it fills the boxes nobody typed in,
+ * while the food is in the measure the values are per 100 of.
  */
-export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boolean; locale: string; justSaved: boolean }) {
+export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boolean; locale: string; justSaved: boolean; measure: Measure; suggestion: SuggestedNutrition | null }) {
   const api = useCatalogApi().nutrition;
   const settings = useQuery({
     queryKey: api?.getSettings.queryKey() ?? NOT_ASKED,
@@ -51,21 +55,28 @@ export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boo
   const ready = shown && (foodId === null || opened !== undefined);
   const unit = settings.data?.energy_unit ?? "kcal";
   const saved = opened?.values ?? NO_VALUES;
+  const suggestion = options.suggestion?.per === options.measure ? options.suggestion : null;
+  const suggested: readonly NutrientValue[] = suggestion?.values.map((value) => ({ ...value, source: "open_food_facts" })) ?? NOTHING_SUGGESTED;
+  const textOf = (code: NutrientCode) =>
+    typed[code] ?? nutrientText(saved.find((value) => value.code === code) ?? suggested.find((value) => value.code === code), code, unit, options.locale);
   return {
     shown,
     ready,
     failed: shown && foodId !== null && values.isError && opened === undefined,
     retry: () => { void values.refetch(); },
     unit,
-    text: (code: NutrientCode) => typed[code] ?? nutrientText(saved.find((value) => value.code === code), code, unit, options.locale),
+    text: textOf,
+    /** L11: the lookup's carbohydrate, while its box is empty because nobody knows whether fibre is in it. */
+    carbohydrateToCheck:
+      suggestion?.carbohydrate_unclear == null || textOf("carbohydrate").trim() !== "" ? null : formatNutrient(suggestion.carbohydrate_unclear, "g", options.locale),
     type: (code: NutrientCode, text: string) => { setTyped((current) => ({ ...current, [code]: text })); },
     /** Someone else saved values since the form read them. */
     changedElsewhere: ready && opened !== undefined && values.data !== undefined && values.data.updated_at !== opened.updated_at,
-    read(measure: Measure): { errors: Partial<Readonly<Record<NutrientCode, NutrientError>>>; write: NutritionWrite | null } {
+    read(): { errors: Partial<Readonly<Record<NutrientCode, NutrientError>>>; write: NutritionWrite | null } {
       if (!ready) {
         return { errors: {}, write: null };
       }
-      const read = readNutrients(typed, saved, { unit, measure, locale: options.locale });
+      const read = readNutrients(typed, saved, { unit, measure: options.measure, locale: options.locale }, suggested);
       return { errors: read.errors, write: sameNutrients(read.values, saved) ? null : { values: read.values, expected_updated_at: opened?.updated_at ?? null } };
     },
   };
@@ -80,6 +91,7 @@ export function NutritionFields(props: {
   onToggle: (open: boolean) => void;
 }) {
   const { t, boxes } = props;
+  const checkId = useId();
   if (!boxes.ready && !boxes.failed) {
     return null;
   }
@@ -100,17 +112,26 @@ export function NutritionFields(props: {
           <div className="grid gap-3 sm:grid-cols-2">
             {NUTRIENT_BOXES.map((code) => {
               const error = props.errors[code];
+              const check = code === "carbohydrate" ? boxes.carbohydrateToCheck : null;
               return (
-                <label key={code} className="flex flex-col gap-1 text-sm font-medium">
+                <div key={code} className="flex flex-col gap-1">
+                <label className="flex flex-col gap-1 text-sm font-medium">
                   <span>{t(`nutrient_${code}`)}</span>
                   <span className="flex items-center gap-2">
-                    <Input inputMode="decimal" className="text-end" value={boxes.text(code)} aria-invalid={error !== undefined} onChange={(event) => { boxes.type(code, event.target.value); }} />
+                    <Input inputMode="decimal" className="text-end" value={boxes.text(code)} aria-invalid={error !== undefined} aria-describedby={check === null ? undefined : checkId} onChange={(event) => { boxes.type(code, event.target.value); }} />
                     <span className="w-8 shrink-0 font-normal text-muted-foreground">{code === "energy_kcal" ? boxes.unit : "g"}</span>
                   </span>
                   {error === undefined ? null : (
                     <span role="alert" className="text-sm font-normal text-destructive">{t(`error_${error.code}`, { max: error.max })}</span>
                   )}
                 </label>
+                {/* Outside the label, so it describes the box and is not part of its name. */}
+                {check === null ? null : (
+                  <p id={checkId} className="rounded-md border border-amber-500 bg-amber-100 p-2 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+                    {t("nutrition_carbohydrate_check", { amount: check })}
+                  </p>
+                )}
+                </div>
               );
             })}
           </div>

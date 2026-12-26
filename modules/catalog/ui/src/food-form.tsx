@@ -10,7 +10,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { FoodId as FoodIdSchema, newId, type FoodId } from "@gramstock/shared/ids";
-import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
+import { Alert, AlertDescription, AlertTitle } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
@@ -34,11 +34,12 @@ import {
   type ShelfField,
   type ShelfUnit,
   type Kind,
+  type ParsedForm,
 } from "./food-form-model.ts";
 import { changesOf, dropChildren, existingNode, readGraph, startGraph, type Graph, type GraphNode } from "./food-graph.ts";
 import { FoodTree } from "./food-tree.tsx";
 import { RequiredMark } from "./required-mark.tsx";
-import { changedSinceOpened, newProgress, saveFood, type Original } from "./food-save.ts";
+import { changedSinceOpened, newProgress, saveFood, type Origin, type Original } from "./food-save.ts";
 import type { BarcodeLookup } from "@gramstock/shared/barcode-lookup";
 import { catalogMessages, type CatalogMessages, type Locale } from "./messages.ts";
 import { useFoodName } from "./product-name.ts";
@@ -87,7 +88,9 @@ export function FoodForm(props: {
     const timer = setTimeout(() => { setSaved(null); }, SAVED_MS);
     return () => { clearTimeout(timer); };
   }, [saved]);
-  const [folds, setFolds] = useState<Folds>({ nutrition: false, shelf: false, rare: false });
+  // Open when a lookup filled values in, so they are seen and checked against the package.
+  const filled = props.lookup?.status === "found" && props.lookup.product.nutrition !== null;
+  const [folds, setFolds] = useState<Folds>({ nutrition: filled, shelf: false, rare: false });
   const fold = (patch: Partial<Folds>) => { setFolds((current) => ({ ...current, ...patch })); };
   if (props.foodId === undefined) {
     return <FoodFormBody key={generation} t={t} locale={props.locale} embedded={props.embedded === true} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} lookup={generation === 0 ? props.lookup : undefined} onBarcodeSaved={generation === 0 ? props.onBarcodeSaved : undefined} folds={folds} onFold={fold} justSaved={false} onSaved={setSaved} onAgain={again} />;
@@ -134,9 +137,10 @@ function LookupNote(props: { t: CatalogMessages; locale: Locale; lookup: Barcode
   const other = lookup.product.name !== null && language !== null && language !== new Intl.Locale(locale).language;
   return (
     <Alert>
+      <AlertTitle>{t("lookup_found")}</AlertTitle>
       <AlertDescription>
         <div className="flex flex-col gap-1">
-          <p>{t("lookup_found")}</p>
+          <p>{t("lookup_found_check")}</p>
           {other ? <p>{t("lookup_other_language", { language: new Intl.DisplayNames([locale], { type: "language", fallback: "code" }).of(language) ?? language })}</p> : null}
         </div>
       </AlertDescription>
@@ -277,12 +281,27 @@ function withSuggestion(form: FormState, lookup: BarcodeLookup | undefined, loca
   if (lookup?.status !== "found") {
     return form;
   }
-  const { name, brand, measure, package_size } = lookup.product;
+  const { name, brand, measure, package_size, nutrition } = lookup.product;
   return {
     ...form,
     name: name ?? form.name,
     brand: brand ?? form.brand,
-    ...(measure !== null && package_size !== null ? { measure, packageSize: numberText(package_size, locale) } : {}),
+    // Without a package size to disagree with, the measure is the one the label's values are per 100 of.
+    measure: measure ?? nutrition?.per ?? form.measure,
+    ...(measure !== null && package_size !== null ? { packageSize: numberText(package_size, locale) } : {}),
+  };
+}
+
+/** What to remember of a lookup (B13, D3): only for a product saved with the barcode it was looked up by. */
+function originOf(lookup: BarcodeLookup | undefined, kind: Kind, parsed: ParsedForm, locale: Locale): Origin | null {
+  if (lookup?.status !== "found" || kind !== "product" || !parsed.barcodes.some((barcode) => barcode.code === lookup.product.barcode)) {
+    return null;
+  }
+  const { barcode, name_language, category_tags } = lookup.product;
+  return {
+    external_id: barcode,
+    name_language: name_language === new Intl.Locale(locale).language ? null : name_language,
+    source_categories: category_tags,
   };
 }
 
@@ -348,8 +367,10 @@ function FoodFormBody(props: BodyProps) {
     applies: form.kind === "product" && !(original?.view.kind === "product" && original.view.product.prepared),
     locale,
     justSaved: props.justSaved,
+    measure: form.measure,
+    suggestion: original === null && props.lookup?.status === "found" ? props.lookup.product.nutrition : null,
   });
-  const nutrients = nutrition.read(form.measure);
+  const nutrients = nutrition.read();
   const graphErrors = readGraph(graph);
   const errors: FormErrors = read.ok ? {} : read.errors;
   const shown = (field: string): FormErrorCode | null => (submitted ? (errors[field] ?? null) : null);
@@ -393,7 +414,7 @@ function FoodFormBody(props: BodyProps) {
       }
       await saveFood(
         api,
-        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes: changesOf(graph), nutrition: nutrients.write, original },
+        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes: changesOf(graph), nutrition: nutrients.write, origin: originOf(props.lookup, form.kind, read.value, locale), original },
         progress.current,
       );
     },

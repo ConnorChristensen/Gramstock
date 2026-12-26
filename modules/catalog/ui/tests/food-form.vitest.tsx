@@ -528,7 +528,7 @@ test("a found barcode fills in the name, brand, size and measure, and says to ch
   const host = fakeHost();
   showFromBarcode(host.api, "en", () => Promise.resolve(SUGGESTION));
   expect(screen.getByText("Looking this barcode up on Open Food Facts…")).toBeTruthy();
-  expect(await screen.findByText(/Filled in from Open Food Facts/u)).toBeTruthy();
+  expect(await screen.findByText("Filled in from the barcode")).toBeTruthy();
   expect(screen.getByDisplayValue("Test Cola")).toBeTruthy();
   expect(screen.getByDisplayValue("Testco")).toBeTruthy();
   expect(screen.getByDisplayValue("330")).toBeTruthy();
@@ -595,4 +595,48 @@ test("an empty box is unknown, a 0 is 0, and a comma is a decimal mark in Dutch"
       { code: "salt", per_100: 0, source: "label" },
     ],
   });
+});
+
+/** The suggestion with a label's values, as the lookup passes them on. */
+const WITH_VALUES: BarcodeLookup = {
+  status: "found",
+  product: {
+    ...SUGGESTION.product,
+    name_language: "nl",
+    nutrition: { per: "ml", values: [{ code: "energy_kcal", per_100: 42 }, { code: "sugars", per_100: 10.6 }], carbohydrate_unclear: 45 },
+  },
+};
+
+test("B3, L11: a label's values fill the boxes, with the carbohydrate to check, and save with where they came from", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ nutrition: { tracking: true } });
+  showFromBarcode(host.api, "en", () => Promise.resolve(WITH_VALUES));
+  expect(await screen.findByRole("textbox", { name: /^Energy/u })).toHaveProperty("value", "42");
+  expect(screen.getByRole("textbox", { name: /^Sugars/u })).toHaveProperty("value", "10.6");
+  const carbohydrate = screen.getByRole("textbox", { name: /^Carbohydrate/u });
+  expect(carbohydrate).toHaveProperty("value", "");
+  expect(screen.getByText("The barcode lookup gives 45 g, but not whether that includes fibre. Check the package.")).toBeTruthy();
+  await user.type(carbohydrate, "11");
+  expect(screen.queryByText(/whether that includes fibre/u)).toBeNull();
+  await user.clear(screen.getByRole("textbox", { name: /^Sugars/u }));
+  await user.type(screen.getByRole("textbox", { name: /^Sugars/u }), "11");
+  await pressSave(user, "Save food");
+  await waitFor(() => { expect(host.names()).toContain("setFoodValues"); });
+  expect(host.calls.find((call) => call.path === "setFoodValues")?.input["values"]).toEqual([
+    { code: "energy_kcal", per_100: 42, source: "open_food_facts" },
+    { code: "sugars", per_100: 11, source: "manual" },
+    { code: "carbohydrate", per_100: 11, source: "label" },
+  ]);
+  expect(host.calls.find((call) => call.path === "setExternalRef")?.input).toMatchObject({ source: "open_food_facts", external_id: "5449000000996", name_language: "nl", source_categories: ["en:colas"] });
+});
+
+test("a person with nutrition off saves a scanned product without its values", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ nutrition: { tracking: false } });
+  showFromBarcode(host.api, "en", () => Promise.resolve(WITH_VALUES));
+  await screen.findByDisplayValue("Test Cola");
+  expect(screen.queryByText(/Nutrition per 100/u)).toBeNull();
+  await pressSave(user, "Save food");
+  await waitFor(() => { expect(host.names()).toContain("setExternalRef"); });
+  expect(host.names()).not.toContain("setFoodValues");
 });

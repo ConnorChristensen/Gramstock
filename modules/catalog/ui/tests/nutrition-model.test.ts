@@ -26,3 +26,13 @@ test("what isn't a number with at most three decimals is refused", () => {
     expect(readNutrients({ protein: text }, [], kcal).errors.protein?.code).toBe("nutrient_invalid");
   }
 });
+
+test("a suggested value that 100 g can't hold is refused, not saved", () => {
+  const suggested: NutrientValue[] = [{ code: "protein", per_100: 250, source: "open_food_facts" }];
+  expect(readNutrients({}, [], kcal, suggested)).toEqual({ values: [], errors: { protein: { code: "nutrient_too_large", max: 100 } } });
+});
+
+test("a looked-up value that is typed over becomes manual", () => {
+  const saved: NutrientValue[] = [{ code: "protein", per_100: 3, source: "open_food_facts" }];
+  expect(readNutrients({ protein: "4" }, saved, kcal).values).toEqual([{ code: "protein", per_100: 4, source: "manual" }]);
+});

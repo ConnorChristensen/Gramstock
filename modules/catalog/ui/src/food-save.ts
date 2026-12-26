@@ -32,6 +32,13 @@ export function changedSinceOpened(opened: Original, latest: Original): boolean 
   );
 }
 
+/** Where a new product was filled in from: the barcode looked up, and what the source said that the form has no box for. */
+export interface Origin {
+  readonly external_id: string;
+  readonly name_language: string | null;
+  readonly source_categories: readonly string[];
+}
+
 export interface SaveInput {
   readonly id: FoodId;
   readonly kind: Kind;
@@ -42,6 +49,7 @@ export interface SaveInput {
   readonly changes: Changes;
   /** Null when the values are as they were, or the form has no nutrition boxes. */
   readonly nutrition: NutritionWrite | null;
+  readonly origin: Origin | null;
   /** Null when creating. */
   readonly original: Original | null;
 }
@@ -123,6 +131,11 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
         await catalog.removeBarcode.call({ barcode: barcode.barcode });
       }
     }
+  }
+
+  if (input.origin !== null) {
+    const { external_id, name_language, source_categories } = input.origin;
+    await catalog.setExternalRef.call({ food_id: id, source: "open_food_facts", external_id, name_language, source_categories: [...source_categories] });
   }
 
   if (stock !== null) {
