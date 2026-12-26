@@ -9,7 +9,7 @@ import type { Locale } from "@gramstock/shared/request-context";
 import type { ContextFacts } from "@gramstock/identity/identity";
 
 /** Every module the host mounts: the permissions of the development person are read and write of each. */
-const PERMISSIONS = ["identity:read", "identity:write", "catalog:read", "catalog:write", "stock:read", "stock:write", "recipes:read", "recipes:write", "planner:read", "planner:write"];
+const PERMISSIONS = ["identity:read", "identity:write", "catalog:read", "catalog:write", "stock:read", "stock:write", "recipes:read", "recipes:write", "nutrition:read", "nutrition:write", "planner:read", "planner:write"];
 
 export const DEV_PERSON = PersonId.parse("01900000-0000-7000-8000-000000000002");
 export const DEV_USER = UserId.parse("01900000-0000-7000-8000-000000000003");

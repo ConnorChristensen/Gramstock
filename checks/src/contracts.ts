@@ -13,6 +13,10 @@ import { IdentityError } from "@gramstock/identity-contract/errors";
 import { IdentityEvent } from "@gramstock/identity-contract/events";
 import { HouseholdRecord, PersonRecord } from "@gramstock/identity-contract/records";
 import { IDENTITY_CONTRACT_VERSION, identityContract } from "@gramstock/identity-contract/routes";
+import { NutritionError } from "@gramstock/nutrition-contract/errors";
+import { NutritionEvent } from "@gramstock/nutrition-contract/events";
+import { NUTRITION_CONTRACT_VERSION, nutritionContract } from "@gramstock/nutrition-contract/routes";
+import { FoodValuesWire } from "@gramstock/nutrition-contract/wire";
 import { PlannerError } from "@gramstock/planner-contract/errors";
 import { PlannerEvent } from "@gramstock/planner-contract/events";
 import { PLANNER_CONTRACT_VERSION, plannerContract } from "@gramstock/planner-contract/routes";
@@ -77,6 +81,14 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
       RecipeView: { schema: RecipeViewWire, strategy: "output" },
     },
   });
+  const nutrition = await generator.generate(nutritionContract, {
+    info: { title: "Gramstock nutrition", version: NUTRITION_CONTRACT_VERSION },
+    servers: [{ url: "/nutrition" }],
+    commonSchemas: {
+      NutritionError: { schema: NutritionError, strategy: "output" },
+      FoodValues: { schema: FoodValuesWire, strategy: "output" },
+    },
+  });
   const planner = await generator.generate(plannerContract, {
     info: { title: "Gramstock planner", version: PLANNER_CONTRACT_VERSION },
     servers: [{ url: "/planner" }],
@@ -94,6 +106,8 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
     { path: "modules/stock/contract/events.schema.json", content: json(z.toJSONSchema(StockEvent, { io: "output" })) },
     { path: "modules/recipes/contract/openapi.json", content: json(recipes) },
     { path: "modules/recipes/contract/events.schema.json", content: json(z.toJSONSchema(RecipesEvent, { io: "output" })) },
+    { path: "modules/nutrition/contract/openapi.json", content: json(nutrition) },
+    { path: "modules/nutrition/contract/events.schema.json", content: json(z.toJSONSchema(NutritionEvent, { io: "output" })) },
     { path: "modules/planner/contract/openapi.json", content: json(planner) },
     { path: "modules/planner/contract/events.schema.json", content: json(z.toJSONSchema(PlannerEvent, { io: "output" })) },
   ];
