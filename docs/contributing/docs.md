@@ -50,10 +50,12 @@ Add an entry for every choice that had a real alternative, in the file of [decis
 ## YYYY-MM-DD: <the decision, as a short statement>
 - **Decision:** what was chosen.
 - **Alternatives:** what else was considered.
-- **Why:** the reason. Say "decided by the user" when the product owner made the call.
+- **Why:** what makes this better than the alternatives.
 - **Given up:** what this costs. Every real decision gives something up; if nothing, it isn't a decision.
 - **Affects:** requirement IDs, tables, ERD sections; and any earlier decision it supersedes.
 ```
+
+**A record has to convince on its reasons.** Someone who doubts the choice should be able to read why it is right. Who made it is no evidence of that, so don't write "decided by the user" or name anyone, in the Why or elsewhere. If you don't know the reason, ask for it; don't invent one.
 
 Don't edit an old decision to reverse it. Add a new one that says what it supersedes, and mark the old one's heading with a pointer to the new one.
 
