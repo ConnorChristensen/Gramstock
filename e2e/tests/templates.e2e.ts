@@ -134,7 +134,7 @@ test("a template's page says what the house has for each part, at any multiplier
   await page.getByRole("link", { name: new RegExp(name) }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   const table = page.getByRole("table");
-  await expect(table.getByText(t("part_to_choose", { count: 1 }))).toHaveCount(2);
+  await expect(table.getByText(t("part_to_choose", { count: 1 }))).toHaveCount(1);
   await expect(table.getByRole("row", { name: new RegExp(tofuName) })).toContainText("100");
   // What isn't in the house isn't listed.
   await expect(page.getByText(salmonName)).toHaveCount(0);
@@ -147,7 +147,7 @@ test("a template's page says what the house has for each part, at any multiplier
   await expect(times).toHaveValue("2");
   // 1,000 g of rice isn't enough for twelve bowls of 90 g.
   await times.fill("12");
-  await expect(table.getByText(t("part_not_enough"))).toHaveCount(2);
+  await expect(table.getByText(t("part_not_enough"))).toHaveCount(1);
   await times.fill("x");
   await expect(page.getByText(t("times_error"))).toBeVisible();
   await fits(page);
