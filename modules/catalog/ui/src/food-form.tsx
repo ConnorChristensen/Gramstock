@@ -15,6 +15,7 @@ import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useCatalogApi, type CatalogApi } from "./api.tsx";
+import { CategoryNutrition } from "./category-nutrition.tsx";
 import { NutritionFields, useNutritionBoxes } from "./nutrition-fields.tsx";
 import { errorMessage } from "./errors.ts";
 import {
@@ -714,6 +715,7 @@ function FoodFormBody(props: BodyProps) {
         </div>
       </details>
 
+      {original?.view.kind === "category" ? <CategoryNutrition t={t} locale={locale} foodId={id0} measure={form.measure} foods={foodsQuery.data} /> : null}
     </div>
   );
   return (

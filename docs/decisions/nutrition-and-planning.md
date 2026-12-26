@@ -23,6 +23,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Given up:** energy typed in kJ is rounded to a thousandth of a kcal.
 - **Affects:** A4, B3, L5.
 
+## 2026-12-26: Choices made while building a category's range, not yet confirmed
+- **Decision:** the form says what the designs don't show. A row that had to look past the stock, since the fallback is chosen for each nutrient, says so under its figure. Three more lines stand under the title: without the stock module "From all 3 products you have listed."; with products in stock of which none has values "None in stock has values: …"; and a product with no density is listed as "measured in ml, with no density". A recipe's dish inside a category has no values until recipe nutrition is built. A category that is not saved yet shows nothing.
+- **Alternatives:** one line for the whole range, or "None in stock" whenever the range covers every product.
+- **Why:** either would say something untrue about where a figure comes from.
+- **Given up:** wording nobody has drawn.
+- **Affects:** B5, B5a, B11, the category form.
+
 ## 2026-12-26: A dish's food-group grams are saved as a range
 - **Decision:** the grams of a food group per 100 g are saved with cooked batches and ended days as a minimum, average and maximum.
 - **Alternatives:** one number, the average.
