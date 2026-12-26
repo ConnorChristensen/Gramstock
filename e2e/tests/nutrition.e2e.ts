@@ -7,8 +7,9 @@ import { OpenAPILink } from "@orpc/openapi-client/fetch";
 import { expect, test } from "@playwright/test";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { nutritionContract } from "@gramstock/nutrition-contract/routes";
+import { stockContract } from "@gramstock/stock-contract/routes";
 import { nutritionMessages } from "@gramstock/nutrition-ui/messages";
-import { FoodId, newId } from "@gramstock/shared/ids";
+import { FoodId, newId, PackageId } from "@gramstock/shared/ids";
 import { NUTRITION_HOST_URL } from "../playwright.config.ts";
 import { catalogMessages, stockMessages, uniqueBarcode, uniqueName } from "./support.ts";
 
@@ -20,6 +21,8 @@ function languageOf(locale: string | undefined): Language {
 
 const catalog: ContractRouterClient<typeof catalogContract> = createORPCClient(new OpenAPILink(catalogContract, { url: `${NUTRITION_HOST_URL}/catalog` }));
 const nutrition: ContractRouterClient<typeof nutritionContract> = createORPCClient(new OpenAPILink(nutritionContract, { url: `${NUTRITION_HOST_URL}/nutrition` }));
+
+const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new OpenAPILink(stockContract, { url: `${NUTRITION_HOST_URL}/stock` }));
 
 test.describe.configure({ mode: "serial" });
 
@@ -105,5 +108,49 @@ test("fills a scanned product's values from its label, and lists it as lacking t
   await page.goto("/foods");
   await page.getByRole("button", { name: t("browse_filter_gaps") }).click();
   await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText(t("browse_gap", { nutrient: t("nutrient_protein") }));
+  await setTrackingThroughTheApi(false);
+});
+
+test("shows a category's range from the bars in the house, and widens it with the next one (B5, B5a)", async ({ page, locale }) => {
+  const language = languageOf(locale);
+  const t = catalogMessages(language);
+  await setTrackingThroughTheApi(true);
+  const category = newId(FoodId);
+  await catalog.createFood({ kind: "category", id: category, name: uniqueName("Chocolate"), measure: "g" });
+  const bar = async (energy: number) => {
+    const id = newId(FoodId);
+    await catalog.createFood({ kind: "product", id, name: uniqueName(`Bar ${String(energy)}`), measure: "g", package_size: 100, parents: [{ kind: "existing", id: category }] });
+    await nutrition.setFoodValues({ food_id: id, values: [{ code: "energy_kcal", per_100: energy, source: "label" }], expected_updated_at: null });
+    await stock.setFoodShelfLife({ food_id: id, expected_updated_at: null, date_type: "best_before" });
+    return id;
+  };
+  const first = await bar(510);
+  const second = await bar(600);
+  const addToStock = async (product_id: FoodId) => {
+    await stock.addPackages({ product_id, ids: [newId(PackageId)], date: "2099-01-01" });
+  };
+  // Its accessible name is the title, so it is found apart from the boxes of a product.
+  const section = page.getByRole("region", { name: t("category_nutrition_title", { unit: "g" }) });
+  const energy = (min: number, max: number) => {
+    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+    return `${min === max ? format.format(min) : format.formatRange(min, max)} kcal`;
+  };
+
+  await page.goto(`/foods/${category}`);
+  await expect(section).toContainText(t("category_nutrition_no_stock", { count: 2 }));
+  await expect(section.getByRole("definition").first()).toHaveText(energy(510, 600));
+  await expect(section.getByRole("definition").nth(1)).toHaveText(t("nutrition_unknown"));
+
+  await addToStock(first);
+  await page.reload();
+  await expect(section).toContainText(t("category_nutrition_stock", { count: 1 }));
+  await expect(section.getByRole("definition").first()).toHaveText(energy(510, 510));
+
+  await addToStock(second);
+  await page.reload();
+  await expect(section).toContainText(t("category_nutrition_stock", { count: 2 }));
+  await expect(section.getByRole("definition").first()).toHaveText(energy(510, 600));
+  await section.getByText(t("category_nutrition_used")).click();
+  await expect(section.getByText(energy(600, 600), { exact: true })).toBeVisible();
   await setTrackingThroughTheApi(false);
 });
