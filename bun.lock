@@ -301,6 +301,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/identity-contract": "workspace:*",
         "@gramstock/nutrition-contract": "workspace:*",
         "@gramstock/shared": "workspace:*",
         "@gramstock/ui": "workspace:*",

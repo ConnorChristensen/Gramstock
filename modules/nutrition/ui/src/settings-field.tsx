@@ -12,7 +12,7 @@ import { useNutritionApi } from "./api.tsx";
 import { errorMessage } from "./errors.ts";
 import type { NutritionMessages } from "./messages.ts";
 
-const cardClass = "flex flex-col gap-3 rounded-xl border p-4";
+export const cardClass = "flex flex-col gap-3 rounded-xl border p-4";
 
 export function useSettings() {
   const api = useNutritionApi();
