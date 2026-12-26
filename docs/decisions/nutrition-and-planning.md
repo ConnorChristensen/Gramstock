@@ -19,7 +19,6 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** PRD sections 3 and 4; F6, F6a, F7, F10, F11, H1. Where earlier decisions speak of what a day's total or flag shows, the week shows it.
 
 ## 2026-12-26: How automatic portions are worked out
-- **Status:** proposed, not yet confirmed.
 - **Decision:** for one person and one day, the portions of the recipe meals still to be cooked, and of leftovers from a batch still to be cooked, are chosen together so that the day comes as close as it can to their targets for kcal, protein, carbs and fat. Closeness is the sum of the squared relative misses, kcal counting four times; only targets count, so no minimum or limit changes a portion. A small pull towards an equal share of the energy settles what the targets leave open. The result is rounded to 10 g, and is 10 g when the fixed meals already reach the energy target. It needs an energy target. A single food, leftovers of a cooked batch, and anything cooked, eaten or typed count as fixed.
 - **Alternatives:** (1) one factor for all meals, aimed at the energy target alone. (2) A share of the day per meal slot, set by the household. (3) Sizing single foods too.
 - **Why:** one factor ignores protein, carbs and fat, which F3 names. Shares per slot are a setting nobody asked for. People choose the size of an apple by the apple, and what is left of a cooked batch is what it is. With one meal planned it gives the one huge portion F3 wants.
@@ -27,7 +26,6 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** F3, F14.
 
 ## 2026-12-26: Automatic portions are worked out when the plan is read
-- **Status:** proposed, not yet confirmed.
 - **Decision:** an automatic portion is computed each time the plan is read. The grams stored with it are the last saved result, used when the day can't be balanced or the nutrition module isn't there. Cooking, eating and the day's end store the grams of that moment.
 - **Alternatives:** store the results and rewrite them when a meal, recipe, food, target or the stock changes.
 - **Why:** rewriting needs the planner to follow the events of four modules, and every scan would change rows of the plan, so that a meal someone has open is refused as changed. Values that can be computed aren't stored ([ERD section 6](../erd.md#6-rules-every-module-follows), rule 9).
@@ -42,7 +40,6 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** F6, F6a, I1; `nutrition_person_settings`.
 
 ## 2026-12-26: What a target can be, and who sets it
-- **Status:** proposed, not yet confirmed.
 - **Decision:** kcal, protein, carbs and fat are amounts to aim for. Fibre and fruit and vegetables are minima; salt, saturated fat, total fat and sugars are limits, of which saturated and total fat can be a share of energy. The guideline fills the ones it has when a person turns nutrition on, and there is no built-in number for kcal, protein, carbs, fat or sugars. A removed target is a row without an amount. Each person sets their own, so having targets takes a login; an organiser who wants to track someone else makes an account for them.
 - **Alternatives:** protein as a minimum; every target as a grams amount; organisers setting everyone's, or those of people without a login.
 - **Why:** protein is one of the four amounts a day is balanced on, and eating far more of it than planned is a miss as well. WHO's fat limits are shares of energy, and turning them into grams would freeze them at one day's intake. What someone aims for is their own business. One rule for everyone needs no extra permission and no second screen, and an extra account covers the rest.
@@ -50,7 +47,6 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** A4, I1, I2, `nutrition_target`.
 
 ## 2026-12-26: The known part of a dish counts in totals as "at least"
-- **Status:** proposed, not yet confirmed.
 - **Decision:** when some ingredient lacks a nutrient, the dish's own page says that nutrient is unknown and why (E6), but the part that is known goes into the totals as "at least". It is saved that way with cooked batches and ended days.
 - **Alternatives:** leave the whole dish out of that nutrient's total.
 - **Why:** a stew whose pinch of herbs has no kcal would otherwise take all its energy out of the day, and "at least 300 kcal" would be true but useless. A limit the known part exceeds would go unnoticed.
@@ -58,7 +54,6 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** E6, F6, F7, `nutrition_cook_value`, `nutrition_snapshot_value`.
 
 ## 2026-12-26: Which days, and whose grams, are saved
-- **Status:** proposed, not yet confirmed.
 - **Decision:** days are saved from the first day someone in the household has nutrition on, but not before the day saving was first installed, one after the other, whether or not the meals were marked cooked. A saved day has the grams of the people who had it on. Marking a forgotten meal of a saved day updates who ate and how much; the dish's saved values stay.
 - **Alternatives:** save every household's days, and everyone's grams, in case nutrition is turned on later; also save the days from before saving was installed; count only meals marked cooked.
 - **Why:** what people ate can be health data, so what nobody asked to track isn't kept by nutrition. The plan is the record, and people forget to mark meals. Days from before saving was installed would get values worked out from today's recipes and stock, not their own.
@@ -66,7 +61,6 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** A4, F10, `nutrition_household_settings`, `nutrition_snapshot_day`, `nutrition_snapshot_eaten`.
 
 ## 2026-12-26: A food-group match is worked out, not stored
-- **Status:** proposed, not yet confirmed.
 - **Decision:** whether a food counts as fruit or vegetables is worked out when needed: the household's answer on the food, else what its categories give it, else the built-in rules applied to its source's categories and its name. Only the household's answers are stored.
 - **Alternatives:** store every match as an unconfirmed tag when a food is created.
 - **Why:** foods already in the list would need a job to tag them, and each correction of the rules another. Values that can be computed aren't stored, and ended days keep theirs in the snapshot.
@@ -74,7 +68,6 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** I3, `nutrition_food_group_tag`.
 
 ## 2026-12-26: Nutrition's built-in data is files in the module
-- **Status:** proposed, not yet confirmed.
 - **Decision:** nutrients, the guideline, food groups and match rules are versioned files in the nutrition module, checked when they are loaded, not database tables. USDA's foods are a file of the `usda-fdc` source.
 - **Alternatives:** tables filled by migrations; a shared `data/` folder that the module may not import.
 - **Why:** nobody edits them in use, and a module's folder is complete on its own ([ERD section 10](../erd.md#rules-that-keep-modules-separable)).
@@ -82,7 +75,6 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** [erd.md](../erd.md) sections 8 and 10; I2, I3.
 
 ## 2026-12-26: Nutrition uses the finished weight recipes gives
-- **Status:** proposed, not yet confirmed.
 - **Decision:** nutrition per 100 g divides by the finished weight as the recipes module states it, weighed or estimated. In the estimate a millilitre with no density counts as 1 g. An assumed density makes a line's nutrients a range, but not the weight.
 - **Alternatives:** work out the estimated weight again in nutrition as a range over the assumed densities.
 - **Why:** one recipe has one finished weight: the portions, the batch and the nutrition must agree on it. The estimate already ignores evaporation, which is the larger error, and the recipe says it is estimated.
@@ -90,7 +82,6 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** E3, E4, B8a.
 
 ## 2026-12-26: Nutrient values are stored to 0.001 and calculated unrounded
-- **Status:** proposed, not yet confirmed.
 - **Decision:** a food's value per 100 is stored as whole thousandths of its unit, as amounts are, and more than 3 decimals typed are refused. A source's longer value is rounded when it is suggested. Calculations use ordinary floating-point numbers and round once, to 0.001, when a value is saved or leaves the module.
 - **Alternatives:** exact decimals throughout; 6 decimals.
 - **Why:** labels and USDA give at most a few decimals, and the nutrients on the list are grams and kcal. Unlike stock, nothing is added and subtracted over and over, so no error builds up. A micronutrient added later gets its own unit (mg, µg).

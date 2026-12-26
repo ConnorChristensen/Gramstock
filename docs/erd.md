@@ -187,7 +187,7 @@ erDiagram
 | `id → table` | a foreign key to a table in the same module |
 | `ref → module.table` | the ID of a row in another module, no foreign key: `ref → catalog.food` means a row of `catalog_food` |
 | `text` | UTF-8 string |
-| `decimal` | exact decimal; amounts to 0.001 g/ml, nutrient values per 100 to 0.001 of their unit ([proposed](decisions/nutrition-and-planning.md#2026-12-26-nutrient-values-are-stored-to-0001-and-calculated-unrounded)). An amount is held in code and storage as a whole number of thousandths (an integer, so sums and differences are exact); the HTTP API carries it as a JSON number in g or ml with at most 3 decimals, and refuses more |
+| `decimal` | exact decimal; amounts to 0.001 g/ml, nutrient values per 100 to 0.001 of their unit ([decision](decisions/nutrition-and-planning.md#2026-12-26-nutrient-values-are-stored-to-0001-and-calculated-unrounded)). An amount is held in code and storage as a whole number of thousandths (an integer, so sums and differences are exact); the HTTP API carries it as a JSON number in g or ml with at most 3 decimals, and refuses more |
 | `int` | integer |
 | `bool` | true / false |
 | `date` | calendar date, no time zone |

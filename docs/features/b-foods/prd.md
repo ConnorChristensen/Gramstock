@@ -20,7 +20,7 @@ A category can contain products and other categories, **to any depth**, and any 
 ### B3. What a product carries
 **M** · For: [Organiser], [Nutrition tracker]
 
-Products carry nutrition per 100 g / 100 ml (kcal, protein, carbs, fat, fibre, sugars, saturated fat, salt), a **package size**, and barcodes (a product can have several, and a **multipack's outer barcode adds several packages at once**: scanning a 6-pack of cans adds six cans). They are pre-filled from **Open Food Facts** after confirming; values it worked out from the ingredient list aren't used ([proposed](../../decisions/foods.md#2026-12-26-which-open-food-facts-nutrition-values-are-suggested)). A nutrient left empty is unknown (E6). The food form shows nutrition only to people who have it on (A4).
+Products carry nutrition per 100 g / 100 ml (kcal, protein, carbs, fat, fibre, sugars, saturated fat, salt), a **package size**, and barcodes (a product can have several, and a **multipack's outer barcode adds several packages at once**: scanning a 6-pack of cans adds six cans). They are pre-filled from **Open Food Facts** after confirming; values it worked out from the ingredient list aren't used ([decision](../../decisions/foods.md#2026-12-26-which-open-food-facts-nutrition-values-are-suggested)). A nutrient left empty is unknown (E6). The food form shows nutrition only to people who have it on (A4).
 
 ### B4. Loose products
 **M** · For: [Organiser], [Nutrition tracker]
