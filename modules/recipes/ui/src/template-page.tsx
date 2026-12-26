@@ -123,6 +123,11 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
       found,
       gone: found !== null && found.relies_on === null && found.in_stock === 0 && found.expired !== null,
     });
+    // A part of one food is that food's row, whatever there is of it: there is no heading to say "none" in its place.
+    if (part.kind === "one_food") {
+      const found = stock?.parts.find((other) => other.id === part.id)?.foods;
+      return part.choices.map((choice) => rowOf(choice.food_id, found?.find((each) => each.food_id === choice.food_id) ?? null));
+    }
     if (stock) {
       const allowed = new Set(part.choices.map((choice) => choice.food_id));
       return (stock.parts.find((other) => other.id === part.id)?.foods ?? []).filter((found) => allowed.has(found.food_id) && isListed(found)).map((found) => rowOf(found.food_id, found));
@@ -174,7 +179,7 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
               </thead>
               {parts.map(({ part, name, rows }) => (
                 <tbody key={part.id}>
-                  <PartHeading t={t} part={part} name={name} rows={rows} missing={stock ? stock.missing : undefined} known={Boolean(stock)} />
+                  {part.kind === "one_food" ? null : <PartHeading t={t} part={part} name={name} rows={rows} missing={stock ? stock.missing : undefined} known={Boolean(stock)} />}
                   {reading ? (
                     <tr>
                       <td colSpan={2} className="border-b px-4 py-2.5"><Skeleton className="h-5 w-full" /></td>
@@ -184,9 +189,11 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
                       <tr key={row.id} className={row.id === chosen ? "bg-muted" : undefined}>
                         <th scope="row" className="border-b py-2 ps-4 pe-2 text-start font-normal">
                           <FoodButton id={row.id} name={row.name} chosen={chosen} onChoose={choose} className="flex max-w-full min-w-0 font-medium [overflow-wrap:anywhere]" />
+                          {part.kind === "one_food" && part.optional ? <span className="block text-xs text-muted-foreground">{t("rule_optional")}</span> : null}
+                          {part.kind === "one_food" && typeof foods.get(row.id)?.food.archived_at === "string" ? <span className="block text-xs text-muted-foreground">{t("food_deleted")}</span> : null}
                           {row.found === null || !stock ? null : <Notes t={t} locale={locale} row={row} found={row.found} today={stock.today} />}
                         </th>
-                        <td className="border-b py-2 ps-2 pe-4 text-end tabular-nums"><Amount t={t} locale={locale} row={row} /></td>
+                        <td className="border-b py-2 ps-2 pe-4 text-end tabular-nums"><Amount t={t} locale={locale} row={row} short={part.kind === "one_food" ? isLacking(part, [row], stock?.missing) : undefined} /></td>
                       </tr>
                     ))
                   )}
@@ -295,13 +302,19 @@ function Multiplier(props: { t: RecipesMessages; locale: string; times: number; 
   );
 }
 
+/** Whether the bowl can't do without this part and can't have it. */
+function isLacking(part: Part, rows: readonly Row[], missing: readonly string[] | null | undefined): boolean {
+  const enough = rows.filter((row) => row.found !== null && row.found.relies_on !== null).length;
+  // Null when there were too many combinations to try: then each part is judged by its own foods.
+  return !part.optional && (missing?.includes(part.id) ?? enough < part.pick_count);
+}
+
 /** A part's name, how many foods it takes and how many there are to choose from; red when the bowl can't do without it and can't have it. */
 function PartHeading(props: { t: RecipesMessages; part: Part; name: string; rows: readonly Row[]; missing: readonly string[] | null | undefined; known: boolean }) {
   const { t, part, rows } = props;
   const enough = rows.filter((row) => row.found !== null && row.found.relies_on !== null).length;
-  // Null when there were too many combinations to try: then each part is judged by its own foods.
-  const lacking = !part.optional && (props.missing?.includes(part.id) ?? enough < part.pick_count);
-  const rule = part.kind === "one_food" ? (part.optional ? t("rule_optional") : "") : t(part.optional ? "rule_up_to" : "rule_choose", { count: part.pick_count });
+  const lacking = isLacking(part, rows, props.missing);
+  const rule = t(part.optional ? "rule_up_to" : "rule_choose", { count: part.pick_count });
   return (
     <tr>
       <th colSpan={2} scope="rowgroup" className="border-b bg-muted/60 px-4 py-2 text-start font-medium">
@@ -321,7 +334,7 @@ function PartHeading(props: { t: RecipesMessages; part: Part; name: string; rows
 }
 
 /** What is needed / what there is. Both exact when there isn't enough and rounding would make them read the same. */
-function Amount(props: { t: RecipesMessages; locale: string; row: Row }) {
+function Amount(props: { t: RecipesMessages; locale: string; row: Row; short: boolean | undefined }) {
   const { t, locale } = props;
   const { need, measure, found, gone } = props.row;
   const rounded = (value: number) => scaledText(value, measure, locale);
@@ -331,7 +344,7 @@ function Amount(props: { t: RecipesMessages; locale: string; row: Row }) {
   const have = gone ? (found.expired?.amount ?? 0) : found.in_stock;
   const short = !gone && found.relies_on === null;
   const text = short && have !== null && rounded(have) === rounded(need) ? (value: number) => amountText(value, measure, locale) : rounded;
-  return <AmountHeld need={text(need)} have={have === null ? t("not_stocked") : text(have)} short={short} quiet={gone} />;
+  return <AmountHeld need={text(need)} have={have === null ? t("not_stocked") : text(have)} short={!gone && (props.short ?? short)} quiet={gone} />;
 }
 
 /** What to know of a food before choosing it: its date, the freezer, what can be made, what has expired. */

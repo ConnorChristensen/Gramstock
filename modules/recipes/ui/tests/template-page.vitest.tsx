@@ -131,11 +131,12 @@ test("each part lists what the house has for it, and what to know of each food",
     "Test Saucethe rest can be made30 g / 10 g",
     "Test Peasin the freezer50 g expired Feb 2080 g / 500 g",
     "Test SeedsOverdue, best before Feb 27: check it5 g / 90 g",
-    "Test Eggs optionalNone in stock",
+    // A part of one food is its row, with no heading.
+    "Test Eggsoptional60 g / 0 g",
     "Test Garnish choose 1None in stock",
   ]);
   // Red only where the bowl can't do without it.
-  expect(screen.getAllByText("None in stock").map((said) => said.className.includes("text-destructive"))).toEqual([false, true, false]);
+  expect(screen.getAllByText("None in stock").map((said) => said.className.includes("text-destructive"))).toEqual([true, false]);
 });
 
 test("the steps say what goes in, then what to do with it", async () => {
@@ -193,7 +194,7 @@ test("a food opens beside the page, and what was set as the multiplier stays", a
 
 test("without the stock module every food is listed with its amount alone", async () => {
   open({ stock: "none" });
-  await waitFor(() => { expect(rows()).toHaveLength(14); });
+  await waitFor(() => { expect(rows()).toHaveLength(13); });
   expect(rows().slice(0, 4)).toEqual(["Test Rice choose 1", "Test Basmati80 g", "Test Brown80 g", "Test Old80 g"]);
   expect(screen.getByRole("columnheader", { name: "Amount" })).toBeTruthy();
   expect(screen.queryByText("None in stock")).toBeNull();

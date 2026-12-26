@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-26: A part of one food is one row
+- **Decision:** on a template's page, a part of one food is that food's row under Ingredients, with no heading. "Optional" goes under its name, and the row is there when there is none of the food ("100 g / 0 g"), red only when the part is required.
+- **Alternatives:** a heading with how many there are to choose from over the one food, as designed; the same merging for any part that happens to allow or have in stock a single food.
+- **Why:** the heading repeats the food's name and there is nothing to choose. A part from a category or of several foods keeps its heading, as its name and count say something the row doesn't.
+- **Given up:** an optional food there is none of no longer reads "None in stock".
+- **Affects:** E12.
+
 ## 2026-12-26: Stock that can't be counted is an error on the recipe's page
 - **Decision:** when a product in stock is left out of a food's total for being measured the other way (ml in a category of g), the recipe's page says so in an error that names the food and the products. The amounts are unchanged.
 - **Alternatives:** say nothing; count it at the assumed 1 g/ml (B8a).
