@@ -11,7 +11,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **What a save needs** ([decision](../../decisions/recipes.md#2026-12-24-what-a-recipe-needs-to-be-saved-and-deleting-one-in-use)): at least one step, text in every step, and no deleted food or dish among the ingredients. A recipe may have no ingredients; it then has no finished weight until weighed. Limits: 4,000 characters of step text, 200 of an ingredient's note, 200 steps, 500 ingredients. A recipe can be deleted while others use it.
 - **A "no cooking" recipe** always uses the ingredient sum, not marked "estimated", and a finished weight can't be saved on it ([decision](../../decisions/recipes.md#2026-12-24-no-cooking-is-a-tick-under-the-finished-weight)).
 - **A save spans catalog and recipes,** which can't share a transaction: the dish is made or renamed first, then the recipe is written. Both are repeat-safe, so sending the save again finishes one that failed in between. Until then there is a dish without a recipe. Saves run one at a time, so two can't close a loop between them.
-- **The finished weight is computed on read** (E3): the weighed one, else the sum of the ingredients, a millilitre counting as a gram (B8a's middle value). The estimate never changes what cooking takes out of stock.
+- **The finished weight is computed on read** (E3): the weighed one, else the sum of the ingredients, a millilitre counting as a gram (B8a's middle value). The estimate never changes what cooking takes out of stock. A recipe that is `unconverted` (E9a) has no finished weight.
 - **Recipes holds no nutrient data.** Nutrition computes recipe nutrition on read (E4) by walking the ingredient tree through the recipes API. A recipe manager without the nutrition module has no nutrition anywhere.
 - **A cook is a record of a batch made.** `recipes_cook` is what stock deductions, leftover packages and plan entries point to. Cooking from the planner (F8) and "cook now" from a recipe both create one.
 - **Loops are refused** on write (E5): an ingredient can't be the output of the recipe itself or of any recipe that (at any depth) uses this recipe's output, **and can't be a category that contains, at any depth, such an output**.
@@ -19,7 +19,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **A template is not a recipe** (E12): it has parts, not ingredients, and no output product, so it can't be planned or cooked itself. Planning a meal from it (F14) makes a recipe with `from_template_id` set, whose ingredients are the foods chosen for that meal; that recipe is not listed among the household's recipes, nor its dish in the food list or the pickers ([decision](../../decisions/recipes.md#2026-12-24-a-template-meals-dish-stays-out-of-the-food-list)).
 - **A template is saved whole,** like a recipe, under one `updated_at`, and the caller chooses its ID and its parts'. It has no dish, so a save writes to recipes only and can't make a loop. Any food can be a choice, a recipe's dish too, in every kind of part.
 - **What a template needs to be saved:** at least one part; in each, no food twice and at least as many choices as `pick_count`; every food and category known and not deleted. Limits: 50 parts, 200 choices in a part, 100 characters of a part's name, 4,000 of its instructions, and a recipe's limits on the name. Two templates may have the same name. A food deleted later stays in the template: reading it says which, and the next save is refused until it is taken out.
-- **Suggested weights are computed, not stored** (E9a): from `original_amount`, `original_unit` and the food's density or average unit weight on each read, so a better density improves them. Converting writes `amount`, which later density changes don't touch.
+- **Suggested weights are computed, not stored** (E9b): from `original_amount`, `original_unit` and the food's density or average unit weight on each read, so a better density improves them. Converting writes `amount`, which later density changes don't touch.
 - **One output per recipe.** A recipe that really makes two things (broth and shredded chicken) isn't supported: nobody can tell how the ingredients' nutrients split between the outputs. Adding outputs later only changes the recipes module (a `recipes_output` table instead of `output_food_id`).
 
 ```mermaid
@@ -50,7 +50,7 @@ erDiagram
 | finished_weight_g | decimal, null | E2; null = estimated from ingredients |
 | finished_weight_set_at | timestamp, null | |
 | original_ingredients, original_steps | text, null | E9a: the pasted text, never changed |
-| unconverted | bool | E9a: true from pasting until every ingredient has a food and an amount; such a recipe can't be cooked |
+| unconverted | bool | E9a: true while any ingredient of a pasted recipe lacks a food or an amount; such a recipe can't be cooked |
 | from_template_id | id → recipes_template, null | set on the recipe made for one meal from a template (F14); such a recipe isn't listed among the recipes |
 | archived_at | timestamp, null | |
 
@@ -99,8 +99,8 @@ Choices have no order: a screen sorts them by name.
 | spoon | enum(tsp, tbsp), null | how it was entered ("1 tbsp", B7a); `amount` holds the converted amount |
 | spoon_count | decimal, null | the "2" in "2 tbsp" |
 | original_text | text, null | E9a: the pasted line |
-| original_amount | decimal, null | E9a: the number read from that line |
-| original_unit | enum(cup, tsp, tbsp, oz, piece, g, ml), null | E9a: its unit |
+| original_amount | decimal, null | E9b: the number read from that line. Added with converting, which can read it from `original_text` |
+| original_unit | enum(cup, tsp, tbsp, oz, piece, g, ml), null | E9b: its unit. Added with converting, as `original_amount` is |
 | optional | bool | doesn't count for cookable now (E8) |
 | note | text, null | "finely chopped" |
 

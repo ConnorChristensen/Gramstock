@@ -27,7 +27,7 @@ The app never asks which product to use and never prompts to make a recipe more 
 ### E1c. Ingredients without an amount
 **M** · For: [Organiser], [Nutrition tracker]
 
-**Ingredients without an amount** ("salt to taste", "oil for frying", "water for boiling") are allowed, but only when marked so explicitly; an ingredient with neither an amount nor that mark is refused. They're listed in the recipe and need to be in stock for cookable now (E8), but they are never deducted, never added to shopping from the plan (G2), and **left out of the recipe's nutrition and finished-weight estimate**. The recipe's nutrition says which ingredients it leaves out ("excludes: salt, to taste"), and so do the accuracy notes (F11) of any day that eats it.
+**Ingredients without an amount** ("salt to taste", "oil for frying", "water for boiling") are allowed, but only when marked so explicitly; an ingredient with neither an amount nor that mark is refused, except a pasted line still waiting for its amount (E9a). They're listed in the recipe and need to be in stock for cookable now (E8), but they are never deducted, never added to shopping from the plan (G2), and **left out of the recipe's nutrition and finished-weight estimate**. The recipe's nutrition says which ingredients it leaves out ("excludes: salt, to taste"), and so do the accuracy notes (F11) of any day that eats it.
 
 ### E2. Finished weight
 **M** · For: [Organiser], [Nutrition tracker]
@@ -37,7 +37,7 @@ A recipe has a **finished weight**: weighed **once** by the household and saved 
 ### E3. Estimated finished weight
 **M** · For: [Organiser], [Nutrition tracker]
 
-Until it's weighed, the finished weight is the sum of the ingredients, optional ones included, marked **"estimated"**, with a one-time hint to weigh it next time it's cooked. Recipes marked "no cooking" (salads, sandwiches) always use the ingredient sum.
+Until it's weighed, the finished weight is the sum of the ingredients, optional ones included, marked **"estimated"**, with a one-time hint to weigh it next time it's cooked. Recipes marked "no cooking" (salads, sandwiches) always use the ingredient sum. A pasted recipe that isn't converted yet has neither (E9a).
 
 ### E4. Nutrition per 100 g of finished dish
 **M** · For: [Nutrition tracker]
@@ -103,16 +103,23 @@ An optional part is left out when none of its foods is in the house; the others 
 A food opens beside the page as on a recipe's page (E1). From here the template is edited or added to the plan (F14).
 
 ### E9a. Paste a recipe
+**M** · For: [Organiser]
+
+**Paste a recipe as text:** its name, ingredients and steps, imperial units included; the first way to import, before web pages (E9). Each line becomes an ingredient, each paragraph a step, and each ingredient goes in the step that names it. **Nothing is converted:** a step keeps its text, °F and inches too, and a person types the grams or ml.
+
+- **Until every ingredient has a food and an amount, the recipe is incomplete,** marked "Not converted". It can be read, edited and planned; it can't be cooked. Amounts are typed in the recipe's editor, beside the pasted line.
+- **Meanwhile nothing is calculated from it,** as from a recipe with no ingredients: its finished weight is unknown (not estimated, E3), its stock can't be checked yet, it is never cookable now (E8) and its nutrition is unknown (E6). Inside another recipe (E5), its dish counts only from stock.
+- **The original is kept:** the whole pasted text, never changed, and on each ingredient and step the line it came from, which the recipe and its editor can show. It and the steps as pasted are the only places imperial units appear (J5).
+
+([decision](../../decisions/recipes.md#2026-12-24-pasting-a-recipe-comes-before-web-import-and-a-pasted-recipe-is-incomplete-until-converted-suggested-weights-put-off-by-converting-nothing-at-first), [decision](../../decisions/recipes.md#2026-12-26-pasting-converts-nothing-at-first))
+
+### E9b. Convert a pasted recipe for the user
 **L** (re-check before building) · For: [Organiser]
 
-**Paste a recipe as text**, ingredients and steps, imperial units included; the first way to import, before web pages (E9). Each line becomes an ingredient, each paragraph a step, and each ingredient goes in the step that names it. °F and inches in the steps become °C and cm.
+Gramstock does the converting of a pasted recipe (E9a) that a person otherwise does by hand. °F and inches in the steps become °C and cm.
 
-- **Until it is converted to g and ml, the recipe is incomplete,** marked "Not converted". It can be read, edited and planned, using a suggested weight for each ingredient; it can't be cooked.
-- **Suggested weights:** cups (240 ml) and spoons through the food's density, or the assumed 1 g/ml (B8a); ounces exactly; pieces through the average unit weight (B7). Its finished weight is their sum, marked "estimated" (E3).
+- **Suggested weights:** cups (240 ml) and spoons through the food's density, or the assumed 1 g/ml (B8a); ounces exactly; pieces through the average unit weight (B7). A recipe not yet converted is planned with them, and its finished weight is their sum, marked "estimated" (E3).
 - **Convert** goes through the ingredients as they are measured out: the suggested weight is confirmed or replaced by what the scale says, and a line that matches no food is given one. If the weight typed implies another density, it offers to save that on the food (B8). **Start cooking waits until every ingredient has a food and a weight.** When every weight can be suggested, **Auto-convert** accepts them all at once.
-- **The original is kept:** the whole pasted text, and on each ingredient and step the line it came from, which the recipe and its editor can show. It is the only place imperial units appear (J5).
-
-([decision](../../decisions/recipes.md#2026-12-24-pasting-a-recipe-comes-before-web-import-and-a-pasted-recipe-is-incomplete-until-converted))
 
 ### E9. Import from a web page
 **L** (re-check before building) · For: [Organiser]
@@ -128,7 +135,7 @@ Share a recipe as a link or file with another household.
 1. **Finished-weight drift (E2):** does a recipe's finished weight drift between cooks? Likely causes: a different batch size (evaporation depends on the pot and the time, not the amount, so scaling a batch scales its weight imperfectly), unweighed water (boiled rice, drained pasta), or a different pot or lid. For now the user updates the weight by hand. Revisit if it proves to be a problem in real use.
 
 ## Open questions
-1. **How does planning treat a pasted ingredient that has no suggested weight yet** (no matching food, or pieces of a food with no average unit weight, E9a)? The recipe can be planned, but its nutrition, the stock check (F9) and shopping (G2) have no amount for that line.
+1. **For E9b: how does planning treat a pasted ingredient that has no suggested weight** (no matching food, or pieces of a food with no average unit weight)? The recipe can be planned, but its nutrition, the stock check (F9) and shopping (G2) have no amount for that line.
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

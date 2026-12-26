@@ -41,7 +41,7 @@ These are candidates, named without versions. Versions are pinned when the build
 | USDA FoodData Central | openplate's build script (above) | MIT | No library needed. |
 | Installable web app | to be chosen: it must work with Next.js | | The web app uses Next.js ([decision](decisions/architecture.md#2026-12-20-the-reference-web-app-uses-nextjs-with-server-side-rendering-and-tanstack-query)), so vite-plugin-pwa doesn't apply. |
 | UUIDv7 IDs | [uuid](https://github.com/uuidjs/uuid) | MIT | v7 support in the pinned version is *unverified*. |
-| Ingredient-line parsing | none | | The TypeScript parsers found have very few users, and recipe import is out of scope at launch. |
+| Ingredient-line parsing | none | | The TypeScript parsers found have very few users, so pasted recipes (E9a) are read by Gramstock's own code. |
 
 ## Starter template
 [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack) (MIT) generates a TypeScript monorepo. Its README (checked 2026-12-20) lists oRPC, Drizzle, SQLite and Postgres, Better Auth and a PWA add-on among its options. It lays a project out by app (server, web), not by module, so it can't give the layout in ERD section 10. **Use it once to compare how it wires oRPC, Drizzle and auth together, not as the base.** Whether its output passes Gramstock's compiler and lint settings is *unverified*.

@@ -45,7 +45,7 @@ Shelf-life defaults, date type, food group, average unit weight, density and "us
 ### B7. Average unit weight
 **M** · For: [Organiser], [Nutrition tracker]
 
-A food that comes in natural units of varying size (eggs, bananas, onions) can be marked as a **unit item**, with the weight of an average unit (1 egg = 50 g). One weight per food; set on a category, it applies to everything inside (B6). **Amounts are still typed and stored in g or ml.** The weight only lets a recipe say about how many that is, as a comment beside the amount ("150 g, about 3"), and suggests the weight when a pasted recipe counts in pieces (E9a). Pre-filled from USDA FoodData Central where it has one, shown with its source and editable ([decision](../../decisions/foods.md#2026-12-24-a-food-has-one-average-unit-weight-and-nothing-is-typed-in-pieces)).
+A food that comes in natural units of varying size (eggs, bananas, onions) can be marked as a **unit item**, with the weight of an average unit (1 egg = 50 g). One weight per food; set on a category, it applies to everything inside (B6). **Amounts are still typed and stored in g or ml.** The weight only lets a recipe say about how many that is, as a comment beside the amount ("150 g, about 3"), and suggests the weight when a pasted recipe counts in pieces (E9b). Pre-filled from USDA FoodData Central where it has one, shown with its source and editable ([decision](../../decisions/foods.md#2026-12-24-a-food-has-one-average-unit-weight-and-nothing-is-typed-in-pieces)).
 
 ### B7a. Spoon measures for every food
 **M** · For: [Organiser]
@@ -55,7 +55,7 @@ Teaspoon = 5 ml and tablespoon = 15 ml are built in, so no food needs its own sp
 ### B8. Density
 **M** · For: [Organiser], [Nutrition tracker]
 
-**Density** (g per ml), so a recipe can use ml of something measured in g, or the reverse. **Pre-filled automatically** from food databases (USDA FoodData Central portion weights, and the FAO/INFOODS density table if its licence allows), always tried first, and shown with its source and editable. **For a food no database recognises,** the household can type a density, or weigh the food while converting a pasted recipe (E9a), which fills it in. Until it has one, the food is listed as a data gap (B11) and uses the assumed density (B8a). So does a food whose categories disagree (B6).
+**Density** (g per ml), so a recipe can use ml of something measured in g, or the reverse. **Pre-filled automatically** from food databases (USDA FoodData Central portion weights, and the FAO/INFOODS density table if its licence allows), always tried first, and shown with its source and editable. **For a food no database recognises,** the household can type a density, or weigh the food while converting a pasted recipe (E9b), which fills it in. Until it has one, the food is listed as a data gap (B11) and uses the assumed density (B8a). So does a food whose categories disagree (B6).
 
 ### B8a. Assumed density when none is known
 **M** · For: [Organiser], [Nutrition tracker]

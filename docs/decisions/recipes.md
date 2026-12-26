@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-26: Pasting converts nothing at first
+- **Decision:** the first version of pasting (E9a, **M**) suggests no weights and leaves °F and inches as written. A person types the grams or ml in the recipe editor. Until then the recipe is planned as one without ingredients: no finished weight, no stock check, no nutrition. Converting for the user is its own requirement (E9b, **L**).
+- **Alternatives:** build suggested weights, the Convert screen and Auto-convert with it.
+- **Why:** what saves time first is getting a recipe's name, steps, ingredients and foods in without typing them, in under a minute, and none of that needs converting. Suggestions need densities and unit weights that foods don't have yet, and at the assumed 1 g/ml a cup of flour comes to about twice its weight. The pasted text is kept, so converting can be added to recipes already imported.
+- **Given up:** every cup, spoon, ounce and piece is weighed or worked out by the person. Until then a planned recipe says nothing about stock or nutrition, and the steps may show °F and inches.
+- **Affects:** B7, B8, E3, E6, E8, E9a, E9b, J5, `recipes_recipe`, `recipes_ingredient`; supersedes the suggested weights, and planning from them, in [pasting comes before web import](#2026-12-24-pasting-a-recipe-comes-before-web-import-and-a-pasted-recipe-is-incomplete-until-converted-suggested-weights-put-off-by-converting-nothing-at-first).
+
 ## 2026-12-25: A template has a page to read
 - **Decision:** a template's name in the recipe list opens a page that shows its parts with what is in the house for each, and its steps, at a multiplier that starts at 1x (one person's bowl) and can be any number above 0. The editor is behind its Edit button.
 - **Alternatives:** the name opens the editor, with no page to read; a number of people in place of the multiplier.
@@ -110,7 +117,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** changing the food takes one more tap.
 - **Affects:** E1.
 
-## 2026-12-24: Pasting a recipe comes before web import, and a pasted recipe is incomplete until converted
+## 2026-12-24: Pasting a recipe comes before web import, and a pasted recipe is incomplete until converted (suggested weights put off by [converting nothing at first](#2026-12-26-pasting-converts-nothing-at-first))
 - **Decision:** import starts with pasted text (E9a); web pages (E9) come later. Imperial units are accepted only there. Until its amounts are in g or ml the recipe is incomplete: it can be planned from suggested weights, but not cooked, and converting has to give every ingredient a food and a weight. The pasted text is kept, whole and per line.
 - **Alternatives:** start with web pages; cups and ounces as measures; cook with weights missing and take nothing from stock for those lines; bar planning too; keep only the whole text, or nothing.
 - **Why:** pasting is easier to build than reading web pages. Metric only stays true, since nothing is calculated in imperial units. Weighing while measuring out for the first cook is when the real weights are at hand. The kept line lets a doubtful weight be checked.
