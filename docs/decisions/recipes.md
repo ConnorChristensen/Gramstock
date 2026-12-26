@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-26: Stock that can't be counted is an error on the recipe's page
+- **Decision:** when a product in stock is left out of a food's total for being measured the other way (ml in a category of g), the recipe's page says so in an error that names the food and the products. The amounts are unchanged.
+- **Alternatives:** say nothing; count it at the assumed 1 g/ml (B8a).
+- **Why:** "none in stock" beside a full bottle reads as a wrong stock count and hides what to fix. Stock totals don't convert on an assumption ([B](../features/b-foods/erd.md)).
+- **Given up:** the error says what is wrong, not how to fix it, and a food's measure can't yet be changed on screen.
+- **Affects:** B8a, E8.
+
 ## 2026-12-26: A pasted line is read as far as it says, and no further
 - **Decision:** g, kg, ml and l are filled in when they match the food's measure, which is reading, not converting. Foods are found by name only and no choice is remembered. "To taste" is a note on a line that still needs an amount. A line ending in a colon with no number is a heading and is left out. Blank lines separate steps, or each line does when there are none. An ingredient no step names goes in the first ([as for imports](#2026-12-23-ingredients-belong-to-the-step-they-go-in-at)).
 - **Alternatives:** leave every amount empty; remember which food a line meant; allow an ingredient without an amount (E1c) for "to taste"; make headings ingredients; blank lines only.

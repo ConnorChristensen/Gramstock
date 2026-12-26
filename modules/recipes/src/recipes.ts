@@ -236,6 +236,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       need: Millilitres.parse(need),
       have: Millilitres.parse(have),
       made_from: missing === undefined ? null : { missing: [...missing] },
+      left_out: view.left_out.map((product) => product.product_id),
     };
   }
 

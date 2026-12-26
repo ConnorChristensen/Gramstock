@@ -231,7 +231,7 @@ A meal from a template cooks a recipe of its own, a **bowl**: `from_template_id`
    - An optional ingredient that is short says so without a warning, and isn't counted as missing.
    - "300 g in the freezer" is shown under a food whenever some of its stock is frozen.
    - A recipe with no ingredients, or in a loop, says nothing about stock: it isn't "cookable now".
-   - A product measured the other way from its category (ml in a category of g) isn't counted towards it, and unlike the stock view the recipe screens don't say so.
+   - A product measured the other way from its category (ml in a category of g) isn't counted towards it. A recipe's page says so for its own ingredients; the recipe list, a template's page, cooking and the ingredients of a sub-recipe don't.
 5. **Built for food past its date but not confirmed by the product owner** (D7a, E8a):
    - An optional ingredient that only an old package covers gives no warning on the recipe's page, but is asked about before cooking.
    - An old package of a sub-recipe's dish isn't used while the dish can be made from ingredients in date.
