@@ -92,7 +92,7 @@ flowchart BT
   ai --> identity
 ```
 
-Nutrition needs identity as the planner does: for who is in the household, who has no login (I1) and the country (L5). Nutrition never reads the planner. The planner **pushes** to nutrition: it asks for automatic portions and totals, and hands over each finished day for a snapshot. That keeps nutrition usable without a planner (a plain nutrition label app) and avoids a cycle.
+Nutrition needs identity as the planner does: for who is in the household and the country (L5). Nutrition never reads the planner. The planner **pushes** to nutrition: it asks for automatic portions and totals, and hands over each finished day for a snapshot. That keeps nutrition usable without a planner (a plain nutrition label app) and avoids a cycle.
 
 ## 5. Keeping stock and nutrition apart
 The PRD ties them together in three places. Each goes through an optional interface with a fallback:

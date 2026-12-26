@@ -10,7 +10,7 @@ Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = mu
 ### I1. Per-person targets
 **M** · For: [Nutrition tracker]
 
-Per-person targets, each optional: **kcal, carbs and fat to aim for, and protein as a minimum**, with a minimum for fibre and for fruit and vegetables, and limits for salt, saturated fat, total fat and sugars; all editable. An empty box means no target. Everyone sets their own; an organiser sets those of someone without a login. **A change applies from that day on**; past days keep the targets they had (F10) ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-what-a-target-can-be-and-who-sets-it)).
+Per-person targets, each optional: **kcal, carbs and fat to aim for, and protein as a minimum**, with a minimum for fibre and for fruit and vegetables, and limits for salt, saturated fat, total fat and sugars; all editable. An empty box means no target. Everyone sets their own, logged in, and nobody else's: an organiser who wants to track someone else makes an account for them. **A change applies from that day on**; past days keep the targets they had (F10) ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-what-a-target-can-be-and-who-sets-it)).
 
 ### I2. One built-in guideline: WHO
 **M** · For: [Nutrition tracker]
