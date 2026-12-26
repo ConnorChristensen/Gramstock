@@ -152,7 +152,8 @@ erDiagram
   recipes_cook ||..o{ stock_movement : "deducts"
   recipes_cook ||..o| stock_package : "leaves"
   planner_entry ||--o{ planner_portion : has
-  planner_entry }o..o| recipes_recipe : "cooks"
+  planner_entry ||--o{ planner_dish : "cooks"
+  planner_dish }o..o| recipes_recipe : "made from"
   planner_entry }o..o| catalog_food : "serves"
   planner_portion }o..|| identity_person : "for"
   nutrition_snapshot_dish |o..|| planner_entry : "freezes"
@@ -169,7 +170,7 @@ erDiagram
 | `stock_package`, `stock_movement`, `stock_shortfall`, `stock_unknown_scan` | stock | [D](features/d-stock/erd.md) |
 | `nutrition_cook_value`, `nutrition_cook_group` | nutrition | [E](features/e-recipes-and-nutrition/erd.md) |
 | `recipes_recipe`, `recipes_template`, `recipes_template_part`, `recipes_template_choice`, `recipes_ingredient`, `recipes_step`, `recipes_tag`, `recipes_container`, `recipes_cook` | recipes | [E](features/e-recipes-and-nutrition/erd.md) |
-| `planner_slot`, `planner_entry`, `planner_portion`, `planner_household_settings`, `planner_person_settings` | planner | [F](features/f-week-planner/erd.md) |
+| `planner_slot`, `planner_entry`, `planner_dish`, `planner_portion`, `planner_household_settings`, `planner_person_settings` | planner | [F](features/f-week-planner/erd.md) |
 | `nutrition_snapshot_day`, `nutrition_snapshot_dish`, `nutrition_snapshot_value`, `nutrition_snapshot_group`, `nutrition_snapshot_eaten` | nutrition | [F](features/f-week-planner/erd.md) |
 | `shopping_entry` | shopping | [G](features/g-shopping/erd.md) |
 | none | – | [H](features/h-today/erd.md) |

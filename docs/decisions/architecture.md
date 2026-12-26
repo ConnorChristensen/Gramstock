@@ -290,7 +290,7 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 - **Decision:** nutrient values, ranges, targets and snapshots live in a nutrition module; packages, dates and deductions in a stock module. Neither needs the other. Where the PRD uses stock for nutrition (category ranges B5, automatic portions F3), nutrition asks stock for the in-stock products if stock is installed, and otherwise uses the B5a fallback (every product in the category).
 - **Alternatives:** one food module holding both, as most pantry and nutrition apps do.
 - **Why:** so each can be taken on its own (a pantry app without nutrition, a nutrition tracker without stock).
-- **Given up:** a few rules need an interface and a fallback instead of a simple query, and leftovers' nutrition is computed from the recipe rather than kept on the package (open question in D).
+- **Given up:** a few rules need an interface and a fallback instead of a simple query, and leftovers' nutrition isn't on the package: nutrition [saves it per cook](recipes.md#2026-12-19-a-batchs-nutrition-is-saved-at-cooking-and-deleted-when-no-longer-needed).
 - **Affects:** B3, B5, B5a, D12, F3; see [erd.md](../erd.md) section 5.
 
 ## 2026-12-19: Modular, with swappable storage, backend and UI

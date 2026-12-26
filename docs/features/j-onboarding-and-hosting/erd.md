@@ -22,7 +22,7 @@ The module registry.
 | installed_at | timestamp | |
 
 ### host_workflow_run
-One row per run of a multi-module workflow (cook, undo cook, put shopping away, change measure, day-end snapshot).
+One row per run of a multi-module workflow ([overview, section 12](../../erd.md#workflows-repeat-safe-steps-retried-forward)).
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
@@ -80,7 +80,7 @@ A single file (zip) containing:
 ```
 manifest.json      household name, time zone, locale, country, exported_at, and per module: name, contract_version
 identity.json      people (not users or credentials)
-catalog.json       foods, products, memberships, barcodes, portions, external refs, household settings, inheritance choices
+catalog.json       foods, products, memberships, barcodes, external refs, household settings, inheritance choices
 stock.json         packages, movements, shortfalls, keep-stocked, shelf-life settings, caution
 recipes.json       recipes, ingredients, steps, tags, containers, cooks
 nutrition.json     food values, person settings, targets, food-group tags, snapshots
