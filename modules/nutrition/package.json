@@ -16,6 +16,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@gramstock/nutrition-memory": "workspace:*"
+    "@gramstock/nutrition-memory": "workspace:*",
+    "@gramstock/nutrition-sqlite": "workspace:*",
+    "drizzle-orm": "1.0.0-rc.6"
   }
 }

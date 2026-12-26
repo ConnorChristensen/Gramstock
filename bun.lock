@@ -249,6 +249,8 @@
       },
       "devDependencies": {
         "@gramstock/nutrition-memory": "workspace:*",
+        "@gramstock/nutrition-sqlite": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
       },
     },
     "modules/nutrition/adapters/memory": {
@@ -257,6 +259,19 @@
       "dependencies": {
         "@gramstock/nutrition-contract": "workspace:*",
         "@gramstock/shared": "workspace:*",
+      },
+    },
+    "modules/nutrition/adapters/sqlite": {
+      "name": "@gramstock/nutrition-sqlite",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/nutrition-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "drizzle-kit": "1.0.0-rc.6",
       },
     },
     "modules/nutrition/contract": {
@@ -700,6 +715,8 @@
     "@gramstock/nutrition-contract": ["@gramstock/nutrition-contract@workspace:modules/nutrition/contract"],
 
     "@gramstock/nutrition-memory": ["@gramstock/nutrition-memory@workspace:modules/nutrition/adapters/memory"],
+
+    "@gramstock/nutrition-sqlite": ["@gramstock/nutrition-sqlite@workspace:modules/nutrition/adapters/sqlite"],
 
     "@gramstock/open-food-facts": ["@gramstock/open-food-facts@workspace:sources/open-food-facts"],
 

@@ -1,0 +1,115 @@
+// The nutrition storage port on SQLite, through Drizzle. The adapter never opens a database: the host gives it a
+// Drizzle database with a synchronous driver, already migrated and with foreign keys switched on.
+// Transactions: `BEGIN` and `COMMIT` around the module's work, one at a time through the `Serializer`.
+// Every row read is parsed with the contract's schema, so what comes out of the database is checked like any
+// other input (ERD section 11).
+import { asc, eq, gt, lt, sql } from "drizzle-orm";
+import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
+import { z } from "zod";
+import { FoodRecord, FoodValueRecord, PersonSettingsRecord } from "@gramstock/nutrition-contract/records";
+import { StorageConflict, StorageNotFound } from "@gramstock/nutrition-contract/storage";
+import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
+import { EventData, EventRecord } from "@gramstock/shared/events";
+import { createSerializer } from "@gramstock/shared/serializer";
+import type { Serializer } from "@gramstock/shared/serializer";
+import { nutritionEvent, nutritionFood, nutritionFoodValue, nutritionPersonSettings } from "./schema.ts";
+
+/** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
+export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
+
+export interface SqliteStorageOptions {
+  /** Makes transactions wait for each other. Give every adapter that shares this connection the same one. */
+  readonly serialize?: Serializer;
+}
+
+const ForeignKeysPragma = z.array(z.object({ foreign_keys: z.number() }));
+
+/** Runs a synchronous database call so that a failure arrives as a rejection, as the port promises. */
+function run<Result>(work: () => Result): Promise<Result> {
+  return Promise.resolve().then(work);
+}
+
+/** Runs a write that returns the rows it changed, and refuses one that changed none. */
+function write(statement: () => readonly unknown[], failure: () => Error): Promise<void> {
+  return run(statement).then((rows) => {
+    if (rows.length === 0) {
+      throw failure();
+    }
+  });
+}
+
+export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOptions = {}): NutritionStorage {
+  const [pragma] = ForeignKeysPragma.parse(db.all(sql`PRAGMA foreign_keys`));
+  if (pragma?.foreign_keys !== 1) {
+    throw new Error("the nutrition SQLite storage needs foreign keys switched on: run `PRAGMA foreign_keys = ON` when opening the database");
+  }
+  const serialize = options.serialize ?? createSerializer();
+
+  const tx: NutritionTransaction = {
+    getFood: (id) =>
+      run(() => {
+        const row = db.select().from(nutritionFood).where(eq(nutritionFood.food_id, id)).get();
+        return row === undefined ? null : FoodRecord.parse(row);
+      }),
+    insertFood: (row) => write(() => db.insert(nutritionFood).values(row).onConflictDoNothing().returning().all(), () => new StorageConflict("nutrition_food")),
+    updateFood: (row) => write(() => db.update(nutritionFood).set(row).where(eq(nutritionFood.food_id, row.food_id)).returning().all(), () => new StorageNotFound("nutrition_food")),
+    listValues: (food) =>
+      run(() => db.select().from(nutritionFoodValue).where(eq(nutritionFoodValue.food_id, food)).orderBy(asc(nutritionFoodValue.nutrient_code)).all().map((row) => FoodValueRecord.parse(row))),
+    setValues: (food, rows) =>
+      run(() => {
+        db.delete(nutritionFoodValue).where(eq(nutritionFoodValue.food_id, food)).run();
+        if (rows.length > 0) {
+          db.insert(nutritionFoodValue).values([...rows]).run();
+        }
+      }),
+
+    getPersonSettings: (person) =>
+      run(() => {
+        const row = db.select().from(nutritionPersonSettings).where(eq(nutritionPersonSettings.person_id, person)).get();
+        return row === undefined ? null : PersonSettingsRecord.parse(row);
+      }),
+    listPersonSettings: () => run(() => db.select().from(nutritionPersonSettings).orderBy(asc(nutritionPersonSettings.person_id)).all().map((row) => PersonSettingsRecord.parse(row))),
+    putPersonSettings: (row) => run(() => void db.insert(nutritionPersonSettings).values(row).onConflictDoUpdate({ target: nutritionPersonSettings.person_id, set: row }).run()),
+
+    insertEvent: (row) =>
+      write(
+        () =>
+          db
+            .insert(nutritionEvent)
+            .values({ ...row, data: JSON.stringify(row.data) })
+            .onConflictDoNothing()
+            .returning()
+            .all(),
+        () => new StorageConflict("nutrition_event"),
+      ),
+    listEvents: (after, limit) =>
+      run(() =>
+        db
+          .select()
+          .from(nutritionEvent)
+          .where(after === null ? undefined : gt(nutritionEvent.id, after))
+          .orderBy(asc(nutritionEvent.id))
+          .limit(limit)
+          .all()
+          .map((row) => EventRecord.parse({ ...row, data: EventData.parse(JSON.parse(row.data)) })),
+      ),
+    // Timestamps are fixed-width UTC text, so comparing them as text compares them as times.
+    deleteEventsBefore: (cutoff) => run(() => db.delete(nutritionEvent).where(lt(nutritionEvent.occurred_at, cutoff)).returning().all().length),
+  };
+
+  return {
+    transaction<Result>(work: (inside: NutritionTransaction) => Promise<Result>): Promise<Result> {
+      return serialize(async () => {
+        db.run(sql`BEGIN`);
+        try {
+          const result = await work(tx);
+          db.run(sql`COMMIT`);
+          return result;
+        } catch (error) {
+          db.run(sql`ROLLBACK`);
+          throw error;
+        }
+      });
+    },
+  };
+}

@@ -7,6 +7,7 @@ Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-hou
 | `src/` | `@gramstock/nutrition`: the rules, `createNutrition({ storage, catalog, identity })`, and the HTTP router |
 | `contract/` | `@gramstock/nutrition-contract`: the built-in nutrients, records, views, refusal codes, events, HTTP routes, ports to other modules, the storage port and its test suite |
 | `adapters/memory/` | `@gramstock/nutrition-memory`: the storage port kept in memory |
+| `adapters/sqlite/` | `@gramstock/nutrition-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
 | `tests/` | the module's tests |
 
 ## What it does so far
