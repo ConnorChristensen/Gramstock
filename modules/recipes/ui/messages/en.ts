@@ -357,4 +357,9 @@ export default {
   step_optional: ", optional",
   step_choose_these: "Choose {count, number} of these",
   step_up_to_these: "Up to {count, number} of these, optional",
+  refused_not_converted: "This recipe isn't converted yet, so it can't be cooked or edited.",
+  paste_too_many_lines: "That is {count, number} ingredients. A recipe holds 500.",
+  paste_too_many_steps: "That is {count, number} steps. A recipe holds 200.",
+  paste_step_too_long: "Step {number} is longer than 4,000 characters. Split it with an empty line.",
+  paste_line_too_long: "A line is too long to save: \"{line}…\". Shorten it, or split it in two.",
 } as const;

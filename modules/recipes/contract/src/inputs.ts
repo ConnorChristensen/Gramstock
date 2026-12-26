@@ -64,6 +64,58 @@ export type RecipeIdInput = z.input<typeof RecipeIdInput>;
 export const OutputFoodInput = z.object({ food_id: FoodId });
 export type OutputFoodInput = z.input<typeof OutputFoodInput>;
 
+/** E9a: the longest a pasted box may be, in characters. */
+export const MAX_PASTE = 100_000;
+
+/** E9a: the two boxes as pasted. They are read in one place, the module, and kept byte for byte. */
+const boxes = { ingredients: z.string().max(MAX_PASTE), steps: z.string().max(MAX_PASTE) };
+
+export const ReadPastedInput = z.object(boxes);
+export type ReadPastedInput = z.input<typeof ReadPastedInput>;
+
+/** E9a. The caller chooses the recipe's and dish's IDs; sending the same name and texts again changes nothing (ERD rule 6.8). */
+export const ImportRecipeInput = z.object({
+  id: RecipeId,
+  /** The ID the dish gets in the food list. */
+  output_food_id: FoodId,
+  name: RecipeName,
+  ...boxes,
+});
+export type ImportRecipeInput = z.input<typeof ImportRecipeInput>;
+
+/** E9a: why a paste can't be saved. */
+export const PasteProblem = z.discriminatedUnion("code", [
+  z.object({ code: z.literal("too_many_lines"), count: z.int() }),
+  z.object({ code: z.literal("too_many_steps"), count: z.int() }),
+  /** `step` counts from 1. */
+  z.object({ code: z.literal("step_too_long"), step: z.int() }),
+  /** A line with more beside its food than a note holds. */
+  z.object({ code: z.literal("line_too_long"), text: z.string() }),
+]);
+export type PasteProblem = z.infer<typeof PasteProblem>;
+
+/** E9a: one pasted ingredient line, as it would be saved. */
+export const PastedIngredient = z.object({
+  text: z.string(),
+  /** Null when no food is found by the line's name. */
+  food_id: FoodId.nullable(),
+  /** In the food's measure; null when the line states none that can be filled in. */
+  amount: z.number().nullable(),
+  optional: z.boolean(),
+  note: z.string().nullable(),
+});
+export type PastedIngredient = z.infer<typeof PastedIngredient>;
+
+/** E9a: what a paste would become. */
+export const PastedRead = z.object({
+  lines: z.array(PastedIngredient),
+  /** The lines left out as headings. */
+  headings: z.array(z.string()),
+  steps: z.object({ count: z.int(), by: z.enum(["paragraphs", "lines"]) }),
+  problems: z.array(PasteProblem),
+});
+export type PastedRead = z.infer<typeof PastedRead>;
+
 /** E7: "make about 1.5 kg". */
 export const ScaleRecipeInput = z.object({
   id: RecipeId,

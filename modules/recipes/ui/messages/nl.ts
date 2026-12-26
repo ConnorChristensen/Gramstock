@@ -357,4 +357,9 @@ export default {
   step_optional: ", optioneel",
   step_choose_these: "Kies er {count, number} van",
   step_up_to_these: "Hoogstens {count, number} hiervan, optioneel",
+  refused_not_converted: "Dit recept is nog niet omgerekend en kan daarom niet gekookt of bewerkt worden.",
+  paste_too_many_lines: "Dat zijn {count, number} ingrediënten. Een recept kan er 500 hebben.",
+  paste_too_many_steps: "Dat zijn {count, number} stappen. Een recept kan er 200 hebben.",
+  paste_step_too_long: "Stap {number} is langer dan 4.000 tekens. Splits hem met een lege regel.",
+  paste_line_too_long: "Een regel is te lang om op te slaan: \"{line}…\". Maak hem korter of splits hem.",
 } as const;

@@ -18,6 +18,7 @@ E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a
 
 - **Saving:** `createRecipe` and `updateRecipe` save a recipe whole. The caller chooses every ID, a step's and an ingredient's too. An ingredient names its step, and its place in the step follows the order sent. An update carries `expected_updated_at`.
 - **The dish:** the recipe's output is a `prepared` product (loose, in grams) that the catalog makes or renames first; then the recipe is written. Both are repeat-safe, so **sending the save again finishes one that failed in between.** `archiveRecipe` archives both; nothing is erased.
+- **Pasted recipes** (E9a, `src/import.ts`): `readPasted` says what two pasted boxes would become and writes nothing; `importRecipe` saves them with the text, byte for byte, and each step's and line's own, and sending the same name and texts again changes nothing. The parser is in `src/paste/`, pure; the food is found by name among the household's foods. A recipe with a line lacking a food or an amount is `unconverted`: everything that calculates sees it without ingredients (`src/usable.ts`), and `planCook`, `checkCook` and `updateRecipe` refuse it.
 - **Refused:** no steps, an unknown or deleted food, an amount that isn't above 0, a finished weight on a "no cooking" recipe, and a loop, with its path.
 - **Finished weight:** the weighed one, else the sum of the ingredients (1 ml counting as 1 g, B8a), marked estimated. A "no cooking" recipe always uses the sum and isn't marked, as there is nothing to weigh.
 - **Loops** are never stored: each read looks for them ([decision](../../docs/decisions/recipes.md#2026-12-24-recipe-loops-are-looked-for-when-a-recipe-is-read)). A recipe that is in one, or uses one, carries it in `loop` and can't be scaled. A deleted recipe is in none.
@@ -31,7 +32,7 @@ E1, E2, E3, E5 (refusing and finding loops), E7, E8's "cookable now", F8 and F8a
 - **HTTP:** the host mounts `createRecipesRouter(recipes, workflows)` at `/recipes` ([host](../../host/README.md)); every route is in `contract/openapi.json`.
 
 ## Not built yet
-"missing 1" and "missing 2" filters (E8), images, times, tags, "to taste", spoons, unit counts (B7) and pasted recipes (E9a).
+"missing 1" and "missing 2" filters (E8), images, times, tags, "to taste", spoons, unit counts (B7). Of pasted recipes (E9a), editing an unconverted one.
 
 ## Using it
 ```ts

@@ -2,6 +2,7 @@
 // code in the contract does not compile until it has a message here.
 import { ORPCError } from "@orpc/client";
 import { RecipesError } from "@gramstock/recipes-contract/errors";
+import type { PasteProblem } from "@gramstock/recipes-contract/inputs";
 import type { StockError } from "@gramstock/stock-contract/errors";
 import type { FoodId, RecipeId } from "@gramstock/shared/ids";
 import { loopChain } from "./loop.ts";
@@ -68,6 +69,20 @@ export function stockRefusalMessage(t: RecipesMessages, refusal: StockError, nam
   }
 }
 
+/** Why a paste can't be saved (E9a). */
+export function pasteProblemMessage(t: RecipesMessages, problem: PasteProblem): string {
+  switch (problem.code) {
+    case "too_many_lines":
+      return t("paste_too_many_lines", { count: problem.count });
+    case "too_many_steps":
+      return t("paste_too_many_steps", { count: problem.count });
+    case "step_too_long":
+      return t("paste_step_too_long", { number: problem.step });
+    case "line_too_long":
+      return t("paste_line_too_long", { line: problem.text.slice(0, 40) });
+  }
+}
+
 export function errorMessage(t: RecipesMessages, error: unknown, names: Names): string {
   const refusal = recipesErrorOf(error);
   if (refusal === null) {
@@ -107,6 +122,10 @@ export function errorMessage(t: RecipesMessages, error: unknown, names: Names): 
       return t("refused_cook_stale");
     case "recipe_of_meal":
       return t("refused_recipe_of_meal");
+    case "not_converted":
+      return t("refused_not_converted");
+    case "paste_refused":
+      return pasteProblemMessage(t, refusal.problem);
     case "meal_refused":
       return t("refused_meal");
     case "no_steps":

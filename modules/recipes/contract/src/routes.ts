@@ -7,11 +7,11 @@ import type { RecipesError } from "./errors.ts";
 import { RecipesError as RecipesErrorSchema } from "./errors.ts";
 import { RecipesEvent } from "./events.ts";
 import { refusalNameOf as stockRefusalNameOf } from "@gramstock/stock-contract/routes";
-import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, OutputFoodInput, PlanCookInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
+import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, ImportRecipeInput, OutputFoodInput, PastedRead, ReadPastedInput, PlanCookInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
 import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire, TemplateStockWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.11.0";
+export const RECIPES_CONTRACT_VERSION = "0.12.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -49,6 +49,8 @@ export function refusalNameOf(error: RecipesError): keyof typeof recipesRefusals
     case "recipe_loop":
     case "no_cooking_has_no_finished_weight":
     case "no_finished_weight":
+    case "not_converted":
+    case "paste_refused":
     case "eaten_more_than_made":
     case "leftovers_mismatch":
     case "meal_refused":
@@ -70,6 +72,14 @@ export const recipesContract = {
   createRecipe: procedure
     .route({ method: "POST", path: "/", tags, summary: "Create a recipe and its dish in the food list (E1). Repeat-safe: the caller chooses the IDs." })
     .input(CreateRecipeInput)
+    .output(RecipeViewWire),
+  readPasted: procedure
+    .route({ method: "POST", path: "/read-pasted", tags, summary: "What pasted ingredients and steps would become (E9a). Writes nothing." })
+    .input(ReadPastedInput)
+    .output(PastedRead),
+  importRecipe: procedure
+    .route({ method: "POST", path: "/import", tags, summary: "Create a recipe from pasted ingredients and steps (E9a). Repeat-safe: the caller chooses the recipe's and dish's IDs." })
+    .input(ImportRecipeInput)
     .output(RecipeViewWire),
   updateRecipe: procedure
     .route({ method: "PUT", path: "/{id}", tags, summary: "Save a recipe whole. Refused with changed_since_read if it changed after expected_updated_at." })

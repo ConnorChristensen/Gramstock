@@ -17,6 +17,9 @@ import type {
   CreateTemplateInput,
   FilledTemplate,
   FillTemplateInput,
+  ImportRecipeInput,
+  PastedRead,
+  ReadPastedInput,
   CheckTemplateStockInput,
   TemplateStock,
   OutputFoodInput,
@@ -41,6 +44,10 @@ import type { CookRecord, RecipeRecord } from "./records.ts";
 export interface Recipes {
   /** E1: makes a recipe and its dish in the food list. Sending it again changes nothing, and finishes one that failed halfway. */
   createRecipe(context: RequestContext, input: CreateRecipeInput): Promise<RecipeView>;
+  /** E9a: what a paste would become: its lines, the foods and amounts found, and its steps. Writes nothing. */
+  readPasted(context: RequestContext, input: ReadPastedInput): Promise<PastedRead>;
+  /** E9a: makes a recipe and its dish from pasted text, which is kept. Sending the same name and texts again changes nothing. */
+  importRecipe(context: RequestContext, input: ImportRecipeInput): Promise<RecipeView>;
   /** Saves a recipe whole. A new name renames the dish. Refused with `changed_since_read` if it changed after `expected_updated_at`. */
   updateRecipe(context: RequestContext, input: UpdateRecipeInput): Promise<RecipeView>;
   /** Deletes a recipe and its dish from the lists (ERD rule 6.3). Repeating it changes nothing. */

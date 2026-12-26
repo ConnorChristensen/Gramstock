@@ -5,7 +5,7 @@ import { Timestamp } from "@gramstock/shared/dates";
 import { CookId, FoodId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { StockError } from "@gramstock/stock-contract/errors";
 import { Permission } from "@gramstock/shared/request-context";
-import { LoopPath } from "./inputs.ts";
+import { LoopPath, PasteProblem } from "./inputs.ts";
 
 /** Why an amount was refused; the same codes as `AmountErrorCode` in shared/. */
 export const AmountReason = z.enum(["not_a_number", "negative_amount", "too_many_decimals", "amount_too_large"]);
@@ -35,6 +35,10 @@ export const RecipesError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("recipe_loop"), path: LoopPath }),
   /** E3: a "no cooking" recipe's finished weight is the ingredient sum, so none can be saved on it. */
   z.object({ code: z.literal("no_cooking_has_no_finished_weight") }),
+  /** E9a: a pasted recipe with a line that lacks a food or an amount can't be cooked yet, nor edited; `ingredient_ids` are those lines. */
+  z.object({ code: z.literal("not_converted"), recipe_id: RecipeId, ingredient_ids: z.array(RecipeIngredientId) }),
+  /** E9a: the pasted text can't be saved as it is. */
+  z.object({ code: z.literal("paste_refused"), problem: PasteProblem }),
   /** E7: there is no finished weight to scale from. */
   z.object({ code: z.literal("no_finished_weight"), recipe_id: RecipeId }),
   /** F8: stock refused, or would refuse, a part of the cook or its undo: its own code says why. */

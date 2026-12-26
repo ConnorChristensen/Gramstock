@@ -40,6 +40,7 @@ import { checkBatch } from "./cookable.ts";
 import { unfilledParts } from "./cookable-template.ts";
 import type { Batch } from "./cookable.ts";
 import { createBowls } from "./bowls.ts";
+import { createImports } from "./import.ts";
 import { dishesOf, isBowl, mealsOf, recipesFor, scaledTo, wantedMeals } from "./dishes.ts";
 import type { StandingRecipe } from "./dishes.ts";
 import { checkInOrder } from "./meals.ts";
@@ -101,8 +102,8 @@ function typed(contents: Contents): string {
     recipe.name,
     recipe.no_cooking,
     recipe.finished_weight_g,
-    steps.map((step) => [step.id, step.text]),
-    ingredients.map((row) => [row.id, row.step_id, row.food_id, row.amount, row.optional, row.note]),
+    steps.map((step) => [step.id, step.text, step.original_text]),
+    ingredients.map((row) => [row.id, row.step_id, row.food_id, row.amount, row.optional, row.note, row.original_text]),
   ]);
 }
 
@@ -258,11 +259,19 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     return (await storage.transaction((tx) => tx.getCook(id))) ?? fail({ code: "cook_not_found", cook_id: id });
   }
 
-  /** A recipe that can be cooked: not deleted and in no loop (E5). */
+  /** E9a: refused with the lines that hold it back. */
+  function notConverted(contents: Contents | RecipeView): never {
+    return fail({ code: "not_converted", recipe_id: contents.recipe.id, ingredient_ids: contents.ingredients.filter((row) => !isUsable(row)).map((row) => row.id) });
+  }
+
+  /** A recipe that can be cooked: not deleted, converted (E9a) and in no loop (E5). */
   async function readCookable(context: RequestContext, id: RecipeId): Promise<RecipeView> {
     const view = await read(context, id);
     if (view.recipe.archived_at !== null) {
       return fail({ code: "recipe_archived", recipe_id: id });
+    }
+    if (view.recipe.unconverted) {
+      return notConverted(view);
     }
     return view.loop === null ? view : fail({ code: "recipe_loop", path: view.loop });
   }
@@ -365,6 +374,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
 
   return {
     ...createTemplates({ storage, catalog, now }),
+    ...createImports({ storage, catalog, now, oneSave, contentsOf, prepare, read }),
     ...createBowls({ storage, catalog, stock, now, oneSave, standing, graph, archive }),
 
     async createRecipe(context, raw) {
@@ -424,6 +434,10 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         if (before.archived_at !== null) {
           return fail({ code: "recipe_archived", recipe_id: input.id });
         }
+        // A save would take away the lines that still lack a food or an amount.
+        if (before.unconverted) {
+          return notConverted(existing);
+        }
         const stamp = nextVersion(now(), before.updated_at);
         const recipe: RecipeRecord = {
           ...before,
@@ -433,7 +447,13 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           finished_weight_set_at: weight === before.finished_weight_g ? before.finished_weight_set_at : weight === null ? null : stamp,
           updated_at: stamp,
         };
-        const rows = await rowsFor(context, input, before.output_food_id, stamp);
+        const sent = await rowsFor(context, input, before.output_food_id, stamp);
+        // E9a: a step or line that stays keeps the text it was pasted as.
+        const pasted = new Map<string, string | null>([...existing.steps, ...existing.ingredients].map((row) => [row.id, row.original_text]));
+        const rows = {
+          steps: sent.steps.map((row) => ({ ...row, original_text: pasted.get(row.id) ?? null })),
+          ingredients: sent.ingredients.map((row) => ({ ...row, original_text: pasted.get(row.id) ?? null })),
+        };
         const contents: Contents = { recipe, ...rows };
         // The same contents again (a retry of a save that went through) change nothing and need no version.
         if (typed(existing) === typed(contents)) {

@@ -3,4 +3,4 @@
 // imports the catalog's code.
 import type { Catalog } from "@gramstock/catalog-contract/api";
 
-export type CatalogForRecipes = Pick<Catalog, "getFoods" | "descendants" | "saveDish" | "archiveDish">;
+export type CatalogForRecipes = Pick<Catalog, "getFoods" | "listFoods" | "descendants" | "saveDish" | "archiveDish">;

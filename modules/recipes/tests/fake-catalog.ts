@@ -65,6 +65,9 @@ export class FakeCatalog implements CatalogForRecipes {
   getFoods: CatalogForRecipes["getFoods"] = (_context, { ids }) =>
     Promise.resolve(ids.flatMap((id) => this.foods.get(FoodId.parse(id)) ?? []));
 
+  listFoods: CatalogForRecipes["listFoods"] = () =>
+    Promise.resolve([...this.foods.values()].filter((view) => view.food.archived_at === null && (view.kind !== "product" || view.product.listed)));
+
   descendants: CatalogForRecipes["descendants"] = (_context, { id }) => {
     const found = new Set<FoodId>();
     const visit = (category: FoodId): void => {
