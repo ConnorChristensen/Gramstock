@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "servers": [
     {
@@ -1637,6 +1637,33 @@
                 "type": "null"
               }
             ]
+          },
+          "stated": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ingredient_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "measure": {
+                  "enum": [
+                    "g",
+                    "ml"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ingredient_id",
+                "amount",
+                "measure"
+              ]
+            }
           }
         },
         "required": [
@@ -1645,7 +1672,8 @@
           "ingredients",
           "finished",
           "loop",
-          "last_cook"
+          "last_cook",
+          "stated"
         ]
       }
     }
@@ -3666,11 +3694,25 @@
                           "format": "uuid"
                         },
                         "food_id": {
-                          "type": "string",
-                          "format": "uuid"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "amount": {
-                          "type": "number"
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "optional": {
                           "type": "boolean",

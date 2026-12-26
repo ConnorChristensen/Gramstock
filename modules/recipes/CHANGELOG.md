@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.14.0, breaking: `updateRecipe` saves an unconverted recipe part by part, its pasted lines with or without a food and an amount, and marks it converted once every line has both (E9a). A view carries `stated`.
 - Contract version 0.13.0, breaking: `readPasted` gives each step's text (`steps.texts`, in place of `count`) and the step each line goes in. Screens: the paste screen previews the recipe, drawn with the parts of the recipe's pages.
 - Screens: `ImportPage` pastes a recipe (E9a). An unconverted recipe is marked in the list, and its page shows each line as pasted with its food, the steps, and the original to copy; it offers no cooking or editing.
 - Contract version 0.12.0: `readPasted` and `importRecipe` (E9a), and the refusals `not_converted` and `paste_refused`. `planCook`, `checkCook` and `updateRecipe` refuse an unconverted recipe. The catalog port gains `listFoods`.

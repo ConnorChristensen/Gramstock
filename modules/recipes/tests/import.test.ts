@@ -3,9 +3,9 @@ import { expect, test } from "bun:test";
 import { createRouterClient, ORPCError } from "@orpc/server";
 import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import { RecipesError } from "@gramstock/recipes-contract/errors";
-import type { ImportRecipeInput } from "@gramstock/recipes-contract/inputs";
+import type { ImportRecipeInput, RecipeView, UpdateRecipeInput } from "@gramstock/recipes-contract/inputs";
 import { toNumber } from "@gramstock/shared/amounts/shared";
-import { CookId, FoodId, newId, RecipeId } from "@gramstock/shared/ids";
+import { CookId, FoodId, newId, RecipeId, RecipeIngredientId } from "@gramstock/shared/ids";
 import { createRecipesRouter } from "../src/router.ts";
 import { draft, inputOf, newFixture, refusal } from "./support.ts";
 import type { Fixture } from "./support.ts";
@@ -98,7 +98,7 @@ test("a recipe whose every line has a food and a stated amount is converted at o
   expect(saved.recipe.original_ingredients).toBe("250 g Test flour\n0.1 kg Test fruit");
 });
 
-test("an unconverted recipe isn't cooked, scaled or saved over", async () => {
+test("an unconverted recipe isn't cooked or scaled", async () => {
   const fixture = newFixture();
   pantry(fixture);
   const view = await fixture.recipes.importRecipe(fixture.home, paste());
@@ -107,7 +107,6 @@ test("an unconverted recipe isn't cooked, scaled or saved over", async () => {
   const refused = { code: "not_converted", recipe_id: id, ingredient_ids: waiting } as const;
   expect(await refusal(() => fixture.recipes.planCook(fixture.home, { id }))).toEqual(refused);
   expect(await refusal(() => fixture.recipes.checkCook(fixture.home, { id: newId(CookId), recipe_id: id, made_g: 100, leftovers: null }))).toEqual(refused);
-  expect(await refusal(() => fixture.recipes.updateRecipe(fixture.home, { ...inputOf(view), name: "Test Loaf" }))).toEqual(refused);
   expect(await fixture.recipes.checkStock(fixture.home, { id })).toBeNull();
   expect(await refusal(() => fixture.recipes.scaleRecipe(fixture.home, { id, target_g: 500 }))).toEqual({ code: "no_finished_weight", recipe_id: id });
 
@@ -115,6 +114,45 @@ test("an unconverted recipe isn't cooked, scaled or saved over", async () => {
   const client = createRouterClient(createRecipesRouter(fixture.recipes, noWorkflows), { context: { request: fixture.home } });
   const error: unknown = await client.planCook({ id }).then(() => null, (thrown: unknown) => thrown);
   expect(error instanceof ORPCError && error.defined ? [error.status, RecipesError.parse(error.data).code] : error).toEqual([422, "not_converted"]);
+});
+
+/** Every line of the view as a save sends it, unfinished ones included. */
+function saveOf(view: RecipeView): UpdateRecipeInput {
+  return {
+    ...inputOf(view),
+    ingredients: view.ingredients.map(({ id, step_id, food_id, amount, optional, note }) => ({ id, step_id, food_id, amount: amount === null ? null : toNumber(amount), optional, note })),
+  };
+}
+
+test("an unconverted recipe is saved part by part, and converts with the last amount", async () => {
+  const fixture = newFixture();
+  const { flour, fruit } = pantry(fixture);
+  const salt = fixture.catalog.product("Test salt");
+  let view = await fixture.recipes.importRecipe(fixture.home, paste("2 Test fruit, mashed\n250 g mystery"));
+  const lineWhere = (matched: boolean) => view.ingredients.find((row) => (row.food_id !== null) === matched)?.id ?? expect.unreachable("no such line");
+  const [first, second] = [lineWhere(true), lineWhere(false)];
+  // The metric amount of a line without its food, for the box once one is chosen.
+  expect(view.stated).toEqual([{ ingredient_id: second, amount: 250, measure: "g" }]);
+
+  const give = (id: typeof first, food_id: FoodId, amount: number | null) => ({
+    ...saveOf(view),
+    ingredients: saveOf(view).ingredients.map((row) => (row.id === id ? { ...row, food_id, amount } : row)),
+  });
+  view = await fixture.recipes.updateRecipe(fixture.home, give(first, fruit, 200));
+  expect(view.recipe.unconverted).toBe(true);
+  expect(new Set(view.ingredients.map((row) => row.original_text))).toEqual(new Set(["2 Test fruit, mashed", "250 g mystery"]));
+
+  // No finished weight while a line is unfinished, and a line added by hand has to be complete.
+  expect(await refusal(() => fixture.recipes.updateRecipe(fixture.home, { ...saveOf(view), finished_weight_g: 500 }))).toMatchObject({ code: "invalid_input", field: "finished_weight_g" });
+  const added = { id: newId(RecipeIngredientId), step_id: saveOf(view).steps[0]?.id ?? expect.unreachable(), food_id: salt, amount: null };
+  expect(await refusal(() => fixture.recipes.updateRecipe(fixture.home, { ...saveOf(view), ingredients: [...saveOf(view).ingredients, added] }))).toMatchObject({ code: "invalid_input" });
+
+  view = await fixture.recipes.updateRecipe(fixture.home, give(second, flour, 250));
+  expect(view.recipe.unconverted).toBe(false);
+  expect(view.stated).toEqual([]);
+  expect((await fixture.recipes.planCook(fixture.home, { id: view.recipe.id })).recipe_id).toBe(view.recipe.id);
+  // Once converted, an amount can't be taken out again.
+  expect(await refusal(() => fixture.recipes.updateRecipe(fixture.home, give(second, flour, null)))).toMatchObject({ code: "invalid_input" });
 });
 
 test("an unconverted recipe inside another is only what stock holds of its dish", async () => {

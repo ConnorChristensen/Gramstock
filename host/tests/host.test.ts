@@ -146,7 +146,7 @@ test("the registry lists the modules, at the contract version and migrations the
     { module: "catalog", contract_version: "0.7.0", schema_version: 4 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "planner", contract_version: "0.4.0", schema_version: 2 },
-    { module: "recipes", contract_version: "0.13.0", schema_version: 5 },
+    { module: "recipes", contract_version: "0.14.0", schema_version: 5 },
     { module: "stock", contract_version: "0.9.0", schema_version: 4 },
   ]);
 });

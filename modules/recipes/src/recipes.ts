@@ -17,7 +17,7 @@ import {
   ScaleRecipeInput,
   UpdateRecipeInput,
 } from "@gramstock/recipes-contract/inputs";
-import type { CreateRecipeCommand, LineStock, LoopLink, RecipeView } from "@gramstock/recipes-contract/inputs";
+import type { CreateRecipeCommand, LineStock, LoopLink, RecipeView, UpdateRecipeCommand } from "@gramstock/recipes-contract/inputs";
 import type { Recipes } from "@gramstock/recipes-contract/api";
 import type { CatalogForRecipes } from "@gramstock/recipes-contract/catalog-port";
 import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
@@ -41,6 +41,7 @@ import { unfilledParts } from "./cookable-template.ts";
 import type { Batch } from "./cookable.ts";
 import { createBowls } from "./bowls.ts";
 import { createImports } from "./import.ts";
+import { readLines } from "./paste/lines.ts";
 import { dishesOf, isBowl, mealsOf, recipesFor, scaledTo, wantedMeals } from "./dishes.ts";
 import type { StandingRecipe } from "./dishes.ts";
 import { checkInOrder } from "./meals.ts";
@@ -108,7 +109,7 @@ function typed(contents: Contents): string {
 }
 
 /** The rules on a save that need no other module: steps, IDs and the finished weight. Returns that weight. */
-function checkShape(input: Pick<CreateRecipeCommand, "steps" | "ingredients" | "no_cooking" | "finished_weight_g">): Grams | null {
+function checkShape(input: Pick<CreateRecipeCommand, "steps" | "no_cooking" | "finished_weight_g"> & Pick<UpdateRecipeCommand, "ingredients">): Grams | null {
   if (input.steps.length === 0) {
     return fail({ code: "no_steps" });
   }
@@ -246,6 +247,10 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       finished: finishedWeightOf(contents.recipe, usableLines(contents.recipe, contents.ingredients)),
       loop,
       last_cook: lastCook,
+      stated: contents.ingredients.flatMap((row) => {
+        const [line] = isUsable(row) || row.original_text === null ? [] : readLines(row.original_text);
+        return line?.kind === "ingredient" && line.stated !== null ? [{ ingredient_id: row.id, ...line.stated }] : [];
+      }),
     };
   }
 
@@ -282,28 +287,37 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     return kitchen(context, source, [...others, { recipe, rows: ingredients, ingredients }], counting);
   }
 
-  /** The rows a save asks for. Every ingredient's food must exist and be in the food list. */
+  /**
+   * The rows a save asks for. Every ingredient's food must exist and be in the food list. Only the lines in
+   * `unfinished` may lack an amount, or a food and an amount (E9a).
+   */
   async function rowsFor(
     context: RequestContext,
-    input: Pick<CreateRecipeCommand, "id" | "steps" | "ingredients">,
+    input: Pick<CreateRecipeCommand, "id" | "steps"> & Pick<UpdateRecipeCommand, "ingredients">,
     dish: FoodId,
     stamp: Timestamp,
+    unfinished: ReadonlySet<string> = new Set(),
   ): Promise<{ steps: StepRecord[]; ingredients: IngredientRecord[] }> {
     // The dish of a new recipe isn't in the catalog yet, so using itself has to be caught by its ID.
     if (input.ingredients.some((ingredient) => ingredient.food_id === dish)) {
       return fail({ code: "recipe_loop", path: [{ recipe_id: input.id, food_id: dish }] });
     }
-    const foods = await foodsOf(context, input.ingredients.map((ingredient) => ingredient.food_id));
+    const foods = await foodsOf(context, input.ingredients.flatMap((ingredient) => ingredient.food_id ?? []));
     const times = { created_at: stamp, updated_at: stamp };
     const steps = input.steps.map((step, position) => ({ id: step.id, recipe_id: input.id, position, text: step.text, original_text: null, ...times }));
     const inStep = new Map<string, number>();
-    const ingredients = input.ingredients.map((ingredient, index) => {
-      const view = foods.get(ingredient.food_id);
-      if (view === undefined) {
-        return fail({ code: "food_not_found", food_id: ingredient.food_id });
+    const ingredients = input.ingredients.map((ingredient, index): IngredientRecord => {
+      const field = `ingredients.${String(index)}`;
+      const view = ingredient.food_id === null ? null : (foods.get(ingredient.food_id) ?? fail({ code: "food_not_found", food_id: ingredient.food_id }));
+      if (view !== null && view.food.archived_at !== null) {
+        return fail({ code: "food_archived", food_id: view.food.id });
       }
-      if (view.food.archived_at !== null) {
-        return fail({ code: "food_archived", food_id: ingredient.food_id });
+      if ((view === null || ingredient.amount === null) && !unfinished.has(ingredient.id)) {
+        return fail({ code: "invalid_input", field: `${field}.${view === null ? "food_id" : "amount"}`, reason: "required" });
+      }
+      // An amount is in its food's measure, so without one it means nothing.
+      if (view === null && ingredient.amount !== null) {
+        return fail({ code: "invalid_input", field: `${field}.food_id`, reason: "required" });
       }
       const position = inStep.get(ingredient.step_id) ?? 0;
       inStep.set(ingredient.step_id, position + 1);
@@ -313,7 +327,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         step_id: ingredient.step_id,
         position,
         food_id: ingredient.food_id,
-        amount: positiveAmount(view.food.measure, ingredient.amount, `ingredients.${String(index)}.amount`),
+        amount: view === null || ingredient.amount === null ? null : positiveAmount(view.food.measure, ingredient.amount, `${field}.amount`),
         optional: ingredient.optional,
         note: ingredient.note,
         original_text: null,
@@ -434,20 +448,23 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         if (before.archived_at !== null) {
           return fail({ code: "recipe_archived", recipe_id: input.id });
         }
-        // A save would take away the lines that still lack a food or an amount.
-        if (before.unconverted) {
-          return notConverted(existing);
-        }
         const stamp = nextVersion(now(), before.updated_at);
+        // E9a: a line that was pasted may wait on, as long as the recipe hasn't been converted.
+        const unfinished = new Set<string>(before.unconverted ? existing.ingredients.filter((row) => row.original_text !== null).map((row) => row.id) : []);
+        const sent = await rowsFor(context, input, before.output_food_id, stamp, unfinished);
+        const unconverted = !sent.ingredients.every(isUsable);
+        if (unconverted && weight !== null) {
+          return fail({ code: "invalid_input", field: "finished_weight_g", reason: "unconverted" });
+        }
         const recipe: RecipeRecord = {
           ...before,
+          unconverted,
           name: input.name,
           no_cooking: input.no_cooking,
           finished_weight_g: weight,
           finished_weight_set_at: weight === before.finished_weight_g ? before.finished_weight_set_at : weight === null ? null : stamp,
           updated_at: stamp,
         };
-        const sent = await rowsFor(context, input, before.output_food_id, stamp);
         // E9a: a step or line that stays keeps the text it was pasted as.
         const pasted = new Map<string, string | null>([...existing.steps, ...existing.ingredients].map((row) => [row.id, row.original_text]));
         const rows = {

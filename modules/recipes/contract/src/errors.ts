@@ -35,7 +35,7 @@ export const RecipesError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("recipe_loop"), path: LoopPath }),
   /** E3: a "no cooking" recipe's finished weight is the ingredient sum, so none can be saved on it. */
   z.object({ code: z.literal("no_cooking_has_no_finished_weight") }),
-  /** E9a: a pasted recipe with a line that lacks a food or an amount can't be cooked yet, nor edited; `ingredient_ids` are those lines. */
+  /** E9a: a pasted recipe with a line that lacks a food or an amount can't be cooked yet; `ingredient_ids` are those lines. */
   z.object({ code: z.literal("not_converted"), recipe_id: RecipeId, ingredient_ids: z.array(RecipeIngredientId) }),
   /** E9a: the pasted text can't be saved as it is. */
   z.object({ code: z.literal("paste_refused"), problem: PasteProblem }),

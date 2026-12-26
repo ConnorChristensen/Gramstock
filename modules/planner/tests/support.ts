@@ -79,7 +79,7 @@ export class World {
   readonly recipesPort: RecipesForPlanner = {
     getRecipe: (_context, input) => {
       const recipe = this.recipes.get(RecipeId.parse(input.id)) ?? expect.unreachable("no such recipe");
-      return Promise.resolve({ recipe, steps: [], ingredients: [], finished: { weight_g: null, estimated: true }, loop: null, last_cook: null });
+      return Promise.resolve({ recipe, steps: [], ingredients: [], finished: { weight_g: null, estimated: true }, loop: null, last_cook: null, stated: [] });
     },
     getCook: (context, input) => {
       const id = CookId.parse(input.cook_id);

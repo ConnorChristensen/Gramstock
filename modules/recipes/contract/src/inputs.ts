@@ -29,6 +29,13 @@ export const IngredientInput = z.object({
 });
 export type IngredientInput = z.input<typeof IngredientInput>;
 
+/**
+ * E9a: in a save of an unconverted recipe, a line that was pasted may still lack its amount, or its food and amount.
+ * A line added by hand may not.
+ */
+export const UpdateIngredientInput = IngredientInput.extend({ food_id: FoodId.nullable(), amount: z.number().nullable() });
+export type UpdateIngredientInput = z.input<typeof UpdateIngredientInput>;
+
 /** A recipe is saved whole, steps and ingredients included. */
 const contents = {
   name: RecipeName,
@@ -54,6 +61,7 @@ export const UpdateRecipeInput = z.object({
   /** The `updated_at` the caller read; refused with `changed_since_read` if the recipe has changed since. */
   expected_updated_at: Timestamp,
   ...contents,
+  ingredients: z.array(UpdateIngredientInput).max(500),
 });
 export type UpdateRecipeInput = z.input<typeof UpdateRecipeInput>;
 export type UpdateRecipeCommand = z.output<typeof UpdateRecipeInput>;
@@ -154,6 +162,8 @@ export const RecipeView = z.object({
   loop: LoopPath.nullable(),
   /** The newest cook that hasn't been undone, or null if it was never cooked. */
   last_cook: CookRecord.nullable(),
+  /** E9a: for each unfinished line whose pasted text states a metric amount, that amount: it fills the box once the food is chosen. */
+  stated: z.array(z.object({ ingredient_id: RecipeIngredientId, amount: z.number(), measure: z.enum(["g", "ml"]) })),
 });
 export type RecipeView = z.infer<typeof RecipeView>;
 
