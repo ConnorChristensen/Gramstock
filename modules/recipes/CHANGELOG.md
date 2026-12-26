@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: "Show original amounts" on a converted recipe that was pasted shows each ingredient's pasted line (E9a).
 - Screens: the error for stock that can't be counted links to the food, to set a density (E8, B8).
 - "Cookable now", the plan's stock check and filling a template count stock converted by density (B8, E8, F9, F14).
 - Contract version 0.15.0: a line of `checkStock` names the products in stock it leaves out for being measured the other way (`left_out`). Screens: the recipe page shows an error naming them (E8).

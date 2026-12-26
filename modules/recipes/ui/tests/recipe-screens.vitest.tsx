@@ -54,7 +54,7 @@ function recipe(id: string, dish: string, name: string) {
   return { id, output_food_id: dish, from_template_id: null, name, no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, archived_at: null, created_at: VERSION, updated_at: VERSION };
 }
 const step = (id: number, position: number, text: string) => ({ id: uuid(id), recipe_id: CHILI, position, text, created_at: VERSION, updated_at: VERSION });
-const line = (id: number, stepId: number, position: number, foodId: string, amount: number) => ({ id: uuid(id), recipe_id: CHILI, step_id: uuid(stepId), position, food_id: foodId, amount, optional: false, note: null, created_at: VERSION, updated_at: VERSION });
+const line = (id: number, stepId: number, position: number, foodId: string, amount: number) => ({ id: uuid(id), recipe_id: CHILI, step_id: uuid(stepId), position, food_id: foodId, amount, optional: false, note: null, original_text: null, created_at: VERSION, updated_at: VERSION });
 
 /** The stock of the chili: onions short and partly frozen, the sauce short but makeable but for its beans. */
 const CHECK = {
@@ -107,12 +107,12 @@ function oldPlan(without: unknown, optional: boolean) {
   };
 }
 
-function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; leftOut?: string[] } = {}) {
+function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; leftOut?: string[]; pasted?: boolean } = {}) {
   const calls: Call[] = [];
   const chili = {
     recipe: { ...recipe(CHILI, CHILI_DISH, "Test Chili"), from_template_id: options.ofMeal === true ? uuid(50) : null },
     steps: [step(20, 0, "Fry the onions."), step(21, 1, "Simmer.")],
-    ingredients: [line(30, 20, 0, options.ingredient ?? ONIONS, 200), line(31, 21, 0, SAUCE_DISH, 300)],
+    ingredients: [{ ...line(30, 20, 0, options.ingredient ?? ONIONS, 200), original_text: options.pasted === true ? "2 test onions" : null }, line(31, 21, 0, SAUCE_DISH, 300)],
     finished: { weight_g: 500, estimated: true },
     loop: null,
     last_cook: null,
@@ -282,6 +282,23 @@ test("E8: the page shows an error for stock it can't count, naming the products"
   show(fakeHost({ stock: true, leftOut: [BEANS] }).api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
   await waitFor(() => { expect(screen.getByRole("alert").textContent).toBe("Stock of Test Onions is not all counted. Test Onions is measured in g, but these are measured in ml: Test Beans. Set a density for Test Onions"); });
   expect(screen.getByRole("link", { name: "Set a density for Test Onions" }).getAttribute("href")).toBe(`/foods/${ONIONS}`);
+});
+
+test("E9a: a converted recipe shows the pasted lines on request", async () => {
+  const user = userEvent.setup();
+  show(fakeHost({ pasted: true }).api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
+  const toggle = await screen.findByRole("button", { name: "Show original amounts" });
+  expect(screen.queryByText("Original: 2 test onions")).toBeNull();
+  await user.click(toggle);
+  expect(screen.getByText("Original: 2 test onions")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Hide original amounts" }));
+  expect(screen.queryByText("Original: 2 test onions")).toBeNull();
+});
+
+test("E9a: a recipe that wasn't pasted offers no original amounts", async () => {
+  show(fakeHost().api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
+  await screen.findByRole("table");
+  expect(screen.queryByRole("button", { name: "Show original amounts" })).toBeNull();
 });
 
 /** Whether the screen has room for a panel beside the recipe. */

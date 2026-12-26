@@ -2,7 +2,7 @@
 // One recipe to read and scale (E1, E7): its ingredients in step order, the steps beside them, each with its own.
 // With stock, each ingredient says what there is of it (E8). Choosing an ingredient opens its food beside the recipe (E1).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChefHat, CookingPot, CircleAlert, Pencil, RotateCcw } from "lucide-react";
+import { Check, ChevronLeft, ChefHat, CookingPot, CircleAlert, Pencil, RotateCcw, Ruler } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { LineStockWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
@@ -117,6 +117,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   const boxId = useId();
   const panel = useFoodPanel();
   const { chosen, choose } = panel;
+  const [showOriginals, setShowOriginals] = useState(false);
   const finished = view.finished.weight_g;
   // Null until something is typed: the box then shows the recipe's own weight, and the amounts are exactly the recipe's.
   const [typed, setTyped] = useState<string | null>(null);
@@ -178,6 +179,9 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
       return found?.status === "stocked" && found.left_out.length > 0 ? [[line.row.food_id, { line, leftOut: found.left_out }] as const] : [];
     }),
   );
+
+  // E9a: the line each ingredient of a pasted recipe came from.
+  const pasted = lines.some((line) => line.row.original_text !== null);
 
   const chosenView = chosen === null ? undefined : foods.get(chosen);
   // An edit can take the chosen ingredient out of the recipe; its panel stays open, still under its name.
@@ -277,7 +281,15 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
                 </p>
               </>
             ) : null}
-            <h2 className="font-medium">{t("ingredients")}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-medium">{t("ingredients")}</h2>
+              {pasted ? (
+                <Button type="button" variant="ghost" className="h-11 px-3 md:h-9" onClick={() => { setShowOriginals((shown) => !shown); }}>
+                  <Ruler className="size-4" aria-hidden="true" />
+                  {t(showOriginals ? "hide_originals" : "show_originals")}
+                </Button>
+              ) : null}
+            </div>
           </div>
           <IngredientTable
             t={t}
@@ -295,6 +307,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
                     {notes.map((note) => (
                       <span key={note} className="block text-muted-foreground break-words">{note}</span>
                     ))}
+                    {showOriginals && line.row.original_text !== null ? <span className="block text-muted-foreground break-words" dir="auto">{t("original_line", { text: line.row.original_text })}</span> : null}
                   </>
                 ),
                 amount: line.amount,
