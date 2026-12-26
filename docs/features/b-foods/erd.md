@@ -117,7 +117,7 @@ The household's pick when two categories at the same distance disagree on a sett
 ## nutrition tables
 
 ### nutrition_nutrient
-Built-in reference data, instance-wide.
+Built in: a list in the module, not a table in the database ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-nutritions-built-in-data-is-files-in-the-module)).
 | Field | Type | Notes |
 |---|---|---|
 | code | text | primary key: `energy_kcal`, `protein`, `carbohydrate`, `fat`, `fibre`, `sugars`, `saturated_fat`, `salt`; the name shown is translated in message files by code (L8) |

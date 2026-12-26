@@ -4,6 +4,22 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-26: A food-group match is worked out, not stored
+- **Status:** proposed, not yet confirmed.
+- **Decision:** whether a food counts as fruit or vegetables is worked out when needed: the household's answer on the food, else what its categories give it, else the built-in rules applied to its source's categories and its name. Only the household's answers are stored.
+- **Alternatives:** store every match as an unconfirmed tag when a food is created.
+- **Why:** foods already in the list would need a job to tag them, and each correction of the rules another. Values that can be computed aren't stored, and ended days keep theirs in the snapshot.
+- **Given up:** a better rule can change today's flags without anyone touching the food.
+- **Affects:** I3, `nutrition_food_group_tag`.
+
+## 2026-12-26: Nutrition's built-in data is files in the module
+- **Status:** proposed, not yet confirmed.
+- **Decision:** nutrients, the guideline, food groups and match rules are versioned files in the nutrition module, checked when they are loaded, not database tables. USDA's foods are a file of the `usda-fdc` source.
+- **Alternatives:** tables filled by migrations; a shared `data/` folder that the module may not import.
+- **Why:** nobody edits them in use, and a module's folder is complete on its own ([ERD section 10](../erd.md#rules-that-keep-modules-separable)).
+- **Given up:** correcting a rule takes a release.
+- **Affects:** [erd.md](../erd.md) sections 8 and 10; I2, I3.
+
 ## 2026-12-24: People who eat different bowls have separate meals
 - **Decision:** a meal from a template is one bowl, the same for everyone who eats it, and a swap is for all of them. Someone who wants another food gets a meal of their own: the template is added again with only them ticked, and each meal is planned and cooked by itself. This is for now; the design has a tab per person.
 - **Alternatives:** (1) one meal with a dish per different bowl, cooked one after the other. (2) The same, cooked in one session, with shared foods listed once and each swapped food marked with who it is for.

@@ -92,7 +92,7 @@ ai.json            household settings, suggestions (later)
 - Every module defines its own file's JSON schema in its `contract/` folder.
 - IDs are kept as they are (UUIDs are unique everywhere), so references between files still resolve after import.
 - Import into a new household checks each file's contract version and refuses one it can't read. A module that isn't installed on the target instance has its file skipped with a warning.
-- Built-in reference data (shelf-life table, guideline, nutrients) isn't exported; rows refer to it by ID and version.
+- Built-in reference data (shelf-life table, guideline, nutrients) isn't exported; rows refer to it by ID or code, and version.
 - A full backup (J4), users and credentials included, is the storage adapter's job (a SQLite file copy, a Postgres dump).
 
 ## Later

@@ -4,8 +4,8 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 
 ## Design notes
 - **Nutrition on/off is per person and lives here** (A4), not in identity.
-- **One built-in guideline: WHO's healthy diet recommendations** (I2), shipped as data from the repo's `data/` folder with a version, each rule citing its WHO source. Its rules fill each person's targets and flags when nutrition is switched on; after that the person's own rows are what count, and editing them doesn't touch the guideline.
-- **Food groups belong to the guideline** and are tagged per household on products or categories (I3), **pre-filled from built-in match rules** and confirmed later. In the author's current system none of 197 guessed food groups was ever confirmed by hand, so the flags must work from good guesses that are clearly marked. A tag on a category flows down the tree (B6), with setting key `nutrition.food_group`.
+- **One built-in guideline: WHO's healthy diet recommendations** (I2), shipped as a file in the nutrition module with a version, each rule citing its WHO source ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-nutritions-built-in-data-is-files-in-the-module)). Its rules fill each person's targets and flags when nutrition is switched on; after that the person's own rows are what count, and editing them doesn't touch the guideline.
+- **Food groups belong to the guideline** and are tagged per household on products or categories (I3), **pre-filled from built-in match rules** and confirmed later. A match is worked out when it is needed, from the food's name and its source's categories (`catalog_external_ref`), so foods already in the list and better rules need nothing done; only what the household answered is stored ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-a-food-group-match-is-worked-out-not-stored)). In the author's current system none of 197 guessed food groups was ever confirmed by hand, so the flags must work from good guesses that are clearly marked. A tag on a category flows down the tree (B6), with setting key `nutrition.food_group`.
 - **Targets are rows, not columns**, one per nutrient and kind, so new nutrients need no schema change.
 - **Targets have a start date.** Changing a target adds a row valid from that day instead of overwriting, so each past day is judged against the targets of that day (F10) and trends can show when targets changed.
 - **Food groups are separate from categories.** They're nutrition's concept, tagged onto catalog foods; making them categories would put guideline ideas into the user's own category tree and into the catalog, which must stay usable without nutrition.
@@ -48,8 +48,9 @@ I1.
 
 Unique: `person_id` + `nutrient_code` + `kind` + `valid_from`. The target for a day is the row with the latest `valid_from` on or before it.
 
+The rest of the guideline is **built in**: `nutrition_guideline`, `nutrition_food_group`, `nutrition_guideline_rule` and `nutrition_food_group_match` are files in the module, not database tables. Each version of the guideline is kept, because saved days name the one they were judged by.
+
 ### nutrition_guideline
-Built-in, instance-wide.
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
@@ -78,17 +79,15 @@ What the guideline flags (F7) and the default targets it fills (I2).
 | unit | enum(absolute, percent_energy) | e.g. saturated fat as % of energy |
 
 ### nutrition_food_group_tag
+What the household answered. A food without a row has the tag its categories give it (B6), else what the match rules say, unconfirmed.
 | Field | Type | Notes |
 |---|---|---|
 | food_id | ref → catalog.food | product or category; primary key with `food_group_id` |
 | food_group_id | id → nutrition_food_group | |
-| in_group | bool | false = the household removed a pre-filled tag; a later match doesn't bring it back |
-| origin | enum(match, household) | I3 |
-| confirmed | bool | false for a match until the household confirms it |
-| match_id | id → nutrition_food_group_match, null | the rule that pre-filled it, shown to the user |
+| in_group | bool | true = confirmed or added; false = the household removed it, and a later match doesn't bring it back |
 
 ### nutrition_food_group_match
-Built-in, instance-wide rules for pre-filling tags (I3), shipped in `data/` with the guideline.
+Rules for pre-filling tags (I3).
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
@@ -102,15 +101,17 @@ Built-in, instance-wide rules for pre-filling tags (I3), shipped in `data/` with
 A food can be in several groups. For recipes, nutrition counts each ingredient's groups by weight.
 
 ## The built-in rules at launch
-From WHO's healthy diet recommendations for adults. Values to be confirmed against the WHO source documents when the data is built.
+From WHO's healthy diet recommendations for adults: the fact sheet [Healthy diet](https://www.who.int/news-room/fact-sheets/detail/healthy-diet) of 2026-01-26, read 2026-12-26. That starchy roots don't count as vegetables isn't on that page: *unverified*, to be sourced from the WHO guideline itself when the data is built.
 
 | Rule | Kind | Amount |
 |---|---|---|
 | Salt | max, per day | < 5 g |
-| Saturated fat | max, % of energy | < 10 % |
-| Total fat | max, % of energy | < 30 % |
+| Saturated fat | max, % of energy | ≤ 10 % |
+| Total fat | max, % of energy | ≤ 30 % |
 | Fibre | min, per day | ≥ 25 g |
 | Fruit and vegetables | min, per day | ≥ 400 g |
+
+A share of energy counts 9 kcal per gram of fat.
 
 Left out on purpose, so the app never claims to check what its data can't:
 - **Free sugars (< 10 % of energy):** food labels give only total sugars.

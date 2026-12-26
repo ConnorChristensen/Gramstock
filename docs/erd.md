@@ -175,7 +175,7 @@ erDiagram
 | `nutrition_snapshot_day`, `nutrition_snapshot_dish`, `nutrition_snapshot_value`, `nutrition_snapshot_group`, `nutrition_snapshot_eaten` | nutrition | [F](features/f-week-planner/erd.md) |
 | `shopping_entry` | shopping | [G](features/g-shopping/erd.md) |
 | none | – | [H](features/h-today/erd.md) |
-| `nutrition_person_settings`, `nutrition_target`, `nutrition_guideline`, `nutrition_guideline_rule`, `nutrition_food_group`, `nutrition_food_group_tag`, `nutrition_food_group_match` | nutrition | [I](features/i-targets-and-guidelines/erd.md) |
+| `nutrition_person_settings`, `nutrition_target`, `nutrition_food_group_tag` (and `nutrition_guideline`, `nutrition_guideline_rule`, `nutrition_food_group`, `nutrition_food_group_match`, built in) | nutrition | [I](features/i-targets-and-guidelines/erd.md) |
 | `host_module`, `host_workflow_run`, `host_error`, `host_signing_key`; each module's `<module>_event` and `<module>_subscription` (section 12) | host, every module | [J](features/j-onboarding-and-hosting/erd.md) |
 | `ai_provider`, `ai_household_settings`, `ai_suggestion` | ai | [K](features/k-ai-helpers/erd.md) |
 | none of its own; adds fields to identity, catalog, stock, planner and nutrition tables, and `planner_household_settings` | several | [L](features/l-languages-and-regions/erd.md) |
@@ -221,7 +221,7 @@ gramstock/
   host/                 mounts the installed modules; auth, routing, events, migrations
   web/                  the reference app shell: navigation, sign-in, and the installed modules' ui/
   e2e/                  end-to-end tests: Playwright against the real host and web app (`bun run test:e2e`)
-  data/                 shelf-life table, built-in guideline, nutrients, with the scripts that build them
+  data/                 shelf-life table, with the script that builds it; the guideline and nutrients are in the nutrition module, USDA's foods in sources/usda-fdc/
   deploy/               container image, compose file, upgrade notes
 ```
 
