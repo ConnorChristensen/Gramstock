@@ -5,9 +5,42 @@ import { defineConfig, devices } from "@playwright/test";
 const HOST_PORT = 3100;
 const WEB_PORT = 3101;
 const STUB_PORT = 3102;
+/** The nutrition tests' own host, and the web app in front of it. */
+const NUTRITION_HOST_PORT = 3103;
+const NUTRITION_WEB_PORT = 3104;
 export const HOST_URL = `http://127.0.0.1:${String(HOST_PORT)}`;
+export const NUTRITION_HOST_URL = `http://127.0.0.1:${String(NUTRITION_HOST_PORT)}`;
 
 const LOCALES = ["en", "nl", "en-XA", "en-XB"] as const;
+
+const BROWSERS = [
+  ...LOCALES.map((locale) => ({ name: locale, use: { ...devices["Desktop Chrome"], locale } })),
+  // A phone, where details open in a modal instead of beside the list.
+  { name: "phone", use: { ...devices["Pixel 7"], locale: "en" } },
+];
+
+const NUTRITION_TESTS = "**/nutrition*.e2e.ts";
+
+/** A host in development mode with an empty in-memory database. */
+function host(port: number) {
+  return {
+    command: "bun host/src/main.ts",
+    cwd: "..",
+    env: {
+      // Bun then reads `.env.test` and leaves `.env.local` alone.
+      NODE_ENV: "test",
+      GRAMSTOCK_DEV_MODE: "1",
+      DATABASE_URL: "file::memory:",
+      GRAMSTOCK_BACKEND_PORT: String(port),
+      GRAMSTOCK_DEV_LOCALE: "en-US",
+      GRAMSTOCK_OPEN_FOOD_FACTS_URL: `http://127.0.0.1:${String(STUB_PORT)}`,
+      // The stand-in has no rate limit, and five projects look barcodes up at once.
+      GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS: "0",
+    },
+    url: `http://127.0.0.1:${String(port)}/catalog/browse`,
+    reuseExistingServer: false,
+  };
+}
 
 export default defineConfig({
   testDir: "tests",
@@ -20,9 +53,14 @@ export default defineConfig({
   timeout: 60_000,
   use: { baseURL: `http://127.0.0.1:${String(WEB_PORT)}`, trace: "retain-on-failure" },
   projects: [
-    ...LOCALES.map((locale) => ({ name: locale, use: { ...devices["Desktop Chrome"], locale } })),
-    // A phone, where details open in a modal instead of beside the list.
-    { name: "phone", use: { ...devices["Pixel 7"], locale: "en" } },
+    ...BROWSERS.map((project) => ({ ...project, testIgnore: NUTRITION_TESTS })),
+    // The same five again for nutrition, one after another: they share one person, whose switch changes every screen.
+    ...BROWSERS.map((project, index) => ({
+      name: `nutrition-${project.name}`,
+      use: { ...project.use, baseURL: `http://127.0.0.1:${String(NUTRITION_WEB_PORT)}` },
+      testMatch: NUTRITION_TESTS,
+      dependencies: BROWSERS.slice(index - 1, index).map((before) => `nutrition-${before.name}`),
+    })),
   ],
   webServer: [
     {
@@ -33,23 +71,8 @@ export default defineConfig({
       url: `http://127.0.0.1:${String(STUB_PORT)}/ready`,
       reuseExistingServer: false,
     },
-    {
-      command: "bun host/src/main.ts",
-      cwd: "..",
-      env: {
-        // Bun then reads `.env.test` and leaves `.env.local` alone.
-        NODE_ENV: "test",
-        GRAMSTOCK_DEV_MODE: "1",
-        DATABASE_URL: "file::memory:",
-        GRAMSTOCK_BACKEND_PORT: String(HOST_PORT),
-        GRAMSTOCK_DEV_LOCALE: "en-US",
-        GRAMSTOCK_OPEN_FOOD_FACTS_URL: `http://127.0.0.1:${String(STUB_PORT)}`,
-        // The stand-in has no rate limit, and five projects look barcodes up at once.
-        GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS: "0",
-      },
-      url: `${HOST_URL}/catalog/browse`,
-      reuseExistingServer: false,
-    },
+    host(HOST_PORT),
+    host(NUTRITION_HOST_PORT),
     {
       // A production build, as a household runs it (and the development server blocks its own scripts when opened by IP address).
       command: `node node_modules/next/dist/bin/next build && node node_modules/next/dist/bin/next start -p ${String(WEB_PORT)}`,
@@ -58,6 +81,14 @@ export default defineConfig({
       url: `http://127.0.0.1:${String(WEB_PORT)}/stock`,
       reuseExistingServer: false,
       timeout: 240_000,
+    },
+    {
+      command: "bun e2e/stub/second-web.ts",
+      cwd: "..",
+      env: { NODE_ENV: "test", PROXY_PORT: String(NUTRITION_WEB_PORT), WEB_URL: `http://127.0.0.1:${String(WEB_PORT)}`, API_URL: NUTRITION_HOST_URL },
+      // Last: it is up once the web app behind it is, and Playwright starts these in order.
+      url: `http://127.0.0.1:${String(NUTRITION_WEB_PORT)}/settings`,
+      reuseExistingServer: false,
     },
   ],
 });
