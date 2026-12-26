@@ -12,7 +12,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Affects:** B6, B7, B7a, B17, E1, E9a, F1, L6, `catalog_food.unit_weight`; supersedes the piece weights in "Piece weights pre-filled" below.
 
 ## 2026-12-24: Categories that disagree on density give none; the household types it on the food
-- **Decision:** when two categories at the same distance have different densities, the food has none until one is typed on it, and the form names both values. Until then the assumed density applies (B8a). A density always comes from a food database where one matches; typing or weighing is for foods none recognises. Decided by the user, following the design.
+- **Decision:** when two categories at the same distance have different densities, the food has none until one is typed on it, and the form names both values. Until then the assumed density applies (B8a). A density always comes from a food database where one matches; typing or weighing is for foods none recognises. This follows the design.
 - **Alternatives:** pick the category that wins, as for every other inherited setting (B6).
 - **Why:** density is a fact about the food, so its own value is a better answer than choosing between two others.
 - **Given up:** one setting behaves differently from the rest, and the food no longer follows either category.
