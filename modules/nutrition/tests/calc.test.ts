@@ -9,6 +9,7 @@ import { eachNutrient } from "../src/calc/figures.ts";
 import { EXACT, recipeFigures, spreadOf } from "../src/calc/recipe.ts";
 import type { Figures } from "../src/calc/recipe.ts";
 import { sum } from "../src/calc/sum.ts";
+import { partValue } from "../src/calc/template.ts";
 
 const known = (min: number, avg = min, max = avg): NutrientValue => ({ status: "known", range: { min, avg, max } });
 
@@ -105,4 +106,15 @@ test("a recipe is per 100 g of its finished weight, and a category's width is ca
   expect(outer.values.energy_kcal).toEqual(known(150, 156.25, 162.5));
   expect(outer.spreads.get(chocolate)?.energy_kcal).toBe(12.5);
   expect(outer.accuracy.weight_estimated).toBe(true);
+});
+
+test("a template's part takes the smallest, the largest and the mean of its foods (E12)", () => {
+  const each = [20, 30, 70].map((energy) => ({ amount: 100, figures: figured(newId(FoodId), { energy_kcal: known(energy) }) }));
+  const part = { pick_count: 2, optional: false, candidates: each, stands_for: category };
+  expect(partValue(part, "energy_kcal")).toEqual(known(50, 80, 100));
+  const lacking = newId(FoodId);
+  // Nothing is made up for the food without a value: it can only lower the least, and is named.
+  expect(partValue({ ...part, candidates: [...each.slice(0, 1), { amount: 100, figures: figured(lacking, {}) }] }, "energy_kcal")).toEqual({ status: "at_least", range: { min: 20, avg: 20, max: 20 }, missing: [lacking] });
+  expect(partValue({ ...part, candidates: [] }, "energy_kcal")).toEqual({ status: "unknown", missing: [category] });
+  expect(partValue({ ...part, candidates: [], optional: true }, "energy_kcal")).toEqual(known(0));
 });

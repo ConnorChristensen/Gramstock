@@ -182,6 +182,7 @@ Plus what the values rest on, in `nutrition_cook` (`cook_id`, and `weight_estima
 | Range contributions (E1a) | for each generic ingredient and each assumed-density ingredient, (max − min) of its share, per nutrient |
 | Unknown nutrients (E6) | per nutrient: the ingredients, at any depth, with no value for it; that nutrient is unknown for the recipe, the others are still calculated |
 | A dish inside a category (E5a) | counts with its recipe's values; a nutrient its recipe knows only in part is one it lacks, as for any product (B5a) |
+| Template's bowl (E12) | per part and nutrient: the lowest is the `pick_count` smallest contributions (value per 100 × the amount), the highest the `pick_count` largest, the average `pick_count` × their mean; the parts add up. The foods are those stock has enough of or can make (E8), or all the part may use when none is, or without stock; an optional part with none is left out. A food with no value may add nothing to the lowest, and is named |
 | Can't calculate (E6) | the ingredients, at any depth, pasted and still without a weight (E9a), or in a loop, with what each is missing; then every nutrient is unknown. Nothing is calculated from a recipe with no ingredients that have an amount. A missing density never causes this (B8a) |
 
 ## Computed by recipes with stock (no tables)

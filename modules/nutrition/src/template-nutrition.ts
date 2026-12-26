@@ -1,0 +1,115 @@
+// One bowl of a template (E12) as a range over the foods each part could take today: those in the house, or all it may
+// use when none is. An optional part with nothing in the house is left out. Worked out on each read.
+import type { Nutrition } from "@gramstock/nutrition-contract/api";
+import { GetTemplateNutritionInput } from "@gramstock/nutrition-contract/inputs";
+import type { PartShare, TemplateNutrition } from "@gramstock/nutrition-contract/inputs";
+import type { NutrientValue, ValueRange } from "@gramstock/nutrition-contract/values";
+import type { TemplateStock, TemplateView } from "@gramstock/recipes-contract/inputs";
+import type { Measure } from "@gramstock/shared/amounts/shared";
+import type { FoodId } from "@gramstock/shared/ids";
+import { eachNutrient, rounded, roundedAll, roundedNumber } from "./calc/figures.ts";
+import { mergeAccuracy, widthOf } from "./calc/recipe.ts";
+import { bowlFigures } from "./calc/template.ts";
+import type { BowlPart } from "./calc/template.ts";
+import { viaRecipes } from "./recipes-access.ts";
+import { requireTracking } from "./settings.ts";
+import { fail, parseInput, requirePermission } from "./support.ts";
+import { openTree } from "./tree.ts";
+import type { TreeDependencies } from "./tree.ts";
+
+type Part = TemplateView["parts"][number];
+
+interface Filled extends BowlPart {
+  readonly part: Part;
+  readonly foods: readonly FoodId[];
+  readonly in_stock: boolean;
+}
+
+/** The range over what is known of several foods per 100, as a category's is. */
+function across(values: readonly NutrientValue[], missing: FoodId): NutrientValue {
+  const known = values.flatMap((value): ValueRange[] => (value.status === "known" ? [value.range] : []));
+  if (known.length === 0) {
+    return { status: "unknown", missing: [missing] };
+  }
+  const min = Math.min(...known.map((range) => range.min));
+  const max = Math.max(...known.map((range) => range.max));
+  const avg = Math.min(max, Math.max(min, known.reduce((all, range) => all + range.avg, 0) / known.length));
+  return { status: "known", range: { min, avg, max } };
+}
+
+export function templateNutritionOperations(deps: TreeDependencies): Pick<Nutrition, "getTemplateNutrition"> {
+  const { storage, recipes, stock } = deps;
+  return {
+    async getTemplateNutrition(context, raw): Promise<TemplateNutrition> {
+      requirePermission(context, "nutrition:read");
+      const { template_id, times } = parseInput(GetTemplateNutritionInput, raw);
+      await requireTracking(storage, context);
+      if (recipes === null) {
+        return fail({ code: "template_not_found", template_id });
+      }
+      const view = await viaRecipes(() => recipes.getTemplate(context, { id: template_id }));
+      const house: TemplateStock | null = stock === null ? null : await viaRecipes(() => recipes.checkTemplateStock(context, { id: template_id, times }));
+      const tree = openTree(deps, context);
+      await tree.load(view.parts.flatMap((part) => part.choices.map((choice) => choice.food_id)));
+
+      const filled = view.parts.map((part): Filled => {
+        const allowed = part.choices.filter((choice) => tree.view(choice.food_id)?.food.archived_at === null);
+        // In the house: what stock has enough of, or what can be made for it (E8).
+        const there = new Set(house?.parts.find((other) => other.id === part.id)?.foods.flatMap((food) => (food.relies_on === null ? [] : [food.food_id])) ?? []);
+        const stocked = allowed.filter((choice) => there.has(choice.food_id));
+        const taken = stocked.length > 0 ? stocked : part.optional && house !== null ? [] : allowed;
+        return {
+          part,
+          pick_count: part.pick_count,
+          optional: part.optional,
+          stands_for: part.category_id ?? part.choices[0]?.food_id ?? fail({ code: "invalid_input", field: "parts", reason: "no_choices" }),
+          foods: taken.map((choice) => choice.food_id),
+          in_stock: stocked.length > 0,
+          candidates: taken.map((choice) => ({ amount: (part.amount_each ?? choice.amount_each ?? 0) * times, figures: tree.figures(choice.food_id) })),
+        };
+      });
+      const bowl = bowlFigures(filled);
+
+      /** The products a food's energy comes from: a category's are those inside it. */
+      const productsOf = (food: FoodId): FoodId[] => {
+        const category = tree.category(food);
+        if (category !== null) {
+          return category.used.flatMap((product) => (product.energy.status === "unknown" ? [] : [product.food_id]));
+        }
+        return tree.figures(food).values.energy_kcal.status === "known" ? [food] : [];
+      };
+      const perOf = (foods: readonly FoodId[]): Measure | "mixed" => {
+        const measures = new Set(foods.map((food) => tree.view(food)?.food.measure ?? "g"));
+        const [measure = "g"] = measures;
+        return measures.size > 1 ? "mixed" : measure;
+      };
+      const ranges = filled.flatMap((each, index): PartShare[] => {
+        const values = bowl.parts[index];
+        const adds = eachNutrient((code) => (values === undefined ? 0 : roundedNumber(widthOf(values[code]))));
+        if (!Object.values(adds).some((add) => add > 0)) {
+          return [];
+        }
+        return [
+          {
+            part_id: each.part.id,
+            name: each.part.name,
+            food_id: each.stands_for,
+            per: perOf(each.foods),
+            energy: rounded(across(each.candidates.map((candidate) => candidate.figures.values.energy_kcal), each.stands_for)),
+            products: new Set(each.foods.flatMap(productsOf)).size,
+            in_stock: each.in_stock,
+            adds,
+          },
+        ];
+      });
+      return {
+        template_id,
+        times,
+        values: roundedAll(bowl.values),
+        accuracy: mergeAccuracy(filled.flatMap((each) => each.candidates.map((candidate) => candidate.figures.accuracy))),
+        stock_known: house !== null,
+        ranges,
+      };
+    },
+  };
+}

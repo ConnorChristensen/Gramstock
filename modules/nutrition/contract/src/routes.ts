@@ -6,7 +6,7 @@ import { ListEventsInput } from "@gramstock/shared/events";
 import type { NutritionError } from "./errors.ts";
 import { NutritionError as NutritionErrorSchema } from "./errors.ts";
 import { NutritionEvent } from "./events.ts";
-import { FoodNutrition, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, RecipeNutrition, SetFoodValuesInput, SettingsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import { FoodNutrition, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SettingsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
 import { FoodValuesWire } from "./wire.ts";
 
 /** The version of the nutrition API and events (semantic versioning; a breaking change needs a new major version). */
@@ -32,6 +32,7 @@ export function refusalNameOf(error: NutritionError): keyof typeof nutritionRefu
     case "food_not_found":
     case "person_not_found":
     case "recipe_not_found":
+    case "template_not_found":
       return "NOT_FOUND";
     case "changed_since_read":
       return "CONFLICT";
@@ -64,6 +65,10 @@ export const nutritionContract = {
     .route({ method: "GET", path: "/recipes/{recipe_id}/nutrition", tags, summary: "A recipe's figures per 100 g of finished dish, and what makes them a range (E1a, E4, E6)." })
     .input(GetRecipeNutritionInput)
     .output(RecipeNutrition),
+  getTemplateNutrition: procedure
+    .route({ method: "GET", path: "/templates/{template_id}/nutrition", tags, summary: "One bowl of a template, or a multiple of it, as a range (E12)." })
+    .input(GetTemplateNutritionInput)
+    .output(TemplateNutrition),
   listGaps: procedure.route({ method: "GET", path: "/gaps", tags, summary: "The products that lack a value, and which (B11)." }).output(Gaps),
   listEvents: procedure
     .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })

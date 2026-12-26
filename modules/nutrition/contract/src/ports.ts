@@ -10,4 +10,4 @@ export type IdentityForNutrition = Pick<Identity, "listPeople" | "getHousehold">
 /** Optional: without it a category's range covers every product inside it (B5a). */
 export type StockForNutrition = Pick<Stock, "inStockProducts">;
 /** Optional: without it there are no recipes to value, and a dish has no figures (E4). */
-export type RecipesForNutrition = Pick<Recipes, "getRecipe" | "recipeOfFood">;
+export type RecipesForNutrition = Pick<Recipes, "getRecipe" | "recipeOfFood" | "getTemplate" | "checkTemplateStock">;

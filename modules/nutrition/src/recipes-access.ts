@@ -13,6 +13,13 @@ export async function viaRecipes<Result>(ask: () => Promise<Result>): Promise<Re
     if (refusal.code === "recipe_not_found") {
       return fail({ code: "recipe_not_found", recipe_id: refusal.recipe_id });
     }
+    if (refusal.code === "template_not_found") {
+      return fail({ code: "template_not_found", template_id: refusal.template_id });
+    }
+    // Only the multiplier is an amount sent with a read.
+    if (refusal.code === "invalid_amount") {
+      return fail({ code: "invalid_input", field: "times", reason: refusal.reason });
+    }
     throw error;
   }
 }

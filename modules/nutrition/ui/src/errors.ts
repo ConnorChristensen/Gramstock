@@ -22,6 +22,7 @@ export function errorMessage(t: NutritionMessages, error: unknown): string {
     case "food_not_found":
     case "food_is_dish":
     case "recipe_not_found":
+    case "template_not_found":
     case "value_too_large":
       return t("error_other");
   }

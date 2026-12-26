@@ -12,9 +12,9 @@ import { Density } from "@gramstock/shared/amounts/density";
 import { timestampFromMillis } from "@gramstock/shared/dates";
 import { FoodId, HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
-import { RecipeView } from "@gramstock/recipes-contract/inputs";
+import { RecipeView, TemplateStock, TemplateView } from "@gramstock/recipes-contract/inputs";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
-import { RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { createNutrition } from "../src/nutrition.ts";
 import type { NutritionModule } from "../src/nutrition.ts";
 
@@ -50,6 +50,8 @@ export class World {
   };
 
   private readonly recipesById = new Map<RecipeId, RecipeView>();
+  private readonly templates = new Map<RecipeTemplateId, TemplateView>();
+
   /** A recipe with its dish. `finished` is a weighed weight in grams; left out, it is the sum of the lines, an estimate. */
   recipe(name: string, lines: readonly (readonly [FoodId, number, { optional?: boolean }?])[], options: { finished?: number; noCooking?: boolean; loop?: FoodId[]; unconverted?: boolean; dish?: FoodId } = {}): { id: RecipeId; dish: FoodId } {
     const id = newId(RecipeId);
@@ -81,6 +83,30 @@ export class World {
     return { id, dish };
   }
 
+  /** A template; `there` are the foods stock has enough of. */
+  template(parts: readonly { pick: number; amount: number; foods: readonly FoodId[]; optional?: boolean; name?: string }[]): RecipeTemplateId {
+    const id = newId(RecipeTemplateId);
+    const times = { created_at: STAMP, updated_at: STAMP };
+    this.templates.set(
+      id,
+      TemplateView.parse({
+        template: { id, name: "Test bowl", archived_at: null, ...times },
+        parts: parts.map((part, position) => {
+          const part_id = newId(RecipeTemplatePartId);
+          return {
+            id: part_id, template_id: id, position, kind: part.name === undefined ? "one_food" : "several_foods", category_id: null,
+            name: part.name ?? null, pick_count: part.pick, amount_each: part.name === undefined ? part.amount : null,
+            optional: part.optional ?? false, instructions: null, ...times,
+            choices: part.foods.map((food_id) => ({ part_id, food_id, amount_each: part.name === undefined ? null : part.amount, ...times })),
+          };
+        }),
+        deleted_food_ids: [],
+        last_cooked_at: null,
+      }),
+    );
+    return id;
+  }
+
   readonly recipes: RecipesForNutrition = {
     getRecipe: (_context, input) => {
       const id = RecipeId.parse(input.id);
@@ -88,6 +114,31 @@ export class World {
       return view === undefined ? Promise.reject(new RecipesFailure({ code: "recipe_not_found", recipe_id: id })) : Promise.resolve(view);
     },
     recipeOfFood: (_context, input) => Promise.resolve([...this.recipesById.values()].find((view) => view.recipe.output_food_id === input.food_id)?.recipe ?? null),
+    getTemplate: (_context, input) => {
+      const id = RecipeTemplateId.parse(input.id);
+      const view = this.templates.get(id);
+      return view === undefined ? Promise.reject(new RecipesFailure({ code: "template_not_found", template_id: id })) : Promise.resolve(view);
+    },
+    checkTemplateStock: (_context, input) => {
+      const view = this.templates.get(RecipeTemplateId.parse(input.id));
+      if (view === undefined) {
+        return Promise.resolve(null);
+      }
+      return Promise.resolve(
+        TemplateStock.parse({
+          template_id: view.template.id,
+          today: "2026-03-04",
+          missing: [],
+          parts: view.parts.map((part) => ({
+            id: part.id,
+            foods: part.choices.map((choice) => {
+              const there = this.stocked.has(choice.food_id);
+              return { food_id: choice.food_id, need: 0, in_stock: there ? 1_000_000 : 0, frozen: 0, relies_on: there ? "fresh" : null, date: null, past: null, missing: [], expired: null };
+            }),
+          })),
+        }),
+      );
+    },
   };
 
   readonly archived = new Set<FoodId>();

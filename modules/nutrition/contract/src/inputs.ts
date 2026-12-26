@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, PersonId, RecipeId } from "@gramstock/shared/ids";
+import { FoodId, PersonId, RecipeId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { Per100 } from "./nutrients.ts";
 import { EnergyUnit, FoodValueSource } from "./records.ts";
@@ -136,6 +136,43 @@ export const RecipeNutrition = z.object({
   ranges: z.array(RangeShare),
 });
 export type RecipeNutrition = z.infer<typeof RecipeNutrition>;
+
+export const GetTemplateNutritionInput = z.object({
+  template_id: RecipeTemplateId,
+  /** How many times one person's bowl: above 0, with at most 3 decimals. */
+  times: z.number().positive().default(1),
+});
+export type GetTemplateNutritionInput = z.input<typeof GetTemplateNutritionInput>;
+
+/** E12: a part whose choice makes a range: its foods per 100, and what it adds to the bowl's range. */
+export const PartShare = z.object({
+  part_id: RecipeTemplatePartId,
+  /** The part's own name, or null: then it is called what `food_id` is called. */
+  name: z.string().nullable(),
+  food_id: FoodId,
+  /** `mixed`: some of its foods are in g and some in ml. */
+  per: z.union([Measure, z.literal("mixed")]),
+  energy: NutrientValue,
+  /** How many products its range covers. */
+  products: z.int().nonnegative(),
+  /** Whether those are the ones in the house; false when it covers every food the part may use. */
+  in_stock: z.boolean(),
+  adds: Spread,
+});
+export type PartShare = z.infer<typeof PartShare>;
+
+/** E12: one bowl, `times` times one person's. */
+export const TemplateNutrition = z.object({
+  template_id: RecipeTemplateId,
+  times: z.number(),
+  values: NutrientValues,
+  accuracy: Accuracy,
+  /** False without the stock module: then every food the parts may use counts. */
+  stock_known: z.boolean(),
+  /** The parts that add to a range, in the template's order. */
+  ranges: z.array(PartShare),
+});
+export type TemplateNutrition = z.infer<typeof TemplateNutrition>;
 
 /** B11: a product with no value for some of the nutrients, in the order they are listed. */
 export const Gap = z.object({ food_id: FoodId, missing: z.array(NutrientCode).min(1) });

@@ -1,7 +1,7 @@
-// A recipe's figures through the module's ports (E1a, E3, E4, E5, E6).
+// A recipe's and a template's figures through the module's ports (E1a, E3, E4, E5, E6, E12).
 import { expect, test } from "bun:test";
 import { createMemoryStorage } from "@gramstock/nutrition-memory/memory-storage";
-import { FoodId, newId, RecipeId } from "@gramstock/shared/ids";
+import { FoodId, newId, RecipeId, RecipeTemplateId } from "@gramstock/shared/ids";
 import type { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { newFixture, refusal, turnOn } from "./support.ts";
 import type { Fixture } from "./support.ts";
@@ -108,6 +108,31 @@ test("a long recipe asks for its foods once a level", async () => {
   };
   await nutrition.getRecipeNutrition(home, { recipe_id: id });
   expect(calls).toBe(2);
+});
+
+test("a template's bowl ranges over the foods in the house, all of them when none is, and leaves an optional part out (E12)", async () => {
+  const fixture = await started();
+  const { nutrition, world, home } = fixture;
+  const tofu = await food(fixture, "Test tofu", { energy_kcal: 120 });
+  const mince = await food(fixture, "Test mince", { energy_kcal: 250 });
+  const egg = await food(fixture, "Test egg", { energy_kcal: 140 });
+  const template_id = world.template([
+    { pick: 1, amount: 100, foods: [tofu, mince] },
+    { pick: 1, amount: 100, foods: [egg], optional: true },
+  ]);
+  expect(await nutrition.getTemplateNutrition(home, { template_id })).toMatchObject({ values: { energy_kcal: range(120, 185, 250) }, stock_known: true, ranges: [{ food_id: tofu, in_stock: false, products: 2, adds: { energy_kcal: 130 } }] });
+  world.stocked.add(mince).add(egg);
+  expect(await nutrition.getTemplateNutrition(home, { template_id, times: 2 })).toMatchObject({ values: { energy_kcal: range(780) }, ranges: [] });
+  const missing = newId(RecipeTemplateId);
+  expect(await refusal(() => nutrition.getTemplateNutrition(home, { template_id: missing }))).toEqual({ code: "template_not_found", template_id: missing });
+});
+
+test("without stock every food a template may use counts", async () => {
+  const fixture = await started({ withStock: false });
+  const tofu = await food(fixture, "Test tofu", { energy_kcal: 120 });
+  const mince = await food(fixture, "Test mince", { energy_kcal: 250 });
+  const template_id = fixture.world.template([{ pick: 2, amount: 50, foods: [tofu, mince], name: "Test pair", optional: true }]);
+  expect(await fixture.nutrition.getTemplateNutrition(fixture.home, { template_id })).toMatchObject({ values: { energy_kcal: range(185) }, stock_known: false });
 });
 
 test("figures are refused to a person with nutrition off", async () => {
