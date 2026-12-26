@@ -4,7 +4,7 @@
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { NutritionEvent } from "./events.ts";
-import type { FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import type { FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
 
 export interface Nutrition {
   /** A4, L5: the asking person's own settings. */
@@ -18,6 +18,12 @@ export interface Nutrition {
   getTargets(context: RequestContext, input: GetTargetsInput): Promise<TargetsView>;
   /** I1: the asking person's own, as a whole. Repeat-safe; refused with `changed_since_read` as `updateSettings` is. */
   setTargets(context: RequestContext, input: SetTargetsInput): Promise<TargetsView>;
+
+  /**
+   * F6: each person's days and week against their targets, worked out on each read. People with nutrition off are left
+   * out (A4). No HTTP route: the plan asks, and answers with it.
+   */
+  totals(context: RequestContext, input: TotalsInput): Promise<Totals>;
 
   /** B3: a food's own values. */
   getFoodValues(context: RequestContext, input: GetFoodValuesInput): Promise<FoodValues>;

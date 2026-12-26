@@ -15,6 +15,7 @@ import { settingsOperations } from "./settings.ts";
 import { parseInput, requirePermission } from "./support.ts";
 import { targetOperations } from "./targets.ts";
 import { templateNutritionOperations } from "./template-nutrition.ts";
+import { totalsOperations } from "./totals.ts";
 
 export interface NutritionOptions {
   readonly storage: NutritionStorage;
@@ -39,6 +40,7 @@ export function createNutrition(options: NutritionOptions): NutritionModule {
   return {
     ...settingsOperations({ storage, identity, now }),
     ...targetOperations({ storage, identity, now }),
+    ...totalsOperations({ storage, identity, catalog, stock, recipes }),
     ...foodValuesOperations({ storage, catalog, now }),
     ...foodNutritionOperations({ storage, catalog, stock, recipes }),
     ...recipeNutritionOperations({ storage, catalog, stock, recipes }),

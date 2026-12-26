@@ -3,11 +3,11 @@
 import { z } from "zod";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { FoodId, PersonId, RecipeId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
+import { CookId, FoodId, PersonId, PlanEntryId, RecipeId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { Per100, TargetNutrient } from "./nutrients.ts";
 import { EnergyUnit, FoodValueSource, TargetKind } from "./records.ts";
-import { Accuracy, NutrientValue, NutrientValues } from "./values.ts";
+import { Accuracy, Mark, NutrientValue, NutrientValues, ValueRange } from "./values.ts";
 
 export const SettingsView = z.object({
   tracking: z.boolean(),
@@ -218,3 +218,84 @@ export type Gaps = z.infer<typeof Gaps>;
 /** Who in the household has nutrition on. */
 export const Tracking = z.object({ person_ids: z.array(PersonId) });
 export type Tracking = z.infer<typeof Tracking>;
+
+/** What a meal serves. A cooked batch is valued from its recipe until its own values are kept (D12). */
+export const Served = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("food"), food_id: FoodId }),
+  z.object({ kind: z.literal("recipe"), recipe_id: RecipeId }),
+  z.object({ kind: z.literal("cook"), cook_id: CookId, recipe_id: RecipeId }),
+]);
+export type Served = z.infer<typeof Served>;
+
+/** F6: each person's meals on each day, with the grams (ml for a liquid food) they eat of each. */
+export const TotalsInput = z.object({
+  days: z.array(
+    z.object({
+      person_id: PersonId,
+      date: LocalDate,
+      meals: z.array(z.object({ entry_id: PlanEntryId, served: Served, grams: z.number().positive() })),
+    }),
+  ),
+});
+export type TotalsInput = z.input<typeof TotalsInput>;
+
+const marks = z.partialRecord(TargetNutrient, Mark);
+
+/** A meal that makes a day's value a range, or leaves part of it unknown (F6a, E6). */
+export const MealCause = z.object({ entry_id: PlanEntryId, ranged: z.array(NutrientCode), lacking: z.array(NutrientCode) });
+export type MealCause = z.infer<typeof MealCause>;
+
+/** One person's day: every nutrient's exact value, the marks of those they have a target for, and what it rests on. */
+export const DayTotals = z.object({
+  person_id: PersonId,
+  date: LocalDate,
+  values: NutrientValues,
+  marks,
+  accuracy: Accuracy,
+  causes: z.array(MealCause),
+});
+export type DayTotals = z.infer<typeof DayTotals>;
+
+/** F6: one nutrient over the days of the week whose value is complete. */
+export const WeekNutrient = z.object({
+  /** How many days count; those with a target, when any has one. */
+  days: z.int().nonnegative(),
+  total: ValueRange.nullable(),
+  /** Those days' targets added up; null when none has one. */
+  target: z.number().positive().nullable(),
+  /** Per counted day. */
+  average: ValueRange.nullable(),
+  average_target: z.number().positive().nullable(),
+  /** Days with a meal that are left out, as their value is incomplete. */
+  left_out: z.array(LocalDate),
+  /** The counted days' total against their targets; null without a target. */
+  mark: Mark.nullable(),
+  /** F6a: the average per day is a range with the target in it. */
+  could_be_over: z.boolean(),
+});
+export type WeekNutrient = z.infer<typeof WeekNutrient>;
+
+const shares = z.object({ protein: z.number(), carbohydrate: z.number(), fat: z.number() });
+
+export const WeekTotals = z.object({
+  person_id: PersonId,
+  nutrients: z.record(TargetNutrient, WeekNutrient),
+  /** Per day over every day with a meal, incomplete ones with their known part (F7). */
+  per_day: NutrientValues,
+  /** Each of protein, carbs and fat as a share of the grams of the three; null when it can't be told. */
+  mix: z.object({ planned: shares.nullable(), target: shares.nullable() }),
+  /** The generic foods that make the week a range, and how much each adds to it over the week. */
+  ranged_by: z.array(z.object({ food_id: FoodId, adds: Spread })),
+  accuracy: Accuracy,
+  /** The dishes among the meals whose finished weight is estimated (F11). */
+  estimated: z.array(FoodId),
+});
+export type WeekTotals = z.infer<typeof WeekTotals>;
+
+export const Totals = z.object({
+  /** How the person asking reads figures: their unit, and their own percentages for the marks' legend. */
+  reader: z.object({ energy_unit: EnergyUnit, on_target_percent: z.int(), close_percent: z.int() }),
+  days: z.array(DayTotals),
+  weeks: z.array(WeekTotals),
+});
+export type Totals = z.infer<typeof Totals>;

@@ -23,6 +23,11 @@ export async function requireTracking(storage: NutritionStorage, context: Reques
   }
 }
 
+/** L5: the unit of someone who hasn't chosen one. */
+export async function usualEnergyUnit(identity: IdentityForNutrition, context: RequestContext): Promise<EnergyUnit> {
+  return KJ_COUNTRIES.has((await identity.getHousehold(context)).country) ? "kJ" : "kcal";
+}
+
 export interface SettingsDependencies {
   readonly storage: NutritionStorage;
   readonly identity: IdentityForNutrition;
@@ -32,9 +37,7 @@ export interface SettingsDependencies {
 export function settingsOperations(deps: SettingsDependencies): Pick<Nutrition, "getSettings" | "updateSettings" | "listTracking"> {
   const { storage, identity, now } = deps;
 
-  async function usualUnit(context: RequestContext): Promise<EnergyUnit> {
-    return KJ_COUNTRIES.has((await identity.getHousehold(context)).country) ? "kJ" : "kcal";
-  }
+  const usualUnit = (context: RequestContext) => usualEnergyUnit(identity, context);
 
   function viewOf(row: PersonSettingsRecord | null, usual: EnergyUnit): SettingsView {
     return {

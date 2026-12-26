@@ -31,3 +31,14 @@ export const Accuracy = z.object({
   to_taste: z.array(FoodId),
 });
 export type Accuracy = z.infer<typeof Accuracy>;
+
+/**
+ * F6: how a day's or a week's value compares with a target. `side` is null when on target. `could_be`: the two ends of
+ * a range would be marked differently, so this is the mark of the average. `data_missing`: an unknown part leaves it
+ * open (E6); `missing` are the foods that lack the value.
+ */
+export const Mark = z.discriminatedUnion("status", [
+  z.object({ status: z.enum(["on", "close", "off"]), side: z.enum(["over", "under"]).nullable(), could_be: z.boolean() }),
+  z.object({ status: z.literal("data_missing"), missing: z.array(FoodId).min(1) }),
+]);
+export type Mark = z.infer<typeof Mark>;
