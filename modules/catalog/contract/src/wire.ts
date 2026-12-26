@@ -6,17 +6,19 @@
 import { z } from "zod";
 import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
 import { FoodId } from "@gramstock/shared/ids";
-import type { BarcodeMatch, FoodView } from "./inputs.ts";
+import type { BarcodeMatch, DensityView, FoodView } from "./inputs.ts";
 import { FoodRecord, ProductRecord } from "./records.ts";
 import { BarcodeRecord } from "./records.ts";
 
 export const ProductWire = ProductRecord.extend({ package_size: WireAmount.nullable() });
 export type ProductWire = z.infer<typeof ProductWire>;
 
+const FoodWire = FoodRecord.extend({ density_g_per_ml: z.number().positive().nullable() });
+
 /** A food as the API returns it. */
 export const FoodViewWire = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("product"), food: FoodRecord, product: ProductWire }),
-  z.object({ kind: z.literal("category"), food: FoodRecord }),
+  z.object({ kind: z.literal("product"), food: FoodWire, product: ProductWire }),
+  z.object({ kind: z.literal("category"), food: FoodWire }),
 ]);
 export type FoodViewWire = z.infer<typeof FoodViewWire>;
 
@@ -27,12 +29,36 @@ export type BarcodeMatchWire = z.infer<typeof BarcodeMatchWire>;
 export const AncestorWire = z.object({ category: FoodId, distance: z.int().min(1) });
 export type AncestorWire = z.infer<typeof AncestorWire>;
 
+const densityNumber = z.number().positive();
+
+export const DensityViewWire = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("own"), food_id: FoodId, density: densityNumber }),
+  z.object({ kind: z.literal("inherited"), food_id: FoodId, density: densityNumber, from: FoodId }),
+  z.object({ kind: z.literal("conflict"), food_id: FoodId, candidates: z.array(z.object({ category_id: FoodId, density: densityNumber })) }),
+  z.object({ kind: z.literal("unset"), food_id: FoodId }),
+]);
+export type DensityViewWire = z.infer<typeof DensityViewWire>;
+
+export function densityViewToWire(view: DensityView): DensityViewWire {
+  switch (view.kind) {
+    case "own":
+    case "inherited":
+      return { ...view, density: view.density / 1000 };
+    case "conflict":
+      return { ...view, candidates: view.candidates.map((candidate) => ({ ...candidate, density: candidate.density / 1000 })) };
+    case "unset":
+      return view;
+  }
+}
+
 export function foodViewToWire(view: FoodView): FoodViewWire {
+  const { density_g_per_ml: density } = view.food;
+  const food = { ...view.food, density_g_per_ml: density === null ? null : density / 1000 };
   if (view.kind === "category") {
-    return view;
+    return { kind: "category", food };
   }
   const { package_size: size, ...rest } = view.product;
-  return { kind: "product", food: view.food, product: { ...rest, package_size: size === null ? null : toNumber(size) } };
+  return { kind: "product", food, product: { ...rest, package_size: size === null ? null : toNumber(size) } };
 }
 
 export function barcodeMatchToWire(match: BarcodeMatch | null): BarcodeMatchWire | null {

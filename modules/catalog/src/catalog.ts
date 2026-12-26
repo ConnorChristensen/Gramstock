@@ -19,7 +19,7 @@ import {
   UpdateFoodInput,
   UpdatePersonSettingsInput,
 } from "@gramstock/catalog-contract/inputs";
-import type { FoodView, PersonSettingsView } from "@gramstock/catalog-contract/inputs";
+import type { DensityView, FoodView, PersonSettingsView } from "@gramstock/catalog-contract/inputs";
 import type { Catalog } from "@gramstock/catalog-contract/api";
 import type {
   BarcodeRecord,
@@ -30,6 +30,7 @@ import type {
   ProductRecord,
 } from "@gramstock/catalog-contract/records";
 import type { CatalogStorage, CatalogTransaction } from "@gramstock/catalog-contract/storage";
+import { Density, MAX_DENSITY } from "@gramstock/shared/amounts/density";
 import { gram } from "@gramstock/shared/amounts/gram";
 import { millilitre } from "@gramstock/shared/amounts/millilitre";
 import { AmountError } from "@gramstock/shared/amounts/shared";
@@ -38,6 +39,7 @@ import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates"
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
 import type { FoodId } from "@gramstock/shared/ids";
+import { resolveInherited } from "@gramstock/shared/inheritance";
 import { DEFAULT_PRODUCT_NAME_FORMAT } from "@gramstock/shared/product-name";
 import { duplicateKey } from "./duplicates.ts";
 import { eventOf, publish } from "./events.ts";
@@ -74,6 +76,53 @@ function packageSizeOf(measure: Measure, value: number | null): ProductRecord["p
       return fail({ code: "invalid_amount", field: "package_size", reason: error.code });
     }
     throw error;
+  }
+}
+
+/** A typed density in g per ml as whole thousandths; nothing, zero, more than 3 decimals or an absurd one is refused. */
+function densityOf(value: number | null): FoodRecord["density_g_per_ml"] {
+  if (value === null) {
+    return null;
+  }
+  if (value === 0) {
+    return fail({ code: "invalid_input", field: "density", reason: "too_small" });
+  }
+  if (!Number.isFinite(value)) {
+    return fail({ code: "invalid_amount", field: "density", reason: "not_a_number" });
+  }
+  if (value < 0) {
+    return fail({ code: "invalid_amount", field: "density", reason: "negative_amount" });
+  }
+  if (value > MAX_DENSITY) {
+    return fail({ code: "invalid_amount", field: "density", reason: "amount_too_large" });
+  }
+  if (Number(value.toFixed(3)) !== value) {
+    return fail({ code: "invalid_amount", field: "density", reason: "too_many_decimals" });
+  }
+  return Density.parse(Math.round(value * 1000));
+}
+
+/** B6, B8: the food's own density, else the nearest categories'. Categories that disagree give none. */
+async function densityFor(tx: CatalogTransaction, food: FoodRecord): Promise<DensityView> {
+  const ancestors = await ancestorsOf(tx, food.id);
+  const values = new Map<FoodId, Density>();
+  for (const id of [food.id, ...ancestors.map((ancestor) => ancestor.category)]) {
+    const density = (await tx.getFood(id))?.density_g_per_ml ?? null;
+    if (density !== null) {
+      values.set(id, density);
+    }
+  }
+  const found = resolveInherited({ food: food.id, ancestors, values });
+  switch (found.kind) {
+    case "own":
+      return { kind: "own", food_id: food.id, density: found.value };
+    case "inherited":
+    case "chosen":
+      return { kind: "inherited", food_id: food.id, density: found.value, from: found.from };
+    case "conflict":
+      return { kind: "conflict", food_id: food.id, candidates: found.candidates.map(({ category, value }) => ({ category_id: category, density: value })) };
+    case "unset":
+      return { kind: "unset", food_id: food.id };
   }
 }
 
@@ -198,6 +247,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       requirePermission(context, "catalog:write");
       const input = parseInput(CreateFoodInput, raw);
       const size = input.kind === "product" ? packageSizeOf(input.measure, input.package_size) : null;
+      const density = densityOf(input.density);
       if (input.kind === "product" && input.loose && input.brand !== null) {
         fail({ code: "loose_product_has_no_brand", food_id: input.id });
       }
@@ -209,6 +259,8 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
           kind: input.kind,
           name: input.name,
           measure: input.measure,
+          density_g_per_ml: density,
+          density_source: density === null ? null : "manual",
           archived_at: null,
           created_at: stamp,
           updated_at: stamp,
@@ -229,7 +281,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
           // The same request sent again: fine if it describes the food that exists, a clash otherwise.
           const product = await tx.getProduct(input.id);
           const sameFood =
-            existing.kind === wanted.kind && existing.name === wanted.name && existing.measure === wanted.measure && existing.archived_at === null;
+            existing.kind === wanted.kind && existing.name === wanted.name && existing.measure === wanted.measure && existing.density_g_per_ml === wanted.density_g_per_ml && existing.archived_at === null;
           const sameProduct =
             wantedProduct === null
               ? product === null
@@ -250,6 +302,8 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
               kind: "category",
               name: parent.name,
               measure: input.measure,
+              density_g_per_ml: null,
+              density_source: null,
               archived_at: null,
               created_at: stamp,
               updated_at: stamp,
@@ -287,13 +341,16 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
           fail({ code: "loose_product_has_no_brand", food_id: food.id });
         }
 
-        const foodChanged = name !== food.name;
+        const density = input.density === undefined ? food.density_g_per_ml : densityOf(input.density);
+        const densityChanged = density !== food.density_g_per_ml;
+        const foodChanged = name !== food.name || densityChanged;
         const productChanged = product !== null && (brand !== product.brand || size !== product.package_size || loose !== product.loose);
         if (!foodChanged && !productChanged) {
           return viewOf(tx, food);
         }
         const stamp = nextVersion(now(), food.updated_at);
-        const updated: FoodRecord = { ...food, name, updated_at: stamp };
+        const source = densityChanged ? (density === null ? null : "manual") : food.density_source;
+        const updated: FoodRecord = { ...food, name, density_g_per_ml: density, density_source: source, updated_at: stamp };
         await tx.updateFood(updated);
         if (product !== null) {
           await tx.updateProduct({ ...product, brand, package_size: size, loose, updated_at: stamp });
@@ -322,7 +379,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         const existing = await tx.getFood(input.id);
         if (existing === null) {
           const stamp = now();
-          await tx.insertFood({ id: input.id, kind: "product", name: input.name, measure: "g", archived_at: null, created_at: stamp, updated_at: stamp });
+          await tx.insertFood({ id: input.id, kind: "product", name: input.name, measure: "g", density_g_per_ml: null, density_source: null, archived_at: null, created_at: stamp, updated_at: stamp });
           await tx.insertProduct({ food_id: input.id, brand: null, package_size: null, loose: true, prepared: true, listed: input.listed, created_at: stamp, updated_at: stamp });
           await publish(tx, stamp, { type: "catalog.food.created", subject: input.id, data: {} });
           return viewOf(tx, await requireFood(tx, input.id));
@@ -370,6 +427,21 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
           const food = await tx.getFood(id);
           if (food !== null) {
             views.push(await viewOf(tx, food));
+          }
+        }
+        return views;
+      });
+    },
+
+    async densities(context, raw) {
+      requirePermission(context, "catalog:read");
+      const { ids } = parseInput(GetFoodsInput, raw);
+      return storage.transaction(async (tx) => {
+        const views: DensityView[] = [];
+        for (const id of ids) {
+          const food = await tx.getFood(id);
+          if (food !== null) {
+            views.push(await densityFor(tx, food));
           }
         }
         return views;

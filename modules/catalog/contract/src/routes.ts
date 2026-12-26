@@ -29,10 +29,10 @@ import {
   UpdatePersonSettingsInput,
 } from "./inputs.ts";
 import { BarcodeRecord, InheritanceChoiceRecord, MembershipRecord } from "./records.ts";
-import { AncestorWire, BarcodeMatchWire, FoodViewWire } from "./wire.ts";
+import { AncestorWire, BarcodeMatchWire, DensityViewWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.7.0";
+export const CATALOG_CONTRACT_VERSION = "0.8.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -86,6 +86,10 @@ export const catalogContract = {
     .route({ method: "POST", path: "/foods/lookup", tags, summary: "Read several foods in one call, archived or not, in the order asked; an unknown ID is left out. A read, sent as POST because the list of IDs can be long (B10, D13)." })
     .input(GetFoodsInput)
     .output(z.array(FoodViewWire)),
+  densities: procedure
+    .route({ method: "POST", path: "/foods/densities", tags, summary: "The density that applies to each food, its own or a category's (B6, B8). A read, sent as POST because the list of IDs can be long." })
+    .input(GetFoodsInput)
+    .output(z.array(DensityViewWire)),
   listFoods: procedure
     .route({ method: "GET", path: "/foods", tags, summary: "Every food that is not archived, products and categories, by name (B10, D1): what a screen searches when someone picks a food." })
     .output(z.array(FoodViewWire)),

@@ -3,6 +3,7 @@
 // Amounts are plain numbers in g or ml with at most 3 decimals (ERD section 9); the module turns them
 // into the unit of the food's measure and refuses anything else.
 import { z } from "zod";
+import { Density } from "@gramstock/shared/amounts/density";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { Timestamp } from "@gramstock/shared/dates";
 import { FoodId } from "@gramstock/shared/ids";
@@ -37,6 +38,8 @@ export const CreateFoodInput = z.discriminatedUnion("kind", [
     /** In g or ml as the measure says; null for loose products bought by weight. */
     package_size: z.number().nullable().default(null),
     loose: z.boolean().default(false),
+    /** B8: g per ml, up to 3 decimals. */
+    density: z.number().nullable().default(null),
     parents: z.array(ParentRef).default([]),
   }),
   z.object({
@@ -44,13 +47,14 @@ export const CreateFoodInput = z.discriminatedUnion("kind", [
     id: FoodId,
     name: FoodName,
     measure: Measure,
+    density: z.number().nullable().default(null),
     parents: z.array(ParentRef).default([]),
   }),
 ]);
 export type CreateFoodInput = z.input<typeof CreateFoodInput>;
 export type CreateFoodCommand = z.output<typeof CreateFoodInput>;
 
-/** An edit of what the user typed (ERD rule 6.12). A field left out is unchanged; `null` clears brand or package size. */
+/** An edit of what the user typed (ERD rule 6.12). A field left out is unchanged; `null` clears brand, package size or density. */
 export const UpdateFoodInput = z.object({
   id: FoodId,
   /** The `updated_at` the caller read; refused with `changed_since_read` if the food has changed since. */
@@ -59,6 +63,7 @@ export const UpdateFoodInput = z.object({
   brand: ProductBrand.nullable().optional(),
   package_size: z.number().nullable().optional(),
   loose: z.boolean().optional(),
+  density: z.number().nullable().optional(),
 });
 export type UpdateFoodInput = z.input<typeof UpdateFoodInput>;
 export type UpdateFoodCommand = z.output<typeof UpdateFoodInput>;
@@ -104,6 +109,18 @@ export type FindDuplicatesInput = z.input<typeof FindDuplicatesInput>;
 /** B10: the children of one category, or the top level when `category_id` is null or left out. */
 export const BrowseInput = z.object({ category_id: FoodId.nullable().default(null) });
 export type BrowseInput = z.input<typeof BrowseInput>;
+
+/**
+ * B6, B8: the density that applies to a food. Its own, else that of the nearest categories that set one. Categories
+ * that disagree give none, and there is no pick between them.
+ */
+export const DensityView = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("own"), food_id: FoodId, density: Density }),
+  z.object({ kind: z.literal("inherited"), food_id: FoodId, density: Density, from: FoodId }),
+  z.object({ kind: z.literal("conflict"), food_id: FoodId, candidates: z.array(z.object({ category_id: FoodId, density: Density })) }),
+  z.object({ kind: z.literal("unset"), food_id: FoodId }),
+]);
+export type DensityView = z.infer<typeof DensityView>;
 
 /** A food as returned: a product with its extra fields, or a category. */
 export const FoodView = z.discriminatedUnion("kind", [

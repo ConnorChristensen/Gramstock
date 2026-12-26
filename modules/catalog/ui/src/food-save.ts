@@ -84,7 +84,7 @@ function sameShelfLife(a: ShelfLifeValues, b: ShelfLifeValues): boolean {
 }
 
 /** The version of a food a view carries. */
-function versionOf(food: FoodRecord): Timestamp {
+function versionOf(food: Pick<FoodRecord, "updated_at">): Timestamp {
   return food.updated_at;
 }
 

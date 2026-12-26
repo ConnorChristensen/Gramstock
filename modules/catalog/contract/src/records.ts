@@ -1,9 +1,10 @@
 // The catalog's tables as Zod schemas (docs/features/b-foods/erd.md): what a storage adapter keeps and
 // what the module reads back. Fields are snake_case as in the ERD, which is also how they travel as JSON.
-// Only the fields of the first slice exist so far (no density, named portions, images or merging);
+// Only the fields built so far exist (no named portions, images or merging);
 // each arrives with the requirement that needs it. Every row has created_at / updated_at
 // (ERD rule 6.4).
 import { z } from "zod";
+import { Density } from "@gramstock/shared/amounts/density";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { Measure } from "@gramstock/shared/amounts/shared";
@@ -50,6 +51,10 @@ export const SettingKey = z
   .brand<"SettingKey">();
 export type SettingKey = z.infer<typeof SettingKey>;
 
+/** Where a density came from (B8). Only `manual` is filled in until densities are looked up. */
+export const DensitySource = z.enum(["usda_fdc", "fao_infoods", "manual"]);
+export type DensitySource = z.infer<typeof DensitySource>;
+
 /** catalog_food */
 export const FoodRecord = z.object({
   id: FoodId,
@@ -57,6 +62,9 @@ export const FoodRecord = z.object({
   name: FoodName,
   /** The unit every amount of this food is in. Never changes in this slice (B14 comes later). */
   measure: Measure,
+  /** B8: g per ml, the food's own; null when not set, and then a category's may apply (B6). */
+  density_g_per_ml: Density.nullable().default(null),
+  density_source: DensitySource.nullable().default(null),
   /** Set when archived (ERD rule 6.3): the food stays readable but leaves lists and pickers. */
   archived_at: Timestamp.nullable(),
   created_at: Timestamp,

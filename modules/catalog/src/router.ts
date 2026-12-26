@@ -8,7 +8,7 @@ import type { CatalogError } from "@gramstock/catalog-contract/errors";
 import type { Catalog } from "@gramstock/catalog-contract/api";
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import { catalogContract, catalogRefusals, refusalNameOf } from "@gramstock/catalog-contract/routes";
-import { barcodeMatchToWire, foodViewToWire } from "@gramstock/catalog-contract/wire";
+import { barcodeMatchToWire, densityViewToWire, foodViewToWire } from "@gramstock/catalog-contract/wire";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
 
@@ -56,6 +56,7 @@ export function createCatalogRouter(catalog: Catalog) {
     createFood: os.createFood.handler(async ({ input, context }) => foodViewToWire(await catalog.createFood(context.request, input))),
     getFood: os.getFood.handler(async ({ input, context }) => foodViewToWire(await catalog.getFood(context.request, input))),
     getFoods: os.getFoods.handler(async ({ input, context }) => (await catalog.getFoods(context.request, input)).map(foodViewToWire)),
+    densities: os.densities.handler(async ({ input, context }) => (await catalog.densities(context.request, input)).map(densityViewToWire)),
     listFoods: os.listFoods.handler(async ({ context }) => (await catalog.listFoods(context.request)).map(foodViewToWire)),
     updateFood: os.updateFood.handler(async ({ input, context }) => foodViewToWire(await catalog.updateFood(context.request, input))),
     archiveFood: os.archiveFood.handler(async ({ input, context }) => foodViewToWire(await catalog.archiveFood(context.request, input))),

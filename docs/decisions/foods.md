@@ -4,6 +4,14 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-26: Densities are typed first, looked up later
+- **Status:** the upper limit is proposed, not yet confirmed.
+- **Decision:** the first version of density (B8) has no lookup: a household types it on a food or a category, and it is marked `manual`. A typed density is above 0 and at most 100 g/ml.
+- **Alternatives:** wait for the USDA lookup.
+- **Why:** a category holding foods in g and in ml can't count its stock without a density, and USDA search is put off. The limit is far above any food and only catches a number typed in the wrong box.
+- **Given up:** B8's pre-filled values, until the lookup exists.
+- **Affects:** B6, B8, `catalog_food`.
+
 ## 2026-12-26: Which Open Food Facts nutrition values are suggested
 - **Status:** proposed, not yet confirmed.
 - **Decision:** only values that come from a label or another named source, never those Open Food Facts estimated from the ingredient list. One set of values is used, not a mix of several: the first, by the source's own order, that is for the product as sold and in the food's measure (per 100 g or a serving in g for a food in g, ml for one in ml). Values per serving are converted to 100. Carbohydrate is suggested only when it is known whether fibre is in it: every country the product is sold in labels it the same way, or its fibre is 0. Otherwise the box stays empty and the form shows the number found, to be checked against the package.

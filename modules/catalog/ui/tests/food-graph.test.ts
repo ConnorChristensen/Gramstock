@@ -31,7 +31,7 @@ const id = (n: number) => FoodId.parse(`01900000-0000-7000-8000-${String(n).padS
 const VERSION = Timestamp.parse("2026-12-21T09:00:00.000Z");
 
 function category(n: number, name: string): FoodViewWire {
-  return { kind: "category", food: { id: id(n), kind: "category", name: FoodName.parse(name), measure: "g", archived_at: null, created_at: VERSION, updated_at: VERSION } };
+  return { kind: "category", food: { id: id(n), kind: "category", name: FoodName.parse(name), measure: "g", density_g_per_ml: null, density_source: null, archived_at: null, created_at: VERSION, updated_at: VERSION } };
 }
 
 const main: GraphNode = { key: id(1), kind: "category", existing: false, name: "", originalName: "", dish: false, version: null, measure: "g", packageSize: "", side: null };

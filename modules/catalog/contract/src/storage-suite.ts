@@ -64,6 +64,8 @@ function food(kind: "product" | "category", name: string): FoodRecord {
     kind,
     name: FoodName.parse(name),
     measure: "g",
+    density_g_per_ml: null,
+    density_source: null,
     archived_at: null,
     created_at: T1,
     updated_at: T1,

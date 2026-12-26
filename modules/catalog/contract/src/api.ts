@@ -13,6 +13,7 @@ import type {
   ChooseInheritanceInput,
   ClearInheritanceInput,
   CreateFoodInput,
+  DensityView,
   FindDuplicatesInput,
   FoodIdInput,
   FoodView,
@@ -43,6 +44,8 @@ export interface Catalog {
   getFood(context: RequestContext, input: FoodIdInput): Promise<FoodView>;
   /** The foods with these IDs, archived ones too, in the order asked. An ID that is no food of the household is left out. */
   getFoods(context: RequestContext, input: GetFoodsInput): Promise<FoodView[]>;
+  /** B6, B8: the density that applies to each of these foods, in the order asked. An ID that is no food of the household is left out. */
+  densities(context: RequestContext, input: GetFoodsInput): Promise<DensityView[]>;
   /** B10, D1: every food that is not archived, products and categories, by name: what a screen searches when someone picks a food. The dish of one planned meal is left out (F14); `getFoods` still reads it. */
   listFoods(context: RequestContext): Promise<FoodView[]>;
 

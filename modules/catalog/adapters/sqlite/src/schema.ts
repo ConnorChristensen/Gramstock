@@ -12,6 +12,8 @@ export const catalogFood = sqliteTable(
     kind: text("kind", { enum: ["product", "category"] }).notNull(),
     name: text("name").notNull(),
     measure: text("measure", { enum: ["g", "ml"] }).notNull(),
+    density_g_per_ml: integer("density_g_per_ml", { mode: "number" }),
+    density_source: text("density_source", { enum: ["usda_fdc", "fao_infoods", "manual"] }),
     archived_at: text("archived_at"),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
