@@ -4,6 +4,13 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-26: Data gaps start with what nutrition needs
+- **Decision:** the data gaps (B11) list foods missing nutrition, and foods whose food group is unconfirmed once food groups exist (I3). Gaps in density, package size and shelf life, and the recipes affected, come later.
+- **Alternatives:** all of B11 at once.
+- **Why:** the nutrition build needs only its own gaps: they are what turns a total into "at least". The others serve stock and expiry, which work without the list.
+- **Given up:** until then, nothing lists the foods missing a density, a package size or a shelf life, or the recipes a gap affects.
+- **Affects:** B11.
+
 ## 2026-12-26: Densities are typed first, looked up later
 - **Status:** the upper limit is proposed, not yet confirmed.
 - **Decision:** the first version of density (B8) has no lookup: a household types it on a food or a category, and it is marked `manual`. A typed density is above 0 and at most 100 g/ml.

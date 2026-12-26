@@ -80,7 +80,7 @@ Browse the food list as a tree from any category, and see every category a food 
 ### B11. Data gaps
 **M** · For: [Organiser], [Nutrition tracker]
 
-Show data gaps: foods missing nutrition, package sizes, density, food group or shelf-life defaults, and the recipes affected.
+Show data gaps: foods missing nutrition, package sizes, density, food group or shelf-life defaults, and the recipes affected. Nutrition and food-group gaps are built first, the rest later ([decision](../../decisions/foods.md#2026-12-26-data-gaps-start-with-what-nutrition-needs)).
 
 ### B14. Changing a food's measure
 **M** · For: [Organiser]
