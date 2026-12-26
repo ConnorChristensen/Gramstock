@@ -15,11 +15,12 @@ import { amountFromZero } from "./cook-model.ts";
 import { clearTicks, readTicks, saveTicks, toggled, type Ticks } from "./cook-ticks.ts";
 import { useFoodName } from "./foods.ts";
 import { amountText, scaledText } from "./format.ts";
-import { ingredientNotes } from "./ingredient-notes.ts";
+import { byFood, sum } from "./combine.ts";
+import { togetherNotes } from "./ingredient-notes.ts";
 import { loopChain } from "./loop.ts";
 import { PastDateQuestions, PastDateWarning, useAnsweredPlan } from "./past-dates.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
-import { isUsable } from "./usable.ts";
+import { isUsable, type UsableLine } from "./usable.ts";
 
 const PAGE = "mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-6";
 const CARD = "rounded-xl border bg-card";
@@ -127,6 +128,8 @@ interface CookingProps {
 /** An ingredient line as cook mode shows it. */
 interface Line {
   readonly row: IngredientWire;
+  /** The recipe's lines it stands for: one, or several of the same food. */
+  readonly ids: readonly string[];
   readonly name: string;
   readonly amount: string;
   readonly notes: readonly string[];
@@ -146,22 +149,32 @@ function Cooking(props: CookingProps) {
   };
   const back = `/recipes/${props.id}`;
   const foods = new Map<FoodId, FoodViewWire>(props.foods.map((food) => [food.food.id, food]));
-  const lines: Line[] = view.ingredients.filter(isUsable).map((row) => {
+  // One line for each step's ingredient, or for all of a food's at once, as they are gathered.
+  const lineOf = (rows: readonly [UsableLine, ...UsableLine[]]): Line => {
+    const [row] = rows;
     const food = foods.get(row.food_id);
     const measure = food?.food.measure ?? "g";
-    const scaledTo = props.amounts.get(row.id);
+    const amountOf = (some: readonly UsableLine[]) => {
+      const scaled = some.flatMap((each) => props.amounts.get(each.id) ?? []);
+      return scaled.length < some.length ? amountText(sum(some.map((each) => each.amount)), measure, locale) : scaledText(sum(scaled), measure, locale);
+    };
     const freezer = props.frozen.get(row.id);
     return {
       row,
+      ids: rows.map((each) => each.id),
       name: food === undefined ? "" : nameOf(food),
-      amount: scaledTo === undefined ? amountText(row.amount, measure, locale) : scaledText(scaledTo, measure, locale),
-      notes: [...ingredientNotes(t, row, food), ...(freezer === undefined ? [] : [t("in_freezer", { amount: amountText(freezer, measure, locale) })])],
+      amount: amountOf(rows),
+      notes: [...togetherNotes(t, rows, food, () => amountOf(rows.filter((each) => each.optional))), ...(freezer === undefined ? [] : [t("in_freezer", { amount: amountText(freezer, measure, locale) })])],
     };
-  });
+  };
+  const usable = view.ingredients.filter(isUsable);
+  const lines = usable.map((row) => lineOf([row]));
+  const toGather = byFood(usable).map(lineOf);
 
   const number = (value: number) => new Intl.NumberFormat(locale).format(value);
-  const gathered = lines.filter((line) => ticks.got || ticks.gathered.includes(line.row.id));
-  const all = gathered.length === lines.length;
+  const isGathered = (line: Line) => ticks.got || line.ids.every((id) => ticks.gathered.includes(id));
+  const gathered = toGather.filter(isGathered);
+  const all = gathered.length === toGather.length;
   const done = view.steps.filter((step) => ticks.done.includes(step.id)).length;
   // The steps show once everything is gathered, either way of ticking it (E11), and stay once one is done.
   const started = all || done > 0;
@@ -191,7 +204,7 @@ function Cooking(props: CookingProps) {
               <div>
                 <h2 className="text-base font-medium">{t("ingredients")}</h2>
                 <p className="text-sm text-muted-foreground" role="status">
-                  {all ? t("cooking_all_gathered") : t("cooking_gathered", { done: number(gathered.length), total: number(lines.length) })}
+                  {all ? t("cooking_all_gathered") : t("cooking_gathered", { done: number(gathered.length), total: number(toGather.length) })}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -202,8 +215,8 @@ function Cooking(props: CookingProps) {
             </div>
             {!open ? null : (
               <ul className="flex flex-col divide-y border-t">
-                {lines.map((line) => {
-                  const checked = ticks.got || ticks.gathered.includes(line.row.id);
+                {toGather.map((line) => {
+                  const checked = isGathered(line);
                   return (
                     <li key={line.row.id}>
                       <IngredientTick
@@ -211,8 +224,8 @@ function Cooking(props: CookingProps) {
                         notes={line.notes}
                         checked={checked}
                         onChange={(on) => {
-                          const rest = gathered.map((other) => other.row.id);
-                          change({ got: on && ticks.got, gathered: toggled(rest, line.row.id, on) });
+                          const others = gathered.flatMap((other) => other.ids).filter((id) => !line.ids.includes(id));
+                          change({ got: on && ticks.got, gathered: on ? [...others, ...line.ids] : others });
                         }}
                       />
                     </li>

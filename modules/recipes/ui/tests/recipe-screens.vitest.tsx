@@ -107,12 +107,12 @@ function oldPlan(without: unknown, optional: boolean) {
   };
 }
 
-function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; leftOut?: string[]; pasted?: boolean } = {}) {
+function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; leftOut?: string[]; pasted?: boolean; twice?: boolean } = {}) {
   const calls: Call[] = [];
   const chili = {
     recipe: { ...recipe(CHILI, CHILI_DISH, "Test Chili"), from_template_id: options.ofMeal === true ? uuid(50) : null },
     steps: [step(20, 0, "Fry the onions."), step(21, 1, "Simmer.")],
-    ingredients: [{ ...line(30, 20, 0, options.ingredient ?? ONIONS, 200), original_text: options.pasted === true ? "2 test onions" : null }, line(31, 21, 0, SAUCE_DISH, 300)],
+    ingredients: [{ ...line(30, 20, 0, options.ingredient ?? ONIONS, 200), original_text: options.pasted === true ? "2 test onions" : null }, line(31, 21, 0, SAUCE_DISH, 300), ...(options.twice === true ? [{ ...line(32, 21, 1, ONIONS, 5), optional: true }] : [])],
     finished: { weight_g: 500, estimated: true },
     loop: null,
     last_cook: null,
@@ -354,6 +354,29 @@ test("E1: the panel opens on the stock and swaps to the food, keeping what was t
   await user.click(within(table).getByRole("button", { name: "Test Sauce" }));
   expect(screen.getByRole("tab", { name: "Stock" }).getAttribute("aria-selected")).toBe("true");
   expect(screen.getByRole("tabpanel").textContent).toBe(`Stock of ${SAUCE_DISH}`);
+});
+
+test("E1: a food used in two steps is listed once, with its amounts added up, and each step keeps its own", async () => {
+  const user = userEvent.setup();
+  show(fakeHost({ twice: true }).api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
+  const rows = () => screen.getAllByRole("row").slice(1).map((row) => row.textContent);
+  await screen.findByRole("table");
+  expect(rows()).toEqual(["Test Onions5 g of it optional205 g", "Test Saucefrom the recipe Test Sauce300 g"]);
+  expect(within(screen.getByRole("list", { name: "Ingredients of step 2" })).getByText("5 g")).toBeTruthy();
+  const make = screen.getByRole("textbox", { name: "Make about" });
+  await user.clear(make);
+  await user.type(make, "1000");
+  await waitFor(() => { expect(rows()[0]).toBe("Test Onions10 g of it optional410 g"); });
+});
+
+test("E11: cook mode gathers a food used in two steps at once", async () => {
+  const user = userEvent.setup();
+  show(fakeHost({ twice: true }).api, <CookMode locale="en" recipeId={CHILI} make={null} />);
+  await user.click(await screen.findByRole("checkbox", { name: /^205 g\s*Test Onions/u }));
+  expect(screen.getByText("1 of 2 gathered")).toBeTruthy();
+  await user.click(screen.getByRole("checkbox", { name: /300 g\s*Test Sauce/u }));
+  expect(screen.getByText("All gathered")).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: /^5 g\s*Test Onions/u })).toHaveProperty("checked", false);
 });
 
 test("the page lists the ingredients in step order and scales every amount", async () => {

@@ -8,9 +8,10 @@ import type { PastedIngredient, PastedRead } from "@gramstock/recipes-contract/i
 import type { FoodId } from "@gramstock/shared/ids";
 import { Badge } from "@gramstock/ui/components/badge";
 import { useRecipesApi } from "./api.tsx";
+import { byFood, sum } from "./combine.ts";
 import { useFoodName } from "./foods.ts";
 import { amountText } from "./format.ts";
-import { ingredientNotes } from "./ingredient-notes.ts";
+import { ingredientNotes, togetherNotes } from "./ingredient-notes.ts";
 import type { Locale, RecipesMessages } from "./messages.ts";
 import { CARD, COLUMNS, IngredientTable, PastedLines, StepList } from "./recipe-cards.tsx";
 
@@ -29,15 +30,23 @@ export function PastePreview(props: { t: RecipesMessages; locale: Locale; name: 
     const food = line.food_id === null ? undefined : foods.get(line.food_id);
     return line.food_id === null ? t("not_in_foods") : food === undefined ? "…" : nameOf(food);
   };
-  const about = (line: PastedIngredient) => (
+  const foodOf = (line: PastedIngredient) => (line.food_id === null ? undefined : foods.get(line.food_id));
+  const about = (line: PastedIngredient, notes: readonly string[] = ingredientNotes(t, line, foodOf(line))) => (
     <>
       <span className="block font-medium break-words">{nameFor(line)}</span>
-      {ingredientNotes(t, line, line.food_id === null ? undefined : foods.get(line.food_id)).map((note) => (
+      {notes.map((note) => (
         <span key={note} className="block text-muted-foreground break-words">{note}</span>
       ))}
     </>
   );
   const amountFor = (line: PastedIngredient) => (line.amount === null || line.food_id === null ? "" : amountText(line.amount, foods.get(line.food_id)?.food.measure ?? "g", locale));
+
+  // A converted recipe lists each food once, with what its lines come to.
+  const together = byFood(lines.map(({ line, id }) => ({ ...line, id }))).map((rows) => {
+    const [row] = rows;
+    const totalOf = (some: readonly PastedIngredient[]) => amountFor({ ...row, amount: row.amount === null ? null : sum(some.map((each) => each.amount ?? 0)) });
+    return { id: row.id, about: about(row, togetherNotes(t, rows, foodOf(row), () => totalOf(rows.filter((each) => each.optional)))), amount: totalOf(rows) };
+  });
 
   const steps = read.steps.texts.map((text, index) => ({
     id: String(index),
@@ -70,7 +79,7 @@ export function PastePreview(props: { t: RecipesMessages; locale: Locale; name: 
             {unconverted ? (
               <PastedLines t={t} lines={lines.map(({ line, id }) => ({ id, text: line.text, about: about(line) }))} />
             ) : (
-              <IngredientTable t={t} rows={lines.map(({ line, id }) => ({ id, about: about(line), amount: amountFor(line) }))} />
+              <IngredientTable t={t} rows={together} />
             )}
           </div>
           <StepList t={t} steps={steps} />

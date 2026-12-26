@@ -5,7 +5,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 ## Design notes
 - **Every ingredient is a food.** An ingredient points at a catalog food: a product, a category, or a **recipe's output product**. A sub-recipe (E5) is simply an ingredient whose food is another recipe's output. One kind of reference covers all three, and a category can mix bought and homemade foods (E5a: "Pasta sauce" holds jarred sauce and homemade tomato sauce).
 - **Each recipe owns exactly one output product** in the catalog (`prepared = true`). Recipes creates it with the recipe and keeps its name in step. Through it, the dish can sit in categories, be planned, be bought as leftovers in stock (D12), and have a shelf life (C, via `stock_food_shelf_life` on that product).
-- **Ingredients belong to steps** (E1). Each ingredient row names its step; the recipe's full ingredient list is every step's ingredients in step order. A recipe's nutrition, deductions and shopping read the full list, so the steps only decide where each ingredient is shown.
+- **Ingredients belong to steps** (E1). Each ingredient row names its step; the recipe's full ingredient list is every step's ingredients in step order. A recipe's nutrition, deductions and shopping read the full list, so the steps only decide where each ingredient is shown. Screens add up a food's lines where they list the ingredients together (E1, E11); the stored lines and the API keep them apart.
 - **No servings field** (E1). The recipe stores a finished weight once weighed (E2); until then it's the ingredient sum, marked estimated (E3).
 - **A recipe is saved whole,** its steps and ingredients with it, under one `updated_at`: two people can't each change half of it. The caller chooses every ID, and positions follow the order sent.
 - **What a save needs** ([decision](../../decisions/recipes.md#2026-12-24-what-a-recipe-needs-to-be-saved-and-deleting-one-in-use)): at least one step, text in every step, and no deleted food or dish among the ingredients. A recipe may have no ingredients; it then has no finished weight until weighed. Limits: 4,000 characters of step text, 200 of an ingredient's note, 200 steps, 500 ingredients, and 100,000 characters in each pasted box (E9a). A recipe can be deleted while others use it.
@@ -228,6 +228,7 @@ A meal from a template cooks a recipe of its own, a **bowl**: `from_template_id`
    - A scaled amount is shown in whole grams or millilitres from 10, and with one decimal below.
    - A recipe's page says under a food that it is optional, or deleted.
    - A category made on an ingredient is given g or ml in the place of the unit, g until changed.
+   - In the ingredient list, the different notes of the lines added up are all shown under the food. When only some of those lines are optional, the amount includes them and a note says how much of it is optional; what the list says is in stock is held against the rest, as "cookable now" is.
 4. **Built in "cookable now" but not confirmed by the product owner:**
    - "have 300 g of 500 g" gives the food's whole need over every line and level, so it can be more than its own line says.
    - An optional ingredient that is short says so without a warning, and isn't counted as missing.

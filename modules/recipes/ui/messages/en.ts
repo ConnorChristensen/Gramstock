@@ -59,6 +59,7 @@ export default {
   all_in_stock: "Everything is in stock.",
   foods_missing: "{count, plural, one {# food is} other {# foods are}} missing or short.",
   optional: "Optional",
+  part_optional: "{amount} of it optional",
   from_recipe: "from the recipe {name}",
   food_deleted: "deleted from the food list",
   steps: "Steps",

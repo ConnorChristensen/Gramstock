@@ -317,6 +317,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** one more kind of thing to learn beside recipes and categories. Per-person swaps mean one meal can hold different dishes for different people, which the plan's data model doesn't yet store ([open question](../features/e-recipes-and-nutrition/erd.md#open-questions)).
 - **Affects:** E12, F3, F14, G2; [E's ERD](../features/e-recipes-and-nutrition/erd.md) (`recipes_template`, `recipes_template_part`, `recipes_template_choice`, `recipes_recipe.from_template_id`).
 
+## 2026-12-26: The recipe's ingredient list names each food once
+- **Decision:** where a recipe lists its ingredients together (its page, the gather list in cook mode, the preview of a paste), lines of the same food are added up into one. Each step still shows its own amount.
+- **Alternatives:** one entry for each step's line.
+- **Why:** the list answers how much of a food the whole recipe needs, to check and to gather. With 5 ml of water in one step and 100 ml in another, that is 105 ml, not two amounts to add up in your head.
+- **Given up:** the list no longer shows that a food goes in more than once; the steps do.
+- **Affects:** E1, E11.
+
 ## 2026-12-23: Ingredients belong to the step they go in at
 - **Decision:** each step of a recipe holds the ingredients that go in at that moment; a step may hold none. The recipe still shows all its ingredients together, in step order (E1). Drawn in the [designs](../../web/docs/README.md#the-designs).
 - **Alternatives:** one ingredient list for the recipe, with steps as text only.

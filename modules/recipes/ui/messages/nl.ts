@@ -59,6 +59,7 @@ export default {
   all_in_stock: "Alles is op voorraad.",
   foods_missing: "{count, plural, one {# voedingsmiddel ontbreekt of is te weinig} other {# voedingsmiddelen ontbreken of zijn te weinig}}.",
   optional: "Optioneel",
+  part_optional: "waarvan {amount} optioneel",
   from_recipe: "uit het recept {name}",
   food_deleted: "verwijderd uit de voedingsmiddelenlijst",
   steps: "Stappen",

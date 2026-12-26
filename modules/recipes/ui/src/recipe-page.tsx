@@ -1,5 +1,5 @@
 "use client";
-// One recipe to read and scale (E1, E7): its ingredients in step order, the steps beside them, each with its own.
+// One recipe to read and scale (E1, E7): its ingredients together, in step order, the steps beside them, each with its own.
 // With stock, each ingredient says what there is of it (E8). Choosing an ingredient opens its food beside the recipe (E1).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, ChefHat, CookingPot, CircleAlert, Pencil, RotateCcw, Ruler } from "lucide-react";
@@ -12,11 +12,12 @@ import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
+import { byFood, sum } from "./combine.ts";
 import { lastCookedSentence } from "./last-cooked.ts";
 import { CARD, COLUMNS, IngredientTable, StepList } from "./recipe-cards.tsx";
 import { Unconverted } from "./unconverted.tsx";
 import { UndoCook } from "./undo-cook.tsx";
-import { ingredientNotes } from "./ingredient-notes.ts";
+import { togetherNotes } from "./ingredient-notes.ts";
 import { recipesErrorOf } from "./errors.ts";
 import { BesideFood, FoodButton, useFoodPanel, type FoodCard, type FoodPanelContents } from "./food-panel.tsx";
 import { useFoodName, useOpenedFoodName } from "./foods.ts";
@@ -160,18 +161,37 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   const recipeName = (id: RecipeId) => (recipes.data ?? []).find((summary) => summary.recipe.id === id)?.recipe.name ?? "…";
 
   const foods = new Map<FoodId, FoodViewWire>(props.foods.map((food) => [food.food.id, food]));
-  const amountOf = (row: UsableLine): string => {
-    const measure = foods.get(row.food_id)?.food.measure ?? "g";
+  // What the lines come to together, in the batch being looked at.
+  const amountOf = (rows: readonly UsableLine[]): string => {
+    const first = rows[0];
+    const measure = (first === undefined ? undefined : foods.get(first.food_id)?.food.measure) ?? "g";
     if (typed === null) {
-      return amountText(row.amount, measure, locale);
+      return amountText(sum(rows.map((row) => row.amount)), measure, locale);
     }
-    const at = scaled.data?.ingredients.filter(isUsable).find((other) => other.id === row.id);
-    return bad || scaled.isError || at === undefined ? "–" : scaledText(at.amount, measure, locale);
+    const found = rows.flatMap((row) => scaled.data?.ingredients.filter(isUsable).find((other) => other.id === row.id)?.amount ?? []);
+    return bad || scaled.isError || found.length < rows.length ? "–" : scaledText(sum(found), measure, locale);
   };
   const lines: Shown[] = view.ingredients.filter(isUsable).map((row) => {
     const food = foods.get(row.food_id);
-    return { row, view: food, name: food === undefined ? "" : nameOf(food), amount: amountOf(row) };
+    return { row, view: food, name: food === undefined ? "" : nameOf(food), amount: amountOf([row]) };
   });
+  // The table lists each food once; the steps keep their own lines.
+  const together = byFood(view.ingredients.filter(isUsable));
+  // Each required line is told the food's whole need, which leaves the optional ones out (E8). When all are optional,
+  // each is told only its own, so those are added up.
+  const stockOf = (rows: readonly UsableLine[]): LineStockWire | undefined => {
+    const required = rows.find((row) => !row.optional);
+    if (required !== undefined) {
+      return stock?.get(required.id);
+    }
+    const found = rows.flatMap((row) => stock?.get(row.id) ?? []);
+    const [first] = found;
+    if (first === undefined || found.length < rows.length || first.status !== "stocked") {
+      return first;
+    }
+    const need = sum(found.map((line) => (line.status === "stocked" ? line.need : 0)));
+    return { ...first, need, have: Math.min(first.in_stock, need) };
+  };
   const failure = bad ? t("make_error") : target !== null && scaled.isError ? t(recipesErrorOf(scaled.error)?.code === "invalid_amount" ? "make_too_large" : "make_failed") : null;
 
   // Stock that is there and can't be counted, once for each food however many lines use it.
@@ -295,25 +315,28 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
           <IngredientTable
             t={t}
             inStock={stock !== null}
-            rows={lines.map((line) => {
-              const found = stock?.get(line.row.id);
-              const measure = line.view?.food.measure ?? "g";
-              const notes = [...ingredientNotes(t, line.row, line.view), ...(found?.status === "stocked" && found.frozen > 0 ? [t("in_freezer", { amount: amountText(found.frozen, measure, locale) })] : [])];
+            rows={together.map((rows) => {
+              const [row] = rows;
+              const food = foods.get(row.food_id);
+              const measure = food?.food.measure ?? "g";
+              const found = stockOf(rows);
+              const notes = [...togetherNotes(t, rows, food, () => amountOf(rows.filter((each) => each.optional))), ...(found?.status === "stocked" && found.frozen > 0 ? [t("in_freezer", { amount: amountText(found.frozen, measure, locale) })] : [])];
+              const originals = rows.flatMap((each) => (each.original_text === null ? [] : [{ id: each.id, text: each.original_text }]));
               return {
-                id: line.row.id,
-                chosen: line.row.food_id === chosen,
+                id: row.id,
+                chosen: row.food_id === chosen,
                 about: (
                   <>
-                    <FoodButton id={line.row.food_id} name={line.name} chosen={chosen} onChoose={choose} className="flex font-medium" />
+                    <FoodButton id={row.food_id} name={food === undefined ? "" : nameOf(food)} chosen={chosen} onChoose={choose} className="flex font-medium" />
                     {notes.map((note) => (
                       <span key={note} className="block text-muted-foreground break-words">{note}</span>
                     ))}
-                    {showOriginals && line.row.original_text !== null ? <span className="block text-muted-foreground break-words" dir="auto">{t("original_line", { text: line.row.original_text })}</span> : null}
+                    {showOriginals ? originals.map((original) => <span key={original.id} className="block text-muted-foreground break-words" dir="auto">{t("original_line", { text: original.text })}</span>) : null}
                   </>
                 ),
-                amount: line.amount,
+                amount: amountOf(rows),
                 // A box that can't be read says nothing about stock either.
-                said: bad || found === undefined ? <span className="text-muted-foreground">{"–"}</span> : <InStock t={t} locale={locale} line={found} optional={line.row.optional} measure={measure} nameOf={missingName} />,
+                said: bad || found === undefined ? <span className="text-muted-foreground">{"–"}</span> : <InStock t={t} locale={locale} line={found} optional={rows.every((each) => each.optional)} measure={measure} nameOf={missingName} />,
               };
             })}
           />
