@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-26: The week's breakdown is a panel
+- **Decision:** "See breakdown", and a person's week card on a phone, open a panel titled with the person's week, like a planned meal's. It has what could be over a target and why, the average energy and the grams of protein, carbs and fat, then fibre, sugars, saturated fat and salt as plain figures a day, and "How exact is this?".
+- **Alternatives:** a fold in each person's week row.
+- **Why:** a phone has a card per person and no row to unfold, and one panel serves both widths.
+- **Given up:** two people's weeks side by side in detail.
+- **Affects:** F6, F6a, F7, F11.
+
 ## 2026-12-26: Choices made while building targets and the plan's totals, not yet confirmed
 - **Decision:** chosen by the builder where no requirement or design said, for the user to confirm or change:
   - A week's figure against a target counts only the complete days that have that target. A week with targets and no complete day is "data missing".

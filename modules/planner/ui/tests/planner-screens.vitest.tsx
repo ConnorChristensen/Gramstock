@@ -403,7 +403,8 @@ const NUTRITION = {
   foods: [{ food_id: PESTO, label: { name: "Test Pesto", brand: null, package_size: null, measure: "g", deleted: false } }],
 };
 
-test("a day has each person's marks and no numbers (F6)", async () => {
+test("a day has each person's marks and no numbers, and the week opens its breakdown (F6)", async () => {
+  const user = userEvent.setup();
   const { api } = fakeHost({ meals: [meal("2026-03-04")], nutrition: NUTRITION });
   show(api, <PlanView locale="en" />);
   const row = await screen.findByRole("group", { name: "Energy and macros" });
@@ -416,6 +417,11 @@ test("a day has each person's marks and no numbers (F6)", async () => {
   // One line for a desktop and one for a phone; only one is ever shown.
   expect(screen.getAllByRole("link", { name: "Change" }).length).toBeGreaterThan(0);
 
+  await user.click(screen.getByRole("button", { name: "Test Alex’s week: see the breakdown" }));
+  const panel = await screen.findByRole("dialog");
+  expect(within(panel).getByText("Could be over your 2,000 kcal a day, because of Test Pesto.")).toBeDefined();
+  expect(within(panel).getByText("at least 12 g")).toBeDefined();
+  expect(within(panel).getByText("Test Pesto is a category, so its values are a range.")).toBeDefined();
 });
 
 test("choosing a person shows their meals in grams and leaves out the reader's line for someone else (F6)", async () => {

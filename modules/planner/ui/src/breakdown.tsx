@@ -1,0 +1,97 @@
+// A person's week in full (F6, F6a, F11): what could be over a target and why, the other four nutrients as plain
+// numbers, what is unknown, and how exact it all is. A day has no such panel, on purpose.
+import type { WeekTotals } from "@gramstock/nutrition-contract/inputs";
+import type { NutrientValue } from "@gramstock/nutrition-contract/values";
+import type { WeekNutritionViewWire } from "@gramstock/planner-contract/wire";
+import { formatNutrient } from "@gramstock/shared/format-nutrient";
+import type { FoodId } from "@gramstock/shared/ids";
+import { DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
+import { longWeekday } from "./format.ts";
+import type { PlannerMessages } from "./messages.ts";
+import { MARKED, useFoodName } from "./nutrition.ts";
+import { Panel } from "./panel.tsx";
+import { AverageEnergy, Macros, MixRings } from "./week-figures.tsx";
+
+const OTHER = ["fibre", "sugars", "saturated_fat", "salt"] as const;
+
+export function Breakdown(props: { t: PlannerMessages; locale: string; title: string; week: WeekTotals; data: WeekNutritionViewWire; close: () => void }) {
+  const { t, locale, week, data } = props;
+  const nameOf = useFoodName(locale, data);
+  const unit = data.reader.energy_unit;
+  const list = (ids: readonly FoodId[]) => new Intl.ListFormat(locale).format(ids.map(nameOf));
+  const over = MARKED.flatMap((code) => {
+    const nutrient = week.nutrients[code];
+    const causes = week.ranged_by.filter((cause) => cause.adds[code] > 0).map((cause) => cause.food_id);
+    if (!nutrient.could_be_over || nutrient.average_target === null || causes.length === 0) {
+      return [];
+    }
+    const target = formatNutrient(nutrient.average_target, code === "energy_kcal" ? unit : "g", locale);
+    return [{ code, text: code === "energy_kcal" ? t("could_be_over_energy", { target, names: list(causes) }) : t("could_be_over", { target, nutrient: t(`nutrient_${code}`), names: list(causes) }) }];
+  });
+  const figure = (code: (typeof OTHER)[number], value: NutrientValue) => {
+    if (value.status === "unknown") {
+      return t("unknown");
+    }
+    const text = formatNutrient(value.range, code === "salt" ? "salt" : "g", locale);
+    return value.status === "at_least" ? t("at_least", { value: text }) : text;
+  };
+  const incomplete = MARKED.filter((code) => code !== "energy_kcal").flatMap((code) => {
+    const { left_out } = week.nutrients[code];
+    const value = week.per_day[code];
+    // Energy's days are said under its bar.
+    return left_out.length === 0 || value.status === "known" ? [] : [{ code, days: left_out, missing: value.missing }];
+  });
+  return (
+    <Panel closeLabel={t("close")} close={props.close}>
+      <DialogHeader>
+        <DialogTitle className="leading-snug break-words">{props.title}</DialogTitle>
+      </DialogHeader>
+      <div className="flex flex-col gap-4 text-sm">
+        {over.map((line) => (
+          <p key={line.code} className="break-words">{line.text}</p>
+        ))}
+        <div className="flex flex-col gap-3">
+          <AverageEnergy t={t} locale={locale} unit={unit} week={week} />
+          <div className="flex flex-wrap items-center gap-3">
+            <MixRings t={t} locale={locale} title={props.title} mix={week.mix} />
+            <Macros t={t} locale={locale} week={week} />
+          </div>
+          {incomplete.map((row) => (
+            <p key={row.code} className="text-muted-foreground break-words">
+              {t("left_out_of", { days: new Intl.ListFormat(locale).format(row.days.map((day) => longWeekday(day, locale))), count: row.days.length, nutrient: t(`nutrient_${row.code}`) })} {t("no_value_for", { names: list(row.missing), count: row.missing.length })}
+            </p>
+          ))}
+        </div>
+        <section className="flex flex-col border-t pt-3">
+          <h3 className="font-semibold">{t("per_day_title")}</h3>
+          <dl className="flex flex-col">
+            {OTHER.map((code) => {
+              const value = week.per_day[code];
+              return (
+                <div key={code} className="flex justify-between gap-3 border-b py-2 last:border-b-0">
+                  <dt className="min-w-0">
+                    {t(`nutrient_${code}`)}
+                    {value.status === "known" ? null : <span className="block break-words text-muted-foreground">{t("no_value_for", { names: list(value.missing), count: value.missing.length })}</span>}
+                  </dt>
+                  <dd className="shrink-0 font-medium tabular-nums">{figure(code, value)}</dd>
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+        <section className="flex flex-col gap-1 border-t pt-3">
+          <h3 className="font-semibold">{t("exact_title")}</h3>
+          <ul className="flex flex-col gap-1">
+            {week.accuracy.generic.map((food) => (
+              <li key={`generic ${food}`} className="break-words">{t("exact_generic", { name: nameOf(food) })}</li>
+            ))}
+            {week.estimated.map((food) => (
+              <li key={`estimated ${food}`} className="break-words">{t("exact_estimated", { name: nameOf(food) })}</li>
+            ))}
+            <li>{t("exact_plates")}</li>
+          </ul>
+        </section>
+      </div>
+    </Panel>
+  );
+}

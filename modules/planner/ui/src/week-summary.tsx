@@ -1,8 +1,13 @@
-// Under the week (F6): each person's week. A phone has a card per person under the day, with the average energy and the
-// week's four marks.
+// Under the week (F6): each person's week, with "See breakdown". A phone has a card per person under the day, with the
+// average energy and the week's four marks.
+import { ChevronRight } from "lucide-react";
+import { useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
 import type { WeekNutritionViewWire } from "@gramstock/planner-contract/wire";
+import type { PersonId } from "@gramstock/shared/ids";
 import { formatNutrient } from "@gramstock/shared/format-nutrient";
+import { Button } from "@gramstock/ui/components/button";
+import { Breakdown } from "./breakdown.tsx";
 import { weekRange } from "./format.ts";
 import type { PlannerMessages } from "./messages.ts";
 import { Badges } from "./nutrition-badges.tsx";
@@ -22,6 +27,7 @@ export function WeekSummary(props: {
 }) {
   const { t, locale, data } = props;
   const nameOf = useFoodName(locale, data);
+  const [open, setOpen] = useState<PersonId | null>(null);
   const weeks = props.people.flatMap((person) => {
     const week = data.weeks.find((row) => row.person_id === person.id);
     return week === undefined ? [] : [{ person, week, title: props.named ? t("week_person", { name: person.display_name }) : t("week_total") }];
@@ -30,6 +36,7 @@ export function WeekSummary(props: {
     return null;
   }
   const unit = data.reader.energy_unit;
+  const opened = weeks.find((row) => row.person.id === open);
   return (
     <>
       <div className="max-md:hidden md:min-w-3xl">
@@ -41,6 +48,7 @@ export function WeekSummary(props: {
             <div className="flex flex-col items-start gap-1">
               <h3 className="text-sm font-semibold">{title}</h3>
               {week.mix.planned === null ? null : <p className="text-sm text-muted-foreground">{week.mix.target === null ? t("week_mix_plain") : t("week_mix")}</p>}
+              <Button type="button" variant="outline" className="h-11 px-4" aria-label={t("see_breakdown_of", { title })} onClick={() => { setOpen(person.id); }}>{t("see_breakdown")}</Button>
             </div>
             <Macros t={t} locale={locale} week={week} />
             <div className="max-lg:col-span-3">
@@ -52,6 +60,7 @@ export function WeekSummary(props: {
       <section className="flex flex-col gap-2 border-t pt-4 md:hidden">
         <div>
           <h3 className="text-sm font-semibold">{t("week_heading", { range: weekRange(data.start, props.end, locale) })}</h3>
+          <p className="text-sm text-muted-foreground">{t("week_heading_hint")}</p>
           {props.legend}
         </div>
         {weeks.map(({ person, week, title }) => {
@@ -60,18 +69,22 @@ export function WeekSummary(props: {
           const missing = missingText(t, Object.values(marks), nameOf);
           const note = leftOutText(t, locale, energy.left_out);
           return (
-            <div key={person.id} className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
+            <button key={person.id} type="button" className="flex flex-col gap-1 rounded-lg border p-3 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => { setOpen(person.id); }}>
               <span className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-semibold">{title}</span>
                 <span className="text-muted-foreground tabular-nums">{energy.average === null ? t("unknown") : formatNutrient(energy.average, unit, locale)}</span>
               </span>
-              <Badges t={t} marks={marks} />
+              <span className="flex items-center justify-between gap-2">
+                <Badges t={t} marks={marks} />
+                <ChevronRight className="ms-auto size-4 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden="true" />
+              </span>
               {missing === null ? null : <span className="text-muted-foreground">{missing}</span>}
               {note === null ? null : <span className="text-muted-foreground">{note}</span>}
-            </div>
+            </button>
           );
         })}
       </section>
+      {opened === undefined ? null : <Breakdown t={t} locale={locale} title={opened.title} week={opened.week} data={data} close={() => { setOpen(null); }} />}
     </>
   );
 }

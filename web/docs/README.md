@@ -51,7 +51,7 @@ The PRDs decide what Gramstock does; the designs decide how it looks. A design t
 
 ### Nutrition without a design
 24. These are required and in no design. Each needs one, or a yes to the plain version named here, before it is built:
-    - **The week's breakdown:** the guideline's flags with fibre, sugars, saturated fat and salt (F7), and a range that could be over a target (F6a). The design has its "See breakdown" button and the phone's week cards, not what they open. Plain: a fold in each person's week row. The accuracy notes (F11) go in its fold "How exact is this?". A day has no such detail: its badges are all it shows, on purpose ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-26-a-day-shows-rough-marks-the-week-shows-the-numbers)).
+    - **The week's breakdown's flags:** the guideline's flags with fibre, sugars, saturated fat and salt (F7). The breakdown is built as a panel without a design ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-26-the-weeks-breakdown-is-a-panel)), and the flags join it. The accuracy notes (F11) are in the breakdown's "How exact is this?". A day has no such detail: its badges are all it shows, on purpose ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-26-a-day-shows-rough-marks-the-week-shows-the-numbers)).
     - **Limits in settings** (I1, I2). Plain: a fold "Limits, from the WHO guideline" in the targets card.
     - **"Counts as fruit or vegetables"** on the food form (I3).
     - **Correcting a past day** (F10a) and **weighed plates** (F11).

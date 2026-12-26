@@ -275,6 +275,13 @@ test("sets targets and sees each day's marks and the week's figures against them
   const lines = (await row.getByRole("group").first().innerText()).split("\n");
   expect(lines.filter((line) => !line.includes(name)).join(" ")).not.toMatch(/\d/u);
 
-  // Once beside the rings, once on the phone's card; only one is shown.
-  await expect(page.getByText(t("week_person", { name: person.display_name })).filter({ visible: true })).toHaveCount(1);
+  const title = t("week_person", { name: person.display_name });
+  if (testInfo.project.name.endsWith("phone")) {
+    await page.getByRole("button", { name: new RegExp(title, "u") }).click();
+  } else {
+    await page.getByRole("button", { name: t("see_breakdown_of", { title }) }).click();
+  }
+  const breakdown = page.getByRole("dialog");
+  await expect(breakdown).toContainText(t("per_day_title"));
+  await expect(breakdown).toContainText(t("exact_plates"));
 });
