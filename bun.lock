@@ -236,6 +236,40 @@
         "react": "19.3.1",
       },
     },
+    "modules/nutrition": {
+      "name": "@gramstock/nutrition",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/identity-contract": "workspace:*",
+        "@gramstock/nutrition-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@orpc/server": "1.17.4",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@gramstock/nutrition-memory": "workspace:*",
+      },
+    },
+    "modules/nutrition/adapters/memory": {
+      "name": "@gramstock/nutrition-memory",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/nutrition-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+      },
+    },
+    "modules/nutrition/contract": {
+      "name": "@gramstock/nutrition-contract",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/identity-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@orpc/contract": "1.17.4",
+        "zod": "4.6.7",
+      },
+    },
     "modules/planner": {
       "name": "@gramstock/planner",
       "version": "0.0.0",
@@ -660,6 +694,12 @@
     "@gramstock/identity-sqlite": ["@gramstock/identity-sqlite@workspace:modules/identity/adapters/sqlite"],
 
     "@gramstock/identity-ui": ["@gramstock/identity-ui@workspace:modules/identity/ui"],
+
+    "@gramstock/nutrition": ["@gramstock/nutrition@workspace:modules/nutrition"],
+
+    "@gramstock/nutrition-contract": ["@gramstock/nutrition-contract@workspace:modules/nutrition/contract"],
+
+    "@gramstock/nutrition-memory": ["@gramstock/nutrition-memory@workspace:modules/nutrition/adapters/memory"],
 
     "@gramstock/open-food-facts": ["@gramstock/open-food-facts@workspace:sources/open-food-facts"],
 

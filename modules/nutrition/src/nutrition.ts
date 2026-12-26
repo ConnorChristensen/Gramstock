@@ -1,0 +1,45 @@
+// The nutrition module (ERD section 2): the business rules over its storage port and the ports of the modules it
+// asks. `createNutrition` puts the operations together; each topic has a file of its own.
+import type { Nutrition } from "@gramstock/nutrition-contract/api";
+import type { CatalogForNutrition, IdentityForNutrition } from "@gramstock/nutrition-contract/ports";
+import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
+import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
+import type { Timestamp } from "@gramstock/shared/dates";
+import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
+import { eventOf } from "./events.ts";
+import { foodValuesOperations } from "./food-values.ts";
+import { settingsOperations } from "./settings.ts";
+import { parseInput, requirePermission } from "./support.ts";
+
+export interface NutritionOptions {
+  readonly storage: NutritionStorage;
+  readonly catalog: CatalogForNutrition;
+  readonly identity: IdentityForNutrition;
+  /** Tests set it. */
+  readonly now?: () => Timestamp;
+}
+
+export interface NutritionModule extends Nutrition {
+  /** ERD section 12: deletes events older than 30 days, and says how many. */
+  pruneEvents(): Promise<number>;
+}
+
+export function createNutrition(options: NutritionOptions): NutritionModule {
+  const { storage, catalog, identity } = options;
+  const now = options.now ?? (() => timestampFromMillis(Date.now()));
+  return {
+    ...settingsOperations({ storage, identity, now }),
+    ...foodValuesOperations({ storage, catalog, now }),
+
+    async listEvents(context, raw) {
+      requirePermission(context, "nutrition:read");
+      const input = parseInput(ListEventsInput, raw);
+      return (await storage.transaction((tx) => tx.listEvents(input.after, input.limit))).map(eventOf);
+    },
+
+    pruneEvents() {
+      const cutoff = timestampFromMillis(timestampToMillis(now()) - EVENT_RETENTION_DAYS * 86_400_000);
+      return storage.transaction((tx) => tx.deleteEventsBefore(cutoff));
+    },
+  };
+}

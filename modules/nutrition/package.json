@@ -1,0 +1,21 @@
+{
+  "name": "@gramstock/nutrition",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@gramstock/catalog-contract": "workspace:*",
+    "@gramstock/identity-contract": "workspace:*",
+    "@gramstock/nutrition-contract": "workspace:*",
+    "@gramstock/shared": "workspace:*",
+    "@orpc/server": "1.17.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@gramstock/nutrition-memory": "workspace:*"
+  }
+}

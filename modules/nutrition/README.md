@@ -1,0 +1,20 @@
+# nutrition
+
+Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-households/prd.md), [B3](../../docs/features/b-foods/prd.md)).
+
+| Folder | What it holds |
+|---|---|
+| `src/` | `@gramstock/nutrition`: the rules, `createNutrition({ storage, catalog, identity })`, and the HTTP router |
+| `contract/` | `@gramstock/nutrition-contract`: the built-in nutrients, records, views, refusal codes, events, HTTP routes, ports to other modules, the storage port and its test suite |
+| `adapters/memory/` | `@gramstock/nutrition-memory`: the storage port kept in memory |
+| `tests/` | the module's tests |
+
+## What it does so far
+- **On or off** (A4): each person turns nutrition on for themselves. While it is off, every read or write of a figure for them is refused with `nutrition_off`. The household can ask who has it on.
+- **Energy unit** (L5): kcal or kJ per person; until one is chosen, the usual one of the household's country.
+- **A food's values** (B3): per 100 g or ml of a product, saved as a whole, each with where it came from. A nutrient with no value is unknown, never 0. A dish and a category take none. For a food measured in grams, at most 100 g of a nutrient and 900 kcal.
+- **Who may:** reading needs `nutrition:read`, writing `nutrition:write`. A person changes only their own settings.
+- **Events:** `nutrition.food_values.changed` (the food) and `nutrition.settings.changed` (the person), kept 30 days.
+
+## Not built yet
+Dishes' values, the USDA import and category estimates, targets, the day and week views, and food groups.

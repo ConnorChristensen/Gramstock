@@ -1,0 +1,24 @@
+// The nutrition operations as other code sees them (ERD section 3). The module implements it (`createNutrition` in
+// `src/`). Every operation takes the request context. Reads need `nutrition:read`, writes `nutrition:write`. Every read or
+// write of a figure is refused with `nutrition_off` while the person asking has nutrition off (A4).
+import type { ListEventsInput } from "@gramstock/shared/events";
+import type { RequestContext } from "@gramstock/shared/request-context";
+import type { NutritionEvent } from "./events.ts";
+import type { FoodValues, GetFoodValuesInput, SetFoodValuesInput, SettingsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
+
+export interface Nutrition {
+  /** A4, L5: the asking person's own settings. */
+  getSettings(context: RequestContext): Promise<SettingsView>;
+  /** Refused with `changed_since_read` if they changed after `expected_updated_at`. */
+  updateSettings(context: RequestContext, input: UpdateSettingsInput): Promise<SettingsView>;
+  /** A4: who in the household has nutrition on. */
+  listTracking(context: RequestContext): Promise<Tracking>;
+
+  /** B3: a food's own values. */
+  getFoodValues(context: RequestContext, input: GetFoodValuesInput): Promise<FoodValues>;
+  /** B3: saves them as a whole. Repeat-safe; refused with `changed_since_read` if they changed after `expected_updated_at`. */
+  setFoodValues(context: RequestContext, input: SetFoodValuesInput): Promise<FoodValues>;
+
+  /** ERD section 12: the events after `after`, oldest first. */
+  listEvents(context: RequestContext, input: ListEventsInput): Promise<NutritionEvent[]>;
+}
