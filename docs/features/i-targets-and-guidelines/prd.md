@@ -10,12 +10,12 @@ Part of the [Gramstock product requirements](../../prd.md). Priority: **M** = mu
 ### I1. Per-person targets
 **M** · For: [Nutrition tracker]
 
-Per-person targets: kcal and protein/carbs/fat, with fibre, sugar, saturated fat and salt limits; all editable. **A change applies from that day on**; past days keep the targets they had (F10).
+Per-person targets, each optional: **kcal, carbs and fat to aim for, and protein as a minimum**, with a minimum for fibre and for fruit and vegetables, and limits for salt, saturated fat, total fat and sugars; all editable. An empty box means no target. Everyone sets their own; an organiser sets those of someone without a login. **A change applies from that day on**; past days keep the targets they had (F10) ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-what-a-target-can-be-and-who-sets-it)).
 
 ### I2. One built-in guideline: WHO
 **M** · For: [Nutrition tracker]
 
-**One built-in guideline for everyone: the WHO's healthy diet recommendations** for adults, rather than a different one per country. It fills each person's limits and food-group flags, which then stay editable. It covers only rules the app's data can check: salt, saturated fat and total fat as a share of energy, fibre, and grams of fruit and vegetables. **No sugar flag** while food data gives only total sugars (WHO limits free sugars); sugars are shown as a number. kcal, protein, carbohydrate and fat targets are each person's own (I1), not the guideline's. The values are for adults; the app says so.
+**One built-in guideline for everyone: the WHO's healthy diet recommendations** for adults, rather than a different one per country. It fills each person's limits and food-group flags, which then stay editable. It covers only rules the app's data can check: salt, saturated fat and total fat (both as a share of energy), fibre, and grams of fruit and vegetables. **It has no sugar rule** while food data gives only total sugars (WHO limits free sugars); sugars are shown as a number, and a person can set a limit on total sugars themselves (I1). kcal, protein, carbohydrate and fat targets are each person's own (I1), not the guideline's. The values are for adults; the app says so.
 
 ### I3. Food groups
 **M** · For: [Organiser], [Nutrition tracker]

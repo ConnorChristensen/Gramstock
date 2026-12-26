@@ -15,7 +15,8 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 erDiagram
   identity_person ||..o| nutrition_person_settings : "settings"
   identity_person ||..o{ nutrition_target : "has"
-  nutrition_nutrient ||--o{ nutrition_target : "for"
+  nutrition_nutrient |o--o{ nutrition_target : "for"
+  nutrition_food_group |o--o{ nutrition_target : "for"
   nutrition_guideline ||--o{ nutrition_guideline_rule : has
   nutrition_guideline ||--o{ nutrition_food_group : defines
   nutrition_food_group |o--o{ nutrition_guideline_rule : "about"
@@ -31,7 +32,7 @@ erDiagram
 |---|---|---|
 | person_id | ref → identity.person | primary key |
 | tracking | bool | A4; off by default |
-| energy_unit | enum(kcal, kJ) | L5; display only, values stay in kcal; default from the household's country |
+| energy_unit | enum(kcal, kJ), null | L5; display only, values stay in kcal; null = the usual one of the household's country |
 | private | bool | later (A8): hide targets and totals from the rest of the household |
 
 ### nutrition_target
@@ -40,13 +41,15 @@ I1.
 |---|---|---|
 | id | id | |
 | person_id | ref → identity.person | |
-| nutrient_code | text → nutrition_nutrient | |
-| kind | enum(target, min, max) | kcal and macros are targets; fibre is a min; sugar, saturated fat and salt are maxima |
-| amount | decimal | per day, in the nutrient's unit |
+| nutrient_code | text → nutrition_nutrient, null | one of these two is set |
+| food_group_code | text → nutrition_food_group, null | |
+| kind | enum(target, min, max) | kcal, carbohydrate and fat are targets; protein, fibre and fruit and veg are minima; sugars, saturated fat, total fat and salt are maxima. Fat can have both a target and a maximum |
+| amount | decimal, null | per day; null = no target from this day on |
+| unit | enum(absolute, percent_energy) | absolute = the nutrient's unit, or grams for a food group; a share of energy is for saturated fat and total fat |
 | origin | enum(guideline, manual) | |
 | valid_from | date | the first day this value applies; a change adds a new row |
 
-Unique: `person_id` + `nutrient_code` + `kind` + `valid_from`. The target for a day is the row with the latest `valid_from` on or before it.
+Unique: `person_id` + `nutrient_code` or `food_group_code` + `kind` + `valid_from`; a second change on the same day replaces the first. The target for a day is the row with the latest `valid_from` on or before it.
 
 The rest of the guideline is **built in**: `nutrition_guideline`, `nutrition_food_group`, `nutrition_guideline_rule` and `nutrition_food_group_match` are files in the module, not database tables. Each version of the guideline is kept, because saved days name the one they were judged by.
 

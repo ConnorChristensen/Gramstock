@@ -4,6 +4,14 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-26: What a target can be, and who sets it
+- **Status:** proposed, not yet confirmed.
+- **Decision:** kcal, carbs and fat are amounts to aim for, protein a minimum. Fibre and fruit and vegetables are minima; salt, saturated fat, total fat and sugars are limits, of which saturated and total fat can be a share of energy. The guideline fills the ones it has when a person turns nutrition on, and there is no built-in number for kcal, protein, carbs, fat or sugars. A removed target is a row without an amount. Each person sets their own; an organiser sets those of someone without a login.
+- **Alternatives:** every target as a grams amount; organisers setting everyone's.
+- **Why:** WHO's fat limits are shares of energy, and turning them into grams would freeze them at one day's intake. What someone aims for is their own business, but a person without a login can't enter it.
+- **Given up:** fat can have an aim and a limit that contradict each other; both are shown.
+- **Affects:** A4, I1, I2, `nutrition_target`.
+
 ## 2026-12-26: A food-group match is worked out, not stored
 - **Status:** proposed, not yet confirmed.
 - **Decision:** whether a food counts as fruit or vegetables is worked out when needed: the household's answer on the food, else what its categories give it, else the built-in rules applied to its source's categories and its name. Only the household's answers are stored.

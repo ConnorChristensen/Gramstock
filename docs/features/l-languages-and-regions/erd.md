@@ -18,7 +18,7 @@ Each is defined in its own feature ERD; listed here so the whole of L is in one 
 | `identity_household` ([A](../a-accounts-and-households/erd.md)) | `locale` | text | default language for household-wide text: the invitation page for someone not yet signed up, default slot names (L2, L8) |
 | `identity_household` ([A](../a-accounts-and-households/erd.md)) | `country` | text | ISO 3166-1 alpha-2, e.g. `NL`; regional defaults and data sources (L2, L4, L5, L9, L10) |
 | `planner_household_settings` ([F](../f-week-planner/erd.md)) | `week_start` | enum(mon … sun) | new table; default from the country (L4) |
-| `nutrition_person_settings` ([I](../i-targets-and-guidelines/erd.md)) | `energy_unit` | enum(kcal, kJ) | default from the country (L5) |
+| `nutrition_person_settings` ([I](../i-targets-and-guidelines/erd.md)) | `energy_unit` | enum(kcal, kJ), null | null = the usual one of the country (L5) |
 | `catalog_external_ref` ([B](../b-foods/erd.md)) | `name_language` | text, null | the language of the name taken from the source, when it isn't the household's (L10) |
 | `stock_shelf_life_match` ([C](../c-expiry-defaults/erd.md)) | `language` | text, null | for `name_keyword` rules: the language the keyword is in; null for Open Food Facts category codes, which are language-neutral (L10) |
 | `nutrition_food_value` ([B](../b-foods/erd.md)) | – | – | no new field: `carbohydrate` always excludes fibre, `salt` is salt, `energy_kcal` is kcal; adapters convert before writing (L11) |
