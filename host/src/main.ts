@@ -65,7 +65,7 @@ export async function createHost(
     return devContext(config.devLocale, facts);
   };
   const nutrition = createNutrition({ storage: createNutritionStorage(db, { serialize }), catalog, identity, stock, recipes });
-  const planner = createPlanner({ storage: createPlannerStorage(db, { serialize }), catalog, identity, recipes });
+  const planner = createPlanner({ storage: createPlannerStorage(db, { serialize }), catalog, identity, recipes, nutrition });
   // The plan starts with slots and a week that fit the household as it is now.
   const household = await identity.getHousehold(await contextOf());
   await planner.setUp({ locale: household.locale, country: household.country });

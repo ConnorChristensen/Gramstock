@@ -43,6 +43,8 @@ export const PlannerError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("recipes_refused"), refusal: RecipesError }),
   /** F10: a past day isn't planned or changed; correcting one comes later (F10a). */
   z.object({ code: z.literal("day_past") }),
+  /** A4: the person asking has nutrition off, or nutrition isn't installed. */
+  z.object({ code: z.literal("nutrition_off") }),
   /** The ID already belongs to another meal (a repeat of the same request is fine). */
   z.object({ code: z.literal("id_in_use"), id: PlanEntryId }),
   /** Rule 6.12: what is being saved changed after the caller read it. */

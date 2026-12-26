@@ -7,7 +7,7 @@ import type { z } from "zod";
 import type { Planner } from "@gramstock/planner-contract/api";
 import { AddEntryInput, CookedAsInput, CookedMealInput, EatenMealInput, EntryIdInput, GetWeekInput, ListBatchesInput, MealPlace, SetUpInput, SetUsualPortionInput, SuggestBowlInput, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "@gramstock/planner-contract/inputs";
 import type { BatchOption, Meal, MealLabel, SlotsView, UsualPortion } from "@gramstock/planner-contract/inputs";
-import type { CatalogForPlanner, IdentityForPlanner, RecipesForPlanner } from "@gramstock/planner-contract/ports";
+import type { CatalogForPlanner, IdentityForPlanner, NutritionForPlanner, RecipesForPlanner } from "@gramstock/planner-contract/ports";
 import { SlotName } from "@gramstock/planner-contract/records";
 import type { DishRecord, EntryRecord, PortionRecord, SlotRecord } from "@gramstock/planner-contract/records";
 import type { PlannerStorage, PlannerTransaction } from "@gramstock/planner-contract/storage";
@@ -23,6 +23,7 @@ import type { RequestContext } from "@gramstock/shared/request-context";
 import { weekStartOf } from "./dates.ts";
 import { defaultSlotNames, usualWeekStart } from "./defaults.ts";
 import { eventOf, publish } from "./events.ts";
+import { weekNutrition } from "./week-nutrition.ts";
 import { batchOf, eatenOf, compareMeals, dishesOf, isDone, portionsOf, readPlan } from "./plan.ts";
 import type { Plan } from "./plan.ts";
 import { amountOf, fail, nextVersion, parseInput, requireOwner, requirePermission } from "./support.ts";
@@ -33,6 +34,8 @@ export interface PlannerOptions {
   readonly identity: IdentityForPlanner;
   /** Without it only foods can be planned, and nothing is checked against stock. */
   readonly recipes?: RecipesForPlanner;
+  /** Without it the plan has no nutrition. */
+  readonly nutrition?: NutritionForPlanner;
   /** The clock; tests pass a fixed one. */
   readonly now?: () => Timestamp;
 }
@@ -73,7 +76,7 @@ function fingerprint(portions: readonly Pick<PortionRecord, "person_id" | "grams
 }
 
 export function createPlanner(options: PlannerOptions): PlannerModule {
-  const { storage, catalog, identity, recipes } = options;
+  const { storage, catalog, identity, recipes, nutrition } = options;
   const now = options.now ?? systemNow;
 
   const todayOf = (context: RequestContext): LocalDate => localDateOf(now(), context.time_zone);
@@ -361,6 +364,28 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
       const used = new Set(meals.map((meal) => meal.slot_id));
       const slots = [...plan.slots.values()].filter((slot) => slot.archived_at === null || used.has(slot.id)).sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
       return { start, end, today, slots, meals };
+    },
+
+    async getWeekNutrition(context, raw) {
+      requirePermission(context, "planner:read");
+      const input = parseInput(GetWeekInput, raw);
+      const today = todayOf(context);
+      const settings = await storage.transaction(settingsOf);
+      const start = weekStartOf(input.date ?? today, settings.week_start);
+      const tracking = nutrition === undefined ? [] : (await nutrition.listTracking(context)).person_ids;
+      if (nutrition === undefined || !tracking.includes(context.person)) {
+        return fail({ code: "nutrition_off" });
+      }
+      const end = addDays(start, 6);
+      const plan = await storage.transaction((tx) => readPlan(tx, start, end));
+      const { removed } = await peopleOf(context);
+      const view = await weekNutrition(context, { nutrition, plan, start, today, removed, tracking });
+      const ids = view.named;
+      const { byFood } = await labelsOf(context, [], ids);
+      return { ...view.week, end, foods: ids.flatMap((food_id) => {
+        const label = byFood.get(food_id);
+        return label === undefined ? [] : [{ food_id, label }];
+      }) };
     },
 
     async listBatches(context, raw) {

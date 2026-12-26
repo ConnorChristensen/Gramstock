@@ -1,6 +1,7 @@
 // The inputs of the planner operations and what they answer with. IDs are the caller's, so that sending a request
 // again is the same request. Amounts in an input are plain numbers in g or ml; the module checks them.
 import { z } from "zod";
+import { DayTotals, Totals, WeekTotals } from "@gramstock/nutrition-contract/inputs";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
@@ -205,3 +206,22 @@ export const SetUpInput = z.object({
   country: z.string().regex(/^[A-Z]{2}$/u),
 });
 export type SetUpInput = z.input<typeof SetUpInput>;
+
+/** F6: a week's nutrition, for each person who has it on. */
+export const WeekNutritionView = z.object({
+  start: LocalDate,
+  end: LocalDate,
+  /** How the person asking reads the figures. */
+  reader: Totals.shape.reader,
+  /** Who has nutrition on (A4). */
+  person_ids: z.array(PersonId),
+  /** Days gone by whose nutrition isn't saved: nothing is worked out for them (F10). */
+  not_saved: z.array(LocalDate),
+  /** From today on, each person's days that have a meal for them. */
+  days: z.array(DayTotals),
+  /** The week of each person with such a day. */
+  weeks: z.array(WeekTotals),
+  /** The foods the figures name. */
+  foods: z.array(z.object({ food_id: FoodId, label: MealLabel })),
+});
+export type WeekNutritionView = z.infer<typeof WeekNutritionView>;

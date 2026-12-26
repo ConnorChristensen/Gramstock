@@ -116,6 +116,7 @@ const messages: Record<keyof typeof en, string> = {
   changed_since_opened: "Dit is gewijzigd sinds je het opende.",
   error_permission_denied: "Dat mag je niet doen.",
   error_owner_only: "Alleen een organisator kan dit wijzigen.",
+  error_nutrition_off: "Voeding staat uit.",
   error_invalid_input: "Iets wat je hebt ingevuld klopt niet.",
   error_not_set_up: "De planning is nog niet ingesteld.",
   error_slot_not_found: "Dat maaltijdmoment is verwijderd.",

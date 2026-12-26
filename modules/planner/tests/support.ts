@@ -6,7 +6,7 @@ import { PersonRecord } from "@gramstock/identity-contract/records";
 import { PlannerFailure } from "@gramstock/planner-contract/errors";
 import type { PlannerError } from "@gramstock/planner-contract/errors";
 import type { AddEntryInput, Meal, WeekView } from "@gramstock/planner-contract/inputs";
-import type { CatalogForPlanner, IdentityForPlanner, RecipesForPlanner } from "@gramstock/planner-contract/ports";
+import type { CatalogForPlanner, IdentityForPlanner, NutritionForPlanner, RecipesForPlanner } from "@gramstock/planner-contract/ports";
 import type { PlannerStorage } from "@gramstock/planner-contract/storage";
 import { createMemoryStorage } from "@gramstock/planner-memory/memory-storage";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
@@ -111,10 +111,10 @@ export interface Fixture {
 }
 
 /** The clock starts on Wednesday 4 March 2026. */
-export async function newFixture(storage: PlannerStorage = createMemoryStorage()): Promise<Fixture> {
+export async function newFixture(storage: PlannerStorage = createMemoryStorage(), options: { nutrition?: NutritionForPlanner } = {}): Promise<Fixture> {
   let millis = Date.parse("2026-03-04T10:00:00.000Z");
   const world = new World();
-  const planner = createPlanner({ storage, catalog: world.catalog, identity: world.identity, recipes: world.recipesPort, now: () => timestampFromMillis(millis) });
+  const planner = createPlanner({ storage, catalog: world.catalog, identity: world.identity, recipes: world.recipesPort, ...options, now: () => timestampFromMillis(millis) });
   await planner.setUp({ locale: "en-GB", country: "GB" });
   const home = contextFor();
   return {

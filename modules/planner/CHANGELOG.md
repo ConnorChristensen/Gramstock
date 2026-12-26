@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.5.0: `getWeekNutrition`, a week against the targets of each person who has nutrition on (F6). `createPlanner` takes `nutrition`, a port that may be left out. New refusal `nutrition_off`.
 - Screens: the Cook button of a meal whose recipe isn't converted opens the recipe's editor, and `PlanView` can open with a meal (`meal`), which the editor returns to (E9a).
 - Contract version 0.4.0: a meal says whether it cooks a recipe that isn't converted (`unconverted`, E9a). Screens: such a recipe can be planned without a finished weight, is marked in the plan and offers no cooking.
 - Screens: "Add to plan" on a template's page opens the plan with the template chosen (E12, F14).

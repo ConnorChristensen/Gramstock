@@ -10,7 +10,7 @@ import { plannerContract, plannerRefusals, refusalNameOf } from "@gramstock/plan
 import { filledTemplateToWire } from "@gramstock/recipes-contract/wire";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
-import { batchToWire, usualPortionToWire, weekToWire } from "@gramstock/planner-contract/wire";
+import { batchToWire, usualPortionToWire, weekNutritionToWire, weekToWire } from "@gramstock/planner-contract/wire";
 
 export interface PlannerCallContext {
   readonly request: RequestContext;
@@ -55,6 +55,7 @@ export function createPlannerRouter(planner: Planner, workflows: MealWorkflows) 
     listUsualPortions: os.listUsualPortions.handler(async ({ context }) => (await planner.listUsualPortions(context.request)).map(usualPortionToWire)),
     setUsualPortion: os.setUsualPortion.handler(async ({ input, context }) => usualPortionToWire(await planner.setUsualPortion(context.request, input))),
     getWeek: os.getWeek.handler(async ({ input, context }) => weekToWire(await planner.getWeek(context.request, input))),
+    getWeekNutrition: os.getWeekNutrition.handler(async ({ input, context }) => weekNutritionToWire(await planner.getWeekNutrition(context.request, input))),
     listBatches: os.listBatches.handler(async ({ input, context }) => (await planner.listBatches(context.request, input)).map(batchToWire)),
     addEntry: os.addEntry.handler(({ input, context }) => planner.addEntry(context.request, input)),
     suggestBowl: os.suggestBowl.handler(async ({ input, context }) => filledTemplateToWire(await planner.suggestBowl(context.request, input))),

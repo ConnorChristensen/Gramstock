@@ -10,10 +10,10 @@ import { refusalNameOf as recipesRefusalNameOf } from "@gramstock/recipes-contra
 import { FilledTemplateWire } from "@gramstock/recipes-contract/wire";
 import { AddBowlInput, EatInput, EatPlan, EatPlanInput, UndoEatCheck } from "./meal-workflows.ts";
 import { AddEntryInput, EntryIdInput, GetWeekInput, ListBatchesInput, SettingsView, SetUsualPortionInput, SlotsView, SuggestBowlInput, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "./inputs.ts";
-import { BatchOptionWire, UsualPortionWire, WeekViewWire } from "./wire.ts";
+import { BatchOptionWire, UsualPortionWire, WeekNutritionViewWire, WeekViewWire } from "./wire.ts";
 
 /** The version of the planner API and events (semantic versioning; a breaking change needs a new major version). */
-export const PLANNER_CONTRACT_VERSION = "0.4.0";
+export const PLANNER_CONTRACT_VERSION = "0.5.0";
 
 /** The named refusals of the HTTP API, each carrying a `PlannerError`. */
 export const plannerRefusals = {
@@ -31,6 +31,7 @@ export function refusalNameOf(error: PlannerError): keyof typeof plannerRefusals
       return "BAD_REQUEST";
     case "permission_denied":
     case "owner_only":
+    case "nutrition_off":
       return "FORBIDDEN";
     case "not_set_up":
     case "slot_not_found":
@@ -76,6 +77,10 @@ export const plannerContract = {
     .input(SetUsualPortionInput)
     .output(UsualPortionWire),
   getWeek: procedure.route({ method: "GET", path: "/week", tags, summary: "The week holding a day, today's if none is given, with what stock can't cover (F1, F9)." }).input(GetWeekInput).output(WeekViewWire),
+  getWeekNutrition: procedure
+    .route({ method: "GET", path: "/week/nutrition", tags, summary: "That week's days and totals against targets, for each person with nutrition on (F6). Refused with nutrition_off." })
+    .input(GetWeekInput)
+    .output(WeekNutritionViewWire),
   listBatches: procedure.route({ method: "GET", path: "/batches", tags, summary: "The planned batches a meal can eat from (F5)." }).input(ListBatchesInput).output(z.array(BatchOptionWire)),
   addEntry: procedure.route({ method: "POST", path: "/entries", tags, summary: "Add a meal (F1, F2). Repeat-safe: the caller chooses the ID." }).input(AddEntryInput).output(z.void()),
   suggestBowl: procedure

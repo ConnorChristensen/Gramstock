@@ -114,6 +114,7 @@ export default {
   changed_since_opened: "This changed since you opened it.",
   error_permission_denied: "You aren’t allowed to do that.",
   error_owner_only: "Only an organiser can change this.",
+  error_nutrition_off: "Nutrition is off.",
   error_invalid_input: "Something typed isn’t right.",
   error_not_set_up: "The plan isn’t set up yet.",
   error_slot_not_found: "That meal slot has been removed.",

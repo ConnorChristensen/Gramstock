@@ -4,7 +4,7 @@ The week plan ([F](../../docs/features/f-week-planner/prd.md)).
 
 | Folder | What it holds |
 |---|---|
-| `src/` | `@gramstock/planner`: the rules, `createPlanner({ storage, catalog, identity, recipes })`, and the HTTP router |
+| `src/` | `@gramstock/planner`: the rules, `createPlanner({ storage, catalog, identity, recipes, nutrition })`, and the HTTP router |
 | `contract/` | `@gramstock/planner-contract`: records, views, refusal codes, events, HTTP routes, ports to other modules, the storage port and its test suite |
 | `adapters/memory/` | `@gramstock/planner-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/planner-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
@@ -17,10 +17,11 @@ The week plan ([F](../../docs/features/f-week-planner/prd.md)).
 - **A meal from a template** (F14): `suggestBowl` has recipes fill the template with what the meals before it leave. The [host](../../host/README.md) adds the meal together with its own recipe and dish, and removes them together (`addBowl` and `removeMeal` in `MealWorkflows`); on the plan it is a recipe to cook like any other.
 - **Cooked and eaten:** a cook of a planned meal makes who ate its portions; leftovers and foods are marked eaten, leftovers once their batch is cooked. Stock changes with it, so the [host](../../host/README.md) runs these (`MealWorkflows` in the contract); undoing returns the meal to planned (F8, F8a). The Cook button of a meal whose recipe isn't converted opens the recipe's editor, and the save that converts it returns to the meal (E9a).
 - **The week:** seven days from the household's first day, each cook with its batch size (the portions, and the extra or what is eaten from it later, whichever is more), and what stock can't cover for meals from today on, earlier meals first. A removed person drops out of the meals to come.
+- **Nutrition** (F6), with the nutrition module: `getWeekNutrition` sends each person who has it on, their meals from today on with their grams, and answers with nutrition's totals and the names of the foods in them. A day gone by isn't worked out. Refused to someone with nutrition off.
 - **Screens:** the week (a day at a time on a phone), adding and changing a meal in a panel, where a template shows its bowl to swap foods in (`ui/src/bowl-fields.tsx`; what is in each place is worked out in `ui/src/bowl.ts`), "Add to plan" from a recipe or a template, and an organiser's settings. A past or cooked meal is only shown.
 - **Who may:** reading needs `planner:read`, writing `planner:write`; the slots, the week start and usual portions are an organiser's.
 - **Events:** `planner.day.changed` (the date) and `planner.settings.changed`, kept 30 days.
 - **Without recipes** only foods can be planned, and nothing is checked against stock.
 
 ## Not built yet
-Correcting past days (F10a), logging a meal (F15), copying weeks and trends (F12, F13), and everything that needs nutrition (F3's automatic portions, F6, F7, F11).
+Correcting past days (F10a), logging a meal (F15), copying weeks and trends (F12, F13), automatic portions (F3), saved past days (F10) and guideline flags (F7).

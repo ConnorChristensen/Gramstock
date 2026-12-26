@@ -15,6 +15,8 @@ function refusalMessage(t: PlannerMessages, refusal: PlannerError): string {
       return t("error_permission_denied");
     case "owner_only":
       return t("error_owner_only");
+    case "nutrition_off":
+      return t("error_nutrition_off");
     case "invalid_input":
       return t("error_invalid_input");
     case "not_set_up":

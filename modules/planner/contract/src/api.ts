@@ -25,6 +25,7 @@ import type {
   UpdateSettingsInput,
   UpdateSlotsInput,
   UsualPortion,
+  WeekNutritionView,
   WeekView,
 } from "./inputs.ts";
 
@@ -41,6 +42,8 @@ export interface Planner {
 
   /** F1, F4, F9, F10: the week holding a day, with what stock can't cover. */
   getWeek(context: RequestContext, input: GetWeekInput): Promise<WeekView>;
+  /** F6: that week against each person's targets. Days gone by aren't worked out until they are saved (F10). */
+  getWeekNutrition(context: RequestContext, input: GetWeekInput): Promise<WeekNutritionView>;
   /** F5: batches planned in the week before this meal, the newest first, each with the extra no meal is eaten from. */
   listBatches(context: RequestContext, input: ListBatchesInput): Promise<BatchOption[]>;
   /** F14: a template filled for a meal added now to this day and slot, once the meals before it have had their share. Writes nothing. */
