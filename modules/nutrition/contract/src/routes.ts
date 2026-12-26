@@ -6,11 +6,11 @@ import { ListEventsInput } from "@gramstock/shared/events";
 import type { NutritionError } from "./errors.ts";
 import { NutritionError as NutritionErrorSchema } from "./errors.ts";
 import { NutritionEvent } from "./events.ts";
-import { FoodNutrition, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SettingsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import { FoodNutrition, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
 import { FoodValuesWire } from "./wire.ts";
 
 /** The version of the nutrition API and events (semantic versioning; a breaking change needs a new major version). */
-export const NUTRITION_CONTRACT_VERSION = "0.4.0";
+export const NUTRITION_CONTRACT_VERSION = "0.5.0";
 
 /** The named refusals of the HTTP API, each carrying a `NutritionError`. */
 export const nutritionRefusals = {
@@ -52,6 +52,11 @@ export const nutritionContract = {
     .input(UpdateSettingsInput)
     .output(SettingsView),
   listTracking: procedure.route({ method: "GET", path: "/tracking", tags, summary: "Who in the household has nutrition on (A4)." }).output(Tracking),
+  getTargets: procedure.route({ method: "GET", path: "/people/{person_id}/targets", tags, summary: "A person's targets on a day, and how close counts for them (I1)." }).input(GetTargetsInput).output(TargetsView),
+  setTargets: procedure
+    .route({ method: "PUT", path: "/targets", tags, summary: "Save your own targets and percentages as a whole, from today on. Refused with changed_since_read if your settings changed after expected_updated_at." })
+    .input(SetTargetsInput)
+    .output(TargetsView),
   getFoodValues: procedure.route({ method: "GET", path: "/foods/{food_id}/values", tags, summary: "A food's own values per 100 g or ml (B3)." }).input(GetFoodValuesInput).output(FoodValuesWire),
   setFoodValues: procedure
     .route({ method: "PUT", path: "/foods/{food_id}/values", tags, summary: "Save a food's values as a whole. Refused with changed_since_read if they changed after expected_updated_at." })

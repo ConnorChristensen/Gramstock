@@ -6,7 +6,7 @@ import { FoodId, PersonId } from "@gramstock/shared/ids";
 
 export const NutritionEvent = z.discriminatedUnion("type", [
   eventSchema("nutrition", "nutrition.food_values.changed", FoodId, EventData),
-  /** Whether the person has nutrition on, or their energy unit. */
+  /** Whether the person has nutrition on, their energy unit, targets or percentages. */
   eventSchema("nutrition", "nutrition.settings.changed", PersonId, EventData),
 ]);
 export type NutritionEvent = z.infer<typeof NutritionEvent>;

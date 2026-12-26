@@ -31,9 +31,27 @@ export const nutritionPersonSettings = sqliteTable("nutrition_person_settings", 
   tracking: integer("tracking", { mode: "boolean" }).notNull(),
   tracking_since: text("tracking_since"),
   energy_unit: text("energy_unit", { enum: ["kcal", "kJ"] }),
+  on_target_percent: integer("on_target_percent", { mode: "number" }).notNull().default(10),
+  close_percent: integer("close_percent", { mode: "number" }).notNull().default(20),
   created_at: text("created_at").notNull(),
   updated_at: text("updated_at").notNull(),
 });
+
+/** Amounts per day are whole thousandths; a null amount is no target from that day. */
+export const nutritionTarget = sqliteTable(
+  "nutrition_target",
+  {
+    id: text("id").notNull(),
+    person_id: text("person_id").notNull(),
+    nutrient_code: text("nutrient_code").notNull(),
+    kind: text("kind", { enum: ["target", "min", "max"] }).notNull(),
+    amount: integer("amount", { mode: "number" }),
+    valid_from: text("valid_from").notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.person_id, table.nutrient_code, table.kind, table.valid_from] })],
+);
 
 /** The module's events (ERD section 12): saved in the transaction of the change, kept 30 days. */
 export const nutritionEvent = sqliteTable(

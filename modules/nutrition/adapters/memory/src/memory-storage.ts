@@ -2,7 +2,7 @@
 // Transactions run one at a time; one that throws changes nothing, since it works on a copy.
 import { StorageConflict, StorageNotFound } from "@gramstock/nutrition-contract/storage";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
-import type { FoodRecord, FoodValueRecord, PersonSettingsRecord } from "@gramstock/nutrition-contract/records";
+import type { FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 
@@ -11,6 +11,7 @@ interface Tables {
   foods: Map<string, FoodRecord>;
   values: Map<string, FoodValueRecord>;
   people: Map<string, PersonSettingsRecord>;
+  targets: Map<string, TargetRecord>;
   events: Map<string, EventRecord>;
 }
 
@@ -66,6 +67,9 @@ function transactionOver(tables: Tables): NutritionTransaction {
     listPersonSettings: () => Promise.resolve(sorted(tables.people)),
     putPersonSettings: (row) => done(() => void tables.people.set(row.person_id, { ...row })),
 
+    listTargets: (person) => Promise.resolve(sorted(tables.targets).filter((row) => row.person_id === person)),
+    putTarget: (row) => done(() => void tables.targets.set(`${row.person_id} ${row.nutrient_code} ${row.kind} ${row.valid_from}`, { ...row })),
+
     insertEvent: (row) =>
       done(() => {
         if (tables.events.has(row.id)) {
@@ -95,14 +99,14 @@ function transactionOver(tables: Tables): NutritionTransaction {
 
 /** A new, empty in-memory storage. */
 export function createMemoryStorage(): NutritionStorage {
-  let tables: Tables = { foods: new Map(), values: new Map(), people: new Map(), events: new Map() };
+  let tables: Tables = { foods: new Map(), values: new Map(), people: new Map(), targets: new Map(), events: new Map() };
   // Transactions queue up, so two calls never interleave their reads and writes.
   let queue: Promise<unknown> = Promise.resolve();
 
   return {
     transaction<Result>(work: (tx: NutritionTransaction) => Promise<Result>): Promise<Result> {
       const run = async (): Promise<Result> => {
-        const working: Tables = { foods: copied(tables.foods), values: copied(tables.values), people: copied(tables.people), events: copied(tables.events) };
+        const working: Tables = { foods: copied(tables.foods), values: copied(tables.values), people: copied(tables.people), targets: copied(tables.targets), events: copied(tables.events) };
         const result = await work(transactionOver(working));
         tables = working; // only reached if `work` didn't throw
         return result;

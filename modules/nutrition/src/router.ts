@@ -49,6 +49,8 @@ export function createNutritionRouter(nutrition: Nutrition) {
     getSettings: os.getSettings.handler(({ context }) => nutrition.getSettings(context.request)),
     updateSettings: os.updateSettings.handler(({ input, context }) => nutrition.updateSettings(context.request, input)),
     listTracking: os.listTracking.handler(({ context }) => nutrition.listTracking(context.request)),
+    getTargets: os.getTargets.handler(({ input, context }) => nutrition.getTargets(context.request, input)),
+    setTargets: os.setTargets.handler(({ input, context }) => nutrition.setTargets(context.request, input)),
     getFoodValues: os.getFoodValues.handler(async ({ input, context }) => foodValuesToWire(await nutrition.getFoodValues(context.request, input))),
     setFoodValues: os.setFoodValues.handler(async ({ input, context }) => foodValuesToWire(await nutrition.setFoodValues(context.request, input))),
     getFoodNutrition: os.getFoodNutrition.handler(({ input, context }) => nutrition.getFoodNutrition(context.request, input)),

@@ -3,6 +3,7 @@ import type { Nutrition } from "@gramstock/nutrition-contract/api";
 import { UpdateSettingsInput } from "@gramstock/nutrition-contract/inputs";
 import type { SettingsView } from "@gramstock/nutrition-contract/inputs";
 import type { IdentityForNutrition } from "@gramstock/nutrition-contract/ports";
+import { DEFAULT_CLOSE_PERCENT, DEFAULT_ON_TARGET_PERCENT } from "@gramstock/nutrition-contract/records";
 import type { EnergyUnit, PersonSettingsRecord } from "@gramstock/nutrition-contract/records";
 import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
 import { localDateOf } from "@gramstock/shared/dates";
@@ -78,6 +79,8 @@ export function settingsOperations(deps: SettingsDependencies): Pick<Nutrition, 
           // Off and on again starts a new stretch.
           tracking_since: tracking ? (existing?.tracking_since ?? localDateOf(stamp, context.time_zone)) : null,
           energy_unit,
+          on_target_percent: existing?.on_target_percent ?? DEFAULT_ON_TARGET_PERCENT,
+          close_percent: existing?.close_percent ?? DEFAULT_CLOSE_PERCENT,
           created_at: existing?.created_at ?? stamp,
           updated_at: existing === null ? stamp : nextVersion(stamp, existing.updated_at),
         };

@@ -14,6 +14,7 @@ Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-hou
 ## What it does so far
 - **On or off** (A4): each person turns nutrition on for themselves. While it is off, every read or write of a figure for them is refused with `nutrition_off`. The household can ask who has it on.
 - **Energy unit** (L5): kcal or kJ per person; until one is chosen, the usual one of the household's country.
+- **Targets** (I1): each person's own kcal, protein, carbs and fat to aim for, from the household's today on, and how close counts for their marks (10 % and 20 % until changed). Someone with nutrition off sets none, and theirs aren't shown.
 - **A food's values** (B3): per 100 g or ml of a product, saved as a whole, each with where it came from. A nutrient with no value is unknown, never 0. A dish and a category take none. For a food measured in grams, at most 100 g of a nutrient and 900 kcal.
 - **A category's range** (B5, B5a): for any food, its figures per 100 g or ml. A category's are, for each nutrient on its own, the lowest, highest and mean over the products inside it, at any depth and not archived, that have it: those in stock, or all of them when none in stock does or stock isn't installed; with none, unknown. A product measured the other way counts through its density (its own or its categories'), never the assumed one, and is left out and named without it. A dish inside one counts with its recipe's values.
 - **A recipe** (E4, E6): per 100 g of finished dish, through sub-recipes to any depth, each nutrient on its own, with what each generic ingredient adds to the range (E1a). One in a loop, unconverted or without ingredients says which.
@@ -23,4 +24,4 @@ Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-hou
 - **Events:** `nutrition.food_values.changed` (the food) and `nutrition.settings.changed` (the person), kept 30 days.
 
 ## Not built yet
-The USDA import and category estimates, targets, the day and week views, and food groups.
+The USDA import and category estimates, the day and week views, and food groups.

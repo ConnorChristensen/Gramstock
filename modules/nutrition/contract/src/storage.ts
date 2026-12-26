@@ -7,7 +7,7 @@
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 import type { EventId, FoodId, PersonId } from "@gramstock/shared/ids";
-import type { FoodRecord, FoodValueRecord, PersonSettingsRecord } from "./records.ts";
+import type { FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
 
 /** An insert would duplicate a key. */
 export class StorageConflict extends Error {
@@ -43,6 +43,11 @@ export interface NutritionTransaction {
   listPersonSettings(): Promise<PersonSettingsRecord[]>;
   /** Inserts or replaces the person's row. */
   putPersonSettings(row: PersonSettingsRecord): Promise<void>;
+
+  /** Every row of the person's targets, ordered by nutrient, kind and first day. */
+  listTargets(person: PersonId): Promise<TargetRecord[]>;
+  /** Inserts the row, or replaces the one with its person, nutrient, kind and first day. */
+  putTarget(row: TargetRecord): Promise<void>;
 
   insertEvent(row: EventRecord): Promise<void>;
   listEvents(after: EventId | null, limit: number): Promise<EventRecord[]>;

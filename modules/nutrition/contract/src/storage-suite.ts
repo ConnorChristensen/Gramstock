@@ -4,9 +4,9 @@
 // `create` must return an empty storage each time it is called. Failures throw `SuiteFailure`.
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { EventId, FoodId, newId, PersonId } from "@gramstock/shared/ids";
-import { Per100 } from "./nutrients.ts";
-import type { FoodRecord, FoodValueRecord, PersonSettingsRecord } from "./records.ts";
+import { EventId, FoodId, newId, PersonId, TargetId } from "@gramstock/shared/ids";
+import { Per100, PerDay } from "./nutrients.ts";
+import type { FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
 import { StorageConflict, StorageNotFound } from "./storage.ts";
 import type { NutritionStorage } from "./storage.ts";
 
@@ -62,7 +62,7 @@ function value(of: FoodRecord, nutrient_code: FoodValueRecord["nutrient_code"], 
 }
 
 function person(): PersonSettingsRecord {
-  return { person_id: newId(PersonId), tracking: true, tracking_since: LocalDate.parse("2026-01-01"), energy_unit: null, ...stamps };
+  return { person_id: newId(PersonId), tracking: true, tracking_since: LocalDate.parse("2026-01-01"), energy_unit: null, on_target_percent: 10, close_percent: 20, ...stamps };
 }
 
 function eventOf(at: Timestamp): EventRecord {
@@ -114,11 +114,36 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
       expectData(await tx.getPersonSettings(row.person_id), null, "none yet");
       await tx.putPersonSettings(row);
     });
-    const off: PersonSettingsRecord = { ...row, tracking: false, tracking_since: null, energy_unit: "kJ", updated_at: T2 };
+    const off: PersonSettingsRecord = { ...row, tracking: false, tracking_since: null, energy_unit: "kJ", on_target_percent: 5, close_percent: 30, updated_at: T2 };
     await storage.transaction((tx) => tx.putPersonSettings(off));
     await storage.transaction(async (tx) => {
       expectData(await tx.getPersonSettings(row.person_id), off, "replaced");
       expectData(await tx.listPersonSettings(), [off], "listed");
+    });
+  });
+
+  add("a target is put by person, nutrient, kind and first day, and listed in that order", async (storage) => {
+    const mine = newId(PersonId);
+    const target = (nutrient_code: TargetRecord["nutrient_code"], valid_from: string, amount: number | null, person_id = mine): TargetRecord => ({
+      id: newId(TargetId),
+      person_id,
+      nutrient_code,
+      kind: "target",
+      amount: amount === null ? null : PerDay.parse(amount),
+      valid_from: LocalDate.parse(valid_from),
+      ...stamps,
+    });
+    const [later, first, protein] = [target("energy_kcal", "2026-03-01", null), target("energy_kcal", "2026-01-01", 2_000_000), target("protein", "2026-01-01", 100_000)];
+    await storage.transaction(async (tx) => {
+      await tx.putTarget(protein);
+      await tx.putTarget(later);
+      await tx.putTarget(first);
+      await tx.putTarget(target("fat", "2026-01-01", 1000, newId(PersonId)));
+    });
+    const replaced: TargetRecord = { ...first, amount: PerDay.parse(1_800_000), updated_at: T2 };
+    await storage.transaction((tx) => tx.putTarget(replaced));
+    await storage.transaction(async (tx) => {
+      expectData(await tx.listTargets(mine), [replaced, later, protein], "one row per day, only mine");
     });
   });
 

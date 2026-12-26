@@ -13,6 +13,7 @@ import { gapOperations } from "./gaps.ts";
 import { recipeNutritionOperations } from "./recipe-nutrition.ts";
 import { settingsOperations } from "./settings.ts";
 import { parseInput, requirePermission } from "./support.ts";
+import { targetOperations } from "./targets.ts";
 import { templateNutritionOperations } from "./template-nutrition.ts";
 
 export interface NutritionOptions {
@@ -37,6 +38,7 @@ export function createNutrition(options: NutritionOptions): NutritionModule {
   const now = options.now ?? (() => timestampFromMillis(Date.now()));
   return {
     ...settingsOperations({ storage, identity, now }),
+    ...targetOperations({ storage, identity, now }),
     ...foodValuesOperations({ storage, catalog, now }),
     ...foodNutritionOperations({ storage, catalog, stock, recipes }),
     ...recipeNutritionOperations({ storage, catalog, stock, recipes }),

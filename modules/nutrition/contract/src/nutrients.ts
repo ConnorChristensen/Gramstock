@@ -25,3 +25,13 @@ export function mostPer100g(code: NutrientCode): number {
 export const Per100 = z.int().nonnegative().brand<"Per100">();
 export type Per100 = z.infer<typeof Per100>;
 export const per100 = makeUnit<Per100>(Per100);
+
+/** The nutrients a person can aim for (I1). */
+export const TARGET_NUTRIENTS = ["energy_kcal", "protein", "carbohydrate", "fat"] as const satisfies readonly NutrientCode[];
+export const TargetNutrient = z.enum(TARGET_NUTRIENTS);
+export type TargetNutrient = z.infer<typeof TargetNutrient>;
+
+/** An amount per day, in the nutrient's unit, as whole thousandths. */
+export const PerDay = z.int().positive().brand<"PerDay">();
+export type PerDay = z.infer<typeof PerDay>;
+export const perDay = makeUnit<PerDay>(PerDay);

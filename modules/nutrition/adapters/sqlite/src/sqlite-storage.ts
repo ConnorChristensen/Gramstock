@@ -6,13 +6,13 @@
 import { asc, eq, gt, lt, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { FoodRecord, FoodValueRecord, PersonSettingsRecord } from "@gramstock/nutrition-contract/records";
+import { FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/nutrition-contract/storage";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { nutritionEvent, nutritionFood, nutritionFoodValue, nutritionPersonSettings } from "./schema.ts";
+import { nutritionEvent, nutritionFood, nutritionFoodValue, nutritionPersonSettings, nutritionTarget } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -70,6 +70,26 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
       }),
     listPersonSettings: () => run(() => db.select().from(nutritionPersonSettings).orderBy(asc(nutritionPersonSettings.person_id)).all().map((row) => PersonSettingsRecord.parse(row))),
     putPersonSettings: (row) => run(() => void db.insert(nutritionPersonSettings).values(row).onConflictDoUpdate({ target: nutritionPersonSettings.person_id, set: row }).run()),
+
+    listTargets: (person) =>
+      run(() =>
+        db
+          .select()
+          .from(nutritionTarget)
+          .where(eq(nutritionTarget.person_id, person))
+          .orderBy(asc(nutritionTarget.nutrient_code), asc(nutritionTarget.kind), asc(nutritionTarget.valid_from))
+          .all()
+          .map((row) => TargetRecord.parse(row)),
+      ),
+    putTarget: (row) =>
+      run(
+        () =>
+          void db
+            .insert(nutritionTarget)
+            .values(row)
+            .onConflictDoUpdate({ target: [nutritionTarget.person_id, nutritionTarget.nutrient_code, nutritionTarget.kind, nutritionTarget.valid_from], set: row })
+            .run(),
+      ),
 
     insertEvent: (row) =>
       write(

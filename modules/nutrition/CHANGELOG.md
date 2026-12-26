@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.5.0: `getTargets` and `setTargets`, a person's targets for kcal, protein, carbs and fat and their two percentages (I1). Storage gains `listTargets` and `putTarget`, and settings the percentages.
 - Screens: a "Nutrition" card on a recipe's and a template's page (E1a, E4, E6, E12).
 - Contract version 0.4.0: `getRecipeNutrition`, a recipe's figures per 100 g of finished dish (E1a, E4, E6), and `getTemplateNutrition`, one bowl of a template as a range (E12). A dish now has its recipe's figures, in `getFoodNutrition` too. `createNutrition` takes `recipes`, a port that may be null.
 - Contract version 0.3.0: `getFoodNutrition`, the figures of any food per 100 g or ml; a category's are a range over the products inside it (B5, B5a). The catalog port also needs `descendants` and `densities`, and `createNutrition` takes `stock`, a port that may be null.

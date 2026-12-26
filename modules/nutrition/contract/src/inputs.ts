@@ -2,11 +2,11 @@
 // three decimals; a nutrient that is left out is unknown (E6).
 import { z } from "zod";
 import { Measure } from "@gramstock/shared/amounts/shared";
-import { Timestamp } from "@gramstock/shared/dates";
+import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { FoodId, PersonId, RecipeId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
-import { Per100 } from "./nutrients.ts";
-import { EnergyUnit, FoodValueSource } from "./records.ts";
+import { Per100, TargetNutrient } from "./nutrients.ts";
+import { EnergyUnit, FoodValueSource, TargetKind } from "./records.ts";
 import { Accuracy, NutrientValue, NutrientValues } from "./values.ts";
 
 export const SettingsView = z.object({
@@ -26,6 +26,40 @@ export const UpdateSettingsInput = z.object({
   expected_updated_at: Timestamp.nullable(),
 });
 export type UpdateSettingsInput = z.input<typeof UpdateSettingsInput>;
+
+/** `on` is the day the targets are asked for; null for the household's today. */
+export const GetTargetsInput = z.object({ person_id: PersonId, on: LocalDate.nullable().default(null) });
+export type GetTargetsInput = z.input<typeof GetTargetsInput>;
+
+/** An amount per day, in the nutrient's unit (I1). */
+export const Target = z.object({ code: TargetNutrient, kind: TargetKind, amount: z.number().positive() });
+export type Target = z.infer<typeof Target>;
+
+/** A person's targets on a day, and how close counts for them, which has no date. */
+export const TargetsView = z.object({
+  person_id: PersonId,
+  on: LocalDate,
+  targets: z.array(Target),
+  on_target_percent: z.int(),
+  close_percent: z.int(),
+  /** The version of the person's settings; null before they saved anything. */
+  updated_at: Timestamp.nullable(),
+});
+export type TargetsView = z.infer<typeof TargetsView>;
+
+/**
+ * Your own targets and percentages, as a whole, from today on: a nutrient that is left out has no target. An amount is
+ * above 0 with at most 3 decimals; a percentage is a whole number from 1 to 99, `close` above `on_target`.
+ */
+export const SetTargetsInput = z.object({
+  targets: z
+    .array(z.object({ code: TargetNutrient, amount: z.number().positive().max(1_000_000) }))
+    .refine((targets) => new Set(targets.map((target) => target.code)).size === targets.length, "repeated_nutrient"),
+  on_target_percent: z.int().min(1).max(99),
+  close_percent: z.int().min(1).max(99),
+  expected_updated_at: Timestamp.nullable(),
+}).refine((input) => input.close_percent > input.on_target_percent, { error: "not_above_on_target", path: ["close_percent"] });
+export type SetTargetsInput = z.input<typeof SetTargetsInput>;
 
 export const GetFoodValuesInput = z.object({ food_id: FoodId });
 export type GetFoodValuesInput = z.input<typeof GetFoodValuesInput>;
