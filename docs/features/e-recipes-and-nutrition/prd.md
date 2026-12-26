@@ -105,13 +105,19 @@ A food opens beside the page as on a recipe's page (E1). From here the template 
 ### E9a. Paste a recipe
 **M** · For: [Organiser]
 
-**Paste a recipe as text:** its name, ingredients and steps, imperial units included; the first way to import, before web pages (E9). Each line becomes an ingredient, each paragraph a step, and each ingredient goes in the step that names it. **Nothing is converted:** a step keeps its text, °F and inches too, and a person types the grams or ml.
+**Paste a recipe as text:** its name, ingredients and steps, imperial units included; the first way to import, before web pages (E9). **Nothing is converted:** a step keeps its text, °F and inches too, and a person types the grams or ml.
 
+- **Each line is an ingredient.** A line ending in a colon with no number ("For the sauce:") is a heading: it is left out, and counted under the box ("1 heading left out").
+- **Blank lines separate steps.** With no blank line anywhere, each line is a step. The count under the box shows what came of it.
+- **Each ingredient goes in the first step that names it,** and one no step names goes in the first step.
+- **A food is found by its name only.** A line that matches none waits for a person to choose, and the choice isn't remembered for the next recipe.
+- **An amount is filled in only when it can be read as it stands:** g, kg, ml or l, matching the food's own measure. Anything else is left empty, never guessed: cups, spoons, ounces, pieces, "200-250 g", or grams of a food measured in ml.
+- **"Salt, to taste"** is a line waiting for its amount like any other, with "to taste" in its note. It needs one before the recipe can be cooked, or is taken out.
 - **Until every ingredient has a food and an amount, the recipe is incomplete,** marked "Not converted". It can be read, edited and planned; it can't be cooked. Amounts are typed in the recipe's editor, beside the pasted line.
 - **Meanwhile nothing is calculated from it,** as from a recipe with no ingredients: its finished weight is unknown (not estimated, E3), its stock can't be checked yet, it is never cookable now (E8) and its nutrition is unknown (E6). Inside another recipe (E5), its dish counts only from stock.
 - **The original is kept:** the whole pasted text, never changed, and on each ingredient and step the line it came from, which the recipe and its editor can show. It and the steps as pasted are the only places imperial units appear (J5).
 
-([decision](../../decisions/recipes.md#2026-12-24-pasting-a-recipe-comes-before-web-import-and-a-pasted-recipe-is-incomplete-until-converted-suggested-weights-put-off-by-converting-nothing-at-first), [decision](../../decisions/recipes.md#2026-12-26-pasting-converts-nothing-at-first))
+([decision](../../decisions/recipes.md#2026-12-24-pasting-a-recipe-comes-before-web-import-and-a-pasted-recipe-is-incomplete-until-converted-suggested-weights-put-off-by-converting-nothing-at-first), [decision](../../decisions/recipes.md#2026-12-26-pasting-converts-nothing-at-first), [decision](../../decisions/recipes.md#2026-12-26-a-pasted-line-is-read-as-far-as-it-says-and-no-further))
 
 ### E9b. Convert a pasted recipe for the user
 **L** (re-check before building) · For: [Organiser]

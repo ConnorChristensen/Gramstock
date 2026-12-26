@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-26: A pasted line is read as far as it says, and no further
+- **Decision:** g, kg, ml and l are filled in when they match the food's measure, which is reading, not converting. Foods are found by name only and no choice is remembered. "To taste" is a note on a line that still needs an amount. A line ending in a colon with no number is a heading and is left out. Blank lines separate steps, or each line does when there are none. An ingredient no step names goes in the first ([as for imports](#2026-12-23-ingredients-belong-to-the-step-they-go-in-at)).
+- **Alternatives:** leave every amount empty; remember which food a line meant; allow an ingredient without an amount (E1c) for "to taste"; make headings ingredients; blank lines only.
+- **Why:** an amount the text states needs no typing, and what it doesn't state is never guessed. Most sites give steps with single line breaks, which blank lines alone would make into one step. Remembering choices and E1c are features of their own, and the pasted text and chosen food are kept, so remembering needs nothing new stored.
+- **Given up:** a food called something else ("baking soda" for bicarbonate of soda) is matched by hand in every recipe. "Salt, to taste" has to be given an amount or removed. A step wrapped over several lines, with no blank line anywhere, is split.
+- **Affects:** E1c, E9a.
+
 ## 2026-12-26: Pasting converts nothing at first
 - **Decision:** the first version of pasting (E9a, **M**) suggests no weights and leaves °F and inches as written. A person types the grams or ml in the recipe editor. Until then the recipe is planned as one without ingredients: no finished weight, no stock check, no nutrition. Converting for the user is its own requirement (E9b, **L**).
 - **Alternatives:** build suggested weights, the Convert screen and Auto-convert with it.
