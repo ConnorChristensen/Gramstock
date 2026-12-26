@@ -219,3 +219,41 @@ test("opens an ingredient's food in a panel and saves a change there, keeping th
   await expect(page.getByRole("textbox", { name: t("make_label") })).toHaveValue("800");
   await expect(page).toHaveURL(new RegExp(`/recipes/${recipe}$`, "u"));
 });
+
+test("pastes a recipe, watches what comes of it and reads it unconverted", async ({ page, locale }) => {
+  const language = languageOf(locale);
+  const t = recipesMessages(language);
+  const flour = uniqueName("Flour");
+  const name = uniqueName("Bread");
+  await seedProduct(flour, "g");
+
+  await page.goto("/recipes");
+  await page.getByRole("link", { name: t("import_recipe") }).click();
+  await page.getByRole("textbox", { name: t("name_label") }).fill(name);
+  const ingredients = page.getByRole("textbox", { name: t("ingredients") });
+  await ingredients.fill(`For the dough:\n250 g ${flour}`);
+  await expect(page.getByText(t("paste_ingredient_count", { count: 1 }))).toBeVisible();
+  await ingredients.fill(`For the dough:\n250 g ${flour}\n2 test fruit, mashed`);
+  await expect(page.getByText(t("paste_ingredient_count", { count: 2 }))).toBeVisible();
+  await page.getByRole("textbox", { name: t("steps") }).fill("Mash the fruit.\n\nBake.");
+  await expect(page.getByText(t("paste_step_count", { count: 2 }))).toBeVisible();
+  await fits(page);
+  await page.getByRole("button", { name: t("import_recipe") }).click();
+
+  await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/u);
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.getByText(t("not_converted"), { exact: true })).toBeVisible();
+  await expect(page.getByText(t("not_in_foods"), { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: flour })).toBeVisible();
+  await expect(page.getByRole("button", { name: t("copy_original") })).toBeVisible();
+  await expect(page.getByRole("link", { name: t("start_cooking") })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: t("edit") })).toHaveCount(0);
+  await fits(page);
+
+  await page.goto(`${page.url()}/cook`);
+  await expect(page.getByText(t("refused_not_converted"))).toBeVisible();
+
+  await page.goto("/recipes");
+  await expect(page.getByRole("link", { name: new RegExp(name) })).toContainText(t("not_converted"));
+  await fits(page);
+});

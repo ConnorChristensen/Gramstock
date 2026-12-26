@@ -13,6 +13,7 @@ import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { lastCookedSentence } from "./last-cooked.ts";
+import { Unconverted } from "./unconverted.tsx";
 import { UndoCook } from "./undo-cook.tsx";
 import { ingredientNotes } from "./ingredient-notes.ts";
 import { recipesErrorOf } from "./errors.ts";
@@ -63,7 +64,7 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId } & Pa
   const { t } = props;
   const api = useRecipesApi();
   const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: { id: props.id } }));
-  const ids = [...new Set((recipe.data?.ingredients ?? []).filter(isUsable).map((row) => row.food_id))].sort();
+  const ids = [...new Set((recipe.data?.ingredients ?? []).flatMap((row) => row.food_id ?? []))].sort();
   const foods = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids } }), enabled: ids.length > 0 });
   // A failed refetch must not take the recipe away from someone cooking from it: only a read that never succeeded is a failure.
   if (recipe.isError && recipe.data === undefined) {
@@ -94,6 +95,9 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId } & Pa
         </Alert>
       </section>
     );
+  }
+  if (recipe.data.recipe.unconverted) {
+    return <Unconverted t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} food={props.food} stock={props.stock} action={props.action} />;
   }
   return <Recipe t={t} locale={props.locale} view={recipe.data} foods={foods.data ?? []} food={props.food} stock={props.stock} action={props.action} />;
 }

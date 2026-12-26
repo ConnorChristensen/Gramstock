@@ -84,6 +84,10 @@ function Loader(props: RecipeEditorProps & { t: RecipesMessages; id: RecipeId; o
   if (original.recipe.archived_at !== null) {
     return <Notice t={t} text={t("recipe_deleted")} />;
   }
+  // The editor shows lines with a food and an amount only, so a save would drop the others.
+  if (original.recipe.unconverted) {
+    return <Notice t={t} text={t("refused_not_converted")} />;
+  }
   return <Editor {...props} original={original} latest={recipe.data ?? original} />;
 }
 

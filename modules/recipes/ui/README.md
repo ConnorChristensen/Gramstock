@@ -1,11 +1,13 @@
 # recipes/ui
 
-The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the editor, a template's page and its editor, cook mode and the cook confirmation, after the [designs](../../../web/docs/README.md). A shell mounts them inside a `RecipesApiProvider`, which gives them typed clients of the recipes and catalog APIs.
+The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the paste screen, the editor, a template's page and its editor, cook mode and the cook confirmation, after the [designs](../../../web/docs/README.md). A shell mounts them inside a `RecipesApiProvider`, which gives them typed clients of the recipes and catalog APIs.
 
 | File | What it holds |
 |---|---|
 | `src/recipe-list.tsx` | Every recipe with its finished weight, and every template, searched by recipe or ingredient, a template by its parts and foods too; with stock, the foods or parts each is missing and a "Cookable now" filter |
 | `src/recipe-page.tsx` | Ingredients in step order, the steps beside them, and "Make about" (E7), which asks the module to scale; with stock, what there is of each ingredient (E8); an ingredient opens its food (E1) |
+| `src/import-page.tsx` | E9a: a name and two boxes pasted whole; what they would become is asked of the module shortly after typing stops |
+| `src/unconverted.tsx` | E9a: the page of a pasted recipe that isn't converted: each line as pasted with its food, the steps with their lines, and the original to copy |
 | `src/food-panel.tsx` | A food opened beside the page, or over it on a phone, with what the shell's `food` and `stock` props give for it in two tabs |
 | `src/cook-confirmation.tsx`, `src/cook-model.ts` | F8: what comes out of stock package by package, how much was made and eaten, and the leftovers; the sums in the model |
 | `src/cook-mode.tsx`, `src/cook-ticks.ts` | E11: gathering and the steps, with ticks the browser tab keeps over a reload; it writes nothing |

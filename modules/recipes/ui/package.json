@@ -9,6 +9,7 @@
     "./messages": "./src/messages.ts",
     "./recipe-list": "./src/recipe-list.tsx",
     "./recipe-page": "./src/recipe-page.tsx",
+    "./import-page": "./src/import-page.tsx",
     "./cook-confirmation": "./src/cook-confirmation.tsx",
     "./cook-mode": "./src/cook-mode.tsx",
     "./recipe-editor": "./src/recipe-editor.tsx",

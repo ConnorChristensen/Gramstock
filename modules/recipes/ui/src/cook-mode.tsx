@@ -81,6 +81,10 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeId; make:
     setBegun(true);
   }
   const back = `/recipes/${id}`;
+  // Said before the plan's refusal of it is.
+  if (recipe.data?.recipe.unconverted === true) {
+    return <Failed t={t} back={back} message={t("refused_not_converted")} />;
+  }
   // A failed refetch must not take the recipe away from someone cooking from it.
   const failed = [recipe, foods, scaled, ...(begun || gate.wentAhead ? [] : [gate.plan])].find((query) => query.isError && query.data === undefined);
   if (failed !== undefined) {

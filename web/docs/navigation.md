@@ -11,7 +11,7 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 | `/scan` | Scan in, scan out, open, bin; what was scanned in during the last hour (D16) | stock | Yes | [Scan](<design/Desktop/Scan.png>), [unknown barcode](<design/Desktop/Scan, add an unknown barcode.png>), [last hour's list](<design/Desktop/Scanned in, last hour (kitchen screen).png>) |
 | `/foods` | The food list | catalog | Yes | [Foods list](<design/Desktop/Foods list.png>) |
 | `/foods/new`, `/foods/<id>` | The food form; `?barcode=` fills the first barcode | catalog | Yes | [Food form](<design/Desktop/Food form, product from an unknown barcode.png>) |
-| `/recipes`, `/recipes/<id>`, `/recipes/new`, `/recipes/<id>/edit` | Recipe list, view, editor | recipes | Yes | [Recipes](<design/Desktop/Recipes.png>) |
+| `/recipes`, `/recipes/<id>`, `/recipes/new`, `/recipes/<id>/edit`, `/recipes/import` | Recipe list, view, editor, pasting a recipe | recipes | Yes | [Recipes](<design/Desktop/Recipes.png>) |
 | `/recipes/<id>/cook` | Cook mode (E11); `?make=` as above; `?meal=&date=`, a planned meal, is carried to the confirmation | recipes | Yes | [Gathering](<design/Desktop/Cook mode, gather the ingredients.png>), [the steps](<design/Desktop/Cook mode, cooking the steps.png>) |
 | `/recipes/<id>/cooked` | Cook confirmation (F8); `?make=` is the batch in grams; `?meal=&date=` is the planned meal being cooked, which asks who ate and returns to the plan | recipes | Yes | [Cook confirmation](<design/Desktop/Cook confirmation.png>) |
 | `/recipes/templates/<id>` | A template's page (E12), opened from its name in the recipe list | recipes | Yes | [Template page](<design/Desktop/Template recipe, nutrition off.png>), [on a phone](<design/Phone/Template recipe, phone.png>) |
