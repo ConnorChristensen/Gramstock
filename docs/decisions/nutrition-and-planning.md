@@ -44,6 +44,14 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Given up:** one more field on saved values, and "at least" doesn't say how much is missing.
 - **Affects:** E6, F6, F7, `nutrition_cook_value`, `nutrition_snapshot_value`.
 
+## 2026-12-26: Which days, and whose grams, are saved
+- **Status:** proposed, not yet confirmed.
+- **Decision:** days are saved from the first day someone in the household has nutrition on, one after the other, whether or not the meals were marked cooked. A saved day has the grams of the people who had it on. Marking a forgotten meal of a saved day updates who ate and how much; the dish's saved values stay.
+- **Alternatives:** save every household's days, and everyone's grams, in case nutrition is turned on later; count only meals marked cooked.
+- **Why:** what people ate can be health data, so what nobody asked to track isn't kept by nutrition. The plan is the record, and people forget to mark meals.
+- **Given up:** someone who turns nutrition on sees no figures for earlier days.
+- **Affects:** A4, F10, `nutrition_snapshot_day`, `nutrition_snapshot_eaten`.
+
 ## 2026-12-26: A food-group match is worked out, not stored
 - **Status:** proposed, not yet confirmed.
 - **Decision:** whether a food counts as fruit or vegetables is worked out when needed: the household's answer on the food, else what its categories give it, else the built-in rules applied to its source's categories and its name. Only the household's answers are stored.

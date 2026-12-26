@@ -67,7 +67,7 @@ Stock check across the week: which meals are covered by stock, in plan order, so
 ### F10. Past weeks are history
 **M** · For: [Organiser], [Nutrition tracker]
 
-Past weeks stay browsable as the household's history. A past meal can still be marked cooked or eaten, for one that was forgotten; other changes to a past day are corrections (F10a). **When a day ends, its entries' nutrition is saved as it was** (values, ranges and the averages used for portions) and is **never recalculated**, even if a recipe, product, category or the stock changes later. Today and future days stay live. Each day is judged against the targets the person had **on that day** (I1).
+Past weeks stay browsable as the household's history. A past meal can still be marked cooked or eaten, for one that was forgotten: who ate and how much is then updated, and its saved nutrition per 100 g stays; other changes to a past day are corrections (F10a). **When a day ends, its entries' nutrition is saved as it was** (values, ranges and the averages used for portions) and is **never recalculated**, even if a recipe, product, category or the stock changes later. Today and future days stay live. Meals count whether or not they were marked cooked: the plan is the record. Days are saved from the first day someone in the household has nutrition on, with the grams of the people who have it on ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-which-days-and-whose-grams-are-saved)). Each day is judged against the targets the person had **on that day** (I1).
 
 ### F10a. Correcting a past day
 **M** · For: [Organiser], [Nutrition tracker]

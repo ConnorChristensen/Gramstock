@@ -7,7 +7,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Three kinds of entry:** cook a recipe (a new batch), eat from an earlier planned batch (F5), or eat a food (a product, a category, or leftovers already in stock). A batch's size is computed: its portions, plus the extra or the portions of the later entries that eat from it, whichever is more (F4).
 - **A meal's dishes are rows of their own.** Each dish has its recipe and its cook, and each portion says which dish it is of. A cook entry holds one dish for now: people who eat different bowls have separate meals ([decision](../../decisions/nutrition-and-planning.md#2026-12-24-people-who-eat-different-bowls-have-separate-meals)). The rows leave room for one meal of several.
 - **Portions remember where they came from:** typed by hand (locked), automatic, or the person's default (members without nutrition). Automatic portions are worked out when the plan is read, so they follow the recipes, the stock and the targets; the stored grams are what they last were when the meal was saved, used when the day can't be balanced or nutrition isn't installed ([proposed](../../decisions/nutrition-and-planning.md#2026-12-26-automatic-portions-are-worked-out-when-the-plan-is-read)). Cooking, eating and the end of the day store the grams of that moment. Locked portions never change.
-- **Snapshots belong to nutrition.** When a household's day ends (in its time zone), the planner sends each of that day's entries with who ate how many grams, and nutrition saves **each dish's nutrition per 100 g** plus **each person's grams**. Past days are read from snapshots, never recalculated.
+- **Snapshots belong to nutrition.** When a household's day ends (in its time zone), the planner sends each of that day's entries with who ate how many grams, and nutrition saves **each dish's nutrition per 100 g** plus the grams of **each person with nutrition on**. Past days are read from snapshots, never recalculated.
 - **Weights only.** Everything the plan and its snapshots store is a weight in grams (or ml for a liquid food). There are no portion counts anywhere.
 - **Past days can be corrected** (F10a): grams and who ate can change, and entries can be added or removed. A dish's saved per-100 g values never change; totals are its grams × those values.
 
@@ -93,13 +93,13 @@ A `cook` entry has dishes; a `from_batch` entry has `batch_dish_id` and a `food`
 Automatic portions are rounded to 10 g for everyone (F3), so the step isn't a setting.
 
 ## nutrition tables
-Saved when a household's day ends (F10). Per dish: its nutrition per 100 g. Per person: grams eaten. A person's day = Σ grams ÷ 100 × the dish's values.
+Saved when a household's day ends (F10). Per dish: its nutrition per 100 g (per 100 ml for a food in ml). Per person: grams eaten. A person's day = Σ grams ÷ 100 × the dish's values.
 
 ### nutrition_snapshot_day
 | Field | Type | Notes |
 |---|---|---|
 | date | date | primary key; makes the day-end workflow repeat-safe |
-| guideline_id | id → nutrition_guideline | the guideline version in force that day, so past flags stay as they were (F2) |
+| guideline_version | text | the built-in guideline's version in force that day, so past flags stay as they were (F7, F10) |
 | saved_at | timestamp | |
 
 ### nutrition_snapshot_dish
@@ -108,7 +108,7 @@ One row per plan entry of the day.
 |---|---|---|
 | id | id | |
 | date | date | → `nutrition_snapshot_day` |
-| plan_entry_id | ref → planner.entry | unique |
+| plan_entry_id | ref → planner.entry | unique. A meal has one dish for now; `planner_dish` leaves room for more, and then this becomes the dish |
 | label | text | the dish or food name at the time |
 | weight_estimated | bool | F11: finished weight was the ingredient sum |
 | has_generic | bool | F11: a category ingredient made it a range |
@@ -135,7 +135,10 @@ Food-group content for guideline flags (F7: grams of fruit and veg).
 | food_group_id | id → nutrition_food_group | primary key with `dish_id` |
 | grams_per_100 | decimal | |
 
+`food_group_id` is the group's code (`fruit_veg`, [I](../i-targets-and-guidelines/erd.md)).
+
 ### nutrition_snapshot_eaten
+Only people with nutrition on when the day is saved (A4).
 | Field | Type | Notes |
 |---|---|---|
 | dish_id | id → nutrition_snapshot_dish | |
@@ -148,10 +151,10 @@ Food-group content for guideline flags (F7: grams of fruit and veg).
 |---|---|
 | `nutrition.auto_portions(days: person, date, meals to size, what is fixed)` → grams per meal, or why the day can't be balanced | F3: averages for ranges, no limits, rounded to 10 g; the planner asks when it reads a week and never on its own |
 | `nutrition.totals(days: person, date, entries with grams)` → per nutrient either min/avg/max or "at least" with the entries missing it, target checks, guideline flags, accuracy notes | F6, F6a, F7, F11; computed live for today and the future |
-| `nutrition.snapshot(household, date, entries with who ate how many grams)` | F10; run by the host's day-end workflow once the household's day has ended. Repeat-safe: a day already in `nutrition_snapshot_day` is left as it is |
-| `nutrition.correct_snapshot(household, date, changes)` | F10a; the planner sends corrected grams, eaters, and added or removed entries. Added entries are valued at that moment; existing dishes' values never change |
+| `nutrition.snapshot(date, entries with who ate how many grams)` | F10; run by the host's day-end workflow once the household's day has ended. Repeat-safe: a day already in `nutrition_snapshot_day` is left as it is |
+| `nutrition.correct_snapshot(date, entries)` | F10a, and F10's forgotten meals; the host's workflow sends corrected grams, eaters, and added or removed entries. Added entries are valued at that moment; existing dishes' values never change |
 
-For past days, totals read the snapshots. For a week that spans past and future, the UI combines both.
+For past days, totals read the snapshots. For a week that spans past and future, the planner asks for both and answers with one week, so a screen makes one call.
 
 ## Computed, not stored
 - **Batch size** (F4): Σ portions of a dish + the larger of `extra_g` and Σ portions of the `from_batch` entries eating it.

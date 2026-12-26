@@ -32,6 +32,7 @@ erDiagram
 |---|---|---|
 | person_id | ref → identity.person | primary key |
 | tracking | bool | A4; off by default |
+| tracking_since | date, null | the first day of the current stretch with `tracking` on; days are saved from the earliest one in the household (F10) |
 | energy_unit | enum(kcal, kJ), null | L5; display only, values stay in kcal; null = the usual one of the household's country |
 | private | bool | later (A8): hide targets and totals from the rest of the household |
 

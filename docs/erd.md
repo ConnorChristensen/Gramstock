@@ -169,7 +169,7 @@ erDiagram
 | `stock_keep_stocked`, `stock_untracked_food` | stock | [B](features/b-foods/erd.md) |
 | `stock_shelf_life_reference`, `stock_shelf_life_match`, `stock_food_shelf_life`, `stock_household_settings` | stock | [C](features/c-expiry-defaults/erd.md) |
 | `stock_package`, `stock_movement`, `stock_shortfall`, `stock_unknown_scan` | stock | [D](features/d-stock/erd.md) |
-| `nutrition_cook_value`, `nutrition_cook_group` | nutrition | [E](features/e-recipes-and-nutrition/erd.md) |
+| `nutrition_cook`, `nutrition_cook_value`, `nutrition_cook_group` | nutrition | [E](features/e-recipes-and-nutrition/erd.md) |
 | `recipes_recipe`, `recipes_template`, `recipes_template_part`, `recipes_template_choice`, `recipes_ingredient`, `recipes_step`, `recipes_tag`, `recipes_container`, `recipes_cook` | recipes | [E](features/e-recipes-and-nutrition/erd.md) |
 | `planner_slot`, `planner_entry`, `planner_dish`, `planner_portion`, `planner_household_settings`, `planner_person_settings` | planner | [F](features/f-week-planner/erd.md) |
 | `nutrition_snapshot_day`, `nutrition_snapshot_dish`, `nutrition_snapshot_value`, `nutrition_snapshot_group`, `nutrition_snapshot_eaten` | nutrition | [F](features/f-week-planner/erd.md) |
@@ -356,7 +356,7 @@ The choices rest on a few facts: the load is tiny (a household makes a few hundr
 Removing a member takes effect within 5 minutes, when their last token expires.
 
 ### Workflows: repeat-safe steps, retried forward
-Ten actions span several modules: **cooking** (F8), **undoing a cook** (F8a), **eating** a meal of leftovers or a food, **undoing that**, **planning a meal from a template** (F14), **removing such a meal**, **putting shopping away** (G5), **changing a food's measure** (B14), **purging a household**, and the **day-end snapshot** (F10). They can't be one database transaction, because each module has its own storage.
+Eleven actions span several modules: **cooking** (F8), **undoing a cook** (F8a), **eating** a meal of leftovers or a food, **undoing that**, **planning a meal from a template** (F14), **removing such a meal**, **putting shopping away** (G5), **changing a food's measure** (B14), **purging a household**, the **day-end snapshot** (F10), and **correcting a past day** (F10a). They can't be one database transaction, because each module has its own storage.
 1. **The ID comes first.** The workflow's subject ID (the cook, the household, …) is created before any step runs, and every step carries it, so repeating a step does nothing (rule 6.8).
 2. **A saved record** (`host_workflow_run`, see [J](features/j-onboarding-and-hosting/erd.md)) notes which steps are done. On failure, and on every host start, unfinished runs are retried **forward** until every step is done.
 3. **No automatic undo steps.** None of them can fail for a business reason once it has written something: a measure change makes all its checks before its first write, a cook checks the recipe and the planned meal first and then starts with the one step that can still refuse (its deductions, when a package changed since they were confirmed), and the rest only add or delete. Failures are only technical (a crash, a restart), so retrying forward is always right.
@@ -365,15 +365,16 @@ Ten actions span several modules: **cooking** (F8), **undoing a cook** (F8a), **
 
 | Workflow | Steps (each repeat-safe) |
 |---|---|
-| Cook | recipes checks that the whole cook can be done, and planner that the meal it names can be marked (else refuses) → stock applies deductions and shortfalls (else refuses, and nothing is written) → recipes records the cook → stock adds leftovers → planner marks the meal cooked, with who ate |
-| Undo cook | stock checks undo is allowed (else refuses with the reason) → stock reverses deductions and removes leftovers → planner returns the meal to planned → recipes marks the cook undone |
-| Eat | planner checks the meal can be marked eaten and says what of which food → stock plans the draw (else refuses a package past its date that wasn't agreed to) → stock applies it (else refuses, and nothing is written) → planner marks the meal eaten |
+| Cook | recipes checks that the whole cook can be done, and planner that the meal it names can be marked (else refuses), and nutrition works out the batch's values (E4) → stock applies deductions and shortfalls (else refuses, and nothing is written) → recipes records the cook → nutrition saves the values → stock adds leftovers → planner marks the meal cooked, with who ate → for a meal of a saved day, nutrition updates who ate (F10) |
+| Undo cook | stock checks undo is allowed (else refuses with the reason) → stock reverses deductions and removes leftovers → planner returns the meal to planned → nutrition deletes the batch's values → recipes marks the cook undone |
+| Eat | planner checks the meal can be marked eaten and says what of which food → stock plans the draw (else refuses a package past its date that wasn't agreed to) → stock applies it (else refuses, and nothing is written) → planner marks the meal eaten → for a meal of a saved day, nutrition updates who ate (F10) |
 | Undo eating | stock checks undo is allowed (else refuses) → stock reverses the deductions → planner returns the meal to planned |
 | Plan a meal from a template | planner checks the day, slot and people, and recipes the template and its foods (else refuses) → recipes makes the bowl's recipe and dish → stock gives the dish the dates of the template's last bowl → planner adds the meal. If the planner refuses only then (the day has passed, or its slot is gone), recipes deletes the bowl again and the run ends |
 | Remove a meal from a template | planner removes the meal (else refuses, and nothing is written) → recipes deletes the bowl's recipe and dish |
 | Put shopping away | for each checked entry: stock adds the package → shopping marks it put away |
 | Change measure | every installed module reports whether it refers to the food (any reference refuses, with the list) → nutrition converts the food's values with its density (none: refuse) → catalog changes `measure` |
-| Day-end snapshot | for each household whose day has ended: planner sends the day's entries → nutrition stores snapshots → nutrition deletes cook values no longer needed (E) |
+| Day-end snapshot | for each day that has ended and isn't saved, oldest first: planner stores the day's automatic portions → planner sends the day's entries → nutrition stores the snapshot → nutrition deletes cook values no longer needed (E) |
+| Correct a past day | planner checks the change (else refuses) and stores it → nutrition corrects the snapshot, valuing an added meal now (F10a). Stock isn't touched |
 
 **The phone scanner (D17)** is the host's own, beside the modules: it calls catalog and stock through their contracts and owns no table. A scanner app posts `{"content": barcode}` to `POST /scanner/scans`; other fields are ignored. `PUT /scanner/mode` sets the household's mode, `GET /scanner` returns the mode, the scan-ins waiting for a date and the latest results, and `DELETE /scanner/waiting/{id}` drops one once it's added or skipped. Scans are handled one at a time, and all of this is in memory. A scan screen asks once a second. Bodies must be `application/json`, so another website's page can't send one without the host's leave. The shapes are in `shared/src/scanner.ts`.
 
