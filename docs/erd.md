@@ -60,7 +60,7 @@ Every table belongs to exactly **one** module, and only that module writes it. T
 | **catalog** | the food list: foods (products and categories), memberships, barcodes, density, average unit weights, inheritance choices | identity | – | B |
 | **stock** | packages, movements, shortfalls, keep-stocked rules, shelf-life defaults and the built-in shelf-life table, household caution | catalog | – | B9, C, D |
 | **recipes** | recipes, ingredients, steps, tags, finished weights, containers, cooks (batches made) | catalog | stock (cookable now, leftovers first, deductions) | E |
-| **nutrition** | nutrients, nutrient values per food, people's nutrition settings and targets, the built-in guideline, food groups, day snapshots | catalog | stock (ranges from what's in stock), recipes (recipe nutrition) | B3, B5, E4, F3, F6, F7, F10, F11, I |
+| **nutrition** | nutrients, nutrient values per food, people's nutrition settings and targets, the built-in guideline, food groups, day snapshots | catalog, identity | stock (ranges from what's in stock), recipes (recipe nutrition) | B3, B5, E4, F3, F6, F7, F10, F11, I |
 | **planner** | meal slots, plan entries, portions, default portion sizes | catalog, identity | recipes, stock, nutrition | F |
 | **shopping** | the shopping list | catalog | stock, planner, recipes | G |
 | **ai** | AI provider settings, household opt-in, suggestions | identity | any module, and the host's saved errors (reads only) | K |
@@ -77,6 +77,7 @@ flowchart BT
   recipes --> catalog
   recipes -.-> stock
   nutrition --> catalog
+  nutrition --> identity
   nutrition -.-> stock
   nutrition -.-> recipes
   planner --> catalog
@@ -91,7 +92,7 @@ flowchart BT
   ai --> identity
 ```
 
-Nutrition never reads the planner. The planner **pushes** to nutrition: it asks for automatic portions and totals, and hands over each finished day for a snapshot. That keeps nutrition usable without a planner (a plain nutrition label app) and avoids a cycle.
+Nutrition needs identity as the planner does: for who is in the household, who has no login (I1) and the country (L5). Nutrition never reads the planner. The planner **pushes** to nutrition: it asks for automatic portions and totals, and hands over each finished day for a snapshot. That keeps nutrition usable without a planner (a plain nutrition label app) and avoids a cycle.
 
 ## 5. Keeping stock and nutrition apart
 The PRD ties them together in three places. Each goes through an optional interface with a fallback:
