@@ -27,7 +27,7 @@ test("opens, freezes and uses up a package, and reads overdue from the date", as
   await expect(page.getByRole("button", { name: t("action_label_open", { name }) })).toHaveCount(2);
   await page.getByRole("button", { name: t("action_label_open", { name }) }).first().click();
   await expect(page.getByRole("button", { name: t("action_label_open", { name }) })).toHaveCount(1);
-  await expect(page.getByText(`${t("package_opened")} ·`)).toBeVisible();
+  await expect(page.getByText(t("package_opened"), { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: t("action_label_freeze", { name }) }).first().click();
   await expect(page.getByRole("button", { name: t("action_label_thaw", { name }) })).toHaveCount(1);
