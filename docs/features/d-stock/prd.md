@@ -10,7 +10,7 @@ Everyone who handles food: the [organiser] unpacking the shopping, and [members]
 ### D1. Scan in
 **M** · For: [Organiser], [Member]
 
-Scan **in** with the phone camera: one package is added with its full size, the product's package size (B3), as the remaining amount, state **sealed**, frozen or not (the product's default, B6), and a date from C. **A scan that needs nothing typed adds at once,** with no box and no button: the date is the default shelf life, or none for a food that doesn't expire. It asks only where it must: a **loose product** (B4) has no package size, so its scan asks **how many g or ml** to add (one package of that amount), and a food that expires (C1) but gets no shelf life from its categories asks for the date on the package.
+Scan **in** with the phone camera: one package is added with its full size, the product's package size (B3), as the remaining amount, state **sealed**, frozen or not (the product's default, C2), and a date from C. **A scan that needs nothing typed adds at once,** with no box and no button: the date is the default shelf life, or none for a food that doesn't expire. It asks only where it must: a **loose product** (B4) has no package size, so its scan asks **how many g or ml** to add (one package of that amount), and a food that expires (C1) but has no sealed shelf life (C2) asks for the date on the package.
 
 ### D2. Unpacking mode
 **M** · For: [Organiser], [Member]
@@ -20,7 +20,7 @@ Scan several products in a row without leaving the camera ("unpacking mode").
 ### D3. Unknown barcodes
 **M** · For: [Organiser]
 
-Unknown barcode: **create a new product**, offered first: an Open Food Facts lookup, then confirm the product, put it in one or more categories (B2a; suggested from its Open Food Facts category and similar products; new ones created in place, B16), and confirm the package size, all asked once per barcode ever. **Or add it to a product that has no barcode yet,** found by name or brand; one that has a barcode is shown and can't be chosen (B3). The next scan then adds a package as for any known barcode. Its dates and shelf life come from its categories (C1, C2), shown on the form. **After a new product from a barcode that was being scanned in is saved, the scan screen comes back and scans it in** (D1), so unpacking carries on.
+Unknown barcode: **create a new product**, offered first: an Open Food Facts lookup, then confirm the product, put it in categories if wanted (suggested from its Open Food Facts category and similar products; new ones created in place, B16), pick its shelf life (C2, suggested, C2a), and confirm the package size, all asked once per barcode ever. **Or add it to a product that has no barcode yet,** found by name or brand; one that has a barcode is shown and can't be chosen (B3). The next scan then adds a package as for any known barcode. **After a new product from a barcode that was being scanned in is saved, the scan screen comes back and scans it in** (D1), so unpacking carries on.
 
 ### D4. Stock totals
 **M** · For: [Organiser], [Member]
@@ -79,7 +79,7 @@ When a deduction needs more than the stock has, the shortfall is recorded (not n
 ### D12. Cooked dishes in stock
 **M** · For: [Organiser], [Member], [Nutrition tracker]
 
-Leftovers from cooking (F8) are a package in grams with the nutrition per 100 g the dish had **when it was cooked** (later recipe edits or stock changes don't alter it, E4), a date from the shelf life of the dish's categories (E5a), typed where they set none, and freeze/thaw like any package. Meals planned from leftovers deduct from it; it can be scanned or tapped out when finished.
+Leftovers from cooking (F8) are a package in grams with the nutrition per 100 g the dish had **when it was cooked** (later recipe edits or stock changes don't alter it, E4), a date from the dish's shelf life (E5a), typed where it has none, and freeze/thaw like any package. Meals planned from leftovers deduct from it; it can be scanned or tapped out when finished.
 
 ### D13. Stock view
 **M** · For: [Organiser], [Member]

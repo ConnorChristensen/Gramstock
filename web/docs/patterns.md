@@ -17,7 +17,7 @@ One search box that lists matching foods as the person types, case and accents i
 ### Create in place
 **Settled** ([B16](../../docs/features/b-foods/prd.md#b16-categories-are-quick-to-make)).
 
-When nothing matches, or the person wants a new one, the last row of the list is **"Create the category ‘…’"** (or product) with what was typed. Choosing it makes a new food right there, marked **New**, saved with the screen's Save. A category made in place takes its measure from the food it was made for, or, on a recipe's ingredient, from the unit chosen beside the amount (g until changed). Wherever a category can be created, one line says what a category does: recipes, keep-stocked and shopping can ask for "any of these", its dates and shelf lives pass down to the products inside unless a category nearer them says otherwise, and food group, unit weight and density to everything inside. There is no separate category setup screen.
+When nothing matches, or the person wants a new one, the last row of the list is **"Create the category ‘…’"** (or product) with what was typed. Choosing it makes a new food right there, marked **New**, saved with the screen's Save. A category made in place takes its measure from the food it was made for, or, on a recipe's ingredient, from the unit chosen beside the amount (g until changed). Wherever a category can be created, one line says what a category does: recipes, keep-stocked and shopping can ask for "any of these", and food group, unit weight and density apply to everything inside. There is no separate category setup screen.
 
 ## Amounts
 **Built, not reviewed.**
@@ -28,6 +28,19 @@ A number box with the unit named in its label ("Package size in grams"), `inputM
 **Built, not reviewed** (C6, [decision](../../docs/decisions/stock.md#2026-12-21-a-printed-date-is-typed-day-month-year-unless-the-household-changes-it)).
 
 A box for the digits as printed, in the household's order, with separators allowed. Its hint names the format with an example; a fixed-height line under it says how the digits were read ("Read as 15 March 2027"), says nothing while digits are missing, and explains an impossible date, which blocks the button. Empty means the food's default shelf life; where there is none, the date is marked as required. A food that doesn't expire has no box. The line has a fixed height so the screen doesn't jump while typing.
+
+## Shelf life
+**Proposed** ([C2 to C2b](../../docs/features/c-expiry-defaults/prd.md#c2-a-product-picks-its-shelf-life)). It has no design yet.
+
+One field on a product's form, "Shelf life", with four choices:
+- **"Ask for the date each time"**, with "The date means" best before or use by under it.
+- **"Doesn't expire".**
+- **"Use a shelf life"**: a searchable list, each with its values under its name ("Best before · 2 years sealed · 3 days opened"), and "Create the shelf life ‘…’" last. Once picked, the field shows the values, how many products use it, and Edit.
+- **"Custom, only for this product"**: the boxes of the editor, with "Save as a shelf life", which asks for a name.
+
+A suggested pick says where it is from ("Most of Yoghurt uses this") until it is changed or saved.
+
+**The editor** opens over the form, so nothing typed is lost, and saves by itself. The settings have a "Shelf lives" list, with how many products use each, that opens the same one. Editing one that products use says how many above Save, with "Save as a new shelf life" beside it. **Delete** asks what its products should use instead.
 
 ## Durations
 **Built, not reviewed** ([decision](../../docs/decisions/foods.md#2026-12-22-shelf-lives-can-be-typed-in-months-or-years-and-are-saved-as-days)).

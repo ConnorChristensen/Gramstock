@@ -70,7 +70,7 @@ The requirement wins:
 ### Where the food form's designs disagree with the requirements
 The requirement wins:
 
-31. **Categories above a product:** its "From its categories" block doesn't name the category each value comes from (B17, C8), and its "No category yet" state doesn't say a category is required (B2a). Where one of a product's categories is inside another, the design counts both, where the inner one overrules the outer (C1, C2).
+31. **Dates and shelf life:** the designs set them on a category's form ("Dates", "Frozen by default" and the shelf-life fold, with "Same as parent"), and show a product "From its categories" and "No category yet". A product picks a named shelf life instead ([C2](../../docs/features/c-expiry-defaults/prd.md#c2-a-product-picks-its-shelf-life), [proposed layout](patterns.md#shelf-life)), categories have none, and none is required (B2). The delete dialog of a category names its shelf life, which it doesn't have.
 
 ### Built on the nutrition cards without a design
 - A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).
@@ -83,7 +83,7 @@ The requirement wins:
 - A past day without saved nutrition says "No saved nutrition for this day" where its badges would be.
 - A recipe whose finished weight isn't measured says "Per 100 g, from an estimated finished weight."
 
-**Left out until what it needs is built,** and not shown greyed: on the food list the Products and Categories filters beside its search box, and without nutrition all four, since All would then stand alone (what the search finds or Data gaps lists, a flat list, has no design either); on the plan "Add missing to shopping"; on the food form where each value came from; on a template's nutrition card "before Gramstock adjusts it to each person", until portions are worked out (F3); on the recipe screens "Add missing to shopping", the "Log meal" button (F15) and "about 1 egg" (B7) on a template's page, and the name and time in "Sam saved this recipe at 14:52", as a recipe doesn't record who saved it. Reasons: [what the first recipes build leaves out](../../docs/decisions/recipes.md#2026-12-24-what-the-first-recipes-build-leaves-out).
+**Left out until what it needs is built,** and not shown greyed: on the food list the Products and Categories filters beside its search box, and without nutrition all four, since All would then stand alone (what the search finds or Data gaps lists, a flat list, has no design either); on the plan "Add missing to shopping"; on a template's nutrition card "before Gramstock adjusts it to each person", until portions are worked out (F3); on the recipe screens "Add missing to shopping", the "Log meal" button (F15) and "about 1 egg" (B7) on a template's page, and the name and time in "Sam saved this recipe at 14:52", as a recipe doesn't record who saved it. Reasons: [what the first recipes build leaves out](../../docs/decisions/recipes.md#2026-12-24-what-the-first-recipes-build-leaves-out).
 
 ## Other files
 | File | What it covers |

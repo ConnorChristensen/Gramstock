@@ -161,7 +161,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Given up:** a bowl can be planned around a food that is then turned down just before cooking.
 - **Affects:** D7a, F14.
 
-## 2026-12-24: Choices made while building a meal from a template, not yet confirmed (its last choice, on dates, is superseded by [the leftovers category](recipes.md#2026-12-27-every-dish-is-in-the-leftovers-category))
+## 2026-12-24: Choices made while building a meal from a template, not yet confirmed (its last choice, on dates, is superseded by [the leftovers category](recipes.md#2026-12-27-every-dish-is-in-the-leftovers-category-superseded-by-the-leftovers-shelf-life))
 - **Decision:** chosen by the builder where no requirement or design said, for the user to confirm or change:
   - The bowl shows a food's first date as "Date 26 Dec". The design says "use by" for any food, but a date may also mean "best before", and the two aren't the same (D7a).
   - When who eats or the day changes, the bowl is filled again and the swaps stay.

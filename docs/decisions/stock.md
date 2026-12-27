@@ -4,10 +4,24 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-28: A product picks one named shelf life
+- **Decision:** the household makes named shelf lives ("Canned goods"), each with a date type, the four shelf lives and "usually frozen". Each product picks one, or "doesn't expire", or to be asked for the date each time, or has custom values of its own. One editor makes and changes them, opened from a product's form and from a list in the settings. Categories have no dates, and nothing about dates is inherited. A new product starts with a suggestion, which is only a starting value. Editing a shelf life applies to every product that uses it, and one in use is deleted only by choosing what replaces it. Keep-stocked minimums stay on categories.
+- **Alternatives:** settings on categories that pass down, the strictest winning; the same with a second category for how a food keeps ("Canned goods" beside "Green beans"), the household's pick between them winning; the values typed on every product.
+- **Why:** how long a food keeps doesn't follow from what it is. Green beans come canned, fresh and frozen, so a shelf life on "Vegetables" gave the can a few days, and correcting that took a category for every such case. With one pick there is nothing to reconcile, and the product's form shows the whole answer. The values are still typed once, in one place, for every canned food.
+- **Given up:** every product needs a pick of its own, so a category's shelf life no longer reaches products nobody has looked at, and changing a product's category doesn't change its dates. Custom values don't follow when a shelf life they started from is edited.
+- **Affects:** B6, B11, B16, B17, B18, C1, C2, C2a, C2b, C5, C8 (dropped), D1, D3, D12; `stock_shelf_life`, `stock_food_shelf_life`, [ERD](../erd.md) section 7. Supersedes "Dates and shelf life belong to categories", except for keep-stocked minimums, and "Where categories disagree, the strictest wins". Changes "There is no built-in shelf-life table", where the household's values are on categories.
+
+## 2026-12-28: Open Food Facts' categories suggest a shelf life
+- **Decision:** the Open Food Facts categories of a scanned product are saved with it. A new product is offered the shelf life that most of the household's products with like categories have (C2a), before the one most used in its own categories.
+- **Alternatives:** shelf-life values from Open Food Facts; only the household's own categories; matching on names.
+- **Why:** Open Food Facts has no field for how long a food keeps ([field list](https://static.openfoodfacts.org/data/data-fields.txt), checked 2026-12-28), but its categories tell canned vegetables from fresh ones, which a household's "Green beans" doesn't.
+- **Given up:** it suggests nothing until some products with like categories have a pick, and the categories are entered by volunteers, so a suggestion can be wrong. It is shown to check before saving.
+- **Affects:** C2a, D3, `catalog_external_ref`. Changes "Category suggestions for a scanned product wait", where the categories aren't saved.
+
 ## 2026-12-28: There is no built-in shelf-life table
 - **Decision:** shelf lives are only what the household sets on its categories; nothing fills them in. Where none applies, a sealed or frozen package needs a typed date (`date_required`), and opening, freezing or thawing leaves the date as it is.
 - **Alternatives:** a table from USDA FoodKeeper that fills them in, at a level of caution the household chooses, with rough defaults by food group for what it can't match.
-- **Why:** filling them in isn't needed: a household that doesn't want to set values product by product puts cautious ones on broad categories, which [cover everything inside](#2026-12-27-dates-and-shelf-life-belong-to-categories).
+- **Why:** filling them in isn't needed: a household that doesn't want to set values product by product puts cautious ones on broad categories, which [cover everything inside](#2026-12-27-dates-and-shelf-life-belong-to-categories-for-dates-and-shelf-life-superseded-by-one-named-shelf-life-per-product).
 - **Given up:** a new household types dates until it has set some shelf lives.
 - **Affects:** C3, C4, C7 and C10, which are dropped; C8; [C's ERD](../features/c-expiry-defaults/erd.md). Supersedes "Shelf life uses FoodKeeper's normal storage for each food" and "Until the shelf-life table exists, a package with no default needs a typed date".
 
@@ -18,14 +32,14 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** "two cans in the cupboard" has to be said in grams, and an opened package's estimated amount counts towards it.
 - **Affects:** B9, G3, `stock_keep_stocked`. Supersedes "Keep-stocked minimums can be a number of sealed packages".
 
-## 2026-12-27: Dates and shelf life belong to categories
+## 2026-12-27: Dates and shelf life belong to categories (for dates and shelf life, superseded by [one named shelf life per product](#2026-12-28-a-product-picks-one-named-shelf-life))
 - **Decision:** date type, shelf lives and "usually frozen" are set on categories only and pass down to every product inside, at any depth. Keep-stocked minimums are on categories too, and don't pass down. A product shows what it gets and from where.
 - **Alternatives:** settings on products too, with the product's own value winning; settings that reach only the products directly inside, as the food form's designs say; exactly one direct category per product, so that nothing could disagree.
 - **Why:** a value is set in one place, once, as high up as it holds, and everything below it has it, so products are complete without settings of their own. A product that differs goes in a category that says so. One category per product would keep a dish from being both leftovers and pasta sauce, and not every pasta sauce is a leftover.
 - **Given up:** a value set high up reaches products nobody was thinking of. A product's dates are changed on a category's form, one step away from its own.
 - **Affects:** B6, B9, B16, B17, C1, C2, C5, D1, D3, G3; `stock_food_shelf_life`, `stock_keep_stocked`, [ERD](../erd.md) section 7. Supersedes "A new product starts as best before" and "A food needs a date type before it can be stocked".
 
-## 2026-12-27: Where categories disagree, the strictest wins
+## 2026-12-27: Where categories disagree, the strictest wins (superseded by [one named shelf life per product](#2026-12-28-a-product-picks-one-named-shelf-life))
 - **Decision:** a category's date type, shelf lives and "usually frozen" overrule those of a category it is inside. Of the values left, use by wins over best before and either over doesn't expire, the shortest shelf life counts, and not frozen wins over frozen. Each value is taken on its own, and nobody is asked to pick.
 - **Alternatives:** no value until the household picks a category, as for food group and unit weight (B6); the category the fewest steps from the product wins; every category a product is directly in counting, even one around another of them.
 - **Why:** a missing warning is worse than one too many, and every product has a value without anyone being asked. Overruling only along the way down lets a narrower category correct a broad one, however many steps each is from the product.
@@ -46,7 +60,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** the printed date of a food with a default can't be typed while scanning it in, it is [changed on the package afterwards](#2026-12-27-a-packages-amount-and-date-can-be-corrected-by-hand) (D18). A wrong scan is added before anyone sees it, and Undo is how it is taken back.
 - **Affects:** C6, D1, D3, D17; `modules/stock`, `host/src/scanner.ts`.
 
-## 2026-12-27: A new product starts as best before (superseded by [dates belong to categories](#2026-12-27-dates-and-shelf-life-belong-to-categories))
+## 2026-12-27: A new product starts as best before (superseded by [dates belong to categories](#2026-12-27-dates-and-shelf-life-belong-to-categories-for-dates-and-shelf-life-superseded-by-one-named-shelf-life-per-product))
 - **Decision:** the food form pre-fills a new product's date type with best before, and refuses to save a new product set to "same as its category" while it is in no category. A new category starts with none.
 - **Alternatives:** start at "same as its category" and only refuse it without a category; pre-fill only while the product is in no category.
 - **Why:** a product with no date type can't take a package, and the scan screen has nowhere to set one. Most printed dates are best-before dates, and the value is on the form to check before saving.
@@ -172,7 +186,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** the "used up or binned" choice is asked for before the household gets anything back from it.
 - **Affects:** D9, D15; `stock_package.removed_as` in [D's ERD](../features/d-stock/erd.md).
 
-## 2026-12-21: A food needs a date type before it can be stocked (superseded by [dates belong to categories](#2026-12-27-dates-and-shelf-life-belong-to-categories))
+## 2026-12-21: A food needs a date type before it can be stocked (superseded by [dates belong to categories](#2026-12-27-dates-and-shelf-life-belong-to-categories-for-dates-and-shelf-life-superseded-by-one-named-shelf-life-per-product))
 - **Decision:** adding a package is refused with `date_type_required` while the food has no date type: never set on the food or a category above it, or the categories disagree and nobody has picked (B6). With a date type, the person either types the printed date or accepts the food's default shelf life; with neither, the add is refused with `date_required` (see the entry below, which this refines). The date type "doesn't expire" is a date type, so such foods need no date.
 - **Alternatives:** accept a typed date for a food with no date type and list the package as `unknown_type` once its date passes; assume best before for foods with no date type.
 - **Why:** every package should know what its date means, so overdue and expired are always told apart. Grocy's way is the model: a food with no default asks for the date at every add, and the date type is chosen once. What's wanted beyond Grocy is sensible defaults the first time a food is added, which the built-in shelf-life table gives (C3, C7): the date type and shelf lives then come pre-filled, and the household confirms them.

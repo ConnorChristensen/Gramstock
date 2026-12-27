@@ -69,7 +69,7 @@ Each lettered section has its own folder in [`features/`](features/), with its r
 |---|---|
 | [A. Accounts and households](features/a-accounts-and-households/prd.md) | Logging in, the household and its members, one household per instance |
 | [B. The food list](features/b-foods/prd.md) | Products and categories, nesting and multiple membership, nutrition, inherited settings, keep-stocked |
-| [C. Expiry defaults and dates](features/c-expiry-defaults/prd.md) | Best before vs use by, shelf lives set on categories |
+| [C. Expiry defaults and dates](features/c-expiry-defaults/prd.md) | Best before vs use by, named shelf lives that products pick |
 | [D. Stock](features/d-stock/prd.md) | Scanning in and out, packages, opened/frozen, automatic deductions, drift, leftovers |
 | [E. Recipes and nutrition](features/e-recipes-and-nutrition/prd.md) | Ingredients at any level, finished weight, nutrition per 100 g, nested recipes, cookable now |
 | [F. Week planner](features/f-week-planner/prd.md) | Meal slots, gram portions per person, leftovers, totals vs targets, cooking, history |
@@ -90,7 +90,7 @@ Alex and Sam are the [named personas](personas/README.md#named-personas) of the 
 5. **Cooking it again next month:** "cooked" → confirm deductions → done. No weighing; the saved finished weight is used.
 6. **Recipes inside recipes:** a lasagne uses 400 g of tomato sauce, 300 g of béchamel and 250 g of fresh pasta, each its own weighed recipe, and the sauce uses 200 g of homemade vegetable stock. Nutrition flows up through every level. Cooking uses the sauce leftovers in the freezer, and deducts the béchamel's and pasta's raw ingredients because there are none.
 6a. **Generic ingredient:** a brownie recipe asks for 200 g of "Chocolate". In stock are a milk chocolate bar, a 70% dark and an 85% dark, so the recipe shows "395–420 kcal/100 g, 6–8 g protein: Chocolate could be any of 3 in stock". Alex's Thursday is marked on target for energy, and their week shows an average of "1,960–1,964 kcal" a day, just under the 2,000 target either way; automatic portions balance on the average of the three chocolates. At cooking time nobody is asked which chocolate: the app deducts from the opened dark bar first, and the brownie keeps its range. Later Sam, who wants exact numbers, edits the recipe to "Brand X 70% 100 g", and from then on it shows a single value.
-6b. **Building categories:** scan a Brand X 70% 100 g bar → put it in "Dark chocolate" → "Dark chocolate" sits in both "Chocolate" and "Baking" → set a 12-month sealed shelf life once on "Chocolate", and every bar inside gets it.
+6b. **Building categories:** scan a Brand X 70% 100 g bar → put it in "Dark chocolate" → "Dark chocolate" sits in both "Chocolate" and "Baking" → pick the "Chocolate" shelf life, 12 months sealed, made once; the next bar put in "Dark chocolate" starts with it.
 7. **Opening and freezing:** open a new jar of pesto → "opened" → date moves to 7 days. Freeze half the mince → "freeze" → date moves months out.
 8. **Overdue vs expired:** yogurt past its best-before shows amber "overdue: check it"; chicken past its use-by shows red "expired: bin it".
 9. **Drift fix:** the milk is finished, though the app thinks 300 ml is left (coffee splashes weren't recorded). Scan the carton out → that package is gone, and the total is right again.
@@ -106,7 +106,7 @@ Alex and Sam are the [named personas](personas/README.md#named-personas) of the 
 - AI that acts without confirmation.
 - Native mobile apps at launch. One will be needed later (J10), for households that can't trust the local certificate.
 - Prices and budgets.
-- Built-in shelf lives ([decision](decisions/stock.md#2026-12-28-there-is-no-built-in-shelf-life-table)): the household sets its own on categories.
+- Built-in shelf lives ([decision](decisions/stock.md#2026-12-28-there-is-no-built-in-shelf-life-table)): the household makes its own.
 - Chores and non-food items (foil, cleaning products, toiletries, medicine). Households that track these in Grocy today stop tracking them.
 - Custom fields and custom entities (like Grocy's userfields and userentities). A real need for extra data becomes a feature, or a new module (ERD section 10).
 - Compatibility with Grocy/Tandoor APIs.

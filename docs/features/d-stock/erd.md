@@ -16,7 +16,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Draw order** (D7, D8, D10) is a rule, not data: a probably-empty package first, then opened ones, then the soonest date, frozen last; no date after a date, and the oldest package settles a tie. A scan-out removes the first package in this order; deductions use it too, but with packages past their date after all the others (D7a). For a category, the same order across every package of every product inside it. The reasoning is in [decisions/stock.md](../../decisions/stock.md).
 - **Actions are repeat-safe through the movement ID.** Open, freeze, thaw, the two corrections, tap out and scan out carry a movement ID the caller chose; the same action with the same ID again changes nothing, and the ID used for anything else is refused. Adding packages is repeat-safe through the package IDs.
 - **A package's date never carries its type.** Whether a passed date means overdue or expired is read from the product's date type when listed (D14), so changing a food's date type changes how its packages are listed. The expiry list leaves out packages with no date, packages that are probably empty, and foods that don't expire.
-- **Every product has a date type** (C1), so every package's date means something; the date is the typed one, else the shelf life its categories give the package's state ([decisions/stock.md](../../decisions/stock.md)).
+- **Every product has a date type** (C1), so every package's date means something; the date is the typed one, else what the product's shelf life gives the package's state ([decisions/stock.md](../../decisions/stock.md)).
 - **"Today" is the household's day,** built from the request context's time zone, for new dates (today + shelf life) and for the expiry list.
 - **A frozen package can be opened** (frozen fruit for a smoothie): it stays frozen and keeps its frozen date. A state with no shelf life set leaves the date as it is ([decisions/stock.md](../../decisions/stock.md)). Freezing a package again clears `thawed_at`, so a frozen package has `frozen_at` and no `thawed_at`.
 
@@ -89,7 +89,7 @@ D16: an unknown barcode scanned in, so every device can show it among the last h
 
 **Undoing an add** (D16) marks the package removed with no `removed_as` and writes an `undo` movement reversing its `add`. It is refused once the package has any other movement, so nothing done to it since is lost.
 
-Keep-stocked rules (B9) are in [B](../b-foods/erd.md); shelf-life settings in [C](../c-expiry-defaults/erd.md).
+Keep-stocked rules (B9) are in [B](../b-foods/erd.md); shelf lives in [C](../c-expiry-defaults/erd.md).
 
 ## Interfaces stock provides to other modules
 | Call | Used by | Notes |

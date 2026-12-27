@@ -4,14 +4,21 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
-## 2026-12-28: Every product is in at least one category
+## 2026-12-28: Categories are optional
+- **Decision:** a product can be in any number of categories, or none.
+- **Alternatives:** at least one category for every product.
+- **Why:** a category was required so that every product had somewhere to take its dates from. [A product now picks its shelf life itself](stock.md#2026-12-28-a-product-picks-one-named-shelf-life), so a missing category no longer leaves it incomplete, and one thing less stands between a new package and the shelf.
+- **Given up:** a product in no category isn't found by a recipe or keep-stocked minimum that asks for a category, and is a row of its own in the stock view, until someone puts it in one.
+- **Affects:** B2, B2a (dropped), B17, B18, D3, `modules/catalog`. Supersedes "Every product is in at least one category", so "A food is set up on one screen; categories are optional and made in place" stands.
+
+## 2026-12-28: Every product is in at least one category (superseded by [categories are optional](#2026-12-28-categories-are-optional))
 - **Decision:** every product is in one or more categories of the household's choosing. None has to share its name, and the app makes none by itself.
 - **Alternatives:** a category with each product's name, made by the app; categories optional.
-- **Why:** where a product's categories disagree, [rules settle it](stock.md#2026-12-27-where-categories-disagree-the-strictest-wins), so the household can arrange them however it likes. At least one means a product always has somewhere to take its dates and shelf life from, so it can be complete.
+- **Why:** where a product's categories disagree, [rules settle it](stock.md#2026-12-27-where-categories-disagree-the-strictest-wins-superseded-by-one-named-shelf-life-per-product), so the household can arrange them however it likes. At least one means a product always has somewhere to take its dates and shelf life from, so it can be complete.
 - **Given up:** a value for one product alone needs a category made for it, and every new product has to be put somewhere before it saves.
 - **Affects:** B2a, B15, B17, B18, `modules/catalog`. Supersedes "Every product is in a category with its name", so "A category with a new product's name is offered as its category" stands. Changes "A food is set up on one screen", where categories are optional.
 
-## 2026-12-27: Every product is in a category with its name (superseded by [every product is in at least one category](#2026-12-28-every-product-is-in-at-least-one-category))
+## 2026-12-27: Every product is in a category with its name (superseded by [every product is in at least one category](#2026-12-28-every-product-is-in-at-least-one-category-superseded-by-categories-are-optional))
 - **Status:** dishes being left out, and what renaming and deleting do, are proposed, not yet confirmed.
 - **Decision:** every product but a dish is directly in a category that has its name, made by the app if there is none, and can be in any number of others. The shelf-life table will fill that category.
 - **Alternatives:** categories optional; at least one category of the household's choosing; exactly one direct category.
@@ -181,7 +188,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** at the default 15 %, the range can be wrong rather than just wide for foods far from water: honey and syrups (about 1.4 g/ml) and dry goods measured by volume, such as flour (about 0.5–0.6 g/ml), sugar or oats. These depend on the density lookup (B8) finding a value, on the data-gap list, or on the household widening the margin (which widens every assumed range, not just theirs). Middle values used for deductions and shopping can be off by as much as the food's real density differs from 1 g/ml. One more setting.
 - **Affects:** B7a, B8, B8a, E6, F11, `catalog_household_settings`; partly supersedes "Densities are pre-filled from databases" below (recipe lines only).
 
-## 2026-12-19: A food is set up on one screen; categories are optional and made in place (products [now need a category](#2026-12-28-every-product-is-in-at-least-one-category))
+## 2026-12-19: A food is set up on one screen; categories are optional and made in place
 - **Decision:** the screen that creates a food sets everything about it, across modules (B17). Categories are optional, and a new one is created by typing its name wherever a food is chosen, with a one-line note on what categories do (B16).
 - **Alternatives:** Grocy's way: create the product, then add units and conversions on later screens; a separate category-management screen; requiring a category for every product.
 - **Why:** Grocy pain points: units could only be added after a product existed, which wasn't clear on first use, and making a parent product took a long time with no clear sense of what it was for.
@@ -265,7 +272,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** today's and future numbers move as stock changes (past days are saved: see [nutrition-and-planning.md](nutrition-and-planning.md#2026-12-19-past-days-are-saved-as-they-were-never-recalculated)). One unusual product can make a range wide.
 - **Affects:** B5, B5a, E1a, E4, F6, F6a, F11, H1.
 
-## 2026-12-19: Categories nest freely, with several parents (for dates and shelf life, the pick is [superseded](stock.md#2026-12-27-where-categories-disagree-the-strictest-wins))
+## 2026-12-19: Categories nest freely, with several parents (dates and shelf life [no longer flow down](stock.md#2026-12-28-a-product-picks-one-named-shelf-life))
 - **Decision:** categories nest to any depth, and any food can belong to several categories. Settings flow down the tree; when two categories at the same distance disagree, the household picks the winner.
 - **Alternative:** Grocy's single parent/child pair.
 - **Why:** real foods belong to several groups ("Dark chocolate" sits under both "Chocolate" and "Baking"), and recipes and shopping need to refer to any level.

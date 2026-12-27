@@ -81,7 +81,7 @@ A single file (zip) containing:
 manifest.json      household name, time zone, locale, country, exported_at, and per module: name, contract_version
 identity.json      people (not users or credentials)
 catalog.json       foods, products, memberships, barcodes, external refs, household settings, inheritance choices
-stock.json         packages, movements, shortfalls, keep-stocked, shelf-life settings
+stock.json         packages, movements, shortfalls, keep-stocked, shelf lives
 recipes.json       recipes, ingredients, steps, tags, containers, cooks
 nutrition.json     food values, person settings, targets, food-group tags, snapshots
 planner.json       slots, entries, portions, person settings

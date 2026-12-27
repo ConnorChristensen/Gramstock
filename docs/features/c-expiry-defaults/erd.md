@@ -3,40 +3,56 @@
 Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Module: **stock**.
 
 ## Design notes
-- **Settings are a category's and pass down** to every product inside (C1, C2): nothing is stored for a product. Stock refuses a setting for a product (`not_a_category`). One pure function in stock's contract works out what a product gets from the categories above it, so stock and the food form work it out the same way.
+- **A product picks one named shelf life** (C2), and nothing is inherited. Stock refuses a pick for a category (`not_a_product`).
+- **Custom values** (C2) are a `stock_shelf_life` row without a name that belongs to one product, so a date is worked out the same way for both. Naming it makes it an ordinary one. It is deleted once its product picks something else.
+- **Suggesting a pick (C2a) is a query,** and nothing about it is stored. The catalog says which products are like a set of Open Food Facts categories (`catalog_external_ref.source_categories`) or are directly in a set of categories; stock says what most of them picked. Both take the sets as input, so it works for a product not saved yet. Dishes and custom picks don't count.
+- **Deleting a shelf life** (C2b) names what replaces it: another shelf life, doesn't expire, or asking each time. Its products are moved and the row is deleted in one transaction; without a replacement it is refused while products use it (`shelf_life_in_use`, with how many). The row can go for good, since packages keep only their date.
 - **Typed printed dates (C6) are read by one function in `shared/`** (`parsePrintedDate`), so the web app, a phone client and any other client read them the same way; stock's API takes the resulting date, never the typed text. The order of day, month and year of a full date is the household's setting `printed_date_order` (`dmy`, the default, or `mdy`), passed in by the caller, not taken from the locale; month and year alone are always month, then year. Without separators the length decides: 4 digits are month and year, 6 are day, month and a 2-digit year, 8 are day, month and a 4-digit year. Month and a 4-digit year need a separator (`03/2026`), because `032026` is a full date in some locales. A 2-digit year is 20yy. Anything else is refused with a code.
 - A package's date is **worked out when something happens to it** (scanned in, opened, frozen, thawed) and stored on the package ([D](../d-stock/erd.md)). Changing a default later doesn't move dates already on packages.
 
 ```mermaid
 erDiagram
-  catalog_food ||..o| stock_food_shelf_life : "settings of"
+  catalog_food ||..o| stock_food_shelf_life : "pick of"
+  stock_shelf_life |o--o{ stock_food_shelf_life : "picked by"
+  stock_household_settings |o--o| stock_shelf_life : "leftovers"
   identity_household ||..|| stock_household_settings : "settings of"
 ```
 
 ## Tables
 
-### stock_food_shelf_life
-The household's shelf-life settings for one category (C2, C5). Every field except the key may be unset.
+### stock_shelf_life
+A named shelf life of the household, or one product's custom values (C2). Exactly one of `name` and `only_for` is set.
 | Field | Type | Notes |
 |---|---|---|
-| food_id | ref → catalog.food | a category; primary key |
-| date_type | enum(best_before, use_by, none), null | C1; `none` = doesn't expire |
-| sealed_days, opened_days, frozen_days, thawed_days | int, null | |
-| usually_frozen | bool, null | |
+| id | id | |
+| name | text, null | unique, ignoring case and extra spaces |
+| only_for | ref → catalog.food, null | the one product whose custom values these are; unique |
+| date_type | enum(best_before, use_by) | C1 |
+| sealed_days, opened_days, frozen_days, thawed_days | int, null | null = not set |
+| usually_frozen | bool | default false |
+| created_at, updated_at | timestamp | |
+
+### stock_food_shelf_life
+What one product picked (C2). Exactly one of the last two fields is set. A product with no row is asked for the date each time, best before.
+| Field | Type | Notes |
+|---|---|---|
+| food_id | ref → catalog.food | a product; primary key |
+| shelf_life_id | id → stock_shelf_life, null | |
+| date_type | enum(best_before, use_by, none), null | without a shelf life: `none` = doesn't expire, the others = ask for the date each time |
 
 ### stock_household_settings
 | Field | Type | Notes |
 |---|---|---|
 | id | int | always 1: the instance's one household has one row |
 | reminder_time | text, null | local time for the daily expiry reminder (D14), e.g. `08:00` |
+| leftovers_shelf_life_id | id → stock_shelf_life, null | E5a; null until the first dish, and again once that shelf life is deleted |
 | printed_date_order | enum(dmy, mdy) | C6; the order a full printed date is typed in; default `dmy` |
 
 ## Working out a default
 For a product and a storage state (sealed, opened, frozen, thawed):
-1. Take every category above the product, at any depth, and which is inside which (catalog). A deleted category sets nothing, but what is above it still reaches through (B18).
-2. For each, read what its `stock_food_shelf_life` sets.
-3. For each value on its own, leave out a category's value if a category inside it, on the way down to the product, sets that value too. Of what is left take the strictest: **date type** `use_by` over `best_before` over `none`, **days** the shortest, **usually frozen** false over true. Each value comes out with the category it is from, for the food form (C8).
-4. Where no category sets one: the date type is best before, it isn't usually frozen, and the days are unset. Unset days mean the date must be typed for a sealed or frozen package, and opening, freezing or thawing leaves it as it is.
+1. **It picked a shelf life:** the date type, "usually frozen" and the state's days are that shelf life's.
+2. **Otherwise** the date type is its own (best before without a row), it isn't usually frozen, and the days are unset.
+3. **Unset days** mean the date must be typed for a sealed or frozen package, and opening, freezing or thawing leaves it as it is. A product that doesn't expire has no date to work out.
 
 ## Later
 C9 (learn from use) needs no new table: it reads the scan-in history in `stock_movement` ([D](../d-stock/erd.md)), comparing typed dates with defaults.

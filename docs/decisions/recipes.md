@@ -4,11 +4,18 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
-## 2026-12-27: Every dish is in the "Leftovers" category
+## 2026-12-28: A new dish gets the "Leftovers" shelf life
+- **Decision:** each new dish, a template meal's too, starts with a [shelf life](stock.md#2026-12-28-a-product-picks-one-named-shelf-life) named "Leftovers", which the app makes the first time as "use by" with no days. It is an ordinary shelf life otherwise, and a dish can be given another. The app puts dishes in no category.
+- **Alternatives:** a "Leftovers" category that gives every dish its dates; asking for the date at every cook.
+- **Why:** leftovers' dates are still set once, for every dish, and are use by because old leftovers are a matter of safety. A homemade sauce that is also in "Pasta sauce" can't get a jar's shelf life, since categories have none. The category existed only for the dates.
+- **Given up:** the stock view doesn't gather leftovers in one row unless the household puts its dishes in a category. The first leftovers ask for their date until the household fills in the days.
+- **Affects:** C2, D12, E5a, F14; `stock_household_settings`. Supersedes "Every dish is in the "Leftovers" category".
+
+## 2026-12-27: Every dish is in the "Leftovers" category (superseded by [the Leftovers shelf life](#2026-12-28-a-new-dish-gets-the-leftovers-shelf-life))
 - **Decision:** the catalog puts each new dish, a template meal's too, in one "Leftovers" category, which starts as "use by" with no shelf life. It is an ordinary category otherwise: its dates are changed on its form, and a dish can be in others too.
 - **Alternatives:** copy the dates of the template's last bowl; set them on every dish.
 - **Why:** leftovers' dates are set once, for every dish, so nothing is copied from an earlier dish and no new one has to be set by hand. It is use by because old leftovers are a matter of safety.
-- **Given up:** every dish shares these dates, and a category it is also in can only make them stricter, unless that one is inside Leftovers ([the strictest wins](stock.md#2026-12-27-where-categories-disagree-the-strictest-wins)). The first leftovers ask for their date until the household fills in a shelf life.
+- **Given up:** every dish shares these dates, and a category it is also in can only make them stricter, unless that one is inside Leftovers ([the strictest wins](stock.md#2026-12-27-where-categories-disagree-the-strictest-wins-superseded-by-one-named-shelf-life-per-product)). The first leftovers ask for their date until the household fills in a shelf life.
 - **Affects:** C1, C2, D12, E5a, F14; `catalog_household_settings`. Supersedes "A bowl's dish takes its dates from the last bowl of its template".
 
 ## 2026-12-27: A part of one food is shaded as a heading
@@ -68,7 +75,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** a reader has to know what 1x means, the page doesn't name allowed foods that aren't in the house (the editor does), and a planned meal that isn't cooked yet leaves "Never cooked."
 - **Affects:** C1, D7a, E8, E12.
 
-## 2026-12-24: A bowl's dish takes its dates from the last bowl of its template (superseded by [the leftovers category](#2026-12-27-every-dish-is-in-the-leftovers-category))
+## 2026-12-24: A bowl's dish takes its dates from the last bowl of its template (superseded by [the leftovers category](#2026-12-27-every-dish-is-in-the-leftovers-category-superseded-by-the-leftovers-shelf-life))
 - **Decision:** the dish made for a meal from a template starts with the date type and shelf lives of the newest dish made from the same template that has a date type, if there is one. On the plan the meal is called what the template is; its dish carries the date too ("Korean rice bowl, 26 December").
 - **Alternatives:** set them on every bowl's dish, as on a new recipe's; keep them on the template.
 - **Why:** leftovers can't be saved without a date type, and every bowl is a new dish, so the household would be asked each time. A template has no food to hold them.
@@ -310,7 +317,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** "cookable now" doesn't say that a sub-recipe has to be made first, which can add a lot of time.
 - **Affects:** E5, E8.
 
-## 2026-12-24: A dish's categories and shelf life are set on its food form (shelf life now comes from [categories](stock.md#2026-12-27-dates-and-shelf-life-belong-to-categories))
+## 2026-12-24: A dish's categories and shelf life are set on its food form
 - **Decision:** a recipe's output is a product in the food list, and its date type, shelf lives and categories are set there, on the food form, with a link from the recipe.
 - **Alternatives:** a section in the recipe editor; asking for the leftovers' date at every cook without saving a shelf life.
 - **Why:** the form already does this for every product, so there is one place for the job and nothing new to design.

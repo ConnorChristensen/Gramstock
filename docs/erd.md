@@ -58,7 +58,7 @@ Every table belongs to exactly **one** module, and only that module writes it. T
 |---|---|---|---|---|
 | **identity** | instance settings, users, credentials, households, people (members), invites | – | – | A, J |
 | **catalog** | the food list: foods (products and categories), memberships, barcodes, density, average unit weights, inheritance choices | identity | – | B |
-| **stock** | packages, movements, shortfalls, keep-stocked rules, shelf-life settings | catalog | – | B9, C, D |
+| **stock** | packages, movements, shortfalls, keep-stocked rules, shelf lives | catalog | – | B9, C, D |
 | **recipes** | recipes, ingredients, steps, tags, finished weights, containers, cooks (batches made) | catalog | stock (cookable now, leftovers first, deductions) | E |
 | **nutrition** | nutrients, nutrient values per food, people's nutrition settings and targets, the built-in guideline, food groups, day snapshots | catalog, identity | stock (ranges from what's in stock), recipes (recipe nutrition) | B3, B5, E4, F3, F6, F7, F10, F11, I |
 | **planner** | meal slots, plan entries, portions, default portion sizes | catalog, identity | recipes, stock, nutrition | F |
@@ -126,7 +126,7 @@ The interface nutrition uses, provided by stock:
 ## 7. Settings that flow down the food tree (B6)
 Several modules store per-food settings that inherit from categories: food group (nutrition), average unit weight and density (catalog). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
 
-**Dates, shelf life and "usually frozen" follow a rule of their own** (stock): they are stored for categories only, a category's value overrules that of a category it is inside, and of those left the strictest wins, with no pick ([C](features/c-expiry-defaults/erd.md#working-out-a-default)). A minimum in stock doesn't pass down.
+**Dates and shelf life don't flow down:** each product picks a named shelf life ([C](features/c-expiry-defaults/erd.md#working-out-a-default)). A minimum in stock doesn't pass down either.
 
 Resolution, the same for every setting, always leaving out what a deleted category set (B18):
 1. The food's own value, if set.
@@ -169,7 +169,7 @@ erDiagram
 | `catalog_food`, `catalog_product`, `catalog_membership`, `catalog_barcode`, `catalog_external_ref`, `catalog_household_settings`, `catalog_person_settings`, `catalog_inheritance_choice` | catalog | [B](features/b-foods/erd.md) |
 | `nutrition_food`, `nutrition_food_value` (and `nutrition_nutrient`, built in) | nutrition | [B](features/b-foods/erd.md) |
 | `stock_keep_stocked`, `stock_untracked_food` | stock | [B](features/b-foods/erd.md) |
-| `stock_shelf_life_reference`, `stock_shelf_life_match`, `stock_food_shelf_life`, `stock_household_settings` | stock | [C](features/c-expiry-defaults/erd.md) |
+| `stock_shelf_life`, `stock_food_shelf_life`, `stock_household_settings` | stock | [C](features/c-expiry-defaults/erd.md) |
 | `stock_package`, `stock_movement`, `stock_shortfall`, `stock_unknown_scan` | stock | [D](features/d-stock/erd.md) |
 | `nutrition_cook`, `nutrition_cook_value`, `nutrition_cook_group` | nutrition | [E](features/e-recipes-and-nutrition/erd.md) |
 | `recipes_recipe`, `recipes_template`, `recipes_template_part`, `recipes_template_choice`, `recipes_ingredient`, `recipes_step`, `recipes_tag`, `recipes_container`, `recipes_cook` | recipes | [E](features/e-recipes-and-nutrition/erd.md) |

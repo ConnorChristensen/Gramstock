@@ -15,12 +15,7 @@ The food list holds two kinds of **food**: **products**, the specific things you
 ### B2. Flexible membership
 **M** · For: [Organiser]
 
-A category can contain products and other categories, **to any depth**, and any food can belong to **several** categories. The app prevents loops (a category can't end up inside itself).
-
-### B2a. Every product is in at least one category
-**M** · For: [Organiser]
-
-**Every product is in at least one category**, whichever the household likes, and can be in several ([decision](../../decisions/foods.md#2026-12-28-every-product-is-in-at-least-one-category)). A product with none isn't saved, its last category can't be taken off it, and a category that is some product's only one can't be deleted. **Recipes' dishes** are in "Leftovers" (E5a).
+A category can contain products and other categories, **to any depth**, and any food can belong to **several** categories or to none ([decision](../../decisions/foods.md#2026-12-28-categories-are-optional)). The app prevents loops (a category can't end up inside itself).
 
 ### B3. What a product carries
 **M** · For: [Organiser], [Nutrition tracker]
@@ -47,7 +42,7 @@ Products carry nutrition per 100 g / 100 ml (kcal, protein, carbs, fat, fibre, s
 
 **Food group, average unit weight and density** set on a category apply to everything inside it, unless set closer to the food. The food's own value wins first, then the nearest category; when two categories at the same distance disagree, the household picks which one wins for that food. **Density is the exception:** categories that disagree give the food no density, the form names them and their values, and the household types one on the food itself (B8).
 
-**Dates, shelf life and "usually frozen" are set on categories only and pass down to every product inside, at any depth.** A category's value overrules that of a category it is inside, and where those left disagree the strictest wins (C1, C2). A minimum in stock doesn't pass down (B9).
+**Dates and shelf life don't flow down:** a product picks its shelf life itself (C2). A minimum in stock doesn't either (B9).
 
 ### B7. Average unit weight
 **M** · For: [Organiser], [Nutrition tracker]
@@ -87,7 +82,7 @@ Browse the food list as a tree from any category, and see every category a food 
 ### B11. Data gaps
 **M** · For: [Organiser], [Nutrition tracker]
 
-Show data gaps: foods missing nutrition, package sizes, density or food group, products that get no shelf life, and the recipes affected. Nutrition and food-group gaps are built first, the rest later ([decision](../../decisions/foods.md#2026-12-26-data-gaps-start-with-what-nutrition-needs)).
+Show data gaps: foods missing nutrition, package sizes, density or food group, and the recipes affected. Nutrition and food-group gaps are built first, the rest later ([decision](../../decisions/foods.md#2026-12-26-data-gaps-start-with-what-nutrition-needs)).
 
 ### B14. Changing a food's measure
 **M** · For: [Organiser]
@@ -106,17 +101,17 @@ A **category** that matches a new **product's** name isn't a duplicate of it. Th
 ### B16. Categories are quick to make
 **M** · For: [Organiser]
 
-A category is created **in place**, by typing its name wherever a food is chosen (scanning in, a recipe ingredient, keep-stocked, the shopping list), with no separate setup screen; its measure is taken from the food it's created for, or from the g/ml amount typed. A suggested category (D3) is created with one tap. Wherever a category is created or offered, one line says what it does: recipes, keep-stocked and shopping can ask for "any of these", its dates and shelf lives pass down to the products inside unless a category nearer them says otherwise, and food group, unit weight and density apply to everything inside (B6).
+A category is created **in place**, by typing its name wherever a food is chosen (scanning in, a recipe ingredient, keep-stocked, the shopping list), with no separate setup screen; its measure is taken from the food it's created for, or from the g/ml amount typed. A suggested category (D3) is created with one tap. Wherever a category is created or offered, one line says what it does: recipes, keep-stocked and shopping can ask for "any of these", and food group, unit weight and density apply to everything inside (B6).
 
 ### B17. One screen creates a food
 **M** · For: [Organiser]
 
-**One screen creates a food with everything it needs:** measure, package size, barcode, categories, nutrition, average unit weight, density and "not stocked", with the pre-filled values shown there to confirm. **Dates, shelf lives and keep-stocked are on a category's form only.** A product's form shows the dates and shelf lives it gets, and names the category each value comes from. It takes in category cards added but not yet saved, and its link to change them opens the category in a new tab, so nothing typed is lost. **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step. While the food can't be saved, a line under Save says what is missing.
+**One screen creates a food with everything it needs:** measure, package size, barcode, categories, nutrition, average unit weight, density, shelf life and "not stocked", with the pre-filled values shown there to confirm. **Shelf life is on a product's form only** (C2), where one can also be made or edited, so nothing typed is lost; **keep-stocked is on a category's only.** **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step. While the food can't be saved, a line under Save says what is missing.
 
 ### B18. Delete a food
 **M** · For: [Organiser]
 
-A food can be **deleted** from its own screen, after one confirmation that says what stays and what goes. A category that is some product's only one can't be deleted (B2a). **A deleted category's settings go with it** (dates, shelf life, minimum stock, density, average unit weight and food group): they stop applying to the foods that were in it, and packages keep the dates they have. A deleted food leaves the food list, the pickers and the scan screen's choices, and can't be edited or given packages. **Nothing that points at it breaks:** packages still on the shelf stay there and can be scanned out, and past days and cooks keep showing its name. Its barcodes stay taken, so scanning one says the product was deleted. The food is archived, not erased (ERD rule 6.3, [decision](../../decisions/foods.md#2026-12-22-deleting-a-food-archives-it-from-the-foods-own-screen-what-a-deleted-category-set-now-stops-applying)). A recipe's dish is the exception: it is renamed and deleted only from its recipe ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)).
+A food can be **deleted** from its own screen, after one confirmation that says what stays and what goes. **A deleted category's settings go with it** (minimum stock, density, average unit weight and food group): they stop applying to the foods that were in it. Products keep their shelf life. A deleted food leaves the food list, the pickers and the scan screen's choices, and can't be edited or given packages. **Nothing that points at it breaks:** packages still on the shelf stay there and can be scanned out, and past days and cooks keep showing its name. Its barcodes stay taken, so scanning one says the product was deleted. The food is archived, not erased (ERD rule 6.3, [decision](../../decisions/foods.md#2026-12-22-deleting-a-food-archives-it-from-the-foods-own-screen-what-a-deleted-category-set-now-stops-applying)). A recipe's dish is the exception: it is renamed and deleted only from its recipe ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)).
 
 ### B19. How products are shown
 **M** · For: [Organiser], [Member]
