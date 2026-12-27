@@ -28,7 +28,7 @@ export default {
   measure_fixed: "Gemeten in {unit}. De maat van een voedsel kan hier nog niet worden veranderd.",
   unit_g: "gram",
   unit_ml: "milliliter",
-  loose_label: "Los: geen merk of vaste verpakking, ik zeg elke keer hoeveel",
+  loose_label: "Los: geen merk of vaste verpakkingsgrootte",
   brand_label: "Merk",
   size_label: "Verpakkingsgrootte in {unit}",
   size_hint: "Hoeveel er in één verpakking zit, bijvoorbeeld 1000.",

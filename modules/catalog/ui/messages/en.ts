@@ -28,7 +28,7 @@ export default {
   measure_fixed: "Measured in {unit}. A food's measure cannot be changed here yet.",
   unit_g: "grams",
   unit_ml: "millilitres",
-  loose_label: "Loose: no brand or fixed package, I say how much each time",
+  loose_label: "Loose: no brand or fixed package size",
   brand_label: "Brand",
   size_label: "Package size in {unit}",
   size_hint: "How much one package holds, for example 1000.",
