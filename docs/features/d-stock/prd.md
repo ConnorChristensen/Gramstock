@@ -10,7 +10,7 @@ Everyone who handles food: the [organiser] unpacking the shopping, and [members]
 ### D1. Scan in
 **M** · For: [Organiser], [Member]
 
-Scan **in** with the phone camera: a package (or, for a multipack barcode, that many packages, B3) is added with its full size as the remaining amount, state **sealed**, frozen or not (the product's default, B6), and a date from C. A **loose product** (B4) has no package size, so its scan asks **how many g or ml** to add (one package of that amount).
+Scan **in** with the phone camera: a package (or, for a multipack barcode, that many packages, B3) is added with its full size as the remaining amount, state **sealed**, frozen or not (the product's default, B6), and a date from C. **A scan that needs nothing typed adds at once,** with no box and no button: the date is the default shelf life, or none for a food that doesn't expire. It asks only where it must: a **loose product** (B4) has no package size, so its scan asks **how many g or ml** to add (one package of that amount), and a food with a date type but no default shelf life asks for the date on the package.
 
 ### D2. Unpacking mode
 **M** · For: [Organiser], [Member]
@@ -20,7 +20,7 @@ Scan several products in a row without leaving the camera ("unpacking mode").
 ### D3. Unknown barcodes
 **M** · For: [Organiser]
 
-Unknown barcode: **attach it to a product already in the food list**, found by name or brand (the next scan of it then adds a package as for any known barcode), or **create a new product**: an Open Food Facts lookup, then confirm the product, optionally put it in categories (suggested from its Open Food Facts category and similar products; new ones created in place, B16), and confirm the package size and the shelf-life defaults (inherited from its categories where set), all asked once per barcode ever. **After a new product from a barcode that was being scanned in is saved, the scan screen comes back with that product's entry open** (D1), so the printed date is typed next and unpacking carries on.
+Unknown barcode: **attach it to a product already in the food list**, found by name or brand (the next scan of it then adds a package as for any known barcode), or **create a new product**: an Open Food Facts lookup, then confirm the product, optionally put it in categories (suggested from its Open Food Facts category and similar products; new ones created in place, B16), and confirm the package size and the shelf-life defaults (inherited from its categories where set), all asked once per barcode ever. **After a new product from a barcode that was being scanned in is saved, the scan screen comes back and scans it in** (D1), so unpacking carries on.
 
 ### D4. Stock totals
 **M** · For: [Organiser], [Member]
@@ -99,7 +99,7 @@ The scan screen shows **every package scanned in during the last hour from any d
 ### D17. Scan with a scanner app on the phone
 **M** · For: [Organiser], [Member]
 
-A barcode scanner app on a phone (tried with Binary Eye) can send each scan to Gramstock, which acts on it **once**, however many screens are open. It acts in the **scan mode** chosen last on any screen: **Purchase** (scan in, D1), **Consume** (scan out, D8), **Open** (D5) or **Bin** (D9). The mode is chosen on the scan screen, so a desktop can set it while someone scans with a phone. A scan screen starts in Purchase when it opens. Every open one shows the current mode. Scan out, open and bin happen at once, with no scan screen needed. A scan-in waits until someone types its date (and amount, for a loose product) on a scan screen, or skips it. Unknown barcodes are handled as in D3 and D16. Scan screens show what each phone scan did.
+A barcode scanner app on a phone (tried with Binary Eye) can send each scan to Gramstock, which acts on it **once**, however many screens are open. It acts in the **scan mode** chosen last on any screen: **Purchase** (scan in, D1), **Consume** (scan out, D8), **Open** (D5) or **Bin** (D9). The mode is chosen on the scan screen, so a desktop can set it while someone scans with a phone. A scan screen starts in Purchase when it opens. Every open one shows the current mode. Scan out, open and bin happen at once, with no scan screen needed. A scan-in also happens at once, unless it needs something typed (D1); then it waits until someone types it on a scan screen, or skips it. Unknown barcodes are handled as in D3 and D16. Scan screens show what each phone scan did.
 
 ### D15. History and drift report
 **L** (re-check before building) · For: [Organiser]

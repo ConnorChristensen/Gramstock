@@ -1,12 +1,22 @@
 import { expect, test } from "bun:test";
 import { PackageWire } from "@gramstock/stock-contract/wire";
-import { isNewScan, packageToOpen, readTypedBarcode, SAME_CODE_MS } from "../src/scan-model.ts";
+import { cameraRead, isNewScan, packageToOpen, readTypedBarcode, SAME_CODE_MS } from "../src/scan-model.ts";
 
 test("the same code seen again within a few seconds is the same scan, another code or a later one is new", () => {
   expect(isNewScan(null, "123", 0)).toBe(true);
   expect(isNewScan({ code: "123", at: 1000 }, "123", 1000 + SAME_CODE_MS - 1)).toBe(false);
   expect(isNewScan({ code: "123", at: 1000 }, "123", 1000 + SAME_CODE_MS)).toBe(true);
   expect(isNewScan({ code: "123", at: 1000 }, "456", 1001)).toBe(true);
+});
+
+test("a barcode held up to the camera is one scan however long it stays there", () => {
+  let read = cameraRead(null, "123", 0);
+  expect(read.isNew).toBe(true);
+  for (let now = 250; now <= SAME_CODE_MS * 3; now += 250) {
+    read = cameraRead(read.last, "123", now);
+    expect(read.isNew).toBe(false);
+  }
+  expect(cameraRead(read.last, "123", read.last.at + SAME_CODE_MS).isNew).toBe(true);
 });
 
 test("a typed barcode is trimmed, and must be one word of 1 to 64 characters", () => {

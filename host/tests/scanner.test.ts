@@ -36,10 +36,22 @@ async function setup() {
   const state = async () => ScannerState.parse(await (await send("GET", "")).json());
   const live = () => stock.listPackages(context, { product_id: id });
   const add = () => stock.addPackages(context, { ids: [newId(PackageId)], product_id: id, date: "2027-03-15" });
-  return { send, mode, scan, state, live, add };
+  const shelfLife = async (patch: { sealed_days: number }) => {
+    const current = await stock.getFoodShelfLife(context, { food_id: id });
+    await stock.setFoodShelfLife(context, { food_id: id, expected_updated_at: current?.updated_at ?? null, date_type: "best_before", ...patch });
+  };
+  return { send, mode, scan, state, live, add, shelfLife };
 }
 
-test("a scan-in waits for its date until a screen dismisses it, and adds nothing by itself", async () => {
+test("D1: a scan-in with a default shelf life is added at once", async () => {
+  const { scan, state, live, shelfLife } = await setup();
+  await shelfLife({ sealed_days: 7 });
+  expect((await scan()).outcome).toMatchObject({ kind: "added", product: { name: "Test Milk 1 L" } });
+  expect((await state()).waiting).toHaveLength(0);
+  expect(await live()).toHaveLength(1);
+});
+
+test("a scan-in with no default waits for its date until a screen dismisses it, and adds nothing by itself", async () => {
   const { scan, state, send, live } = await setup();
   expect((await scan()).outcome).toMatchObject({ kind: "waiting", product: { name: "Test Milk 1 L" } });
   const [waiting] = (await state()).waiting;

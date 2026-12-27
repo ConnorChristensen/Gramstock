@@ -1,12 +1,13 @@
 // The phone scanner (D17). A scanner app posts each barcode here, and the host acts on it once, in the mode a scan screen chose
 // last, however many screens are open. It stands where the scan screen stands for the camera: it calls the modules' operations.
-// A scan-in needs a date, so it waits until a scan screen adds or skips it. All of this is in memory: a restart forgets the
+// A scan-in is added at once unless something has to be typed (D1); then it waits until a scan screen adds or skips it. All of this is in memory: a restart forgets the
 // mode, the waiting scans and the results, and stock itself is unaffected.
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import type { CatalogModule } from "@gramstock/catalog/catalog";
 import { StockFailure } from "@gramstock/stock-contract/errors";
+import { needsTyping } from "@gramstock/stock-contract/needs-typing";
 import { packageToOpen } from "@gramstock/stock-contract/package-to-open";
 import type { StockModule } from "@gramstock/stock/stock";
 import { MovementId, newId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
@@ -45,8 +46,16 @@ export function createScanner(deps: { readonly catalog: CatalogModule; readonly 
     const product = { name, measure, brand: match.product.product.brand, size: match.product.product.package_size };
     if (mode === "in") {
       const ids = Array.from({ length: match.barcode.packages_per_scan }, () => newId(PackageId));
-      household.waiting.push({ id: newId(MovementId), barcode, ids });
-      return { kind: "waiting", product };
+      try {
+        await stock.scanIn(context, { barcode, ids });
+      } catch (error) {
+        if (!(error instanceof StockFailure && needsTyping(error.error.code))) {
+          throw error;
+        }
+        household.waiting.push({ id: newId(MovementId), barcode, ids });
+        return { kind: "waiting", product };
+      }
+      return { kind: "added", product };
     }
     if (mode === "open") {
       const target = packageToOpen(await stock.listPackages(context, { product_id }));

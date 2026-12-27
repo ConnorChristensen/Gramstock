@@ -17,7 +17,7 @@ export const SetScanMode = z.object({ mode: ScanMode });
 /** What a scanner app sends. Binary Eye adds more fields (format, country, time), which are dropped. */
 export const PhoneScan = z.object({ content: ScannedBarcode });
 
-/** A scan-in that needs its date (and amount) typed on a scan screen. The package IDs are chosen once, so two screens can't both add it. */
+/** A scan-in that needs its date or amount typed on a scan screen (D1). The package IDs are chosen once, so two screens can't both add it. */
 export const WaitingScan = z.object({ id: z.string(), barcode: ScannedBarcode, ids: z.array(PackageId) });
 export type WaitingScan = z.infer<typeof WaitingScan>;
 
@@ -25,6 +25,7 @@ export type WaitingScan = z.infer<typeof WaitingScan>;
 const ScannedProduct = z.object({ name: z.string(), measure: z.enum(["g", "ml"]), brand: z.string().nullable(), size: z.number().nullable() });
 
 export const ScanOutcome = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("added"), product: ScannedProduct }),
   z.object({ kind: z.literal("waiting"), product: ScannedProduct }),
   z.object({ kind: z.literal("taken_out"), product: ScannedProduct, remaining: z.number(), binned: z.boolean() }),
   z.object({ kind: z.literal("opened"), product: ScannedProduct }),

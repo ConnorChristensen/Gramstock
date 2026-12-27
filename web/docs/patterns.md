@@ -27,7 +27,7 @@ A number box with the unit named in its label ("Package size in grams"), `inputM
 ## Printed dates
 **Built, not reviewed** (C6, [decision](../../docs/decisions/stock.md#2026-12-21-a-printed-date-is-typed-day-month-year-unless-the-household-changes-it)).
 
-A box for the digits as printed, in the household's order, with separators allowed. Its hint names the format with an example; a fixed-height line under it says how the digits were read ("Read as 15 March 2027"), says nothing while digits are missing, and explains an impossible date, which blocks the button. Empty means the food's default shelf life. The line has a fixed height so the screen doesn't jump while typing.
+A box for the digits as printed, in the household's order, with separators allowed. Its hint names the format with an example; a fixed-height line under it says how the digits were read ("Read as 15 March 2027"), says nothing while digits are missing, and explains an impossible date, which blocks the button. Empty means the food's default shelf life; where there is none, the date is marked as required. A food that doesn't expire has no box. The line has a fixed height so the screen doesn't jump while typing.
 
 ## Durations
 **Built, not reviewed** ([decision](../../docs/decisions/foods.md#2026-12-22-shelf-lives-can-be-typed-in-months-or-years-and-are-saved-as-days)).

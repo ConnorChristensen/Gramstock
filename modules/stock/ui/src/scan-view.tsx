@@ -1,14 +1,14 @@
 "use client";
 // The scan screen (D1, D2, D5, D8, D9, D16): the camera, and what a scan does in the mode chosen. **Scan in** (unpacking mode) stays on
-// the camera: a known barcode opens a small entry for the printed date (and the amount, for a loose product) under the picture,
-// and one tap on Add puts the package in and the camera reads the next. **Scan out** takes out the package deductions would draw
+// the camera: a known barcode is added at once. Only when something has to be typed, the date of a food with no default or the
+// amount of a loose product, does it open a small entry under the picture, where Add puts the package in. **Scan out** takes out the package deductions would draw
 // from next and **Bin** does the same, recorded as thrown away. **Open** opens a sealed package. An unknown barcode can be given to a product the household has,
 // or opens the food form with it filled in (D3). A typed barcode does the same as a scanned one, which is also the way in when the camera can't be used (J9).
 // What was scanned in, here or on any other device, is the last hour's list (`recent-scan-list.tsx`, D16), so an unknown barcode
 // scanned in is noted for it. The screen's own log holds only what that list doesn't: the other modes and what went wrong.
 // The mode is the host's, shared by every screen, because it also decides what a scan from a phone scanner app does (D17): a screen
 // sets it to scan in as it opens and to whatever is chosen on it. The host acts on those scans; this screen shows what they did, and
-// asks for the date of the ones scanned in.
+// asks for what the ones scanned in are missing.
 // Every action sends IDs the screen chose (ERD rule 6.8), kept for as long as the entry is open.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -16,6 +16,7 @@ import type { BarcodeMatchWire } from "@gramstock/catalog-contract/wire";
 import { MovementId, newId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
 import type { ScanMode, ScanResult } from "@gramstock/shared/scanner";
 import { StockError } from "@gramstock/stock-contract/errors";
+import { needsTyping } from "@gramstock/stock-contract/needs-typing";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
@@ -23,7 +24,7 @@ import { AddBarcodeDialog } from "./add-barcode.tsx";
 import { useStockApi } from "./api.tsx";
 import { parseAmount, parseDateText } from "./add-form.ts";
 import { BarcodeCamera } from "./barcode-camera.tsx";
-import { errorMessage, refusalMessage } from "./errors.ts";
+import { errorMessage, refusalMessage, stockErrorOf } from "./errors.ts";
 import { Field, type Status } from "./field.tsx";
 import { formatAmount, formatDate } from "./format.ts";
 import { stockMessages, type Locale } from "./messages.ts";
@@ -31,7 +32,7 @@ import { useProductName } from "./product-name.ts";
 import type { Product } from "./stock-model.ts";
 import { RecentScanList } from "./recent-scan-list.tsx";
 import { ModeButtons, useScanner } from "./scan-mode.tsx";
-import { isNewScan, packageToOpen, readTypedBarcode, type LastScan } from "./scan-model.ts";
+import { cameraRead, packageToOpen, readTypedBarcode, type LastScan } from "./scan-model.ts";
 
 type Mode = ScanMode;
 /** How many lines of the screen's own log stay on screen. */
@@ -50,7 +51,7 @@ interface Unknown {
   readonly mode: Mode;
 }
 
-/** A known barcode waiting for its date (and amount): the package IDs are chosen once, so Add pressed twice adds once. */
+/** A known barcode waiting for its date or amount: the package IDs are chosen once, so Add pressed twice adds once. */
 interface Entry {
   readonly match: BarcodeMatchWire;
   readonly ids: readonly PackageId[];
@@ -142,8 +143,18 @@ export function ScanView(props: ScanViewProps) {
         const name = nameOf({ name: match.product.food.name, measure: match.product.food.measure, brand, size });
         const measure = match.product.food.measure;
         if (mode === "in") {
-          const count = match.barcode.packages_per_scan;
-          setEntry({ match, ids: Array.from({ length: count }, () => newId(PackageId)) });
+          const ids = Array.from({ length: match.barcode.packages_per_scan }, () => newId(PackageId));
+          try {
+            await scanIn.mutateAsync({ barcode: match.barcode.barcode, ids, amount: null, date: null });
+          } catch (error) {
+            const refusal = stockErrorOf(error);
+            if (refusal === null || !needsTyping(refusal.code)) {
+              throw error;
+            }
+            setEntry({ match, ids });
+            return;
+          }
+          await refresh();
         } else if (mode === "out" || mode === "bin") {
           const binned = mode === "bin";
           const removed = await scanOut.mutateAsync({ movement_id: newId(MovementId), product_id: match.product.food.id, removed_as: binned ? "binned" : "used_up" });
@@ -166,10 +177,10 @@ export function ScanView(props: ScanViewProps) {
         handling.current = false;
       }
     },
-    [api, locale, mode, nameOf, openPackage, queryClient, recordUnknown, refresh, say, scanOut, t],
+    [api, locale, mode, nameOf, openPackage, queryClient, recordUnknown, refresh, say, scanIn, scanOut, t],
   );
 
-  // The oldest scan-in from a phone that still needs its date; an entry opened here goes first.
+  // The oldest scan-in from a phone that still needs its date or amount; an entry opened here goes first.
   const waiting = phone?.waiting[0];
   const waitingMatch = useQuery({ ...api.catalog.findByBarcode.queryOptions({ input: { barcode: waiting?.barcode ?? "" } }), enabled: waiting !== undefined });
   const waitingEntry: Entry | null = waiting === undefined || waitingMatch.data === undefined || waitingMatch.data === null ? null : { match: waitingMatch.data, ids: waiting.ids };
@@ -189,13 +200,16 @@ export function ScanView(props: ScanViewProps) {
     for (const result of results) {
       if (!seen.has(result.id)) {
         beep();
+        if (result.outcome.kind === "added") {
+          void refresh();
+        }
         const line = phoneLine(t, locale, nameOf, result);
         if (line !== null) {
           say(line.tone, t("scan_phone", { barcode: result.barcode, text: line.text }), result.outcome.kind === "unknown" ? { barcode: result.barcode, mode: result.mode } : null);
         }
       }
     }
-  }, [results, locale, nameOf, say, t]);
+  }, [results, locale, nameOf, refresh, say, t]);
 
   const { initialBarcode } = props;
   const opened = useRef(false);
@@ -206,16 +220,21 @@ export function ScanView(props: ScanViewProps) {
     opened.current = true;
     // Out of the address, so reloading the page doesn't open the entry again.
     window.history.replaceState(null, "", window.location.pathname);
+    // The package is likely still in front of the camera: not a second scan.
+    last.current = { code: initialBarcode, at: Date.now() };
     void handleCode(initialBarcode);
   }, [initialBarcode, handleCode]);
 
   const onCameraCode = (code: string) => {
-    const now = Date.now();
-    if (!isNewScan(last.current, code, now)) {
+    // A code read while another is being handled is not noted, so it is read again.
+    if (handling.current) {
       return;
     }
-    last.current = { code, at: now };
-    void handleCode(code);
+    const read = cameraRead(last.current, code, Date.now());
+    last.current = read.last;
+    if (read.isNew) {
+      void handleCode(code);
+    }
   };
   const onTyped = () => {
     const read = readTypedBarcode(typed);
@@ -343,8 +362,11 @@ export function ScanView(props: ScanViewProps) {
 function phoneLine(t: ReturnType<typeof stockMessages>, locale: Locale, nameOf: (product: Product) => string, result: ScanResult): { tone: LogLine["tone"]; text: string } | null {
   const { outcome, barcode } = result;
   switch (outcome.kind) {
+    case "added":
+      // It is on the last hour's list.
+      return null;
     case "waiting":
-      // Its date is asked for on the screen.
+      // What is missing is asked for on the screen.
       return null;
     case "taken_out":
       return { tone: "done", text: t(outcome.binned ? "scan_binned_out" : "scan_taken_out", { name: nameOf(outcome.product), amount: formatAmount(outcome.remaining, outcome.product.measure, locale) }) };
@@ -377,11 +399,13 @@ interface EntryProps {
   readonly onSkip: () => void;
 }
 
-/** The date printed on the package, and the amount for a loose product, for the barcode just scanned (D1, C6). */
+/** What a scan-in could not do without (D1): the date printed on the package (C6), or the amount of a loose product. */
 function EntryForm(props: EntryProps) {
   const { t, locale, order, entry } = props;
   const product = entry.match.product;
   const nameOf = useProductName(locale);
+  const api = useStockApi();
+  const shelfLife = useQuery(api.stock.effectiveShelfLife.queryOptions({ input: { food_id: entry.match.product.food.id } }));
   const [date, setDate] = useState("");
   const [amount, setAmount] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -390,6 +414,15 @@ function EntryForm(props: EntryProps) {
   if (product.kind !== "product") {
     return null;
   }
+  // A food that never expires has no date (C1), and one typed for it is refused. If the date type can't be read, the box is
+  // shown and the host decides.
+  const dateType = shelfLife.data !== undefined && "value" in shelfLife.data.date_type ? shelfLife.data.date_type.value : null;
+  const dated = !shelfLife.isPending && dateType !== "none";
+  // With no default shelf life for where the food goes, the date on the package is the only date there is.
+  const usualFrozen = shelfLife.data !== undefined && "value" in shelfLife.data.usually_frozen && shelfLife.data.usually_frozen.value;
+  const dateRequired = shelfLife.data !== undefined && !("value" in (usualFrozen ? shelfLife.data.frozen_days : shelfLife.data.sealed_days));
+  // Adding waits until it is known whether there is a date to type.
+  const ready = props.ready && !shelfLife.isPending;
   const needsAmount = product.product.loose || product.product.package_size === null;
   const amountResult = needsAmount ? parseAmount(amount) : ({ ok: true, value: null } as const);
   const dateResult = parseDateText(date, order);
@@ -402,12 +435,12 @@ function EntryForm(props: EntryProps) {
   const send = async () => {
     setSubmitted(true);
     setFailure(null);
-    if (!props.ready || !amountResult.ok || !dateResult.ok) {
+    if (!ready || !amountResult.ok || !dateResult.ok) {
       return;
     }
     setPending(true);
     try {
-      await props.send({ amount: amountResult.value, date: dateResult.value });
+      await props.send({ amount: amountResult.value, date: dated ? dateResult.value : null });
       await props.onDone();
     } catch (error) {
       setFailure(errorMessage(t, error));
@@ -435,12 +468,14 @@ function EntryForm(props: EntryProps) {
           <Input inputMode="decimal" value={amount} onChange={(event) => { setAmount(event.target.value); }} />
         </Field>
       ) : null}
-      <Field label={t("add_date_label")} hint={t("add_date_hint", { format: t(`date_format_${order}`), example: t(`date_example_${order}`) })} status={dateStatus}>
-        <Input inputMode="numeric" value={date} autoFocus={!needsAmount} onChange={(event) => { setDate(event.target.value); }} />
-      </Field>
+      {dated ? (
+        <Field label={t("add_date_label")} required={dateRequired} hint={t(dateRequired ? "add_date_hint_required" : "add_date_hint", { format: t(`date_format_${order}`), example: t(`date_example_${order}`) })} status={dateStatus}>
+          <Input inputMode="numeric" aria-required={dateRequired} value={date} autoFocus={!needsAmount} onChange={(event) => { setDate(event.target.value); }} />
+        </Field>
+      ) : null}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" className="h-11 px-4" onClick={props.onSkip}>{t("scan_entry_skip")}</Button>
-        <Button type="submit" className="h-11 px-4" disabled={pending || !props.ready || !dateResult.ok}>{t("scan_entry_add")}</Button>
+        <Button type="submit" className="h-11 px-4" disabled={pending || !ready || !dateResult.ok}>{t("scan_entry_add")}</Button>
       </div>
     </form>
   );

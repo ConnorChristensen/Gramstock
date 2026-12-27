@@ -65,6 +65,7 @@ The requirement wins:
 27. **The phone's planned-meal designs** show an older week behind the panel. The plan behind it is "Plan, one day at a time".
 28. **Settings' "Food data"** names USDA, which is left out until its search is built.
 29. **Where a recipe's range comes from** lists each generic ingredient's own figures; it also says how much each adds to the recipe's range (E1a).
+30. **Scan** designs show a date entry for scanned packages. One that needs nothing typed is added at once, with no entry ([decision](../../docs/decisions/stock.md#2026-12-27-a-scan-in-that-needs-nothing-typed-is-added-at-once)).
 
 ### Built on the nutrition cards without a design
 - A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).

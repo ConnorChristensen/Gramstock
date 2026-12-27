@@ -48,7 +48,7 @@ function match(code: string) {
   };
 }
 
-function fakeHost(options: { refuseScanIn?: string; phone?: Partial<ScannerState>; recent?: unknown[] } = {}) {
+function fakeHost(options: { dateType?: "best_before" | "none"; sealedDays?: number; refuseScanIn?: string; phone?: Partial<ScannerState>; recent?: unknown[] } = {}) {
   let recent = options.recent ?? [];
   let phone: ScannerState = { mode: "in", waiting: [], results: [], ...options.phone };
   const scanner: StockApi["scanner"] = {
@@ -88,6 +88,14 @@ function fakeHost(options: { refuseScanIn?: string; phone?: Partial<ScannerState
           return Promise.resolve({ id: SEALED });
         case "householdSettings":
           return Promise.resolve({ caution: "typical", reminder_time: null, printed_date_order: "dmy", updated_at: null });
+        case "effectiveShelfLife":
+          return Promise.resolve({
+            food_id: MILK,
+            date_type: { kind: "own", value: options.dateType ?? "best_before" },
+            sealed_days: options.sealedDays === undefined ? { kind: "unset" } : { kind: "own", value: options.sealedDays },
+            frozen_days: { kind: "unset" },
+            usually_frozen: { kind: "unset" },
+          });
         case "findByBarcode": {
           const code = typeof input === "object" && input !== null && "barcode" in input ? String(input.barcode) : "";
           return Promise.resolve([MILK_CODE, PACK_CODE, RICE_CODE].includes(code) ? match(code) : null);
@@ -95,6 +103,17 @@ function fakeHost(options: { refuseScanIn?: string; phone?: Partial<ScannerState
         case "scanIn": {
           if (options.refuseScanIn !== undefined) {
             return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuseScanIn, product_id: MILK } }));
+          }
+          const given = typeof input === "object" && input !== null ? { ...input } : {};
+          const barcode = "barcode" in given ? given.barcode : null;
+          const missing =
+            barcode === RICE_CODE && (!("amount" in given) || given.amount === null)
+              ? "amount_required"
+              : options.dateType !== "none" && options.sealedDays === undefined && (!("date" in given) || given.date === null)
+                ? "date_required"
+                : null;
+          if (missing !== null) {
+            return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: missing, product_id: MILK } }));
           }
           const ids: unknown[] = typeof input === "object" && input !== null && "ids" in input && Array.isArray(input.ids) ? input.ids : [];
           recent = [...ids.map((id) => packageLine(String(id), NOW, true)), ...recent];
@@ -141,7 +160,7 @@ async function typeBarcode(code: string) {
 }
 
 function inputOf(calls: { path: string; input: unknown }[], path: string): Record<string, unknown> {
-  const call = calls.find((candidate) => candidate.path === path);
+  const call = calls.findLast((candidate) => candidate.path === path);
   return typeof call?.input === "object" && call.input !== null ? { ...call.input } : {};
 }
 
@@ -170,11 +189,9 @@ test("a known barcode asks for the date, adds one package with it, and is ready 
 });
 
 test("a multipack barcode sends one ID per package, and a loose product asks for the amount", async () => {
-  const { api, calls } = fakeHost();
+  const { api, calls } = fakeHost({ sealedDays: 7 });
   show(api);
   await typeBarcode(PACK_CODE);
-  expect(await screen.findByText("This barcode adds 3 packages.")).toBeTruthy();
-  await userEvent.click(screen.getByRole("button", { name: "Add" }));
   expect(await screen.findByText("3 packages added")).toBeTruthy();
   expect(inputOf(calls, "scanIn")["ids"]).toHaveLength(3);
 
@@ -182,17 +199,37 @@ test("a multipack barcode sends one ID per package, and a loose product asks for
   await userEvent.type(await screen.findByLabelText(/^Amount in g/), "750");
   await userEvent.click(screen.getByRole("button", { name: "Add" }));
   expect(await screen.findByText("4 packages added")).toBeTruthy();
-  const rice = calls.filter((call) => call.path === "scanIn")[1];
-  expect(typeof rice?.input === "object" && rice.input !== null && "amount" in rice.input ? rice.input.amount : null).toBe(750);
+  expect(inputOf(calls, "scanIn")["amount"]).toBe(750);
 });
 
 test("a refusal keeps the entry open, so the date can be typed and Add pressed again", async () => {
-  const { api } = fakeHost({ refuseScanIn: "date_required" });
+  const { api } = fakeHost();
   show(api);
   await typeBarcode(MILK_CODE);
-  await userEvent.click(await screen.findByRole("button", { name: "Add" }));
+  await screen.findByLabelText(/^Date on the package/);
+  await userEvent.click(screen.getByRole("button", { name: "Add" }));
   expect(await screen.findByText("Type the date from the package.")).toBeTruthy();
   expect(screen.getByLabelText(/^Date on the package/)).toBeTruthy();
+});
+
+test("D1: a refusal that typing can't help is named, with no entry", async () => {
+  const { api } = fakeHost({ refuseScanIn: "food_not_stocked" });
+  show(api);
+  await typeBarcode(MILK_CODE);
+  expect(await screen.findByText(new RegExp(MILK_CODE))).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
+});
+
+test("D1: a scan that needs nothing typed is added at once", async () => {
+  for (const options of [{ dateType: "none" as const }, { sealedDays: 7 }]) {
+    const { api, calls } = fakeHost(options);
+    show(api);
+    await typeBarcode(MILK_CODE);
+    expect(await screen.findByText("1 package added")).toBeTruthy();
+    expect(inputOf(calls, "scanIn")["date"]).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
+    cleanup();
+  }
 });
 
 const UNKNOWN = "4999999999999";
@@ -311,7 +348,8 @@ const PHONE_IDS = [PackageId.parse(SEALED)];
 test("a scan-in from a phone asks for its date here and adds it with the host's package IDs", async () => {
   const { api, calls } = fakeHost({ phone: { waiting: [{ id: "w1", barcode: MILK_CODE, ids: PHONE_IDS }] } });
   show(api);
-  await userEvent.click(await screen.findByRole("button", { name: "Add" }));
+  await userEvent.type(await screen.findByLabelText(/^Date on the package/), "150327");
+  await userEvent.click(screen.getByRole("button", { name: "Add" }));
   expect(await screen.findByText("1 package added")).toBeTruthy();
   expect(inputOf(calls, "scanIn")["ids"]).toEqual(PHONE_IDS);
   expect(screen.queryByLabelText(/^Date on the package/)).toBeNull();
