@@ -57,7 +57,7 @@ What a source or an AI helper suggests lands in **ordinary boxes the person can 
 ### 11. The same words everywhere
 **Built, not reviewed** ([L1](../../docs/features/l-languages-and-regions/prd.md#l1-everything-can-be-translated)).
 
-Every word comes from a module's messages; the shell has none of its own, so the navigation uses the screens' titles. The glossary words are used as the docs use them: *food*, *product*, *category*, *package*. A screen says "delete" where the data rule is "archive" ([decision](../../docs/decisions/foods.md#2026-12-22-deleting-a-food-archives-it-from-the-foods-own-screen)): the screen speaks the person's language, not the model's.
+Every word comes from a module's messages; the shell has none of its own, so the navigation uses the screens' titles. The glossary words are used as the docs use them: *food*, *product*, *category*, *package*. A screen says "delete" where the data rule is "archive" ([decision](../../docs/decisions/foods.md#2026-12-22-deleting-a-food-archives-it-from-the-foods-own-screen-what-a-deleted-category-set-now-stops-applying)): the screen speaks the person's language, not the model's.
 
 ### 12. Works in every language and direction
 **Settled** (ERD section 13).

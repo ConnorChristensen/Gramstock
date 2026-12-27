@@ -67,9 +67,6 @@ The requirement wins:
 29. **Where a recipe's range comes from** lists each generic ingredient's own figures; it also says how much each adds to the recipe's range (E1a).
 30. **Scan** designs show a date entry for scanned packages. One that needs nothing typed is added at once, with no entry ([decision](../../docs/decisions/stock.md#2026-12-27-a-scan-in-that-needs-nothing-typed-is-added-at-once)).
 
-### Where the food form's designs are ahead of the requirements
-31. **What a product and a category carry.** The designs set dates, shelf life and minimum stock on categories only, for the products directly inside; a product shows what it gets from them, and counts as best before without a category. Where categories disagree, the shorter shelf life counts, and "use by" over "best before". A product has one package size and at most one barcode, of 8 to 14 digits, and two products can't share a name, brand and package size. Deleting a category takes its settings with it. The requirements (B3, B4, B6, B9, B15, B17, C1, C2, C5, D1, D3) and the code still have these on products too, with an amount per barcode. Not to be built before the requirements say it.
-
 ### Built on the nutrition cards without a design
 - A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).
 - A template's line under "Where the range comes from" is named by its part, and its subtitle says when a part's range covers foods that aren't in stock.

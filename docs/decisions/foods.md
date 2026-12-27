@@ -4,6 +4,14 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-27: A deleted category's settings go with it
+- **Status:** that settings from higher up still reach through a deleted category is proposed, not yet confirmed.
+- **Decision:** once a category is deleted, nothing it set applies to the foods that were in it. Packages keep their dates.
+- **Alternatives:** its settings keep flowing down, since the household deleted the category and not what it said about its foods.
+- **Why:** deleted means gone. Nobody can see or edit a deleted category, and a product's form has to be able to name where each value comes from and link to it, so nothing should come from a place that can't be reached.
+- **Given up:** deleting a category can change what a later scan or opening dates a package, and there is no way to bring the category back yet.
+- **Affects:** B6, B18, C1, C2; [B's ERD](../features/b-foods/erd.md). Changes "Deleting a food archives it, from the food's own screen".
+
 ## 2026-12-27: Two products can't share a name, brand and package size
 - **Decision:** a product with the same name, brand, package size and measure as one in the food list is refused, with a link to that one. Loose products are told apart by name alone. Similar names still only warn.
 - **Alternatives:** warn, as for similar names.
@@ -93,7 +101,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
-## 2026-12-22: Deleting a food archives it, from the food's own screen
+## 2026-12-22: Deleting a food archives it, from the food's own screen (what a deleted category set [now stops applying](#2026-12-27-a-deleted-categorys-settings-go-with-it))
 - **Decision:** the food form (B17) of an existing food has a "Delete food" button that asks once and then calls the catalog's `archiveFood`. The word the person sees is "delete"; the food is archived (ERD rule 6.3), so packages, past days and cooks that refer to it keep working. The button is absent on a new food and on one already deleted, which opens with a notice instead of a form that would be refused. A deleted category's members move to the top level of the food list. The wording of this decision is not yet confirmed.
 - **Alternatives:** erase the row (breaks stock's packages, saved days and recipes, and the architecture decision of 2026-12-19 forbids it); a trash view with restore; a delete button in the browse list.
 - **Why:** people think "delete"; the data rule is "archive". Saying delete and archiving keeps the screen simple and the history whole. One confirmation is enough because nothing is lost.

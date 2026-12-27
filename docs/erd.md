@@ -128,7 +128,7 @@ Several modules store per-food settings that inherit from categories: food group
 
 **Dates, shelf life and minimum stock don't follow this rule** (stock). They are stored for categories only and reach the products directly inside, with the strictest winning ([C](features/c-expiry-defaults/erd.md#working-out-a-default)).
 
-Resolution, the same for every setting:
+Resolution, the same for every setting, always leaving out what a deleted category set (B18):
 1. The food's own value, if set.
 2. Otherwise the nearest category that sets it (fewest steps up the tree).
 3. If two or more categories at that distance disagree, the one the household picked for this food and this setting (`catalog_inheritance_choice`). Density has no pick: categories that disagree give none, and the food uses the assumed density until one is typed on it (B8, B8a).
