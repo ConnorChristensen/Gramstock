@@ -4,6 +4,13 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-27: Two products can't share a name, brand and package size
+- **Decision:** a product with the same name, brand, package size and measure as one in the food list is refused, with a link to that one. Loose products are told apart by name alone. Similar names still only warn.
+- **Alternatives:** warn, as for similar names.
+- **Why:** making the exact same product twice only leads to confusion. The two would look the same in every list and picker, and a warning can be clicked past, leaving its stock split between them. Where the things really differ, the name, brand or size can say so.
+- **Given up:** two things that do differ but share all three need a longer name.
+- **Affects:** B15, `modules/catalog`. Changes "Warn about likely duplicate foods when one is created".
+
 ## 2026-12-27: A product has one package size, and its barcodes have no amount
 - **Decision:** a packaged product has one package size, and a scan of its barcode adds one package of it. Another size is another product. The food form and the unknown-barcode panel hold a product to one barcode of 8 to 14 digits; the catalog keeps any number.
 - **Alternatives:** an amount on every barcode, so that one product covers the sizes different shops sell; a form that lists every barcode.
@@ -165,7 +172,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** fixing a wrong measure on a food already in use means creating a new food (and, until merging exists, B12, re-pointing recipes by hand).
 - **Affects:** B14, ERD workflows.
 
-## 2026-12-19: Warn about likely duplicate foods when one is created
+## 2026-12-19: Warn about likely duplicate foods when one is created (for products with the same name, brand and size, superseded by [refusing them](#2026-12-27-two-products-cant-share-a-name-brand-and-package-size))
 - **Decision:** creating a food with the same or a nearly identical name, or from the same Open Food Facts or USDA entry, shows the existing matches first. Merging foods stays later (B12).
 - **Alternatives:** no check; merging at launch; refuse near-duplicates.
 - **Why:** after only 45 recipes the author's Tandoor has "Butter", "Butter Salted", "unsalted butter" and "Butter Unsalted", plus "Cumin" and "Cumin ground"; glue flagged "Egg (Large)" and "Egg (Medium)". Preventing duplicates is cheap; merging touches every module. Refusing would block real differences (salted vs unsalted).

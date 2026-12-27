@@ -87,10 +87,12 @@ Show data gaps: foods missing nutrition, package sizes, density, food group or s
 
 **Changing a food's measure** (g ↔ ml) is allowed only while nothing refers to it: no packages, recipe lines, plan entries, keep-stocked rule or shopping entries. Its nutrient values are converted with its density at the same time, or the change is refused if it has none. Otherwise the app refuses and lists what refers to the food; the way out is a new food.
 
-### B15. Duplicate warning
+### B15. Duplicates
 **M** · For: [Organiser]
 
-Creating a food whose name matches an existing one after ignoring case, accents and word order, is a near-miss of it ("Cumin" / "Cumin ground", "Butter, unsalted" / "Unsalted butter"), or comes from the same Open Food Facts or USDA entry, shows those foods first, to use one or to confirm the new food is different.
+**Two products can't share a name, brand, package size and measure,** ignoring case and extra spaces ([decision](../../decisions/foods.md#2026-12-27-two-products-cant-share-a-name-brand-and-package-size)). Among loose products the name alone decides. Deleted products and recipes' dishes don't count. Creating or changing a product into one you already have is refused, wherever it is done, and the food form says so while it is typed ("You already have this product"), with a link to open that one.
+
+Short of that, creating a food whose name matches an existing one after ignoring case, accents and word order, is a near-miss of it ("Cumin" / "Cumin ground", "Butter, unsalted" / "Unsalted butter"), or comes from the same Open Food Facts or USDA entry, shows those foods first, to use one or to confirm the new food is different. Packaged products whose brand or package size differ aren't warned about, as that is normal (B3).
 
 A **category** that matches a new **product's** name isn't a duplicate of it. The app says the category exists and asks whether to put the product in it; saving waits for a yes or a no.
 
