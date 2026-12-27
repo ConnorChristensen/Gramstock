@@ -67,6 +67,11 @@ The requirement wins:
 29. **Where a recipe's range comes from** lists each generic ingredient's own figures; it also says how much each adds to the recipe's range (E1a).
 30. **Scan** designs show a date entry for scanned packages. One that needs nothing typed is added at once, with no entry ([decision](../../docs/decisions/stock.md#2026-12-27-a-scan-in-that-needs-nothing-typed-is-added-at-once)).
 
+### Where the barcode designs disagree with the requirements
+Open, for the owner to settle. The build follows the requirements.
+
+31. **A barcode's amount** (B3) is required in the designs, on the food form and when adding an unknown barcode, and a product with barcodes has no package size. The requirements make the amount optional, falling back to the package size, which a packaged product still has: stock added by hand and the product's name use it (B19). The designs have no box for how many packages a multipack's barcode adds (B3).
+
 ### Built on the nutrition cards without a design
 - A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).
 - A template's line under "Where the range comes from" is named by its part, and its subtitle says when a part's range covers foods that aren't in stock.
