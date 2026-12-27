@@ -95,6 +95,7 @@ function barcodeOf(code: string, product: FoodRecord, perScan = 1): BarcodeRecor
     barcode: Barcode.parse(code),
     product_id: product.id,
     packages_per_scan: PackagesPerScan.parse(perScan),
+    amount: null,
     created_at: T1,
     updated_at: T1,
   };
@@ -244,7 +245,7 @@ export function storageTests(create: () => CatalogStorage): StorageTest[] {
     });
     const listed = await storage.transaction((tx) => tx.listBarcodes(rice.id));
     expectData(listed.map((row) => row.barcode).sort(), ["111", "222"], "barcodes of the product");
-    const sixPack = { ...barcodeOf("111", rice, 6), updated_at: T2 };
+    const sixPack = { ...barcodeOf("111", rice, 6), amount: gram.of(500), updated_at: T2 };
     await storage.transaction((tx) => tx.updateBarcode(sixPack));
     expectData(await storage.transaction((tx) => tx.getBarcode(Barcode.parse("111"))), sixPack, "after update");
     check(await storage.transaction((tx) => tx.deleteBarcode(Barcode.parse("111"))), "delete of an existing barcode");

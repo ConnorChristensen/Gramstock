@@ -64,19 +64,19 @@ function settingsView(row: PersonSettingsRecord | null): PersonSettingsView {
   return { product_name_format: row?.product_name_format ?? DEFAULT_PRODUCT_NAME_FORMAT, updated_at: row?.updated_at ?? null };
 }
 
-/** A package size as an amount of the food's measure; nothing, zero or more than 3 decimals is refused. */
-function packageSizeOf(measure: Measure, value: number | null): ProductRecord["package_size"] {
+/** A package size, or a barcode's amount, as an amount of the food's measure; zero, negative or more than 3 decimals is refused. */
+function packageSizeOf(measure: Measure, value: number | null, field: "package_size" | "amount" = "package_size"): ProductRecord["package_size"] {
   if (value === null) {
     return null;
   }
   if (value === 0) {
-    return fail({ code: "invalid_input", field: "package_size", reason: "too_small" });
+    return fail({ code: "invalid_input", field, reason: "too_small" });
   }
   try {
     return measure === "g" ? gram.of(value) : millilitre.of(value);
   } catch (error) {
     if (error instanceof AmountError) {
-      return fail({ code: "invalid_amount", field: "package_size", reason: error.code });
+      return fail({ code: "invalid_amount", field, reason: error.code });
     }
     throw error;
   }
@@ -593,6 +593,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       const input = parseInput(SetBarcodeInput, raw);
       return storage.transaction(async (tx) => {
         await requireProduct(tx, input.product_id);
+        const amount = packageSizeOf((await requireFood(tx, input.product_id)).measure, input.amount, "amount");
         const existing = await tx.getBarcode(input.barcode);
         if (existing === null) {
           const stamp = now();
@@ -600,6 +601,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
             barcode: input.barcode,
             product_id: input.product_id,
             packages_per_scan: input.packages_per_scan,
+            amount,
             created_at: stamp,
             updated_at: stamp,
           };
@@ -610,10 +612,10 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         if (existing.product_id !== input.product_id) {
           return fail({ code: "barcode_taken", barcode: input.barcode, product_id: existing.product_id });
         }
-        if (existing.packages_per_scan === input.packages_per_scan) {
+        if (existing.packages_per_scan === input.packages_per_scan && existing.amount === amount) {
           return existing;
         }
-        const changed: BarcodeRecord = { ...existing, packages_per_scan: input.packages_per_scan, updated_at: nextVersion(now(), existing.updated_at) };
+        const changed: BarcodeRecord = { ...existing, packages_per_scan: input.packages_per_scan, amount, updated_at: nextVersion(now(), existing.updated_at) };
         await tx.updateBarcode(changed);
         await publish(tx, changed.updated_at, { type: "catalog.barcode.changed", subject: input.product_id, data: { barcode: input.barcode } });
         return changed;

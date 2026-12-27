@@ -308,6 +308,7 @@ function cardError(t: CatalogMessages, code: FormErrorCode): string {
     case "barcode_invalid":
     case "barcode_repeated":
     case "per_scan_invalid":
+    case "amount_invalid":
     case "days_invalid":
     case "density_invalid":
       return t("error_name_required");

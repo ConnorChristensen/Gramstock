@@ -18,6 +18,8 @@ export interface BarcodeRow {
   readonly key: string;
   readonly code: string;
   readonly perScan: string;
+  /** B3: g or ml per package; "" means the product's package size. */
+  readonly amount: string;
 }
 
 /** The text of every field, exactly as typed. */
@@ -128,10 +130,11 @@ export type FormErrorCode =
   | "barcode_invalid"
   | "barcode_repeated"
   | "per_scan_invalid"
+  | "amount_invalid"
   | "days_invalid"
   | "slot_empty";
 
-/** The problems found, by field: `name`, `brand`, `size`, `density`, `sealed`, `opened`, `frozen`, `thawed`, and `barcode:<key>` or `per_scan:<key>` for a barcode row. */
+/** The problems found, by field: `name`, `brand`, `size`, `density`, `sealed`, `opened`, `frozen`, `thawed`, and `barcode:<key>`, `per_scan:<key>` or `amount:<key>` for a barcode row. */
 export type FormErrors = Readonly<Record<string, FormErrorCode>>;
 
 export interface ShelfLifeValues {
@@ -149,7 +152,7 @@ export interface ParsedForm {
   readonly brand: string | null;
   readonly packageSize: number | null;
   readonly density: number | null;
-  readonly barcodes: readonly { readonly code: string; readonly perScan: number }[];
+  readonly barcodes: readonly { readonly code: string; readonly perScan: number; readonly amount: number | null }[];
   readonly shelfLife: ShelfLifeValues;
   readonly notStocked: boolean;
 }
@@ -198,7 +201,7 @@ export function readForm(state: FormState): { readonly ok: true; readonly value:
     errors["density"] = density.error;
   }
 
-  const barcodes: { code: string; perScan: number }[] = [];
+  const barcodes: { code: string; perScan: number; amount: number | null }[] = [];
   if (isProduct) {
     const seen = new Set<string>();
     for (const row of state.barcodes) {
@@ -218,7 +221,12 @@ export function readForm(state: FormState): { readonly ok: true; readonly value:
         errors[`per_scan:${row.key}`] = perScan.error;
         continue;
       }
-      barcodes.push({ code, perScan: perScan.value });
+      const amount = parseSize(row.amount);
+      if (!amount.ok) {
+        errors[`amount:${row.key}`] = "amount_invalid";
+        continue;
+      }
+      barcodes.push({ code, perScan: perScan.value, amount: amount.value });
     }
   }
 

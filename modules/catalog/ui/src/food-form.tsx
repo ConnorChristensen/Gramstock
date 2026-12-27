@@ -275,7 +275,7 @@ interface BodyProps extends FormProps {
 
 /** A new food's form, with the barcode it was opened for (if any) already in the first barcode box. */
 function withBarcode(form: FormState, barcode: string | undefined): FormState {
-  return barcode === undefined || barcode.trim() === "" ? form : { ...form, barcodes: [{ key: "new-scanned", code: barcode.trim(), perScan: "1" }] };
+  return barcode === undefined || barcode.trim() === "" ? form : { ...form, barcodes: [{ key: "new-scanned", code: barcode.trim(), perScan: "1", amount: "" }] };
 }
 
 /** A new food's form with what Open Food Facts suggested typed in (D3); the household changes or confirms it. A missing part stays empty: nothing is guessed. */
@@ -319,7 +319,7 @@ function stateOf(original: Original, locale: Locale): FormState {
     brand: product?.brand ?? "",
     packageSize: numberText(product?.package_size ?? null, locale),
     density: numberText(view.food.density_g_per_ml, locale),
-    barcodes: original.barcodes.map((barcode) => ({ key: barcode.barcode, code: barcode.barcode, perScan: String(barcode.packages_per_scan) })),
+    barcodes: original.barcodes.map((barcode) => ({ key: barcode.barcode, code: barcode.barcode, perScan: String(barcode.packages_per_scan), amount: numberText(barcode.amount, locale) })),
     dateType: shelfLife?.date_type ?? "",
     sealedDays: shelfLife?.sealed_days?.toString() ?? "",
     openedDays: shelfLife?.opened_days?.toString() ?? "",
@@ -522,7 +522,7 @@ function FoodFormBody(props: BodyProps) {
     save.mutate();
   };
   const addBarcode = () => {
-    const row: BarcodeRow = { key: `new-${String(nextKey.current)}`, code: "", perScan: "1" };
+    const row: BarcodeRow = { key: `new-${String(nextKey.current)}`, code: "", perScan: "1", amount: "" };
     nextKey.current += 1;
     change({ barcodes: [...form.barcodes, row] });
   };
@@ -669,6 +669,16 @@ function FoodFormBody(props: BodyProps) {
                       aria-invalid={shown(`barcode:${row.key}`) !== null}
                       onChange={(event) => { setBarcode(row.key, { code: event.target.value }); }}
                     />
+                    <Input
+                      className="h-11 w-24"
+                      inputMode="decimal"
+                      value={row.amount}
+                      placeholder={unit}
+                      aria-label={t("barcode_amount_label", { number, unit })}
+                      title={t("barcode_amount_hint", { unit })}
+                      aria-invalid={shown(`amount:${row.key}`) !== null}
+                      onChange={(event) => { setBarcode(row.key, { amount: event.target.value }); }}
+                    />
                     {form.loose ? null : (
                       <Input
                         className="h-11 w-20"
@@ -684,7 +694,7 @@ function FoodFormBody(props: BodyProps) {
                       <span aria-hidden="true">{"×"}</span>
                     </Button>
                   </div>
-                  <FieldError text={fieldError(t, shown(`barcode:${row.key}`) ?? shown(`per_scan:${row.key}`))} />
+                  <FieldError text={fieldError(t, shown(`barcode:${row.key}`) ?? shown(`per_scan:${row.key}`) ?? shown(`amount:${row.key}`))} />
                 </div>
               );
             })}
@@ -862,6 +872,8 @@ function fieldError(t: CatalogMessages, code: FormErrorCode | null): string | nu
       return t("error_size_required");
     case "barcode_invalid":
       return t("error_barcode_invalid", { max: MAX_BARCODE });
+    case "amount_invalid":
+      return t("error_amount_invalid");
     case "barcode_repeated":
       return t("error_barcode_repeated");
     case "per_scan_invalid":

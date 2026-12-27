@@ -8,7 +8,7 @@ import type { CatalogError } from "@gramstock/catalog-contract/errors";
 import type { Catalog } from "@gramstock/catalog-contract/api";
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import { catalogContract, catalogRefusals, refusalNameOf } from "@gramstock/catalog-contract/routes";
-import { barcodeMatchToWire, densityViewToWire, foodViewToWire } from "@gramstock/catalog-contract/wire";
+import { barcodeMatchToWire, barcodeToWire, densityViewToWire, foodViewToWire } from "@gramstock/catalog-contract/wire";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
 
@@ -75,13 +75,13 @@ export function createCatalogRouter(catalog: Catalog) {
     parents: os.parents.handler(async ({ input, context }) => (await catalog.parents(context.request, input)).map(foodViewToWire)),
     browse: os.browse.handler(async ({ input, context }) => (await catalog.browse(context.request, input)).map(foodViewToWire)),
 
-    setBarcode: os.setBarcode.handler(({ input, context }) => catalog.setBarcode(context.request, input)),
+    setBarcode: os.setBarcode.handler(async ({ input, context }) => barcodeToWire(await catalog.setBarcode(context.request, input))),
     removeBarcode: os.removeBarcode.handler(async ({ input, context }) => {
       await catalog.removeBarcode(context.request, input);
       return null;
     }),
     findByBarcode: os.findByBarcode.handler(async ({ input, context }) => barcodeMatchToWire(await catalog.findByBarcode(context.request, input))),
-    listBarcodes: os.listBarcodes.handler(({ input, context }) => catalog.listBarcodes(context.request, input)),
+    listBarcodes: os.listBarcodes.handler(async ({ input, context }) => (await catalog.listBarcodes(context.request, input)).map(barcodeToWire)),
 
     setExternalRef: os.setExternalRef.handler(({ input, context }) => catalog.setExternalRef(context.request, input)),
     externalRefs: os.externalRefs.handler(({ input, context }) => catalog.externalRefs(context.request, input)),

@@ -29,11 +29,11 @@ import {
   UpdateFoodInput,
   UpdatePersonSettingsInput,
 } from "./inputs.ts";
-import { BarcodeRecord, ExternalRefRecord, InheritanceChoiceRecord, MembershipRecord } from "./records.ts";
-import { AncestorWire, BarcodeMatchWire, DensityViewWire, FoodViewWire } from "./wire.ts";
+import { ExternalRefRecord, InheritanceChoiceRecord, MembershipRecord } from "./records.ts";
+import { AncestorWire, BarcodeMatchWire, BarcodeWire, DensityViewWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.9.0";
+export const CATALOG_CONTRACT_VERSION = "0.10.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -138,15 +138,15 @@ export const catalogContract = {
     .output(z.array(FoodViewWire)),
 
   setBarcode: procedure
-    .route({ method: "PUT", path: "/barcodes/{barcode}", tags, summary: "Give a product a barcode, or change its packages per scan (B3). Repeat-safe." })
+    .route({ method: "PUT", path: "/barcodes/{barcode}", tags, summary: "Give a product a barcode, or change its packages per scan and amount (B3). Repeat-safe." })
     .input(SetBarcodeInput)
-    .output(BarcodeRecord),
+    .output(BarcodeWire),
   removeBarcode: procedure.route({ method: "DELETE", path: "/barcodes/{barcode}", tags, summary: "Remove a barcode. Repeat-safe." }).input(BarcodeInput).output(Done),
   findByBarcode: procedure
     .route({ method: "GET", path: "/barcodes/{barcode}", tags, summary: "The product a scanned barcode belongs to, or null." })
     .input(BarcodeInput)
     .output(BarcodeMatchWire.nullable()),
-  listBarcodes: procedure.route({ method: "GET", path: "/foods/{id}/barcodes", tags, summary: "A product's barcodes." }).input(FoodIdInput).output(z.array(BarcodeRecord)),
+  listBarcodes: procedure.route({ method: "GET", path: "/foods/{id}/barcodes", tags, summary: "A product's barcodes." }).input(FoodIdInput).output(z.array(BarcodeWire)),
 
   setExternalRef: procedure
     .route({ method: "PUT", path: "/foods/{food_id}/external-refs/{source}/{external_id}", tags, summary: "Record where a food was filled in from (B13). Repeat-safe." })

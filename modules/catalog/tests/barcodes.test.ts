@@ -56,6 +56,28 @@ test("setting the same barcode again changes nothing; with another packages_per_
   expect(updated.updated_at > first.updated_at).toBe(true);
 });
 
+test("B3: a barcode can have its own amount, changed or cleared by setting it again", async () => {
+  const fixture = newFixture();
+  const sprouts = await makeProduct(fixture, "Test Sprouts");
+  const set = (barcode: string, amount?: number) => fixture.catalog.setBarcode(fixture.home, { barcode, product_id: sprouts, ...(amount === undefined ? {} : { amount }) });
+  await set("4000000000001", 500);
+  await set("4000000000002", 750);
+  const amounts = async () => (await fixture.catalog.listBarcodes(fixture.home, { id: sprouts })).map((row) => (row.amount === null ? null : row.amount / 1000));
+  expect(await amounts()).toEqual([500, 750]);
+  await set("4000000000001", 450);
+  await set("4000000000002");
+  expect(await amounts()).toEqual([450, null]);
+});
+
+test("B3: a barcode's amount of zero, below zero or with more than 3 decimals is refused", async () => {
+  const fixture = newFixture();
+  const sprouts = await makeProduct(fixture, "Test Sprouts");
+  for (const amount of [0, -1, 1.0001]) {
+    expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: sprouts, amount }))).toMatchObject({ field: "amount" });
+  }
+  expect(await fixture.catalog.findByBarcode(fixture.home, { barcode: "4000000000001" })).toBeNull();
+});
+
 test("removing a barcode frees it for another product; removing a missing one is fine", async () => {
   const fixture = newFixture();
   const milk = await makeProduct(fixture, "Test Milk");

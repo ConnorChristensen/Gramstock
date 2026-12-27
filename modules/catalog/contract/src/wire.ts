@@ -22,7 +22,10 @@ export const FoodViewWire = z.discriminatedUnion("kind", [
 ]);
 export type FoodViewWire = z.infer<typeof FoodViewWire>;
 
-export const BarcodeMatchWire = z.object({ barcode: BarcodeRecord, product: FoodViewWire });
+export const BarcodeWire = BarcodeRecord.extend({ amount: WireAmount.nullable() });
+export type BarcodeWire = z.infer<typeof BarcodeWire>;
+
+export const BarcodeMatchWire = z.object({ barcode: BarcodeWire, product: FoodViewWire });
 export type BarcodeMatchWire = z.infer<typeof BarcodeMatchWire>;
 
 /** A category above a food and how many steps up it is (the output of `ancestors`). */
@@ -61,6 +64,10 @@ export function foodViewToWire(view: FoodView): FoodViewWire {
   return { kind: "product", food, product: { ...rest, package_size: size === null ? null : toNumber(size) } };
 }
 
+export function barcodeToWire(barcode: BarcodeRecord): BarcodeWire {
+  return { ...barcode, amount: barcode.amount === null ? null : toNumber(barcode.amount) };
+}
+
 export function barcodeMatchToWire(match: BarcodeMatch | null): BarcodeMatchWire | null {
-  return match === null ? null : { barcode: match.barcode, product: foodViewToWire(match.product) };
+  return match === null ? null : { barcode: barcodeToWire(match.barcode), product: foodViewToWire(match.product) };
 }

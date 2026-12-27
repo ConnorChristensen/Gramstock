@@ -100,7 +100,7 @@ function fakeHost(options: Options = {}) {
         case "browse":
           return Promise.resolve([]);
         case "listBarcodes":
-          return Promise.resolve([{ barcode: "4000", product_id: MILK, packages_per_scan: 1 }, { barcode: "4001", product_id: MILK, packages_per_scan: 6 }]);
+          return Promise.resolve([{ barcode: "4000", product_id: MILK, packages_per_scan: 1, amount: null }, { barcode: "4001", product_id: MILK, packages_per_scan: 6, amount: null }]);
         case "getFoodShelfLife":
           return Promise.resolve({ food_id: MILK, date_type: "best_before", sealed_days: 7, opened_days: null, frozen_days: null, thawed_days: null, usually_frozen: null, created_at: VERSION, updated_at: VERSION });
         case "available":
@@ -157,6 +157,7 @@ test("creates a product with a category made in place, a barcode and a date type
   await user.type(screen.getByLabelText("Barcode 1"), "5000");
   await user.clear(screen.getByLabelText("Packages per scan, barcode 1"));
   await user.type(screen.getByLabelText("Packages per scan, barcode 1"), "4");
+  await user.type(screen.getByLabelText("Amount in grams, barcode 1"), "500");
   await user.selectOptions(screen.getByLabelText(/^What the date on the package means/), "best_before");
   // The plus on top of the food's card adds a card above it; a category is made by typing its name in that card.
   await user.click(screen.getByRole("button", { name: "Add a category above Test Yoghurt 500 g" }));
@@ -173,7 +174,7 @@ test("creates a product with a category made in place, a barcode and a date type
   expect(creates[1]?.input).toMatchObject({ kind: "category", name: "Test Cultured", measure: "g" });
   expect(calls.find((call) => call.path === "addMembership")?.input).toEqual({ category_id: creates[1]?.input["id"], member_id: creates[0]?.input["id"] });
   const barcode = calls.find((call) => call.path === "setBarcode")?.input;
-  expect(barcode).toMatchObject({ barcode: "5000", packages_per_scan: 4, product_id: creates[0]?.input["id"] });
+  expect(barcode).toMatchObject({ barcode: "5000", packages_per_scan: 4, amount: 500, product_id: creates[0]?.input["id"] });
   expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toMatchObject({ food_id: creates[0]?.input["id"], expected_updated_at: null, date_type: "best_before", sealed_days: null });
 });
 

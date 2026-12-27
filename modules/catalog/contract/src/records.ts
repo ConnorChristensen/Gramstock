@@ -103,6 +103,8 @@ export const BarcodeRecord = z.object({
   barcode: Barcode,
   product_id: FoodId,
   packages_per_scan: PackagesPerScan,
+  /** B3: the size of each package this barcode adds, in the product's measure; null means the product's package size. */
+  amount: z.union([Grams, Millilitres]).nullable().default(null),
   created_at: Timestamp,
   updated_at: Timestamp,
 });

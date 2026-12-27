@@ -65,7 +65,7 @@ export interface Catalog {
   /** B10: what is inside one category, or the top level (foods in no category) when `category_id` is null. */
   browse(context: RequestContext, input: BrowseInput): Promise<FoodView[]>;
 
-  /** B3: gives a product a barcode (a loose product too, B4: scanning it means "ask how much", which is stock's job), or changes how many packages a scan adds. Repeating it changes nothing. */
+  /** B3: gives a product a barcode (a loose product too, B4: scanning it means "ask how much", which is stock's job), or changes how many packages a scan adds and the amount of each. Repeating it changes nothing. */
   setBarcode(context: RequestContext, input: SetBarcodeInput): Promise<BarcodeRecord>;
   /** Removes a barcode. Repeating it changes nothing. */
   removeBarcode(context: RequestContext, input: BarcodeInput): Promise<void>;

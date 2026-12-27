@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock catalog",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "servers": [
     {
@@ -591,6 +591,18 @@
                 "minimum": 1,
                 "maximum": 9007199254740991
               },
+              "amount": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "created_at": {
                 "type": "string",
                 "format": "date-time"
@@ -604,6 +616,7 @@
               "barcode",
               "product_id",
               "packages_per_scan",
+              "amount",
               "created_at",
               "updated_at"
             ]
@@ -6655,7 +6668,7 @@
     "/barcodes/{barcode}": {
       "put": {
         "operationId": "setBarcode",
-        "summary": "Give a product a barcode, or change its packages per scan (B3). Repeat-safe.",
+        "summary": "Give a product a barcode, or change its packages per scan and amount (B3). Repeat-safe.",
         "tags": [
           "catalog"
         ],
@@ -6685,6 +6698,17 @@
                     "minimum": 1,
                     "maximum": 9007199254740991,
                     "default": 1
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
                   }
                 },
                 "required": [
@@ -6715,6 +6739,18 @@
                       "minimum": 1,
                       "maximum": 9007199254740991
                     },
+                    "amount": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time"
@@ -6728,6 +6764,7 @@
                     "barcode",
                     "product_id",
                     "packages_per_scan",
+                    "amount",
                     "created_at",
                     "updated_at"
                   ]
@@ -7789,6 +7826,18 @@
                         "minimum": 1,
                         "maximum": 9007199254740991
                       },
+                      "amount": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000000000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "created_at": {
                         "type": "string",
                         "format": "date-time"
@@ -7802,6 +7851,7 @@
                       "barcode",
                       "product_id",
                       "packages_per_scan",
+                      "amount",
                       "created_at",
                       "updated_at"
                     ]

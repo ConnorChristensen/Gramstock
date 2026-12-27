@@ -61,6 +61,7 @@ export const catalogBarcode = sqliteTable(
     barcode: text("barcode").notNull(),
     product_id: text("product_id").notNull(),
     packages_per_scan: integer("packages_per_scan", { mode: "number" }).notNull(),
+    amount: integer("amount", { mode: "number" }),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },

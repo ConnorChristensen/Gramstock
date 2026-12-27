@@ -88,6 +88,8 @@ export const SetBarcodeInput = z.object({
   barcode: Barcode,
   product_id: FoodId,
   packages_per_scan: PackagesPerScan.default(PackagesPerScan.parse(1)),
+  /** In g or ml, the product's measure; left out or null, the barcode has none. */
+  amount: z.number().nullable().default(null),
 });
 export type SetBarcodeInput = z.input<typeof SetBarcodeInput>;
 

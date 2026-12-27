@@ -2,7 +2,8 @@
 // create or edit, its categories and barcodes, then stock's shelf life and "not stocked", then nutrition's values. Every write is repeat-safe (ERD rule 6.8):
 // the caller chose the IDs, so if one step fails the form stays open and saving again sends them all, adding nothing twice. No
 // workflow is needed because the person is there to try again. Until it succeeds, the missing settings show as data gaps (B11).
-import type { BarcodeRecord, FoodRecord } from "@gramstock/catalog-contract/records";
+import type { FoodRecord } from "@gramstock/catalog-contract/records";
+import type { BarcodeWire } from "@gramstock/catalog-contract/wire";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { Timestamp } from "@gramstock/shared/dates";
@@ -16,7 +17,7 @@ import { cleanText, hasShelfLife, parseSize, type Kind, type ParsedForm, type Sh
 /** What the food was when the form opened an edit, so only what changed is sent. */
 export interface Original {
   readonly view: FoodViewWire;
-  readonly barcodes: readonly BarcodeRecord[];
+  readonly barcodes: readonly BarcodeWire[];
   /** Null when stock is not installed, or has no row for the food. */
   readonly shelfLife: FoodShelfLifeRecord | null;
   readonly notStocked: boolean;
@@ -119,11 +120,12 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
   await saveCards(api, input, progress);
 
   if (product) {
-    const had = new Map<string, number>((original?.barcodes ?? []).map((barcode) => [barcode.barcode, barcode.packages_per_scan]));
+    const had = new Map<string, BarcodeWire>((original?.barcodes ?? []).map((barcode) => [barcode.barcode, barcode]));
     const wanted = new Set(form.barcodes.map((barcode) => barcode.code));
     for (const barcode of form.barcodes) {
-      if (had.get(barcode.code) !== barcode.perScan) {
-        await catalog.setBarcode.call({ barcode: barcode.code, product_id: id, packages_per_scan: barcode.perScan });
+      const before = had.get(barcode.code);
+      if (before === undefined || before.packages_per_scan !== barcode.perScan || before.amount !== barcode.amount) {
+        await catalog.setBarcode.call({ barcode: barcode.code, product_id: id, packages_per_scan: barcode.perScan, amount: barcode.amount });
       }
     }
     for (const barcode of original?.barcodes ?? []) {

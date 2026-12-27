@@ -69,17 +69,18 @@ test("a loose product and a category need no size, and a loose product's brand i
 });
 
 test("barcodes are trimmed, kept apart and have a count of packages per scan", () => {
-  const row = (key: string, code: string, perScan = "1") => ({ key, code, perScan });
+  const row = (key: string, code: string, perScan = "1", amount = "") => ({ key, code, perScan, amount });
   const result = readForm({ ...valid, barcodes: [row("a", " 4000 "), row("b", "4001", "6")] });
-  expect(result.ok && result.value.barcodes).toEqual([{ code: "4000", perScan: 1 }, { code: "4001", perScan: 6 }]);
+  expect(result.ok && result.value.barcodes).toEqual([{ code: "4000", perScan: 1, amount: null }, { code: "4001", perScan: 6, amount: null }]);
   expect(errorsOf({ ...valid, barcodes: [row("a", "40 00"), row("b", ""), row("c", "x".repeat(65))] })).toEqual({ "barcode:a": "barcode_invalid", "barcode:b": "barcode_invalid", "barcode:c": "barcode_invalid" });
   expect(errorsOf({ ...valid, barcodes: [row("a", "4000"), row("b", "4000")] })).toEqual({ "barcode:b": "barcode_repeated" });
   expect(errorsOf({ ...valid, barcodes: [row("a", "4000", "0")] })).toEqual({ "per_scan:a": "per_scan_invalid" });
+  expect(errorsOf({ ...valid, barcodes: [row("a", "4000", "1", "0")] })).toEqual({ "amount:a": "amount_invalid" });
 });
 
 test("a loose product's barcode adds one package and its count box is ignored", () => {
-  const result = readForm({ ...valid, loose: true, barcodes: [{ key: "a", code: "4000", perScan: "nonsense" }] });
-  expect(result.ok && result.value.barcodes).toEqual([{ code: "4000", perScan: 1 }]);
+  const result = readForm({ ...valid, loose: true, barcodes: [{ key: "a", code: "4000", perScan: "nonsense", amount: "450,5" }] });
+  expect(result.ok && result.value.barcodes).toEqual([{ code: "4000", perScan: 1, amount: 450.5 }]);
 });
 
 test("shelf life is read per setting, and a food with none set has no row to write", () => {
