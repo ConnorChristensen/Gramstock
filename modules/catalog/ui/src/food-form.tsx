@@ -2,7 +2,8 @@
 // The one screen that creates a food with everything it needs, and edits it later (B17): kind, name, measure, package size,
 // barcodes, categories (made in place by typing a name, B16), what the date on the package means and the shelf lives, and "never
 // kept in stock". Nothing is reachable only after saving. Rarely needed boxes are folded away, not moved to another step.
-// A new name is checked against the foods that already exist before saving (B15). The dates and "not stocked" belong to stock and
+// A new name is checked against the foods that already exist before saving (B15); a category with a new product's name is offered
+// as its category instead. The dates and "not stocked" belong to stock and
 // are left out when stock is not installed. A saved change keeps the form open and says so in the Save button.
 import { Check } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,7 +38,7 @@ import {
   type Kind,
   type ParsedForm,
 } from "./food-form-model.ts";
-import { changesOf, dropChildren, existingNode, readGraph, startGraph, type Graph, type GraphNode } from "./food-graph.ts";
+import { changesOf, dropChildren, existingNode, joinCategory, readGraph, removeLink, startGraph, type Graph, type GraphNode } from "./food-graph.ts";
 import { FoodTree } from "./food-tree.tsx";
 import { RequiredMark } from "./required-mark.tsx";
 import { changedSinceOpened, newProgress, saveFood, type Origin, type Original } from "./food-save.ts";
@@ -389,7 +390,19 @@ function FoodFormBody(props: BodyProps) {
   const [different, setDifferent] = useState("");
   // The check is advice, so a failed one does not stop saving; but while the answer for what is typed is still coming, saving waits.
   const checking = !editing && typed !== "" && typed.length <= MAX_NAME && (checked !== typed || (checkable && duplicates.isPending));
-  const blockedByMatches = matches.length > 0 && different !== typed;
+  // B15: a category with a new product's name is no duplicate of it. It is offered as the product's category instead, and saving
+  // waits for a yes or a no. Yes is the line in the tree, so putting the card there or taking it off by hand answers too.
+  const namesakes: readonly FoodViewWire[] = form.kind === "product" ? matches.filter((match) => match.kind === "category") : [];
+  const lookAlikes = matches.filter((match) => !namesakes.includes(match));
+  const [declined, setDeclined] = useState<ReadonlySet<FoodId>>(new Set());
+  const joined = (categoryId: FoodId) => graph.links.some((link) => link.category === categoryId && link.member === id);
+  const unanswered = namesakes.some((match) => !joined(match.food.id) && !declined.has(match.food.id));
+  const answer = (category: FoodViewWire, join: boolean) => {
+    const categoryId = category.food.id;
+    setDeclined((current) => new Set(join ? [...current].filter((other) => other !== categoryId) : [...current, categoryId]));
+    setGraph((current) => (join ? joinCategory(current, id, category) : removeLink(current, { category: categoryId, member: id })));
+  };
+  const blockedByMatches = unanswered || (lookAlikes.length > 0 && different !== typed);
 
   const foodsQuery = useQuery(api.catalog.listFoods.queryOptions());
   // B6, B8: what applies to a food that has no density of its own, as last saved.
@@ -554,7 +567,10 @@ function FoodFormBody(props: BodyProps) {
         <fieldset className="flex flex-col gap-2">
           <legend className="font-medium">{t("kind_legend")}</legend>
           <Choice name="kind" checked={product} label={t("kind_product")} hint={t("kind_product_hint")} onSelect={() => { change({ kind: "product" satisfies Kind }); setGraph((current) => dropChildren(current, id)); }} />
-          <Choice name="kind" checked={!product} label={t("kind_category")} hint={t("kind_category_hint")} onSelect={() => { change({ kind: "category" satisfies Kind, loose: false }); }} />
+          <Choice name="kind" checked={!product} label={t("kind_category")} hint={t("kind_category_hint")} onSelect={() => {
+            change({ kind: "category" satisfies Kind, loose: false });
+            setGraph((current) => namesakes.reduce((next, match) => removeLink(next, { category: match.food.id, member: id }), current));
+          }} />
         </fieldset>
       )}
 
@@ -571,14 +587,29 @@ function FoodFormBody(props: BodyProps) {
         </Field>
       )}
 
-      {matches.length === 0 ? null : (
+      {namesakes.map((match) => (
+        <Alert key={match.food.id}>
+          <AlertDescription>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="font-medium">{t("namesake_title", { name: nameOf(match) })}</legend>
+              <p>{t("categories_hint")}</p>
+              <a href={`/foods/${match.food.id}`} className="underline">{t("duplicates_open", { name: nameOf(match) })}</a>
+              <Choice name={`namesake-${match.food.id}`} checked={joined(match.food.id)} label={t("namesake_join")} hint={null} onSelect={() => { answer(match, true); }} />
+              <Choice name={`namesake-${match.food.id}`} checked={!joined(match.food.id) && declined.has(match.food.id)} label={t("namesake_decline")} hint={null} onSelect={() => { answer(match, false); }} />
+              <FieldError text={submitted && !joined(match.food.id) && !declined.has(match.food.id) ? t("error_namesake_unanswered") : null} />
+            </fieldset>
+          </AlertDescription>
+        </Alert>
+      ))}
+
+      {lookAlikes.length === 0 ? null : (
         <Alert>
           <AlertDescription>
             <div className="flex flex-col gap-2">
               <p className="font-medium">{t("duplicates_title")}</p>
               <p>{t("duplicates_body")}</p>
               <ul className="flex flex-col gap-1">
-                {matches.map((match) => (
+                {lookAlikes.map((match) => (
                   <li key={match.food.id}>
                     <a href={`/foods/${match.food.id}`} className="underline" aria-label={t("duplicates_open", { name: nameOf(match) })}>{nameOf(match)}</a>
                   </li>

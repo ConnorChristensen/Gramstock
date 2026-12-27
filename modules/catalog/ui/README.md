@@ -32,7 +32,7 @@ How it behaves, and why:
 - **An empty nutrition box is unknown, not 0** (E6), and the form says so.
 - **A packaged product needs a package size** here, because stock refuses to add a package without one; the catalog itself allows none. A loose product has no brand, size or packages per scan (B4).
 - **The measure is fixed once saved** (B14 is not built), shown as text on an edit.
-- **A new name is checked against the foods that exist** (`findDuplicates`, B15) after a pause in typing; matches are listed with links, and saving needs "This food is different". A failed check does not stop saving.
+- **A new name is checked against the foods that exist** (`findDuplicates`, B15) after a pause in typing; matches are listed with links, and saving needs "This food is different". A category among a new product's matches is offered as its category instead, and saving needs a yes or a no. A failed check does not stop saving.
 
 - **A suggestion is confirmed, never saved by itself (D3).** Open Food Facts' data is typed in by volunteers, so the filled-in boxes are ordinary boxes the household checks and changes, and a name in another language than the household's is marked as such (L10). It is asked once per barcode on this screen. Category suggestions from the source's category codes ([later](../../../docs/decisions/stock.md)) and shelf lives from a source are not built; attaching the barcode to an existing food is on the [stock scan screen](../../stock/ui/README.md).
 

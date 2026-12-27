@@ -92,6 +92,8 @@ Show data gaps: foods missing nutrition, package sizes, density, food group or s
 
 Creating a food whose name matches an existing one after ignoring case, accents and word order, is a near-miss of it ("Cumin" / "Cumin ground", "Butter, unsalted" / "Unsalted butter"), or comes from the same Open Food Facts or USDA entry, shows those foods first, to use one or to confirm the new food is different.
 
+A **category** that matches a new **product's** name isn't a duplicate of it. The app says the category exists and asks whether to put the product in it; saving waits for a yes or a no.
+
 ### B16. Categories are quick and optional
 **M** · For: [Organiser]
 

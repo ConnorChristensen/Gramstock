@@ -141,6 +141,13 @@ export function chooseExisting(graph: Graph, slotKey: FoodId, view: FoodViewWire
   return replaceSlot(graph, slotKey, existingNode(view));
 }
 
+/** Puts a card straight into a category the server has, without an empty card first (B15). */
+export function joinCategory(graph: Graph, key: FoodId, view: FoodViewWire): Graph {
+  const link = { category: view.food.id, member: key };
+  const nodes = nodeOf(graph, view.food.id) === null ? [...graph.nodes, existingNode(view)] : graph.nodes;
+  return has(graph.links, link) ? graph : { ...graph, nodes, links: [...graph.links, link] };
+}
+
 /** An empty card becomes a new category or product, to be created when the form is saved (B16). */
 export function chooseNew(graph: Graph, slotKey: FoodId, kind: "category" | "product", name: string): Graph {
   const current = nodeOf(graph, slotKey);

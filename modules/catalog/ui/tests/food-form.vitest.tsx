@@ -31,6 +31,8 @@ interface Call {
 interface Options {
   /** Names that findDuplicates answers with. */
   readonly duplicates?: readonly string[];
+  /** findDuplicates also answers with a category of this name. */
+  readonly sameNameCategory?: string;
   /** A call that is refused once, by its name, with this code. */
   readonly refuseOnce?: { readonly path: string; readonly code: string };
   readonly stock?: boolean;
@@ -79,7 +81,10 @@ function fakeHost(options: Options = {}) {
         case "densities":
           return Promise.resolve(options.inherited === undefined ? [] : [{ kind: "inherited", food_id: MILK, density: options.inherited, from: DAIRY }]);
         case "findDuplicates":
-          return Promise.resolve((options.duplicates ?? []).map((duplicate) => ({ kind: "product", food: { id: MILK, name: duplicate, measure: "ml" }, product: { brand: null, package_size: null } })));
+          return Promise.resolve([
+            ...(options.duplicates ?? []).map((duplicate) => ({ kind: "product", food: { id: MILK, name: duplicate, measure: "ml" }, product: { brand: null, package_size: null } })),
+            ...(options.sameNameCategory === undefined ? [] : [{ kind: "category", food: { id: DAIRY, name: options.sameNameCategory, measure: "ml", updated_at: VERSION } }]),
+          ]);
         case "createFood":
           return Promise.resolve({ kind: body["kind"], food: { id: body["id"], name: body["name"], measure: body["measure"], updated_at: VERSION }, product: {} });
         case "getFood":
@@ -304,6 +309,37 @@ test("shows foods that look the same and saves only after being told this one is
   await pressSave(user);
   expect(await screen.findByText("Milk Test 1 L was saved.")).toBeTruthy();
   expect(names()[0]).toBe("createFood");
+});
+
+test("a category with a new product's name is offered, and saving waits for an answer (B15)", async () => {
+  const user = userEvent.setup();
+  const { api, calls, names } = fakeHost({ sameNameCategory: "Test Sprouts" });
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Sprouts");
+  expect(await screen.findByText("There is a category called “Test Sprouts”")).toBeTruthy();
+  expect(screen.queryByText("Foods like this already exist")).toBeNull();
+  await user.type(screen.getByLabelText(/^Package size/), "500");
+  await pressSave(user);
+  expect(names()).toEqual([]);
+  expect(screen.getByText("Choose whether to add it to this category.")).toBeTruthy();
+  await user.click(screen.getByRole("radio", { name: "Add it to this category" }));
+  await pressSave(user);
+  expect(await screen.findByText("Test Sprouts was saved.")).toBeTruthy();
+  expect(names()).toEqual(["createFood", "addMembership"]);
+  expect(calls.find((call) => call.path === "addMembership")?.input["category_id"]).toBe(DAIRY);
+});
+
+test("a product kept out of the category with its name is saved on its own, also after first saying yes (B15)", async () => {
+  const user = userEvent.setup();
+  const { api, names } = fakeHost({ sameNameCategory: "Test Sprouts" });
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Sprouts");
+  await user.click(await screen.findByRole("radio", { name: "Add it to this category" }));
+  await user.click(screen.getByRole("radio", { name: "Don’t add it" }));
+  await user.type(screen.getByLabelText(/^Package size/), "500");
+  await pressSave(user);
+  expect(await screen.findByText("Test Sprouts was saved.")).toBeTruthy();
+  expect(names()).toEqual(["createFood"]);
 });
 
 test("when a later write is refused the form stays open, and saving again sends the same food without adding it twice", async () => {

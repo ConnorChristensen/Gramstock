@@ -4,6 +4,13 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-27: A category with a new product's name is offered as its category
+- **Decision:** when a new product's name matches a category (B15), the form says the category exists and asks whether to put the product in it, instead of warning that the food already exists. Saving waits for a yes or a no.
+- **Alternatives:** the duplicate warning for categories too; adding the product to the category without asking; an offer that can be ignored.
+- **Why:** a package of Brussels sprouts beside a "Brussels sprouts" category is expected, not a mistake, and the category is most likely where it belongs, so recipes and keep-stocked that ask for the category then count it. Asking leaves the choice with the household, since a shared name doesn't prove membership.
+- **Given up:** one more tap when the product doesn't belong there, and a form that won't save until the question is answered.
+- **Affects:** B15, B16.
+
 ## 2026-12-26: Data gaps start with what nutrition needs
 - **Decision:** the data gaps (B11) list foods missing nutrition, and foods whose food group is unconfirmed once food groups exist (I3). Gaps in density, package size and shelf life, and the recipes affected, come later.
 - **Alternatives:** all of B11 at once.
