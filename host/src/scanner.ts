@@ -45,14 +45,14 @@ export function createScanner(deps: { readonly catalog: CatalogModule; readonly 
     const { id: product_id, name, measure } = match.product.food;
     const product = { name, measure, brand: match.product.product.brand, size: match.barcode.amount ?? match.product.product.package_size };
     if (mode === "in") {
-      const ids = Array.from({ length: match.barcode.packages_per_scan }, () => newId(PackageId));
+      const packageId = newId(PackageId);
       try {
-        await stock.scanIn(context, { barcode, ids });
+        await stock.scanIn(context, { barcode, id: packageId });
       } catch (error) {
         if (!(error instanceof StockFailure && needsTyping(error.error.code))) {
           throw error;
         }
-        household.waiting.push({ id: newId(MovementId), barcode, ids });
+        household.waiting.push({ id: newId(MovementId), barcode, package_id: packageId });
         return { kind: "waiting", product };
       }
       return { kind: "added", product };

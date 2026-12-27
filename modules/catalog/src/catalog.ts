@@ -358,6 +358,14 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         if (product !== null) {
           await tx.updateProduct({ ...product, brand, package_size: size, loose, updated_at: stamp });
         }
+        // B4: a loose product's barcodes have no amount.
+        if (loose && product?.loose === false) {
+          for (const barcode of await tx.listBarcodes(food.id)) {
+            if (barcode.amount !== null) {
+              await tx.updateBarcode({ ...barcode, amount: null, updated_at: nextVersion(stamp, barcode.updated_at) });
+            }
+          }
+        }
         await publish(tx, stamp, { type: "catalog.food.changed", subject: food.id, data: {} });
         return viewOf(tx, updated);
       });
@@ -592,15 +600,20 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       requirePermission(context, "catalog:write");
       const input = parseInput(SetBarcodeInput, raw);
       return storage.transaction(async (tx) => {
-        await requireProduct(tx, input.product_id);
-        const amount = packageSizeOf((await requireFood(tx, input.product_id)).measure, input.amount, "amount");
+        const { food, product } = await requireProduct(tx, input.product_id);
+        const amount = packageSizeOf(food.measure, input.amount, "amount");
+        if (product.loose && amount !== null) {
+          return fail({ code: "loose_barcode_has_no_amount", food_id: food.id });
+        }
+        if (!product.loose && amount === null) {
+          return fail({ code: "barcode_needs_amount", food_id: food.id });
+        }
         const existing = await tx.getBarcode(input.barcode);
         if (existing === null) {
           const stamp = now();
           const created: BarcodeRecord = {
             barcode: input.barcode,
             product_id: input.product_id,
-            packages_per_scan: input.packages_per_scan,
             amount,
             created_at: stamp,
             updated_at: stamp,
@@ -612,10 +625,10 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         if (existing.product_id !== input.product_id) {
           return fail({ code: "barcode_taken", barcode: input.barcode, product_id: existing.product_id });
         }
-        if (existing.packages_per_scan === input.packages_per_scan && existing.amount === amount) {
+        if (existing.amount === amount) {
           return existing;
         }
-        const changed: BarcodeRecord = { ...existing, packages_per_scan: input.packages_per_scan, amount, updated_at: nextVersion(now(), existing.updated_at) };
+        const changed: BarcodeRecord = { ...existing, amount, updated_at: nextVersion(now(), existing.updated_at) };
         await tx.updateBarcode(changed);
         await publish(tx, changed.updated_at, { type: "catalog.barcode.changed", subject: input.product_id, data: { barcode: input.barcode } });
         return changed;

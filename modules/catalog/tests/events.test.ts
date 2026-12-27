@@ -56,8 +56,8 @@ test("every other write publishes one event of its own type, and repeating it no
   const cases: { name: string; type: string; run: () => Promise<unknown> }[] = [
     { name: "updateFood", type: "catalog.food.changed", run: () => fixture.catalog.updateFood(fixture.home, { id: milk, expected_updated_at: updatedAt, name: "Test Whole Milk" }) },
     { name: "addMembership", type: "catalog.membership.changed", run: () => fixture.catalog.addMembership(fixture.home, { category_id: dairy, member_id: milk }) },
-    { name: "setBarcode (new)", type: "catalog.barcode.changed", run: () => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: milk }) },
-    { name: "setBarcode (changed)", type: "catalog.barcode.changed", run: () => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: milk, packages_per_scan: 6 }) },
+    { name: "setBarcode (new)", type: "catalog.barcode.changed", run: () => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: milk, amount: 100 }) },
+    { name: "setBarcode (changed)", type: "catalog.barcode.changed", run: () => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: milk, amount: 500 }) },
     { name: "removeBarcode", type: "catalog.barcode.changed", run: () => fixture.catalog.removeBarcode(fixture.home, { barcode: "4000000000001" }) },
     { name: "chooseInheritance", type: "catalog.inheritance.changed", run: () => fixture.catalog.chooseInheritance(fixture.home, { food_id: milk, setting_key: "stock.shelf_life", winning_category_id: dairy }) },
     { name: "clearInheritance", type: "catalog.inheritance.changed", run: () => fixture.catalog.clearInheritance(fixture.home, { food_id: milk, setting_key: "stock.shelf_life" }) },
@@ -92,7 +92,7 @@ test("events carry the subject and data of the change", async () => {
   const dairy = await makeCategory(fixture, "Test Dairy");
   const milk = await makeProduct(fixture, "Test Milk");
   await fixture.catalog.addMembership(fixture.home, { category_id: dairy, member_id: milk });
-  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: milk });
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: milk, amount: 100 });
   const events = await allEvents(fixture);
   const membership = events.find((event) => event.type === "catalog.membership.changed");
   expect(membership?.subject).toBe(dairy);
@@ -118,7 +118,7 @@ test("a refused call saves no event, and a call that fails half-way keeps none o
   );
   expect(error.code).toBe("not_a_category");
   expect(await allEvents(fixture)).toHaveLength(before);
-  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "1", product_id: newId(FoodId) }))).toMatchObject({ code: "food_not_found" });
+  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "1", product_id: newId(FoodId), amount: 100 }))).toMatchObject({ code: "food_not_found" });
   expect(await allEvents(fixture)).toHaveLength(before);
 });
 

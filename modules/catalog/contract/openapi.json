@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock catalog",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "servers": [
     {
@@ -211,6 +211,38 @@
             "properties": {
               "code": {
                 "const": "loose_product_has_no_brand"
+              },
+              "food_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "food_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "barcode_needs_amount"
+              },
+              "food_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "food_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "loose_barcode_has_no_amount"
               },
               "food_id": {
                 "type": "string",
@@ -586,11 +618,6 @@
                 "type": "string",
                 "format": "uuid"
               },
-              "packages_per_scan": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991
-              },
               "amount": {
                 "anyOf": [
                   {
@@ -615,7 +642,6 @@
             "required": [
               "barcode",
               "product_id",
-              "packages_per_scan",
               "amount",
               "created_at",
               "updated_at"
@@ -6668,7 +6694,7 @@
     "/barcodes/{barcode}": {
       "put": {
         "operationId": "setBarcode",
-        "summary": "Give a product a barcode, or change its packages per scan and amount (B3). Repeat-safe.",
+        "summary": "Give a product a barcode, or change its amount (B3). Repeat-safe.",
         "tags": [
           "catalog"
         ],
@@ -6692,12 +6718,6 @@
                   "product_id": {
                     "type": "string",
                     "format": "uuid"
-                  },
-                  "packages_per_scan": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "default": 1
                   },
                   "amount": {
                     "anyOf": [
@@ -6734,11 +6754,6 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "packages_per_scan": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 9007199254740991
-                    },
                     "amount": {
                       "anyOf": [
                         {
@@ -6763,7 +6778,6 @@
                   "required": [
                     "barcode",
                     "product_id",
-                    "packages_per_scan",
                     "amount",
                     "created_at",
                     "updated_at"
@@ -7821,11 +7835,6 @@
                         "type": "string",
                         "format": "uuid"
                       },
-                      "packages_per_scan": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 9007199254740991
-                      },
                       "amount": {
                         "anyOf": [
                           {
@@ -7850,7 +7859,6 @@
                     "required": [
                       "barcode",
                       "product_id",
-                      "packages_per_scan",
                       "amount",
                       "created_at",
                       "updated_at"

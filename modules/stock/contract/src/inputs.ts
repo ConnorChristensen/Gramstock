@@ -94,7 +94,7 @@ export type UpdateHouseholdSettingsInput = z.input<typeof UpdateHouseholdSetting
 export const SetNotStockedInput = z.object({ food_id: FoodId, not_stocked: z.boolean() });
 export type SetNotStockedInput = z.input<typeof SetNotStockedInput>;
 
-/** The most packages one call adds: a multipack barcode adds `packages_per_scan`, and the IDs are the caller's. */
+/** The most packages one call adds. */
 export const MAX_PACKAGES_PER_CALL = 100;
 
 const PackageIds = z
@@ -127,10 +127,10 @@ export const AddPackagesInput = z
   .refine((input) => !input.date_is_default || (input.added_via === "cook" && input.date !== null), { path: ["date_is_default"], error: "only_for_a_cooks_date" });
 export type AddPackagesInput = z.input<typeof AddPackagesInput>;
 
-/** D1, B3: scans a barcode in. `ids` has one ID per package the barcode adds (its `packages_per_scan`). */
+/** D1, B3: scans a barcode in, adding one package with the ID the caller chose. */
 export const ScanInInput = z.object({
   barcode: z.string(),
-  ids: PackageIds,
+  id: PackageId,
   amount: z.number().nullable().default(null),
   date: LocalDate.nullable().default(null),
 });

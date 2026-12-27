@@ -818,29 +818,6 @@
                     "type": "object",
                     "properties": {
                       "code": {
-                        "const": "package_count_mismatch"
-                      },
-                      "expected": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      "given": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "code",
-                      "expected",
-                      "given"
-                    ]
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "code": {
                         "const": "no_package_to_remove"
                       },
                       "product_id": {
@@ -12594,29 +12571,6 @@
                               "required": [
                                 "code",
                                 "package_id"
-                              ]
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "code": {
-                                  "const": "package_count_mismatch"
-                                },
-                                "expected": {
-                                  "type": "integer",
-                                  "minimum": -9007199254740991,
-                                  "maximum": 9007199254740991
-                                },
-                                "given": {
-                                  "type": "integer",
-                                  "minimum": -9007199254740991,
-                                  "maximum": 9007199254740991
-                                }
-                              },
-                              "required": [
-                                "code",
-                                "expected",
-                                "given"
                               ]
                             },
                             {

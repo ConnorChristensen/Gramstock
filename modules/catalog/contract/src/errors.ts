@@ -34,6 +34,10 @@ export const CatalogError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("membership_loop"), category_id: FoodId, member_id: FoodId }),
   /** B4: a loose product has no brand (it may have barcodes: a shop can label loose goods). */
   z.object({ code: z.literal("loose_product_has_no_brand"), food_id: FoodId }),
+  /** B3: a packaged product's barcode says how much one package holds. */
+  z.object({ code: z.literal("barcode_needs_amount"), food_id: FoodId }),
+  /** B4: a loose product's barcode has no amount; scanning it asks. */
+  z.object({ code: z.literal("loose_barcode_has_no_amount"), food_id: FoodId }),
   /** B3: the barcode already belongs to another product in the household. */
   z.object({ code: z.literal("barcode_taken"), barcode: Barcode, product_id: FoodId }),
   /** Rule 6.12: the row changed after the caller read it; `current_updated_at` is its version now. */

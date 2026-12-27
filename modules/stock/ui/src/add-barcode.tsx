@@ -1,7 +1,7 @@
 "use client";
 // An unknown barcode, from the scan screen (D3): give it to a product the household already has, or go and create one. The panel sits
-// at the end edge and fills a phone's screen. A barcode attached here adds one package per scan; a multipack's count is set on the
-// food's form (B3). The amount one package of this barcode holds can be typed here.
+// at the end edge and fills a phone's screen. A packaged product's barcode is attached with the amount one
+// package holds (B3); a loose product's has none (B4).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ORPCError } from "@orpc/client";
 import { ChevronDown } from "lucide-react";
@@ -17,6 +17,7 @@ import { Input } from "@gramstock/ui/components/input";
 import { parseAmount } from "./add-form.ts";
 import { useStockApi } from "./api.tsx";
 import { Field } from "./field.tsx";
+import { formatAmount } from "./format.ts";
 import type { Locale, StockMessages } from "./messages.ts";
 import { useProductName } from "./product-name.ts";
 
@@ -24,6 +25,7 @@ interface Choice {
   readonly id: FoodId;
   readonly name: string;
   readonly measure: Measure;
+  readonly loose: boolean;
   /** Name, size and brand (B19), as listed and as shown in the box once chosen. */
   readonly label: string;
   readonly search: string;
@@ -57,8 +59,8 @@ export function AddBarcodeDialog(props: AddBarcodeProps) {
     for (const view of foods.data ?? []) {
       if (view.kind === "product") {
         const { name, measure } = view.food;
-        const { brand, package_size: size } = view.product;
-        list.push({ id: view.food.id, name, measure, label: nameOf({ name, measure, brand, size }), search: foldText(`${name} ${brand ?? ""}`) });
+        const { brand, package_size: size, loose } = view.product;
+        list.push({ id: view.food.id, name, measure, loose, label: nameOf({ name, measure, brand, size }), search: foldText(`${name} ${brand ?? ""}`) });
       }
     }
     return list.sort((a, b) => a.label.localeCompare(b.label, locale));
@@ -68,8 +70,8 @@ export function AddBarcodeDialog(props: AddBarcodeProps) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [amount, setAmount] = useState("");
-  // Empty is no amount of its own (B3); anything else must be one.
-  const typed = amount.trim() === "" ? ({ ok: true, value: null } as const) : parseAmount(amount);
+  const needsAmount = chosen !== null && !chosen.loose;
+  const typed = needsAmount ? parseAmount(amount) : ({ ok: true, value: null } as const);
   const attach = useMutation(api.catalog.setBarcode.mutationOptions({ onSuccess: async () => { await queryClient.invalidateQueries(); props.onAttached(); } }));
   // The box shows the chosen product's label: that is not something to search for, so the whole list is offered again.
   const wanted = chosen === null ? foldText(text.trim()) : "";
@@ -114,7 +116,9 @@ export function AddBarcodeDialog(props: AddBarcodeProps) {
         </div>
         {attach.isSuccess ? (
           <>
-            <p role="status">{t("barcode_added", { name: chosen?.label ?? "" })}</p>
+            <p role="status">
+              {chosen !== null && typed.ok && typed.value !== null ? t("barcode_added_amount", { name: chosen.label, amount: formatAmount(typed.value, chosen.measure, locale) }) : t("barcode_added", { name: chosen?.label ?? "" })}
+            </p>
             <Button type="button" className="h-11" onClick={props.onClose}>{t("barcode_done")}</Button>
           </>
         ) : (
@@ -183,12 +187,15 @@ export function AddBarcodeDialog(props: AddBarcodeProps) {
                 ) : null}
               </div>
             </div>
-            {chosen === null ? null : (
-              <Field label={t("barcode_amount_label", { unit: chosen.measure === "g" ? t("unit_g") : t("unit_ml") })} hint={t("barcode_amount_hint")} status={typed.ok ? null : { text: t("add_amount_invalid"), tone: "error" }}>
-                <Input inputMode="decimal" value={amount} aria-invalid={!typed.ok} onChange={(event) => { setAmount(event.target.value); }} />
+            {needsAmount ? (
+              <Field required label={t("barcode_amount_label")} hint={t("barcode_amount_hint")} status={typed.ok || amount.trim() === "" ? null : { text: t("add_amount_invalid"), tone: "error" }}>
+                <div className="relative">
+                  <Input className="pe-9 text-end" inputMode="decimal" aria-required="true" value={amount} aria-invalid={!typed.ok && amount.trim() !== ""} onChange={(event) => { setAmount(event.target.value); }} />
+                  <span aria-hidden="true" className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground">{t(chosen.measure === "g" ? "symbol_g" : "symbol_ml")}</span>
+                </div>
               </Field>
-            )}
-            <Button type="button" className="h-11" disabled={chosen === null || !typed.ok || attach.isPending} onClick={() => { if (chosen !== null && typed.ok) { attach.mutate({ barcode, product_id: chosen.id, packages_per_scan: 1, amount: typed.value }); } }}>
+            ) : null}
+            <Button type="button" className="h-11" disabled={chosen === null || !typed.ok || attach.isPending} onClick={() => { if (chosen !== null && typed.ok) { attach.mutate({ barcode, product_id: chosen.id, amount: typed.value }); } }}>
               {t("barcode_attach")}
             </Button>
             <div className="flex flex-col gap-2 border-t pt-4">

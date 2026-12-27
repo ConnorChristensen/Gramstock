@@ -58,7 +58,6 @@ export function stockRefusalMessage(t: RecipesMessages, refusal: StockError, nam
     case "package_already_frozen":
     case "package_already_open":
     case "package_changed_since_added":
-    case "package_count_mismatch":
     case "package_id_in_use":
     case "package_not_found":
     case "package_not_frozen":

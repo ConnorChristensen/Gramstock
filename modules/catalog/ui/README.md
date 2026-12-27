@@ -30,7 +30,7 @@ How it behaves, and why:
 - **One save for the whole screen.** Nothing is sent until Save. Only the lines the form read are compared, so a category's other children and parents that were never shown are never touched. A card that is empty when Save is pressed is refused with a message on it (remove it or fill it). Switching the food to a product removes the cards inside it.
 - **Stock and nutrition are optional.** Without the stock API the dates and "not stocked" are left out, and without nutrition's the nutrition boxes.
 - **An empty nutrition box is unknown, not 0** (E6), and the form says so.
-- **A packaged product needs a package size** here, because stock refuses to add a package without one; the catalog itself allows none. A loose product has no brand, size or packages per scan (B4).
+- **A packaged product needs a package size** here, because stock refuses to add a package without one; the catalog itself allows none. With barcodes it is taken from their amounts and not asked (B3). A loose product has no brand, size or barcode amounts (B4).
 - **The measure is fixed once saved** (B14 is not built), shown as text on an edit.
 - **A new name is checked against the foods that exist** (`findDuplicates`, B15) after a pause in typing; matches are listed with links, and saving needs "This food is different". A category among a new product's matches is offered as its category instead, and saving needs a yes or a no. A failed check does not stop saving.
 

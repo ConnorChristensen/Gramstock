@@ -47,13 +47,13 @@ test("every package change publishes one stock.package.changed with the product;
   expect(events.every((event) => event.data["product_id"] === sauce)).toBe(true);
 });
 
-test("a multipack scan publishes one event per package, a scan-out one for the package it takes", async () => {
+test("a scan-in publishes an event for its package, a scan-out one for the package it takes", async () => {
   const fixture = newFixture();
   const cola = await makeProduct(fixture, "Test Cola 330 ml", { measure: "ml", size: 330 });
-  fixture.catalog.addBarcode(fixture.home, "4000000000006", cola, 3);
-  const ids = [newId(PackageId), newId(PackageId), newId(PackageId)];
-  const scan = () => fixture.stock.scanIn(fixture.home, { barcode: "4000000000006", ids, date: day("2026-09-01") });
-  expect(await published(fixture, scan)).toEqual(["stock.package.changed", "stock.package.changed", "stock.package.changed"]);
+  fixture.catalog.addBarcode(fixture.home, "4000000000006", cola);
+  const id = newId(PackageId);
+  const scan = () => fixture.stock.scanIn(fixture.home, { barcode: "4000000000006", id, date: day("2026-09-01") });
+  expect(await published(fixture, scan)).toEqual(["stock.package.changed"]);
   expect(await published(fixture, scan)).toEqual([]);
   const movement = newId(MovementId);
   const out = () => fixture.stock.scanOut(fixture.home, { movement_id: movement, product_id: cola });

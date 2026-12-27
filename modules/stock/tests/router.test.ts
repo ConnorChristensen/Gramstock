@@ -69,10 +69,10 @@ test("scanning in and out, with a barcode on the wire", async () => {
   const client = clientFor(fixture);
   const rice = await makeProduct(fixture, "Test Rice 500 g", { size: 500 });
   fixture.catalog.addBarcode(fixture.home, "4000000000001", rice);
-  const [scanned] = await client.scanIn({ barcode: "4000000000001", ids: [newId(PackageId)], date: day("2026-09-01") });
-  expect(scanned?.added_via).toBe("scan");
+  const scanned = await client.scanIn({ barcode: "4000000000001", id: newId(PackageId), date: day("2026-09-01") });
+  expect(scanned.added_via).toBe("scan");
   const out = await client.scanOut({ movement_id: newId(MovementId), product_id: rice });
-  expect<string | undefined>(out.id).toBe(scanned?.id);
+  expect<string | undefined>(out.id).toBe(scanned.id);
   expect(await client.inStockProducts({ among: [rice] })).toEqual([]);
 });
 

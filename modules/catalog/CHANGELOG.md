@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.11.0, breaking: barcodes have no `packages_per_scan`; a packaged product's barcode needs an `amount` and a loose product's takes none. The food form asks for the amount beside each barcode and takes the package size from them (B3, B4). Two migrations; existing barcodes get the product's package size.
 - Contract version 0.10.0: a barcode can have its own `amount` in g or ml, typed on the food form (B3). A new column, with a migration.
 - UI: the food list marks the products that lack a value, and has "All" and "Data gaps" filters, for a person with nutrition on (B11).
 - UI: a new food from a barcode has its label's values filled in, says when carbohydrate needs a look at the package, and keeps where it came from (B3, D3, L11).

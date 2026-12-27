@@ -29,7 +29,7 @@ test("scans in a known barcode with the printed date, then the next one, without
   const firstCode = uniqueBarcode();
   const secondCode = uniqueBarcode();
   await seedBarcode(await seedProduct(first), firstCode);
-  await seedBarcode(await seedProduct(second, "g"), secondCode, 2);
+  await seedBarcode(await seedProduct(second, "g"), secondCode, 750);
 
   await page.goto("/scan");
   // Localhost counts as secure, but the test browser has no camera: either way the screen says so and keeps the typed way open.
@@ -44,10 +44,9 @@ test("scans in a known barcode with the printed date, then the next one, without
 
   await typed.fill(secondCode);
   await page.getByRole("button", { name: t("scan_typed_submit") }).click();
-  await expect(page.getByText(t("scan_entry_packages", { count: 2 }))).toBeVisible();
   await page.getByLabel(new RegExp(`^${t("add_date_label")}`)).fill("010133");
   await page.getByRole("button", { name: t("scan_entry_add"), exact: true }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: second })).toHaveCount(2);
+  await expect(page.getByRole("listitem").filter({ hasText: second })).toHaveCount(1);
 
   await page.goto("/stock");
   await page.getByRole("searchbox", { name: t("search_label") }).fill(first);
@@ -150,6 +149,7 @@ test("an unknown barcode can be given to a product that already exists, which th
   await page.getByRole("listitem").filter({ hasText: code }).getByRole("button", { name: t("scan_unknown_add") }).click();
   await page.getByRole("combobox", { name: t("add_product_label") }).fill(name);
   await page.getByRole("option", { name: new RegExp(name) }).click();
+  await page.getByLabel(new RegExp(`^${t("barcode_amount_label")}`)).fill("500");
   await page.getByRole("button", { name: t("barcode_attach") }).click();
   await page.getByRole("button", { name: t("barcode_done") }).click();
 

@@ -14,7 +14,6 @@ import {
   ProductNameFormat,
   FoodName,
   FoodRecord,
-  PackagesPerScan,
   ProductBrand,
   ProductRecord,
   SettingKey,
@@ -87,8 +86,7 @@ export type MembershipInput = z.input<typeof MembershipInput>;
 export const SetBarcodeInput = z.object({
   barcode: Barcode,
   product_id: FoodId,
-  packages_per_scan: PackagesPerScan.default(PackagesPerScan.parse(1)),
-  /** In g or ml, the product's measure; left out or null, the barcode has none. */
+  /** In g or ml, the product's measure. A packaged product's barcode needs one; a loose product's takes none. */
   amount: z.number().nullable().default(null),
 });
 export type SetBarcodeInput = z.input<typeof SetBarcodeInput>;

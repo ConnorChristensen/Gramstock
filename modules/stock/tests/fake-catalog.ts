@@ -129,10 +129,10 @@ export class FakeCatalog implements CatalogForStock {
     this.foods.set(id, found.kind === "product" ? { kind: "product", food: archived, product: found.product } : { kind: "category", food: archived });
   }
 
-  addBarcode(context: RequestContext, code: string, product: FoodId, packagesPerScan = 1, amount: number | null = null): void {
+  addBarcode(context: RequestContext, code: string, product: FoodId, amount: number | null = null): void {
     this.barcodes.set(
       code,
-      BarcodeRecord.parse({ barcode: code, product_id: product, packages_per_scan: packagesPerScan, amount: amount === null ? null : gram.of(amount), created_at: STAMP, updated_at: STAMP }),
+      BarcodeRecord.parse({ barcode: code, product_id: product, amount: amount === null ? null : gram.of(amount), created_at: STAMP, updated_at: STAMP }),
     );
   }
 

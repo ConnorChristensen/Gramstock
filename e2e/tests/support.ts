@@ -157,8 +157,8 @@ export function uniqueBarcode(): string {
 }
 
 /** Gives a product a barcode, as scanning it would find it. */
-export async function seedBarcode(product: FoodId, barcode: string, packagesPerScan = 1): Promise<void> {
-  await catalog.setBarcode({ barcode, product_id: product, packages_per_scan: packagesPerScan });
+export async function seedBarcode(product: FoodId, barcode: string, amount = 1000): Promise<void> {
+  await catalog.setBarcode({ barcode, product_id: product, amount });
 }
 
 /** The row button of a food: its name may be followed by the package size and brand. */

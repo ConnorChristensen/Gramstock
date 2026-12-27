@@ -59,8 +59,6 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("package_size_unknown"), product_id: FoodId }),
   /** D18: a package with a fixed size can't hold more than it. */
   z.object({ code: z.literal("amount_exceeds_size"), package_id: PackageId }),
-  /** B3: the barcode adds `expected` packages per scan and `given` IDs were sent. */
-  z.object({ code: z.literal("package_count_mismatch"), expected: z.int(), given: z.int() }),
   /** D8: the product has no package to scan out. */
   z.object({ code: z.literal("no_package_to_remove"), product_id: FoodId }),
   /** Rule 6.12: a package changed after the deductions were planned, so they are planned again. */

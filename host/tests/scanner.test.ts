@@ -25,7 +25,7 @@ async function setup() {
   const context = await contextOf();
   const id = newId(FoodId);
   await catalog.createFood(context, { kind: "product", id, name: "Test Milk 1 L", measure: "ml", package_size: 1000 });
-  await catalog.setBarcode(context, { barcode: CODE, product_id: id });
+  await catalog.setBarcode(context, { barcode: CODE, product_id: id, amount: 1000 });
 
   await stock.setFoodShelfLife(context, { food_id: id, expected_updated_at: null, date_type: "best_before" });
   const send = (method: string, path: string, body?: unknown, type = "application/json") =>
@@ -55,7 +55,7 @@ test("a scan-in with no default waits for its date until a screen dismisses it, 
   const { scan, state, send, live } = await setup();
   expect((await scan()).outcome).toMatchObject({ kind: "waiting", product: { name: "Test Milk 1 L" } });
   const [waiting] = (await state()).waiting;
-  expect(waiting?.ids).toHaveLength(1);
+  expect(waiting?.package_id).toBeString();
   expect(await live()).toHaveLength(0);
   await send("DELETE", `/waiting/${waiting?.id ?? ""}`);
   expect((await state()).waiting).toHaveLength(0);

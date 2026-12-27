@@ -43,7 +43,7 @@ import { FoodShelfLifeRecord } from "./records.ts";
 import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire, StockOnWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.10.0";
+export const STOCK_CONTRACT_VERSION = "0.11.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -93,7 +93,6 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
     case "amount_required":
     case "amount_not_allowed":
     case "package_size_unknown":
-    case "package_count_mismatch":
     case "no_package_to_remove":
     case "deduction_exceeds_package":
       return "REFUSED";
@@ -139,9 +138,9 @@ export const stockContract = {
     .input(AddPackagesInput)
     .output(z.array(PackageWire)),
   scanIn: procedure
-    .route({ method: "POST", path: "/scan-in", tags, summary: "Scan a barcode in: one package, or as many as the barcode says (D1, B3). One ID per package." })
+    .route({ method: "POST", path: "/scan-in", tags, summary: "Scan a barcode in: one package of the barcode's amount (D1, B3). The caller chooses the ID." })
     .input(ScanInInput)
-    .output(z.array(PackageWire)),
+    .output(PackageWire),
 
   openPackage: procedure
     .route({ method: "POST", path: "/packages/{package_id}/open", tags, summary: "Open a package (D5). Repeat-safe by movement_id." })

@@ -124,8 +124,8 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
     const wanted = new Set(form.barcodes.map((barcode) => barcode.code));
     for (const barcode of form.barcodes) {
       const before = had.get(barcode.code);
-      if (before === undefined || before.packages_per_scan !== barcode.perScan || before.amount !== barcode.amount) {
-        await catalog.setBarcode.call({ barcode: barcode.code, product_id: id, packages_per_scan: barcode.perScan, amount: barcode.amount });
+      if (before === undefined || before.amount !== barcode.amount) {
+        await catalog.setBarcode.call({ barcode: barcode.code, product_id: id, amount: barcode.amount });
       }
     }
     for (const barcode of original?.barcodes ?? []) {

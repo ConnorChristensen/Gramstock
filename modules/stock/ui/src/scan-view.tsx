@@ -51,10 +51,10 @@ interface Unknown {
   readonly mode: Mode;
 }
 
-/** A known barcode waiting for its date or amount: the package IDs are chosen once, so Add pressed twice adds once. */
+/** A known barcode waiting for its date or amount: the package ID is chosen once, so Add pressed twice adds once. */
 interface Entry {
   readonly match: BarcodeMatchWire;
-  readonly ids: readonly PackageId[];
+  readonly packageId: PackageId;
 }
 
 /** A short beep when a scan was taken (D2). Not every browser lets a page make sound, and a missing beep is not an error. */
@@ -144,15 +144,15 @@ export function ScanView(props: ScanViewProps) {
         const name = nameOf({ name: match.product.food.name, measure: match.product.food.measure, brand, size });
         const measure = match.product.food.measure;
         if (mode === "in") {
-          const ids = Array.from({ length: match.barcode.packages_per_scan }, () => newId(PackageId));
+          const packageId = newId(PackageId);
           try {
-            await scanIn.mutateAsync({ barcode: match.barcode.barcode, ids, amount: null, date: null });
+            await scanIn.mutateAsync({ barcode: match.barcode.barcode, id: packageId, amount: null, date: null });
           } catch (error) {
             const refusal = stockErrorOf(error);
             if (refusal === null || !needsTyping(refusal.code)) {
               throw error;
             }
-            setEntry({ match, ids });
+            setEntry({ match, packageId });
             return;
           }
           await refresh();
@@ -184,7 +184,7 @@ export function ScanView(props: ScanViewProps) {
   // The oldest scan-in from a phone that still needs its date or amount; an entry opened here goes first.
   const waiting = phone?.waiting[0];
   const waitingMatch = useQuery({ ...api.catalog.findByBarcode.queryOptions({ input: { barcode: waiting?.barcode ?? "" } }), enabled: waiting !== undefined });
-  const waitingEntry: Entry | null = waiting === undefined || waitingMatch.data === undefined || waitingMatch.data === null ? null : { match: waitingMatch.data, ids: waiting.ids };
+  const waitingEntry: Entry | null = waiting === undefined || waitingMatch.data === undefined || waitingMatch.data === null ? null : { match: waitingMatch.data, packageId: waiting.package_id };
 
   // What phone scans did since the screen opened. Those from before are not repeated here.
   const shown = useRef<Set<string> | null>(null);
@@ -284,7 +284,7 @@ export function ScanView(props: ScanViewProps) {
         <div className="flex min-w-0 flex-col gap-4">
           {entry === null ? null : (
             <EntryForm
-              key={entry.ids[0]}
+              key={entry.packageId}
               entry={entry}
               locale={locale}
               order={order}
@@ -297,7 +297,7 @@ export function ScanView(props: ScanViewProps) {
                 last.current = null;
               }}
               onSkip={() => { setEntry(null); }}
-              send={(input) => scanIn.mutateAsync({ barcode: entry.match.barcode.barcode, ids: [...entry.ids], ...input })}
+              send={(input) => scanIn.mutateAsync({ barcode: entry.match.barcode.barcode, id: entry.packageId, ...input })}
             />
           )}
           {entry !== null || waiting === undefined ? null : waitingEntry === null ? (
@@ -320,7 +320,7 @@ export function ScanView(props: ScanViewProps) {
                 await dismiss(waiting.id);
               }}
               onSkip={() => { void dismiss(waiting.id); }}
-              send={(input) => scanIn.mutateAsync({ barcode: waiting.barcode, ids: [...waiting.ids], ...input })}
+              send={(input) => scanIn.mutateAsync({ barcode: waiting.barcode, id: waiting.package_id, ...input })}
             />
           )}
           {log.length === 0 ? null : (
@@ -395,7 +395,7 @@ interface EntryProps {
   /** False until the household's date order was read: adding waits rather than reading digits in a guessed order (C6). */
   readonly ready: boolean;
   readonly t: ReturnType<typeof stockMessages>;
-  readonly send: (input: { amount: number | null; date: string | null }) => Promise<readonly unknown[]>;
+  readonly send: (input: { amount: number | null; date: string | null }) => Promise<unknown>;
   readonly onDone: () => Promise<void>;
   readonly onSkip: () => void;
 }
@@ -459,7 +459,6 @@ function EntryForm(props: EntryProps) {
       }}
     >
       <p className="font-medium">{nameOf({ name: product.food.name, measure: product.food.measure, brand: product.product.brand, size: scanned ?? product.product.package_size })}</p>
-      {entry.ids.length > 1 ? <p className="text-sm text-muted-foreground">{t("scan_entry_packages", { count: entry.ids.length })}</p> : null}
       {failure === null ? null : (
         <Alert variant="destructive">
           <AlertDescription>{failure}</AlertDescription>

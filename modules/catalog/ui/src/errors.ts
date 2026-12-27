@@ -81,6 +81,10 @@ export function errorMessage(t: CatalogMessages, error: unknown): string {
       return t("error_settings_changed_since_read");
     case "loose_product_has_no_brand":
       return t("error_loose_product_has_no_brand");
+    case "barcode_needs_amount":
+      return t("error_amount_invalid");
+    case "loose_barcode_has_no_amount":
+      return t("error_loose_barcode_has_no_amount");
     case "barcode_taken":
       return t("error_barcode_taken", { barcode: refusal.barcode });
     case "changed_since_read":

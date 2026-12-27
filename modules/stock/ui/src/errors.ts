@@ -69,8 +69,6 @@ export function refusalMessage(t: StockMessages, refusal: StockError): string {
       return t("error_amount_not_allowed");
     case "package_size_unknown":
       return t("error_package_size_unknown");
-    case "package_count_mismatch":
-      return t("error_package_count_mismatch");
     case "no_package_to_remove":
       return t("error_no_package_to_remove");
     case "shelf_life_changed_since_read":

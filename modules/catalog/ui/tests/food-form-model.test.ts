@@ -1,6 +1,6 @@
 // What is typed into the food form, read into values: every failure is a code, nothing is guessed.
 import { expect, test } from "bun:test";
-import { emptyForm, hasShelfLife, parseDays, parsePerScan, parseSize, readForm, type FormState } from "../src/food-form-model.ts";
+import { emptyForm, hasShelfLife, parseDays, parseSize, readForm, type FormState } from "../src/food-form-model.ts";
 
 const valid: FormState = { ...emptyForm("product"), name: "  Test Milk 1 L ", measure: "ml", packageSize: "1000" };
 
@@ -42,14 +42,6 @@ test("a form reads each shelf life in its own unit and always yields days", () =
   expect(errorsOf({ ...valid, sealedDays: "200", units: { ...valid.units, sealed: "years" } })).toEqual({ sealed: "days_invalid" });
 });
 
-test("packages per scan is a whole number of one or more, and empty means one", () => {
-  expect(parsePerScan("")).toEqual({ ok: true, value: 1 });
-  expect(parsePerScan("6")).toEqual({ ok: true, value: 6 });
-  for (const bad of ["0", "1.5", "-2", "six"]) {
-    expect(parsePerScan(bad)).toEqual({ ok: false, error: "per_scan_invalid" });
-  }
-});
-
 test("a product is read with its name trimmed and its size as a number", () => {
   const result = readForm(valid);
   expect(result.ok && result.value).toMatchObject({ name: "Test Milk 1 L", brand: null, packageSize: 1000, barcodes: [], notStocked: false });
@@ -68,19 +60,29 @@ test("a loose product and a category need no size, and a loose product's brand i
   expect(category.ok && category.value).toMatchObject({ name: "Test Dairy", packageSize: null, barcodes: [] });
 });
 
-test("barcodes are trimmed, kept apart and have a count of packages per scan", () => {
-  const row = (key: string, code: string, perScan = "1", amount = "") => ({ key, code, perScan, amount });
-  const result = readForm({ ...valid, barcodes: [row("a", " 4000 "), row("b", "4001", "6")] });
-  expect(result.ok && result.value.barcodes).toEqual([{ code: "4000", perScan: 1, amount: null }, { code: "4001", perScan: 6, amount: null }]);
+test("barcodes are trimmed, kept apart and each have an amount", () => {
+  const row = (key: string, code: string, amount = "100") => ({ key, code, amount });
+  const result = readForm({ ...valid, barcodes: [row("a", " 4000 "), row("b", "4001", "450,5")] });
+  expect(result.ok && result.value.barcodes).toEqual([{ code: "4000", amount: 100 }, { code: "4001", amount: 450.5 }]);
   expect(errorsOf({ ...valid, barcodes: [row("a", "40 00"), row("b", ""), row("c", "x".repeat(65))] })).toEqual({ "barcode:a": "barcode_invalid", "barcode:b": "barcode_invalid", "barcode:c": "barcode_invalid" });
   expect(errorsOf({ ...valid, barcodes: [row("a", "4000"), row("b", "4000")] })).toEqual({ "barcode:b": "barcode_repeated" });
-  expect(errorsOf({ ...valid, barcodes: [row("a", "4000", "0")] })).toEqual({ "per_scan:a": "per_scan_invalid" });
-  expect(errorsOf({ ...valid, barcodes: [row("a", "4000", "1", "0")] })).toEqual({ "amount:a": "amount_invalid" });
+  expect(errorsOf({ ...valid, barcodes: [row("a", "4000", ""), row("b", "4001", "0")] })).toEqual({ "amount:a": "amount_invalid", "amount:b": "amount_invalid" });
 });
 
-test("a loose product's barcode adds one package and its count box is ignored", () => {
-  const result = readForm({ ...valid, loose: true, barcodes: [{ key: "a", code: "4000", perScan: "nonsense", amount: "450,5" }] });
-  expect(result.ok && result.value.barcodes).toEqual([{ code: "4000", perScan: 1, amount: 450.5 }]);
+test("with barcodes the package size comes from their amounts, keeping the one it had while a barcode has it", () => {
+  const rows = [{ key: "a", code: "4000", amount: "500" }, { key: "b", code: "4001", amount: "750" }];
+  const sizeFor = (packageSize: string) => {
+    const result = readForm({ ...valid, packageSize, barcodes: rows });
+    return result.ok ? result.value.packageSize : null;
+  };
+  expect(sizeFor("")).toBe(500);
+  expect(sizeFor("750")).toBe(750);
+  expect(sizeFor("999")).toBe(500);
+});
+
+test("a loose product's barcodes have no amount", () => {
+  const result = readForm({ ...valid, loose: true, barcodes: [{ key: "a", code: "4000", amount: "nonsense" }] });
+  expect(result.ok && result.value.barcodes).toEqual([{ code: "4000", amount: null }]);
 });
 
 test("shelf life is read per setting, and a food with none set has no row to write", () => {

@@ -17,8 +17,7 @@ export const DAYS_PER_UNIT: Readonly<Record<ShelfUnit, number>> = { days: 1, mon
 export interface BarcodeRow {
   readonly key: string;
   readonly code: string;
-  readonly perScan: string;
-  /** B3: g or ml per package; "" means the product's package size. */
+  /** B3: g or ml in one package. A loose product's barcodes have none, so what is typed is ignored. */
   readonly amount: string;
 }
 
@@ -107,19 +106,6 @@ export function parseDays(text: string, unit: ShelfUnit = "days"): FieldResult<n
   return days <= MAX_DAYS ? { ok: true, value: days } : { ok: false, error: "days_invalid" };
 }
 
-/** How many packages one scan adds: a whole number of 1 or more; empty means 1. */
-export function parsePerScan(text: string): FieldResult<number, "per_scan_invalid"> {
-  const trimmed = text.trim();
-  if (trimmed === "") {
-    return { ok: true, value: 1 };
-  }
-  if (!/^\d{1,4}$/u.test(trimmed)) {
-    return { ok: false, error: "per_scan_invalid" };
-  }
-  const count = Number(trimmed);
-  return count >= 1 ? { ok: true, value: count } : { ok: false, error: "per_scan_invalid" };
-}
-
 export type FormErrorCode =
   | "name_required"
   | "name_too_long"
@@ -129,12 +115,11 @@ export type FormErrorCode =
   | "density_invalid"
   | "barcode_invalid"
   | "barcode_repeated"
-  | "per_scan_invalid"
   | "amount_invalid"
   | "days_invalid"
   | "slot_empty";
 
-/** The problems found, by field: `name`, `brand`, `size`, `density`, `sealed`, `opened`, `frozen`, `thawed`, and `barcode:<key>`, `per_scan:<key>` or `amount:<key>` for a barcode row. */
+/** The problems found, by field: `name`, `brand`, `size`, `density`, `sealed`, `opened`, `frozen`, `thawed`, and `barcode:<key>` or `amount:<key>` for a barcode row. */
 export type FormErrors = Readonly<Record<string, FormErrorCode>>;
 
 export interface ShelfLifeValues {
@@ -152,7 +137,7 @@ export interface ParsedForm {
   readonly brand: string | null;
   readonly packageSize: number | null;
   readonly density: number | null;
-  readonly barcodes: readonly { readonly code: string; readonly perScan: number; readonly amount: number | null }[];
+  readonly barcodes: readonly { readonly code: string; readonly amount: number | null }[];
   readonly shelfLife: ShelfLifeValues;
   readonly notStocked: boolean;
 }
@@ -183,25 +168,12 @@ export function readForm(state: FormState): { readonly ok: true; readonly value:
   if (brand.length > MAX_NAME) {
     errors["brand"] = "brand_too_long";
   }
-  let packageSize: number | null = null;
-  if (packaged) {
-    const size = parseSize(state.packageSize);
-    if (!size.ok) {
-      errors["size"] = size.error;
-    } else if (size.value === null) {
-      // Stock cannot add a package of a product with no size, so the form asks for it here.
-      errors["size"] = "size_required";
-    } else {
-      packageSize = size.value;
-    }
-  }
-
   const density = parseDensity(state.density);
   if (!density.ok) {
     errors["density"] = density.error;
   }
 
-  const barcodes: { code: string; perScan: number; amount: number | null }[] = [];
+  const barcodes: { code: string; amount: number | null }[] = [];
   if (isProduct) {
     const seen = new Set<string>();
     for (const row of state.barcodes) {
@@ -215,18 +187,34 @@ export function readForm(state: FormState): { readonly ok: true; readonly value:
         continue;
       }
       seen.add(code);
-      // A loose product's scan asks for an amount, so how many packages a scan adds means nothing (B4).
-      const perScan = state.loose ? { ok: true, value: 1 } as const : parsePerScan(row.perScan);
-      if (!perScan.ok) {
-        errors[`per_scan:${row.key}`] = perScan.error;
+      // A loose product's scan asks how much (B4); a packaged one's barcode says it (B3).
+      if (state.loose) {
+        barcodes.push({ code, amount: null });
         continue;
       }
       const amount = parseSize(row.amount);
-      if (!amount.ok) {
+      if (!amount.ok || amount.value === null) {
         errors[`amount:${row.key}`] = "amount_invalid";
         continue;
       }
-      barcodes.push({ code, perScan: perScan.value, amount: amount.value });
+      barcodes.push({ code, amount: amount.value });
+    }
+  }
+
+  // Stock cannot add a package by hand with no size, so a packaged product has one: typed, or with barcodes taken from their
+  // amounts, keeping the one it had if a barcode still has it.
+  let packageSize: number | null = null;
+  if (packaged) {
+    const size = parseSize(state.packageSize);
+    if (state.barcodes.length > 0) {
+      const had = size.ok && barcodes.some((row) => row.amount === size.value) ? size.value : null;
+      packageSize = had ?? barcodes[0]?.amount ?? null;
+    } else if (!size.ok) {
+      errors["size"] = size.error;
+    } else if (size.value === null) {
+      errors["size"] = "size_required";
+    } else {
+      packageSize = size.value;
     }
   }
 

@@ -10,7 +10,7 @@ const UNKNOWN = "4009999999999";
 
 async function scanIn(fixture: Fixture, code = CODE): Promise<PackageId> {
   const id = newId(PackageId);
-  await fixture.stock.scanIn(fixture.home, { barcode: code, ids: [id], date: day("2026-09-01") });
+  await fixture.stock.scanIn(fixture.home, { barcode: code, id, date: day("2026-09-01") });
   return id;
 }
 

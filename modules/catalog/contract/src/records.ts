@@ -40,10 +40,6 @@ export const Barcode = z
   .brand<"Barcode">();
 export type Barcode = z.infer<typeof Barcode>;
 
-/** B3: how many packages one scan adds; a multipack's outer barcode has more than 1. */
-export const PackagesPerScan = z.int().min(1).brand<"PackagesPerScan">();
-export type PackagesPerScan = z.infer<typeof PackagesPerScan>;
-
 /** A setting that can flow down the tree, namespaced by module: `catalog.density`, `stock.shelf_life` (ERD section 7). */
 export const SettingKey = z
   .string()
@@ -102,8 +98,7 @@ export type MembershipRecord = z.infer<typeof MembershipRecord>;
 export const BarcodeRecord = z.object({
   barcode: Barcode,
   product_id: FoodId,
-  packages_per_scan: PackagesPerScan,
-  /** B3: the size of each package this barcode adds, in the product's measure; null means the product's package size. */
+  /** B3: the size of the package a scan of this barcode adds, in the product's measure; null for a loose product (B4). */
   amount: z.union([Grams, Millilitres]).nullable().default(null),
   created_at: Timestamp,
   updated_at: Timestamp,

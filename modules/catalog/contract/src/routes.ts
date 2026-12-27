@@ -33,7 +33,7 @@ import { ExternalRefRecord, InheritanceChoiceRecord, MembershipRecord } from "./
 import { AncestorWire, BarcodeMatchWire, BarcodeWire, DensityViewWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.10.0";
+export const CATALOG_CONTRACT_VERSION = "0.11.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -66,6 +66,8 @@ export function refusalNameOf(error: CatalogError): keyof typeof catalogRefusals
     case "not_a_dish":
     case "membership_loop":
     case "loose_product_has_no_brand":
+    case "barcode_needs_amount":
+    case "loose_barcode_has_no_amount":
     case "not_an_ancestor":
       return "REFUSED";
   }
@@ -138,7 +140,7 @@ export const catalogContract = {
     .output(z.array(FoodViewWire)),
 
   setBarcode: procedure
-    .route({ method: "PUT", path: "/barcodes/{barcode}", tags, summary: "Give a product a barcode, or change its packages per scan and amount (B3). Repeat-safe." })
+    .route({ method: "PUT", path: "/barcodes/{barcode}", tags, summary: "Give a product a barcode, or change its amount (B3). Repeat-safe." })
     .input(SetBarcodeInput)
     .output(BarcodeWire),
   removeBarcode: procedure.route({ method: "DELETE", path: "/barcodes/{barcode}", tags, summary: "Remove a barcode. Repeat-safe." }).input(BarcodeInput).output(Done),

@@ -18,7 +18,7 @@ Looks a barcode up on [Open Food Facts](https://world.openfoodfacts.org) and ans
 - **Nutrition** (B3, L11): see below.
 - **Volunteer data is not trusted:** the household always confirms the suggestion, because names and sizes are typed in by volunteers (an unrelated word was seen as `product_name` on a product whose `product_name_en` was right).
 - **Barcodes that aren't 6 to 14 digits** are not sent; they answer "not found".
-- **Not done:** multipack detection (B3: Open Food Facts doesn't say, so the household sets the packages per scan), category suggestions from `category_tags` (D3), shelf lives (C).
+- **Not done:** category suggestions from `category_tags` (D3), shelf lives (C).
 
 ## Nutrition
 [Which values are suggested](../../docs/decisions/foods.md#2026-12-26-which-open-food-facts-nutrition-values-are-suggested), as read from API v3.6 on 2026-12-26 (its `nutriments` came back empty; the data is in `nutrition`):

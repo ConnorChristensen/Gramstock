@@ -113,10 +113,10 @@ test("a barcode lookup returns the product with its amount on the wire, or null"
   const client = clientFor(fixture);
   const product = newId(FoodId);
   await client.createFood({ kind: "product", id: product, name: "Test Rice", measure: "g", package_size: 500 });
-  await client.setBarcode({ barcode: "4000000000001", product_id: product, packages_per_scan: 2 });
+  await client.setBarcode({ barcode: "4000000000001", product_id: product, amount: 100 });
   const found = await client.findByBarcode({ barcode: "4000000000001" });
   expect(BarcodeMatchWire.nullable().parse(found)).toEqual(found);
-  expect<number | undefined>(found?.barcode.packages_per_scan).toBe(2);
+  expect<number | null | undefined>(found?.barcode.amount).toBe(100);
   expect(found?.product.kind === "product" && found.product.product.package_size).toBe(500);
   expect(await client.findByBarcode({ barcode: "9999" })).toBeNull();
 });

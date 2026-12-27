@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock stock",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "servers": [
     {
@@ -422,29 +422,6 @@
             "required": [
               "code",
               "package_id"
-            ]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
-                "const": "package_count_mismatch"
-              },
-              "expected": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "given": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": [
-              "code",
-              "expected",
-              "given"
             ]
           },
           {
@@ -5607,7 +5584,7 @@
     "/scan-in": {
       "post": {
         "operationId": "scanIn",
-        "summary": "Scan a barcode in: one package, or as many as the barcode says (D1, B3). One ID per package.",
+        "summary": "Scan a barcode in: one package of the barcode's amount (D1, B3). The caller chooses the ID.",
         "tags": [
           "stock"
         ],
@@ -5621,14 +5598,9 @@
                   "barcode": {
                     "type": "string"
                   },
-                  "ids": {
-                    "type": "array",
-                    "minItems": 1,
-                    "maxItems": 100,
-                    "items": {
-                      "type": "string",
-                      "format": "uuid"
-                    }
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
                   },
                   "amount": {
                     "anyOf": [
@@ -5656,7 +5628,7 @@
                 },
                 "required": [
                   "barcode",
-                  "ids"
+                  "id"
                 ]
               }
             }
@@ -5668,10 +5640,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Package"
-                  }
+                  "$ref": "#/components/schemas/Package"
                 }
               }
             }
