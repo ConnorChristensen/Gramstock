@@ -4,6 +4,13 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-27: A barcode can carry its own amount
+- **Decision:** a barcode may have an amount in g or ml. A scan adds that amount per package; with none it adds the product's package size, or asks for the amount of a loose product (B3, D1). The product keeps one package size.
+- **Alternatives:** one product per size, gathered in a category; asking for the amount at every scan.
+- **Why:** shops sell the same commodity, such as Brussels sprouts, in different sizes under their own barcodes. To the household it is one food with one set of nutrients, so separate products would mean entering it again for each size, and asking at every scan means typing what the barcode already says.
+- **Given up:** a product's name and stock row show the product's own package size, which may not be that of the packages on the shelf, and the sizes under one product share its brand and nutrition.
+- **Affects:** B3, B4, D1, D3, `catalog_barcode`.
+
 ## 2026-12-27: A category with a new product's name is offered as its category
 - **Decision:** when a new product's name matches a category (B15), the form says the category exists and asks whether to put the product in it, instead of warning that the food already exists. Saving waits for a yes or a no.
 - **Alternatives:** the duplicate warning for categories too; adding the product to the category without asking; an offer that can be ignored.

@@ -20,12 +20,12 @@ A category can contain products and other categories, **to any depth**, and any 
 ### B3. What a product carries
 **M** · For: [Organiser], [Nutrition tracker]
 
-Products carry nutrition per 100 g / 100 ml (kcal, protein, carbs, fat, fibre, sugars, saturated fat, salt), a **package size**, and barcodes (a product can have several, and a **multipack's outer barcode adds several packages at once**: scanning a 6-pack of cans adds six cans). They are pre-filled from **Open Food Facts** after confirming; values it worked out from the ingredient list aren't used ([decision](../../decisions/foods.md#2026-12-26-which-open-food-facts-nutrition-values-are-suggested)). A nutrient left empty is unknown (E6). The food form shows nutrition only to people who have it on (A4).
+Products carry nutrition per 100 g / 100 ml (kcal, protein, carbs, fat, fibre, sugars, saturated fat, salt), a **package size**, and barcodes (a product can have several, and a **multipack's outer barcode adds several packages at once**: scanning a 6-pack of cans adds six cans). **A barcode can have its own amount** in g or ml, used instead of the package size for each package it adds, so one product covers the sizes different shops sell ([decision](../../decisions/foods.md#2026-12-27-a-barcode-can-carry-its-own-amount)). *Example:* "Brussels sprouts" with a barcode for 500 g and another for 750 g: whichever is scanned adds that much. They are pre-filled from **Open Food Facts** after confirming; values it worked out from the ingredient list aren't used ([decision](../../decisions/foods.md#2026-12-26-which-open-food-facts-nutrition-values-are-suggested)). A nutrient left empty is unknown (E6). The food form shows nutrition only to people who have it on (A4).
 
 ### B4. Loose products
 **M** · For: [Organiser], [Nutrition tracker]
 
-**Loose products** with no brand (bananas, chicken breast from the butcher, rice from a bulk bin) are products too; they **may have barcodes**, since a shop can label loose goods, and scanning one asks for the amount (D1). They have one exact set of nutrients like any product; search Open Food Facts and **USDA FoodData Central** by name and use a result for nutrition, after confirming.
+**Loose products** with no brand (bananas, chicken breast from the butcher, rice from a bulk bin) are products too; they **may have barcodes**, since a shop can label loose goods. Scanning one adds the barcode's amount (B3), and asks for the amount when it has none (D1). They have one exact set of nutrients like any product; search Open Food Facts and **USDA FoodData Central** by name and use a result for nutrition, after confirming.
 
 ### B5. A category's nutrition is a range
 **M** · For: [Nutrition tracker]
