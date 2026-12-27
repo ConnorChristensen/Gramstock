@@ -75,8 +75,6 @@ For a product and a storage state (sealed, opened, frozen, thawed):
 3. For each value on its own, leave out a category's value if a category inside it, on the way down to the product, sets that value too. Of what is left take the strictest: **date type** `use_by` over `best_before` over `none`, **days** the shortest, **usually frozen** false over true. Each value comes out with the category it is from, for the food form (C8).
 4. Where no category sets one: the date type is best before, it isn't usually frozen, and the days are unset. Until the reference table is built, unset days mean the date must be typed for a sealed or frozen package ([decisions/stock.md](../../decisions/stock.md)), and opening, freezing or thawing leaves it as it is.
 
-The reference table fills the settings of the category with the product's name (B2a, C3, C7).
-
 ## Open questions
 To settle when the shelf-life table is built, before its build script is written:
 1. **How FoodKeeper's fields map to `stock_shelf_life_reference`.** Its field structure hasn't been checked. Download the dataset, read its fields and agree the mapping first, including pantry vs fridge (above).

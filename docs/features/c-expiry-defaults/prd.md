@@ -22,7 +22,7 @@ Each category has four shelf-life defaults: **sealed**, **opened**, **frozen**, 
 ### C3. Defaults from a built-in shelf-life table
 **M** · For: [Organiser]
 
-Defaults come **pre-filled from a built-in shelf-life table** seeded from the USDA FoodKeeper dataset (public domain, about 650 food types). They fill the category with the product's name (B2a), matched from the product's Open Food Facts category or its name, and are shown for the user to confirm.
+Defaults come **pre-filled from a built-in shelf-life table** seeded from the USDA FoodKeeper dataset (public domain, about 650 food types). They fill one of the product's categories, matched from the product's Open Food Facts category or its name, and are shown for the user to confirm.
 
 ### C4. Household caution
 **M** · For: [Organiser]
@@ -32,7 +32,7 @@ Defaults come **pre-filled from a built-in shelf-life table** seeded from the US
 ### C5. Household overrides
 **M** · For: [Organiser]
 
-The household can override any default for a category; overrides stick and are used for every future package of the products inside, unless a category nearer them says otherwise. A product that needs its own is set on the category with its name (B2a).
+The household can override any default for a category; overrides stick and are used for every future package of the products inside, unless a category nearer them says otherwise. A product that needs its own goes in a category that sets them.
 
 ### C6. A printed date wins
 **M** · For: [Organiser], [Member]
@@ -52,7 +52,7 @@ Show where a default came from (FoodKeeper entry, group default, household overr
 ### C9. Learn defaults from use
 **L** (re-check before building) · For: [Organiser]
 
-Learn from use: if the household always types a different date for a product, offer to make it the default, on the category with its name.
+Learn from use: if the household always types a different date for a product, offer to make it the default, on one of its categories.
 
 ### C10. Contribute overrides
 **L** (re-check before building) · For: [Organiser]

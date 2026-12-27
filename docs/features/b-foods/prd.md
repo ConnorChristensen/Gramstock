@@ -17,12 +17,10 @@ The food list holds two kinds of **food**: **products**, the specific things you
 
 A category can contain products and other categories, **to any depth**, and any food can belong to **several** categories. The app prevents loops (a category can't end up inside itself).
 
-### B2a. Every product is in a category with its name
+### B2a. Every product is in at least one category
 **M** · For: [Organiser]
 
-**Every product is directly in a category that has its name,** ignoring case and extra spaces, and can be in any other categories too ([decision](../../decisions/foods.md#2026-12-27-every-product-is-in-a-category-with-its-name)). The app sees to it: saving a product puts it in that category, making the category, in the product's measure, if there is none. Products with one name (other brands or sizes) share it. So a product always has a category of its own to set its dates and shelf life on. **Recipes' dishes are the exception:** they are in "Leftovers" (E5a).
-
-While a product of its name is in it, the category can't be taken off that product, renamed or deleted. Renaming the product renames its category along with it if no other food is inside; otherwise the product moves to the category with the new name, and keeps its other categories. **Before saving a rename that moves it, the form says so,** naming the category it leaves and the one it joins, since its dates and shelf life can change.
+**Every product is in at least one category**, whichever the household likes, and can be in several ([decision](../../decisions/foods.md#2026-12-28-every-product-is-in-at-least-one-category)). A product with none isn't saved, its last category can't be taken off it, and a category that is some product's only one can't be deleted. **Recipes' dishes** are in "Leftovers" (E5a).
 
 ### B3. What a product carries
 **M** · For: [Organiser], [Nutrition tracker]
@@ -103,7 +101,7 @@ Show data gaps: foods missing nutrition, package sizes, density or food group, p
 
 Short of that, creating a food whose name matches an existing one after ignoring case, accents and word order, is a near-miss of it ("Cumin" / "Cumin ground", "Butter, unsalted" / "Unsalted butter"), or comes from the same Open Food Facts or USDA entry, shows those foods first, to use one or to confirm the new food is different. Packaged products whose brand or package size differ aren't warned about, as that is normal (B3).
 
-A **category** with a **product's** name isn't a duplicate of it: the product goes in it (B2a).
+A **category** that matches a new **product's** name isn't a duplicate of it. The app says the category exists and asks whether to put the product in it; saving waits for a yes or a no.
 
 ### B16. Categories are quick to make
 **M** · For: [Organiser]
@@ -113,12 +111,12 @@ A category is created **in place**, by typing its name wherever a food is chosen
 ### B17. One screen creates a food
 **M** · For: [Organiser]
 
-**One screen creates a food with everything it needs:** measure, package size, barcode, categories, nutrition, average unit weight, density and "not stocked", with the pre-filled values shown there to confirm. **Dates, shelf lives and keep-stocked are on a category's form only.** A product's form shows the dates and shelf lives it gets, and names the category each value comes from. It shows the category with the product's name among its categories (B2a), and takes in category cards added but not yet saved, and its link to change them opens the category in a new tab, so nothing typed is lost. **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step. While the food can't be saved, a line under Save says what is missing.
+**One screen creates a food with everything it needs:** measure, package size, barcode, categories, nutrition, average unit weight, density and "not stocked", with the pre-filled values shown there to confirm. **Dates, shelf lives and keep-stocked are on a category's form only.** A product's form shows the dates and shelf lives it gets, and names the category each value comes from. It takes in category cards added but not yet saved, and its link to change them opens the category in a new tab, so nothing typed is lost. **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step. While the food can't be saved, a line under Save says what is missing.
 
 ### B18. Delete a food
 **M** · For: [Organiser]
 
-A food can be **deleted** from its own screen, after one confirmation that says what stays and what goes. A category that holds a product of its name can't be deleted (B2a). **A deleted category's settings go with it** (dates, shelf life, minimum stock, density, average unit weight and food group): they stop applying to the foods that were in it, and packages keep the dates they have. A deleted food leaves the food list, the pickers and the scan screen's choices, and can't be edited or given packages. **Nothing that points at it breaks:** packages still on the shelf stay there and can be scanned out, and past days and cooks keep showing its name. Its barcodes stay taken, so scanning one says the product was deleted. The food is archived, not erased (ERD rule 6.3, [decision](../../decisions/foods.md#2026-12-22-deleting-a-food-archives-it-from-the-foods-own-screen-what-a-deleted-category-set-now-stops-applying)). A recipe's dish is the exception: it is renamed and deleted only from its recipe ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)).
+A food can be **deleted** from its own screen, after one confirmation that says what stays and what goes. A category that is some product's only one can't be deleted (B2a). **A deleted category's settings go with it** (dates, shelf life, minimum stock, density, average unit weight and food group): they stop applying to the foods that were in it, and packages keep the dates they have. A deleted food leaves the food list, the pickers and the scan screen's choices, and can't be edited or given packages. **Nothing that points at it breaks:** packages still on the shelf stay there and can be scanned out, and past days and cooks keep showing its name. Its barcodes stay taken, so scanning one says the product was deleted. The food is archived, not erased (ERD rule 6.3, [decision](../../decisions/foods.md#2026-12-22-deleting-a-food-archives-it-from-the-foods-own-screen-what-a-deleted-category-set-now-stops-applying)). A recipe's dish is the exception: it is renamed and deleted only from its recipe ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)).
 
 ### B19. How products are shown
 **M** · For: [Organiser], [Member]
