@@ -70,7 +70,7 @@ The requirement wins:
 ### Where the food form's designs disagree with the requirements
 The requirement wins:
 
-31. **Dates and shelf life** are described as for the products directly inside a category; they pass down to every product inside (C1, C2). "Dates" has best before chosen; a category can leave it not set. A product's form can say "No category yet" and doesn't show the category with its name being added (B2a).
+31. **Categories above a product:** its "From its categories" block doesn't name the category each value comes from (B17), and a product can show "No category yet" without the category that has its name (B2a). Where one of a product's categories is inside another, the design counts both, where the inner one overrules the outer (C1, C2).
 
 ### Built on the nutrition cards without a design
 - A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).
