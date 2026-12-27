@@ -48,6 +48,7 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ## 2026-12-24: Recipes are built before the shelf-life table and sign-in
 - **Decision:** after the pantry (catalog, stock, scanning), the next thing built is recipes and cooking from stock (E), without nutrition. The shelf-life table from FoodKeeper (C3, C4, C7, C8) and sign-in with the household (A) wait.
+- **Status:** the table is no longer to be built ([no built-in shelf-life table](stock.md#2026-12-28-there-is-no-built-in-shelf-life-table)).
 - **Alternatives:** the shelf-life table next, so that dates fill themselves; sign-in next, so that a second person can use the app under their own name; recipes with their nutrition.
 - **Why:** priorities changed. Recipe nutrition waits because the foods don't have the nutrient values it needs yet, and little has been done to make sure they will.
 - **Given up:** until the table exists, a food's date type and shelf lives are typed by hand. Until sign-in exists, Gramstock runs in development mode only and nothing can be recorded per person.

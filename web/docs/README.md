@@ -25,7 +25,7 @@ The product owner draws the screens in Claude Design ([decision](../../docs/deci
 ### When a design and the requirements disagree
 The PRDs decide what Gramstock does; the designs decide how it looks. A design that shows something no requirement describes, or that contradicts one, is a question for the owner before it is built. The answer changes the PRD or the design, and is recorded in [decisions/](../../docs/decisions/README.md). Known disagreements:
 
-1. **Expiry caution** in settings and first run is a number of days ("Expiring soon starts 5 days before"); C4 is a choice of cautious, typical or relaxed shelf lives, and no requirement sets when "expiring soon" starts.
+1. **Expiry caution** in settings and first run is a number of days ("Expiring soon starts 5 days before"), and no requirement sets when "expiring soon" starts.
 2. **Undo** on each line of the scan log and after a stock action has no requirement; D15's history is a later one. The Undo on the last hour's list is required (D16).
 3. **Targets in settings** are energy, protein, carbs and fat; I1 also has limits and two minima. They have no design ([24](#nutrition-without-a-design)).
 4. **The density margin** shows 10 % in settings; B8a's default is 15 %.
@@ -70,7 +70,7 @@ The requirement wins:
 ### Where the food form's designs disagree with the requirements
 The requirement wins:
 
-31. **Categories above a product:** its "From its categories" block doesn't name the category each value comes from (B17), and its "No category yet" state doesn't say a category is required (B2a). Where one of a product's categories is inside another, the design counts both, where the inner one overrules the outer (C1, C2).
+31. **Categories above a product:** its "From its categories" block doesn't name the category each value comes from (B17, C8), and its "No category yet" state doesn't say a category is required (B2a). Where one of a product's categories is inside another, the design counts both, where the inner one overrules the outer (C1, C2).
 
 ### Built on the nutrition cards without a design
 - A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).

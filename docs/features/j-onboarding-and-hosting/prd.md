@@ -10,7 +10,7 @@ The [host], who installs, upgrades and backs up the instance, and the [organiser
 ### J1. First run
 **M** · For: [Organiser]
 
-First run: create household, confirm its language and country (L2, taken from the device), choose expiry caution (C4), invite members, ask "track nutrition?" per person, then a guided first scan and first recipe.
+First run: create household, confirm its language and country (L2, taken from the device), invite members, ask "track nutrition?" per person, then a guided first scan and first recipe.
 
 ### J2. Helpful empty states
 **M** · For: [Organiser], [Member]

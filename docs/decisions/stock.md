@@ -4,6 +4,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-28: There is no built-in shelf-life table
+- **Decision:** shelf lives are only what the household sets on its categories; nothing fills them in. Where none applies, a sealed or frozen package needs a typed date (`date_required`), and opening, freezing or thawing leaves the date as it is.
+- **Alternatives:** a table from USDA FoodKeeper that fills them in, at a level of caution the household chooses, with rough defaults by food group for what it can't match.
+- **Why:** filling them in isn't needed: a household that doesn't want to set values product by product puts cautious ones on broad categories, which [cover everything inside](#2026-12-27-dates-and-shelf-life-belong-to-categories).
+- **Given up:** a new household types dates until it has set some shelf lives.
+- **Affects:** C3, C4, C7 and C10, which are dropped; C8; [C's ERD](../features/c-expiry-defaults/erd.md). Supersedes "Shelf life uses FoodKeeper's normal storage for each food" and "Until the shelf-life table exists, a package with no default needs a typed date".
+
 ## 2026-12-27: A keep-stocked minimum is an amount
 - **Decision:** a minimum is an amount in g or ml, on a category. There is no minimum in sealed packages.
 - **Alternatives:** an amount or a number of sealed packages.
@@ -16,7 +23,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Alternatives:** settings on products too, with the product's own value winning; settings that reach only the products directly inside, as the food form's designs say; exactly one direct category per product, so that nothing could disagree.
 - **Why:** a value is set in one place, once, as high up as it holds, and everything below it has it, so products are complete without settings of their own. A product that differs goes in a category that says so. One category per product would keep a dish from being both leftovers and pasta sauce, and not every pasta sauce is a leftover.
 - **Given up:** a value set high up reaches products nobody was thinking of. A product's dates are changed on a category's form, one step away from its own.
-- **Affects:** B6, B9, B16, B17, C1, C2, C3, C5, D1, D3, G3; `stock_food_shelf_life`, `stock_keep_stocked`, [ERD](../erd.md) section 7. Supersedes "A new product starts as best before" and "A food needs a date type before it can be stocked".
+- **Affects:** B6, B9, B16, B17, C1, C2, C5, D1, D3, G3; `stock_food_shelf_life`, `stock_keep_stocked`, [ERD](../erd.md) section 7. Supersedes "A new product starts as best before" and "A food needs a date type before it can be stocked".
 
 ## 2026-12-27: Where categories disagree, the strictest wins
 - **Decision:** a category's date type, shelf lives and "usually frozen" overrule those of a category it is inside. Of the values left, use by wins over best before and either over doesn't expire, the shortest shelf life counts, and not frozen wins over frozen. Each value is taken on its own, and nobody is asked to pick.
@@ -172,7 +179,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** until that table exists, a brand-new food needs a date type set (in the create form, B17) before its first package. `unknown_type` in the expiry list remains possible for packages whose food later lost its date type.
 - **Affects:** C1, C3, C7, D1, D14; refines the entry below on the interim `date_required` rule.
 
-## 2026-12-21: Until the shelf-life table exists, a package with no default needs a typed date
+## 2026-12-21: Until the shelf-life table exists, a package with no default needs a typed date (superseded by [no built-in table](#2026-12-28-there-is-no-built-in-shelf-life-table))
 - **Decision:** adding a package works out its date from the household's own shelf-life settings for the package's state (sealed, or frozen for a food usually frozen). If there is none and no date was typed, the add is refused with `date_required`; a typed date is accepted when the food has a date type (a food with none is refused, see the entry above). A food whose date type is "doesn't expire" needs no date and refuses a typed one. The rule goes when the table is built, because its group defaults then give every food something.
 - **Alternatives:** a placeholder date such as today + a fixed number of days; leaving the date empty and listing the package as "date unknown"; typing the table's values by hand.
 - **Why:** an invented default is a silent guess against the strict principle, and typing FoodKeeper values by hand is forbidden (code.md: reference data comes from a named source). A refusal is loud and costs one typed date, which is what the author does in Grocy anyway (4 of 5 purchases).
@@ -221,7 +228,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** a nullable package date that every expiry calculation must handle; a non-expiring food with a wrong date type gets no warnings.
 - **Affects:** C1, C6, D1, D14, PRD problem and goal 3.
 
-## 2026-12-19: Shelf life uses FoodKeeper's normal storage for each food
+## 2026-12-19: Shelf life uses FoodKeeper's normal storage for each food (superseded by [no built-in table](#2026-12-28-there-is-no-built-in-shelf-life-table))
 - **Decision:** the built-in table's sealed shelf life uses whichever of FoodKeeper's pantry or fridge times is the food's normal storage; opened uses the after-opening time.
 - **Alternatives:** a pantry/fridge choice per food; always the shorter time.
 - **Why:** simplicity: no storage locations, which the PRD left out.

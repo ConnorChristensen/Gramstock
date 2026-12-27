@@ -37,7 +37,7 @@
 | **Storage** | Each module defines a **storage port**: the reads and writes it needs, in its own terms. An adapter implements the port for one database and carries that database's table definitions and migrations. The database itself (a SQLite file, a Postgres server) isn't part of Gramstock: a self-hoster picks it with one setting (`DATABASE_URL`); a developer installs the adapter package they need. | The port interface, plus the logical tables in the feature ERDs. A new adapter must pass the module's storage test suite. |
 | **Backend** | Each module implements its business rules and exposes an HTTP API. A **host** process mounts whichever modules are installed. | The module's **contract** (oRPC routes and Zod schemas, published as OpenAPI) and **event schemas**. Any backend that passes the contract tests can replace a module, or the whole host. |
 | **UI** | Talks only to the public HTTP APIs. Never reads storage directly. The reference app renders pages on its server (Next.js), which calls the APIs like any other client. | The same contracts: TypeScript clients get their types from the contract package; any other client uses the OpenAPI file. The reference UI shows features only for the modules the host reports as installed. |
-| **Data sources** | Adapters for Open Food Facts, USDA FoodData Central and the FoodKeeper-derived shelf-life table. They suggest data; the user confirms; the result is written through the module APIs. | A small "lookup" interface per kind of source (product by barcode, food by name, shelf life by category). |
+| **Data sources** | Adapters for Open Food Facts and USDA FoodData Central. They suggest data; the user confirms; the result is written through the module APIs. | A small "lookup" interface per kind of source (product by barcode, food by name). |
 
 ## 3. Contracts
 The contracts are what holds Gramstock together. Everything else can be replaced.
@@ -58,7 +58,7 @@ Every table belongs to exactly **one** module, and only that module writes it. T
 |---|---|---|---|---|
 | **identity** | instance settings, users, credentials, households, people (members), invites | – | – | A, J |
 | **catalog** | the food list: foods (products and categories), memberships, barcodes, density, average unit weights, inheritance choices | identity | – | B |
-| **stock** | packages, movements, shortfalls, keep-stocked rules, shelf-life defaults and the built-in shelf-life table, household caution | catalog | – | B9, C, D |
+| **stock** | packages, movements, shortfalls, keep-stocked rules, shelf-life settings | catalog | – | B9, C, D |
 | **recipes** | recipes, ingredients, steps, tags, finished weights, containers, cooks (batches made) | catalog | stock (cookable now, leftovers first, deductions) | E |
 | **nutrition** | nutrients, nutrient values per food, people's nutrition settings and targets, the built-in guideline, food groups, day snapshots | catalog, identity | stock (ranges from what's in stock), recipes (recipe nutrition) | B3, B5, E4, F3, F6, F7, F10, F11, I |
 | **planner** | meal slots, plan entries, portions, default portion sizes | catalog, identity | recipes, stock, nutrition | F |
@@ -223,7 +223,6 @@ gramstock/
   host/                 mounts the installed modules; auth, routing, events, migrations
   web/                  the reference app shell: navigation, sign-in, and the installed modules' ui/
   e2e/                  end-to-end tests: Playwright against the real host and web app (`bun run test:e2e`), and the script that draws the design pictures
-  data/                 shelf-life table, with the script that builds it; the guideline and nutrients are in the nutrition module, USDA's foods in sources/usda-fdc/
   deploy/               container image, compose file, upgrade notes
 ```
 
@@ -324,7 +323,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 - Check `Intl.Locale` week info support in the target browsers; fall back to CLDR data from a pinned package if it's missing.
 
 ### Tools and scripts
-Build scripts, data-building scripts (FoodKeeper, the guideline) and tests are written in the project's typed languages, not shell. Configuration and data files (YAML, JSON) are validated against a schema in CI.
+Build scripts, data-building scripts (the guideline, nutrients) and tests are written in the project's typed languages, not shell. Configuration and data files (YAML, JSON) are validated against a schema in CI.
 
 ## 12. Running across processes: events, request context, workflows
 In the default host every module runs in one process. A host may run modules as separate services, and someone may run a Gramstock module next to their own code. The mechanisms below work the **same way in both setups**, so module code never knows which one it's in, and the multi-process setup isn't an untested special case.

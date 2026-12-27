@@ -22,7 +22,7 @@ Per-person targets, each optional: **kcal, protein, carbs and fat to aim for**, 
 ### I3. Food groups
 **M** · For: [Organiser], [Nutrition tracker]
 
-Food groups come from the built-in guideline (at launch only fruit and vegetables, which by WHO's definition excludes potatoes and other starchy roots); products and categories carry the tags (a tag on a category applies to everything inside it, B6). **Tags are pre-filled**, like shelf life (C3): from the food's Open Food Facts categories, its USDA food category, or words in its name in the household's language (L10). A pre-filled tag counts straight away, for foods already in the list too, and is marked unconfirmed until the household confirms or removes it; a removed tag stays removed. Fruit-and-veg flags (F7) say how many unconfirmed tags they rest on, and unconfirmed tags are listed with the data gaps (B11).
+Food groups come from the built-in guideline (at launch only fruit and vegetables, which by WHO's definition excludes potatoes and other starchy roots); products and categories carry the tags (a tag on a category applies to everything inside it, B6). **Tags are pre-filled**: from the food's Open Food Facts categories, its USDA food category, or words in its name in the household's language (L10). A pre-filled tag counts straight away, for foods already in the list too, and is marked unconfirmed until the household confirms or removes it; a removed tag stays removed. Fruit-and-veg flags (F7) say how many unconfirmed tags they rest on, and unconfirmed tags are listed with the data gaps (B11).
 
 ### I4. Target helper
 **L** (re-check before building) · For: [Nutrition tracker]

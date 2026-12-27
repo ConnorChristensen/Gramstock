@@ -59,7 +59,7 @@ Nutrient names, the guideline's rules and explanations, food groups, shelf-life 
 ### L10. Food data in the household's language
 **M** · For: [Organiser]
 
-A product from Open Food Facts takes its name in the household's language when there is one, otherwise another language, marked as such. Matching shelf life (C3) and food groups (I3) works whatever the language of the food's name: it uses Open Food Facts' language-neutral category codes first, then words in the household's language. Searching USDA for loose products (B4) works only in English; the app says so instead of returning nothing silently.
+A product from Open Food Facts takes its name in the household's language when there is one, otherwise another language, marked as such. Matching food groups (I3) works whatever the language of the food's name: it uses Open Food Facts' language-neutral category codes first, then words in the household's language. Searching USDA for loose products (B4) works only in English; the app says so instead of returning nothing silently.
 
 ### L11. Comparable nutrition labels
 **M** · For: [Nutrition tracker]

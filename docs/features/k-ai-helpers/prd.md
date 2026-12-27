@@ -30,7 +30,7 @@ Answer "how do I…" questions about the app, grounded in its own help pages.
 ### K4. Suggest a match
 **L** (re-check before building) · For: [Organiser]
 
-Suggest a FoodKeeper match or food group for foods the deterministic matching (C3, I3) couldn't place.
+Suggest a food group for foods the deterministic matching (I3) couldn't place.
 
 ### K5. Put the data right
 **L** (re-check before building) · For: [Organiser]

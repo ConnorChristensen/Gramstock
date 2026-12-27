@@ -97,7 +97,7 @@ Where a food's data was pre-filled from, so it can be refreshed or contributed b
 | source | enum(open_food_facts, usda_fdc) | |
 | external_id | text | barcode or FDC id |
 | name_language | text, null | the language of the name taken from the source, when it isn't the household's (L10) |
-| source_categories | json, null | e.g. Open Food Facts category tags, used to suggest categories (D3), shelf life (C3) and food group (I3) |
+| source_categories | json, null | e.g. Open Food Facts category tags, used to suggest categories (D3) and food group (I3) |
 | fetched_at | timestamp | |
 
 ### catalog_household_settings
