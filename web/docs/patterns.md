@@ -42,6 +42,11 @@ A suggested pick says where it is from ("Most of Yoghurt uses this") until it is
 
 **The editor** opens over the form, so nothing typed is lost, and saves by itself. The settings have a "Shelf lives" list, with how many products use each, that opens the same one. Editing one that products use says how many above Save, with "Save as a new shelf life" beside it. **Delete** asks what its products should use instead.
 
+## Estimated dates
+**Proposed** ([C11](../../docs/features/c-expiry-defaults/prd.md#c11-an-estimated-date-is-never-a-promise-that-food-is-safe)). It has no design yet.
+
+A worked-out date has the word "estimated" with it ("12 March, estimated"), read out by a screen reader too, never only a colour or a symbol. In a narrow table column "est." will do. No badge or colour says that food in date is good: only overdue and expired have one.
+
 ## Durations
 **Built, not reviewed** ([decision](../../docs/decisions/foods.md#2026-12-22-shelf-lives-can-be-typed-in-months-or-years-and-are-saved-as-days)).
 

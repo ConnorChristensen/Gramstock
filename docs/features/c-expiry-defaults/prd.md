@@ -10,7 +10,7 @@ The [organiser], who would otherwise type a date for most purchases (4 of every 
 ### C1. Date types
 **M** · For: [Organiser], [Member]
 
-Every product has a **date type**: **best before** (quality: past it the package is **overdue**, usually still fine, check it), **use by** (safety: past it the package is **expired**, bin it) or **doesn't expire** (spirits, salt, sugar, honey: packages have no date and never appear in expiry lists). Overdue and expired are shown differently everywhere. It comes with what the product picks (C2).
+Every product has a **date type**: **best before** (quality: past it the package is **overdue**: check it), **use by** (safety: past it the package is **expired**, bin it) or **doesn't expire** (spirits, salt, sugar, honey: packages have no date and never appear in expiry lists). Overdue and expired are shown differently everywhere. It comes with what the product picks (C2).
 
 ### C2. A product picks its shelf life
 **M** · For: [Organiser]
@@ -42,7 +42,7 @@ A shelf life is made, edited and deleted in **one editor, opened from two places
 ### C5. No built-in values
 **M** · For: [Organiser]
 
-There are no built-in shelf lives ([decision](../../decisions/stock.md#2026-12-28-there-is-no-built-in-shelf-life-table)): the household types its own, from the package or from experience, and they are used for every future package of the products that pick them.
+There are no built-in shelf lives ([decision](../../decisions/stock.md#2026-12-28-there-is-no-built-in-shelf-life-table)): the household types its own, from the package or from experience, and they are used for every future package of the products that pick them. Typical values to start from may come later (C12).
 
 ### C6. A printed date wins
 **M** · For: [Organiser], [Member]
@@ -54,8 +54,27 @@ A date printed on the package always wins over a default: the user types it when
 
 Learn from use: if the household always types a different date for a product, offer to make it the default, as a shelf life for that product or for every product with the same one.
 
+### C11. An estimated date is never a promise that food is safe
+**M** · For: [Organiser], [Member]
+
+**Gramstock keeps track of dates; it can't tell whether food is safe to eat** ([decision](../../decisions/stock.md#2026-12-28-gramstock-estimates-dates-and-never-says-food-is-safe)).
+- **A date the app worked out is marked "estimated"** wherever it is shown, so it isn't taken for the one on the package. A typed date isn't marked.
+- **No text says that food is safe, fine or still good,** in any language, whatever its date. A passed use-by date says to bin it; a passed best-before date says to check it. Food in date gets no verdict.
+- **A short notice** is shown at first run (J1), in the shelf-life editor, and in the settings under "About food dates": *"Estimated dates come from the shelf lives chosen in this household, not from the package. They are a reminder, not a check that food is safe. Food can go bad before its date. Follow the date and the storage advice on the package, and when in doubt, throw it out."* It is information, not something to agree to.
+
+### C12. Look up typical values
+**L** (re-check before building) · For: [Organiser]
+
+In the shelf-life editor, look up a food in a published source, such as USDA FoodKeeper, and copy values from it. **It isn't built or switched on before all of these hold:**
+- C11 is built.
+- Each value shows its source, the source's date and its full range, and says that advice differs between countries. A range starts at its shortest end.
+- **Nothing is filled in by itself:** the person copies each value, and it is then the household's own.
+- Values from an AI model are never offered.
+- A lawyer has looked at the feature and its texts (see Open questions).
+
 ## Open questions
 - **How alike must Open Food Facts' categories be for a suggestion (C2a)?** Too loose, and "plant-based foods" gives fresh beans the can's shelf life. To settle with the household's real products.
+- **What does the law ask of an app that estimates food dates?** To be answered by a lawyer before C12, and before Gramstock is sold or hosted for others. What is known so far is in the [decision](../../decisions/stock.md#2026-12-28-gramstock-estimates-dates-and-never-says-food-is-safe).
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

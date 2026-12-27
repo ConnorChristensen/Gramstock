@@ -17,6 +17,9 @@ Gramstock has its own repository: one repo, with modules anyone can take out (se
 | [docs/comparisons/](docs/comparisons/README.md) | How Gramstock compares with Grocy, Tandoor and other apps, written as "choose this if you need…" in both directions; includes the author's pain points with Grocy and Tandoor |
 | [docs/contributing/](docs/contributing/README.md) | How to contribute: rules for the docs, code and git, for people and AI agents alike |
 
+## Food dates are estimates
+**Gramstock can't tell whether food is safe to eat.** Dates marked "estimated" are worked out from the shelf lives a household chose, not from the package, and food can go bad before its date. Follow the date and the storage advice on the package, and when in doubt, throw it out. Gramstock comes without warranty ([LICENSE](LICENSE)).
+
 ## Running in development mode
 There is no sign-in yet, so Gramstock only runs in development mode: every request is made by one fixed person with every permission. You need [Bun](https://bun.sh) and, for the web app, Node.js.
 

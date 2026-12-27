@@ -11,6 +11,16 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** every product needs a pick of its own, so a category's shelf life no longer reaches products nobody has looked at, and changing a product's category doesn't change its dates. Custom values don't follow when a shelf life they started from is edited.
 - **Affects:** B6, B11, B16, B17, B18, C1, C2, C2a, C2b, C5, C8 (dropped), D1, D3, D12; `stock_shelf_life`, `stock_food_shelf_life`, [ERD](../erd.md) section 7. Supersedes "Dates and shelf life belong to categories", except for keep-stocked minimums, and "Where categories disagree, the strictest wins". Changes "There is no built-in shelf-life table", where the household's values are on categories.
 
+## 2026-12-28: Gramstock estimates dates, and never says food is safe
+- **Status:** nobody with legal training has looked at this.
+- **Decision:** a date the app worked out is marked "estimated", no text says that food is safe or still good, and a short notice says what the dates are and aren't (C11). Typical values from a published source (C12) wait until that is built and a lawyer has looked at them.
+- **Alternatives:** a disclaimer only in the licence or in terms to accept at first run; no estimates at all, so every date is typed; notices only once outside values are offered.
+- **Why:** someone can fall ill from food the app showed as in date. What prevents that is a person who knows the date is a guess at the moment they read it, which a text agreed to once doesn't do. The marks matter before any outside values exist, since the app already works out dates from what the household typed.
+  - **A disclaimer can't be relied on alone.** The MIT licence says the software comes without warranty or liability, but in the EU the Product Liability Directive bars limiting or excluding liability to an injured person by contract ([Directive (EU) 2024/2853](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024L2853), Article 15, checked 2026-12-28). It covers software put on the market after 9 December 2026.
+  - **It doesn't apply to free and open-source software supplied outside a commercial activity** (Article 2(2)). Supplying it for a price is commercial (recital 14), so [selling hosting or AI](licensing-and-reuse.md#2026-12-19-open-source-money-only-from-convenience) would change this. Other countries' laws, how each EU country has put this one into its own, and other grounds for a claim are *unverified*.
+- **Given up:** more words and marks on screens that should be quick to read. The app never reassures anyone that overdue food is probably still good, so some of it is thrown away. C12 needs a lawyer, which costs money.
+- **Affects:** C1, C5, C11, C12, D13, D14, J1; the message files of `modules/catalog/ui`, `modules/stock/ui` and `modules/recipes/ui`; the root `LICENSE`.
+
 ## 2026-12-28: Open Food Facts' categories suggest a shelf life
 - **Decision:** the Open Food Facts categories of a scanned product are saved with it. A new product is offered the shelf life that most of the household's products with like categories have (C2a), before the one most used in its own categories.
 - **Alternatives:** shelf-life values from Open Food Facts; only the household's own categories; matching on names.

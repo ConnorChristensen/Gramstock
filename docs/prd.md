@@ -106,7 +106,7 @@ Alex and Sam are the [named personas](personas/README.md#named-personas) of the 
 - AI that acts without confirmation.
 - Native mobile apps at launch. One will be needed later (J10), for households that can't trust the local certificate.
 - Prices and budgets.
-- Built-in shelf lives ([decision](decisions/stock.md#2026-12-28-there-is-no-built-in-shelf-life-table)): the household makes its own.
+- Built-in shelf lives ([decision](decisions/stock.md#2026-12-28-there-is-no-built-in-shelf-life-table)): the household makes its own. Looking up typical values may come later (C12).
 - Chores and non-food items (foil, cleaning products, toiletries, medicine). Households that track these in Grocy today stop tracking them.
 - Custom fields and custom entities (like Grocy's userfields and userentities). A real need for extra data becomes a feature, or a new module (ERD section 10).
 - Compatibility with Grocy/Tandoor APIs.
@@ -115,7 +115,7 @@ Alex and Sam are the [named personas](personas/README.md#named-personas) of the 
 - Public recipe community.
 
 ## 8. Open questions
-None about the product as a whole at the moment. Questions about a single feature live in that feature's doc.
+None about the product as a whole at the moment. What the law asks of an app that estimates food dates is [C's question](features/c-expiry-defaults/prd.md#open-questions), and has to be answered before Gramstock is sold or hosted for others. Questions about a single feature live in that feature's doc.
 
 ## Appendix: prior art (2026-12-19)
 - **CookTrace** (AGPL, one maintainer): ingredients link to pantry items, nutrition labels, expiry, cook-from-stock, shopping. Against: per-user pantry, nutrition recomputed by hand, no sub-recipes, no per-person targets or portions, cooking doesn't deduct stock.
@@ -131,7 +131,7 @@ None about the product as a whole at the moment. Questions about a single featur
 ### Data sources
 - **Open Food Facts:** barcoded products (name, image, size, nutrition, categories). Gramstock uses the same words: products are barcoded, categories group them. Open Food Facts' categories are one shared, nested list (a category can have several parents); Gramstock's categories are the household's own, can be seeded from Open Food Facts' (D3), and carry nutrition ranges. Open Database License. Its [API terms](https://openfoodfacts.github.io/openfoodfacts-server/api/) (checked 2026-12-22): **15 product reads a minute per IP address** (10 searches), so lookups from one server are queued, retried with back-off on 429 and 503, and made once per barcode; a User-Agent of the form `AppName/Version (ContactEmail)`; a staging server for development (`world.openfoodfacts.net`); the database is ODbL, its contents DbCL, images CC BY-SA. Its data is entered by volunteers and not guaranteed: the plain `product_name` of one product read was an unrelated word while `product_name_en` was right, so a product is always confirmed by the household (D3).
 - **USDA FoodData Central:** generic foods' nutrition (Foundation / SR Legacy). Public domain.
-- **USDA FSIS FoodKeeper** ([data.gov](https://catalog.data.gov/dataset/fsis-foodkeeper-data)): shelf-life ranges for about 650 foods (pantry, fridge, freezer, after opening). CC0, metadata updated 2025. Not used ([decision](decisions/stock.md#2026-12-28-there-is-no-built-in-shelf-life-table)).
+- **USDA FSIS FoodKeeper** ([data.gov](https://catalog.data.gov/dataset/fsis-foodkeeper-data)): shelf-life ranges for about 650 foods (pantry, fridge, freezer, after opening). CC0, metadata updated 2025. Not used, but a candidate for looking up typical values ([C12](features/c-expiry-defaults/prd.md#c12-look-up-typical-values)) ([decision](decisions/stock.md#2026-12-28-there-is-no-built-in-shelf-life-table)).
 - No open UK/EU shelf-life dataset was found; university extension charts exist only as PDFs.
 - **Languages and regions (L):** Open Food Facts has product names in many languages and language-neutral category codes (`en:yogurts`), so it suits households anywhere. USDA FoodData Central is English-only and US-based: their names need translating for display, and name search only works in English. US labels and USDA count fibre inside carbohydrate; EU, UK and Australian labels don't, so values are converted (L11). National food composition tables (e.g. NEVO, CIQUAL, McCance and Widdowson's, AFCD) are candidates for later regional sources (L15); their licences differ and must be checked one by one.
 
