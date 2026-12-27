@@ -4,6 +4,21 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-27: Dates and shelf life belong to categories
+- **Status:** reaching only the products directly inside, and "usually frozen" going with the shelf lives, are proposed, not yet confirmed.
+- **Decision:** date type, shelf lives, "usually frozen" and keep-stocked minimums are set on categories only. Dates and shelf lives reach the products directly inside; a minimum counts everything inside. A product shows what it gets and from where, and counts as best before without a category.
+- **Alternatives:** settings on products and categories, flowing down the tree with the food's own value winning.
+- **Why:** a value is set in one place, once, for every brand and size of a thing. Products of one kind keep for about as long, so settings on each product are noise.
+- **Given up:** a product that keeps differently needs a narrower category. A product in no category has no suggested dates and no minimum. Setting a shelf life high up in the tree does nothing for the categories below.
+- **Affects:** B6, B9, B16, B17, C1, C2, C5, D1, D3, G3; `stock_food_shelf_life`, `stock_keep_stocked`, [ERD](../erd.md) section 7. Supersedes "A new product starts as best before" and "A food needs a date type before it can be stocked".
+
+## 2026-12-27: Where categories disagree, the strictest wins
+- **Decision:** of the categories directly above a product, use by wins over best before, and either over doesn't expire; each shelf life is the shortest that any of them sets. Nobody is asked to pick.
+- **Alternatives:** no value until the household picks a category, as for food group and unit weight (B6).
+- **Why:** a missing warning is worse than one too many, and every product has a value without anyone being asked.
+- **Given up:** a product can't be given the longer of two shelf lives except by leaving a category. A category nobody set counts as best before, so it can put a date on a food that another category says doesn't expire.
+- **Affects:** C1, C2, D1, D5, D6.
+
 ## 2026-12-27: A package's amount and date can be corrected by hand
 - **Decision:** the package's card has Change amount and Change date (D18), [as designed](<../../web/docs/design/Desktop/Stock, changing an amount.png>). A hand amount that is below a full sealed package opens it, with the opened shelf life, as any other taking out does (D5). Undoing a cook adds nothing back on top of an amount typed since.
 - **Alternatives:** only scanning out fixes amounts, and a wrong date needs the package undone and added again.
@@ -18,7 +33,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** the printed date of a food with a default can't be typed while scanning it in, it is [changed on the package afterwards](#2026-12-27-a-packages-amount-and-date-can-be-corrected-by-hand) (D18). A wrong scan is added before anyone sees it, and Undo is how it is taken back.
 - **Affects:** C6, D1, D3, D17; `modules/stock`, `host/src/scanner.ts`.
 
-## 2026-12-27: A new product starts as best before
+## 2026-12-27: A new product starts as best before (superseded by [dates belong to categories](#2026-12-27-dates-and-shelf-life-belong-to-categories))
 - **Decision:** the food form pre-fills a new product's date type with best before, and refuses to save a new product set to "same as its category" while it is in no category. A new category starts with none.
 - **Alternatives:** start at "same as its category" and only refuse it without a category; pre-fill only while the product is in no category.
 - **Why:** a product with no date type can't take a package, and the scan screen has nowhere to set one. Most printed dates are best-before dates, and the value is on the form to check before saving.
@@ -144,7 +159,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** the "used up or binned" choice is asked for before the household gets anything back from it.
 - **Affects:** D9, D15; `stock_package.removed_as` in [D's ERD](../features/d-stock/erd.md).
 
-## 2026-12-21: A food needs a date type before it can be stocked
+## 2026-12-21: A food needs a date type before it can be stocked (superseded by [dates belong to categories](#2026-12-27-dates-and-shelf-life-belong-to-categories))
 - **Decision:** adding a package is refused with `date_type_required` while the food has no date type: never set on the food or a category above it, or the categories disagree and nobody has picked (B6). With a date type, the person either types the printed date or accepts the food's default shelf life; with neither, the add is refused with `date_required` (see the entry below, which this refines). The date type "doesn't expire" is a date type, so such foods need no date.
 - **Alternatives:** accept a typed date for a food with no date type and list the package as `unknown_type` once its date passes; assume best before for foods with no date type.
 - **Why:** every package should know what its date means, so overdue and expired are always told apart. Grocy's way is the model: a food with no default asks for the date at every add, and the date type is chosen once. What's wanted beyond Grocy is sensible defaults the first time a food is added, which the built-in shelf-life table gives (C3, C7): the date type and shelf lives then come pre-filled, and the household confirms them.
@@ -186,7 +201,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** "where is it" answers. The author's Grocy uses 7 locations, with 40 transfers in a month and 64 products that move on opening (28 to the spice drawer, 19 to the fridge).
 - **Affects:** PRD principles and section 7; C, D.
 
-## 2026-12-19: Keep-stocked minimums can be a number of sealed packages
+## 2026-12-19: Keep-stocked minimums can be a number of sealed packages (minimums are [set on categories only](#2026-12-27-dates-and-shelf-life-belong-to-categories))
 - **Decision:** a keep-stocked minimum is either an amount in g/ml or a number of sealed packages; "one sealed spare" is the case of one.
 - **Alternatives:** amount or one sealed spare only (the earlier B9); any number of packages, opened or not.
 - **Why:** 101 of the author's 331 Grocy products have a minimum, nearly all counted in packages ("2 units", "1 bottle"), and 23 of them only count sealed ones (Grocy's "treat opened as out of stock"). Households think "two cans in the cupboard", not "800 g". Counting only sealed packages keeps the rule exact even though opened amounts are estimates.

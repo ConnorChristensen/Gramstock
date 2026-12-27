@@ -124,7 +124,9 @@ The interface nutrition uses, provided by stock:
 13. **Every error is saved for 30 days** (J11). The host saves each one in `host_error` ([J](features/j-onboarding-and-hosting/erd.md#host_error)): its code, typed parameters, the IDs it was about and how often it occurred. A module's part is to refuse with a specific code and parameters that name the rows involved, so a person, or later the AI helper (K5), can tell what to put right.
 
 ## 7. Settings that flow down the food tree (B6)
-Several modules store per-food settings that inherit from categories: shelf life and date type (stock), food group (nutrition), average unit weight and density (catalog). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
+Several modules store per-food settings that inherit from categories: food group (nutrition), average unit weight and density (catalog). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
+
+**Dates, shelf life and minimum stock don't follow this rule** (stock). They are stored for categories only and reach the products directly inside, with the strictest winning ([C](features/c-expiry-defaults/erd.md#working-out-a-default)).
 
 Resolution, the same for every setting:
 1. The food's own value, if set.

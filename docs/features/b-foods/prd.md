@@ -40,7 +40,9 @@ Products carry nutrition per 100 g / 100 ml (kcal, protein, carbs, fat, fibre, s
 ### B6. Settings flow down the tree
 **M** · For: [Organiser]
 
-Shelf-life defaults, date type, food group, average unit weight, density and "usually frozen" set on a category apply to everything inside it, unless set closer to the food. The food's own value wins first, then the nearest category; when two categories at the same distance disagree, the household picks which one wins for that food. **Density is the exception:** categories that disagree give the food no density, the form names them and their values, and the household types one on the food itself (B8).
+**Food group, average unit weight and density** set on a category apply to everything inside it, unless set closer to the food. The food's own value wins first, then the nearest category; when two categories at the same distance disagree, the household picks which one wins for that food. **Density is the exception:** categories that disagree give the food no density, the form names them and their values, and the household types one on the food itself (B8).
+
+**Dates, shelf life, "usually frozen" and minimum stock don't flow down the tree.** They are set on categories only and reach the products directly inside (C1, C2, B9).
 
 ### B7. Average unit weight
 **M** · For: [Organiser], [Nutrition tracker]
@@ -65,7 +67,7 @@ Where an amount has to cross between g and ml (a recipe line in ml or spoons of 
 ### B9. Keep stocked
 **M** · For: [Organiser]
 
-"Keep stocked" on any product or category, with a minimum: an amount (at least 1000 ml of milk) or **a number of sealed packages** ("two sealed cans of tomatoes"; one is the "sealed spare"). On a category, any product inside it counts ("always have some dark chocolate", "two sealed jars of any pasta sauce").
+"Keep stocked" on a category, not on a product, with a minimum: an amount (at least 1000 ml of milk) or **a number of sealed packages** ("two sealed cans of tomatoes"; one is the "sealed spare"). Any product inside it, at any depth, counts ("always have some dark chocolate", "two sealed jars of any pasta sauce").
 
 ### B9a. Not stocked
 **M** · For: [Organiser]
@@ -80,7 +82,7 @@ Browse the food list as a tree from any category, and see every category a food 
 ### B11. Data gaps
 **M** · For: [Organiser], [Nutrition tracker]
 
-Show data gaps: foods missing nutrition, package sizes, density, food group or shelf-life defaults, and the recipes affected. Nutrition and food-group gaps are built first, the rest later ([decision](../../decisions/foods.md#2026-12-26-data-gaps-start-with-what-nutrition-needs)).
+Show data gaps: foods missing nutrition, package sizes, density or food group, categories missing shelf-life defaults, and the recipes affected. Nutrition and food-group gaps are built first, the rest later ([decision](../../decisions/foods.md#2026-12-26-data-gaps-start-with-what-nutrition-needs)).
 
 ### B14. Changing a food's measure
 **M** · For: [Organiser]
@@ -99,12 +101,12 @@ A **category** that matches a new **product's** name isn't a duplicate of it. Th
 ### B16. Categories are quick and optional
 **M** · For: [Organiser]
 
-A product needs no category. A category is created **in place**, by typing its name wherever a food is chosen (scanning in, a recipe ingredient, keep-stocked, the shopping list), with no separate setup screen; its measure is taken from the food it's created for, or from the g/ml amount typed. A suggested category (D3) is created with one tap. Wherever a category is created or offered, one line says what it does: recipes, keep-stocked and shopping can ask for "any of these", and settings set on it flow to everything inside (B6).
+A product needs no category. A category is created **in place**, by typing its name wherever a food is chosen (scanning in, a recipe ingredient, keep-stocked, the shopping list), with no separate setup screen; its measure is taken from the food it's created for, or from the g/ml amount typed. A suggested category (D3) is created with one tap. Wherever a category is created or offered, one line says what it does: recipes, keep-stocked and shopping can ask for "any of these", its dates and shelf lives apply to the products directly inside, and food group, unit weight and density to everything inside (B6).
 
 ### B17. One screen creates a food
 **M** · For: [Organiser]
 
-**One screen creates a food with everything it needs:** measure, package size, barcode, categories, nutrition, average unit weight, density, date type and shelf lives, keep-stocked and "not stocked", with the pre-filled values shown there to confirm. A new product's date type starts as best before, and **a new product in no category is not saved without one** (C1). **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step. While the food can't be saved, a line under Save says what is missing.
+**One screen creates a food with everything it needs:** measure, package size, barcode, categories, nutrition, average unit weight, density and "not stocked", with the pre-filled values shown there to confirm. **Dates, shelf lives and keep-stocked are on a category's form only.** A product's form shows the dates and shelf lives it gets, and from which category, naming the source of each value when its categories disagree, or says "No category yet". It takes in category cards added but not yet saved, and its link to change them opens the category in a new tab, so nothing typed is lost. **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step. While the food can't be saved, a line under Save says what is missing.
 
 ### B18. Delete a food
 **M** · For: [Organiser]
@@ -125,6 +127,9 @@ Merge two foods that turn out to be the same.
 **L** (re-check before building) · For: [Organiser]
 
 Contribute a missing product back to Open Food Facts.
+
+## Open questions
+1. **Does a minimum in sealed packages stay (B9)?** The category form's design has only an amount. To settle when the minimum is built, with the shopping list (G3).
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

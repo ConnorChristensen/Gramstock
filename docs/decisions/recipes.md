@@ -8,7 +8,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Decision:** the catalog puts each new dish, a template meal's too, in one "Leftovers" category, which starts as "use by" with no shelf life. It is an ordinary category otherwise: its dates are changed on its form, and a dish can be in others too.
 - **Alternatives:** copy the dates of the template's last bowl; set them on every dish.
 - **Why:** leftovers' dates are set once, for every dish, so nothing is copied from an earlier dish and no new one has to be set by hand. It is use by because old leftovers are a matter of safety.
-- **Given up:** every dish shares these dates. The first leftovers ask for their date until the household fills in a shelf life.
+- **Given up:** every dish shares these dates, and another category can only make them stricter ([the strictest wins](stock.md#2026-12-27-where-categories-disagree-the-strictest-wins)). The first leftovers ask for their date until the household fills in a shelf life.
 - **Affects:** C1, C2, D12, E5a, F14; `catalog_household_settings`. Supersedes "A bowl's dish takes its dates from the last bowl of its template".
 
 ## 2026-12-27: A part of one food is shaded as a heading
@@ -310,7 +310,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** "cookable now" doesn't say that a sub-recipe has to be made first, which can add a lot of time.
 - **Affects:** E5, E8.
 
-## 2026-12-24: A dish's categories and shelf life are set on its food form
+## 2026-12-24: A dish's categories and shelf life are set on its food form (shelf life now comes from [categories](stock.md#2026-12-27-dates-and-shelf-life-belong-to-categories))
 - **Decision:** a recipe's output is a product in the food list, and its date type, shelf lives and categories are set there, on the food form, with a link from the recipe.
 - **Alternatives:** a section in the recipe editor; asking for the leftovers' date at every cook without saving a shelf life.
 - **Why:** the form already does this for every product, so there is one place for the job and nothing new to design.

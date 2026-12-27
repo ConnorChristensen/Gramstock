@@ -3,9 +3,9 @@
 Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Module: **stock**.
 
 ## Design notes
-- **Two layers of shelf-life data.** A built-in, instance-wide **reference table** derived from USDA FoodKeeper (C3), with group defaults for foods that match nothing (C7); and the household's **per-food settings**, which point at a reference entry and/or override it (C5).
+- **Two layers of shelf-life data.** A built-in, instance-wide **reference table** derived from USDA FoodKeeper (C3), with group defaults for foods that match nothing (C7); and the household's **settings per category**, which point at a reference entry and/or override it (C5).
 - **Ranges are kept as ranges.** The reference table stores FoodKeeper's min and max days. The household's caution (C4) picks the short end, the middle or the long end when a date is worked out, so changing caution changes every non-overridden default at once.
-- **Per-food settings inherit** down the food tree (B6), using `catalog_inheritance_choice` with key `stock.shelf_life` for ties.
+- **Settings are a category's and reach only the products directly inside** (C1, C2): nothing is stored for a product, nothing inherits up the tree, and no pick settles a disagreement. Stock refuses a setting for a product (`not_a_category`). One pure function in stock's contract combines a product's categories, so stock and the food form work it out the same way.
 - **The reference table ships as data**, built in the repo's `data/` folder and loaded on install or upgrade. Its `dataset_version` lets an upgrade say what changed.
 - **Pantry vs fridge:** FoodKeeper often gives both a pantry and a fridge time, but Gramstock only knows frozen or not. The table's `sealed_*` uses the storage FoodKeeper lists as **normal** for that food, and `opened_*` uses its after-opening time. Households that store a food differently override it (C5). Check this mapping against the real FoodKeeper fields when the data is built.
 - **Typed printed dates (C6) are read by one function in `shared/`** (`parsePrintedDate`), so the web app, a phone client and any other client read them the same way; stock's API takes the resulting date, never the typed text. The order of day, month and year of a full date is the household's setting `printed_date_order` (`dmy`, the default, or `mdy`), passed in by the caller, not taken from the locale; month and year alone are always month, then year. Without separators the length decides: 4 digits are month and year, 6 are day, month and a 2-digit year, 8 are day, month and a 4-digit year. Month and a 4-digit year need a separator (`03/2026`), because `032026` is a full date in some locales. A 2-digit year is 20yy. Anything else is refused with a code.
@@ -49,12 +49,12 @@ Built-in rules for matching a food to a reference entry (C3).
 | priority | int | higher wins when several rules match |
 
 ### stock_food_shelf_life
-The household's shelf-life settings for one food (product or category). Every field except the keys may be unset, which means "inherit".
+The household's shelf-life settings for one category. Every field except the keys may be unset.
 | Field | Type | Notes |
 |---|---|---|
-| food_id | ref → catalog.food | primary key |
+| food_id | ref → catalog.food | a category; primary key |
 | reference_id | id → stock_shelf_life_reference, null | the matched or chosen entry |
-| date_type | enum(best_before, use_by, none), null | overrides the reference |
+| date_type | enum(best_before, use_by, none), null | overrides the reference; with neither, best before |
 | sealed_days, opened_days, frozen_days, thawed_days | int, null | household overrides (C5); win over the reference and over caution |
 | usually_frozen | bool, null | |
 | origin | enum(foodkeeper, group_default, household) | shown to the user (C8) |
@@ -69,11 +69,11 @@ The household's shelf-life settings for one food (product or category). Every fi
 | printed_date_order | enum(dmy, mdy) | C6; the order a full printed date is typed in; default `dmy` |
 
 ## Working out a default
-For a food and a storage state (sealed, opened, frozen, thawed):
-1. Resolve the food's `stock_food_shelf_life` down the tree (B6). A setting the nearest categories disagree on and nobody has picked has no value (B6), so the steps below treat it as unset.
-2. If the state's `*_days` override is set, use it.
-3. Otherwise take the reference entry's min/max for that state and apply caution: cautious = min, typical = the middle rounded down, relaxed = max.
-4. Nothing found: the matched group default, marked "rough default". Until the reference table is built, nothing found means the date must be typed ([decisions/stock.md](../../decisions/stock.md)). A food with no date type can't get packages at all until it has one.
+For a product and a storage state (sealed, opened, frozen, thawed):
+1. Take the categories directly above the product that aren't deleted (catalog). With none, the date type is best before, there is no shelf life and it isn't usually frozen.
+2. For each, read its `stock_food_shelf_life`. Its date type is its own, else its reference entry's, else best before. Its days for the state are its `*_days` override, else the reference entry's min/max with caution applied (cautious = min, typical = the middle rounded down, relaxed = max), else unset.
+3. Combine them. **Date type:** `use_by` over `best_before` over `none`. **Days:** the shortest among the categories that set them. **Usually frozen:** only if every category says so. Each value comes out with the category it is from, for the food form (C8).
+4. Where no category sets the days, they are unset. Until the reference table is built, that means the date must be typed for a sealed or frozen package ([decisions/stock.md](../../decisions/stock.md)), and opening, freezing or thawing leaves it as it is. How group defaults (C7, "rough default") apply to a category is an [open question](prd.md#open-questions).
 
 ## Open questions
 To settle when the shelf-life table is built, before its build script is written:

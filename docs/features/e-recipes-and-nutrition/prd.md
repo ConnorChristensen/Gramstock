@@ -54,7 +54,7 @@ Nutrition **per 100 g of finished dish** = the ingredients' nutrients ÷ the fin
 
 **Every dish is in the household's "Leftovers" category,** put there when the dish is made, so that dates are set for leftovers once ([decision](../../decisions/recipes.md#2026-12-27-every-dish-is-in-the-leftovers-category)). The app makes the category the first time, named in the household's language ("Leftovers", "Restjes"), as **use by** and with no shelf life: until the household sets one, saving leftovers asks for their date. The household can rename it; if it is deleted, the next dish makes a new one.
 
-A dish can be in other categories too (e.g. "Tomato sauce (homemade)" inside "Pasta sauce"), so a recipe asking for "Pasta sauce" can be satisfied by jarred sauce or homemade leftovers. The dish's categories are set on its own page in the food list, which the recipe links to.
+A dish can be in other categories too (e.g. "Tomato sauce (homemade)" inside "Pasta sauce"), so a recipe asking for "Pasta sauce" can be satisfied by jarred sauce or homemade leftovers. The dish's categories are set on its own page in the food list, which the recipe links to; its dates and shelf life come from them (C1, C2).
 
 ### E6. Each nutrient on its own
 **M** · For: [Nutrition tracker]

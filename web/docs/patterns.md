@@ -17,7 +17,7 @@ One search box that lists matching foods as the person types, case and accents i
 ### Create in place
 **Settled** ([B16](../../docs/features/b-foods/prd.md#b16-categories-are-quick-and-optional)).
 
-When nothing matches, or the person wants a new one, the last row of the list is **"Create the category ‘…’"** (or product) with what was typed. Choosing it makes a new food right there, marked **New**, saved with the screen's Save. A category made in place takes its measure from the food it was made for, or, on a recipe's ingredient, from the unit chosen beside the amount (g until changed). Wherever a category can be created, one line says what a category does: recipes, keep-stocked and shopping can ask for "any of these", and settings on it apply to everything inside. There is no separate category setup screen.
+When nothing matches, or the person wants a new one, the last row of the list is **"Create the category ‘…’"** (or product) with what was typed. Choosing it makes a new food right there, marked **New**, saved with the screen's Save. A category made in place takes its measure from the food it was made for, or, on a recipe's ingredient, from the unit chosen beside the amount (g until changed). Wherever a category can be created, one line says what a category does: recipes, keep-stocked and shopping can ask for "any of these", its dates and shelf lives apply to the products directly inside, and food group, unit weight and density to everything inside. There is no separate category setup screen.
 
 ## Amounts
 **Built, not reviewed.**
