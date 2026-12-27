@@ -9,7 +9,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Decision:** date type, shelf lives, "usually frozen" and keep-stocked minimums are set on categories only. Dates and shelf lives reach the products directly inside; a minimum counts everything inside. A product shows what it gets and from where, and counts as best before without a category.
 - **Alternatives:** settings on products and categories, flowing down the tree with the food's own value winning.
 - **Why:** a value is set in one place, once, for every brand and size of a thing. Products of one kind keep for about as long, so settings on each product are noise.
-- **Given up:** a product that keeps differently needs a narrower category. A product in no category has no suggested dates and no minimum. Setting a shelf life high up in the tree does nothing for the categories below.
+- **Given up:** a product that keeps differently needs a narrower category. A product in no category has no suggested dates and no minimum. Setting a shelf life high up in the tree does nothing for the categories below. A product's dates are changed on its category's form, one step away from its own.
 - **Affects:** B6, B9, B16, B17, C1, C2, C5, D1, D3, G3; `stock_food_shelf_life`, `stock_keep_stocked`, [ERD](../erd.md) section 7. Supersedes "A new product starts as best before" and "A food needs a date type before it can be stocked".
 
 ## 2026-12-27: Where categories disagree, the strictest wins

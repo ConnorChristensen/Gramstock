@@ -58,7 +58,7 @@ Two kinds of household use it: **everyday** (less waste, easier planning) and **
 - **Nutrition is optional.** Everyday households never see a calorie unless they turn it on.
 - **Your data is yours.** Users enter or confirm the data. The app pre-fills from Open Food Facts, USDA FoodData Central and the shelf-life table, but never makes up products, categories, recipes or nutrient values. Export everything at any time.
 - **Small and calm.** Few settings, good defaults, advanced options tucked away.
-- **Nothing behind a hidden step.** Everything about a food is set on the screen that creates it, not on a second screen that only exists after saving. Every field and setting says in one line what it changes. There are no generic custom fields or custom entities whose purpose the user has to guess (B16, B17).
+- **Nothing behind a hidden step.** Everything about a food is set on the screen that creates it, not on a second screen that only exists after saving. What a product gets from its categories, such as its dates, is shown on that screen with the way to change it. Every field and setting says in one line what it changes. There are no generic custom fields or custom entities whose purpose the user has to guess (B16, B17).
 - **Live.** A change shows on every open screen in the household within a few seconds, without reloading: a package scanned in on one phone appears on the stock list open on another (J8).
 - **Strict, and loud about errors.** When something is ambiguous or inconsistent, the app refuses it and says exactly why, rather than guessing or quietly working around it. When in doubt, start with fewer features and stricter rules, and widen them when real use shows the need: it's easier to add than to take away.
 
