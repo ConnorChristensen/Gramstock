@@ -26,6 +26,7 @@ The docs matter as much as the code. **Someone new should be able to pick up thi
 - When the docs contradict each other, point it out and ask which is right rather than picking one silently.
 
 ## Repository notes
+- **Back up the database before any destructive change to it:** run `bun run db:backup` first, every time, and go on only if it prints the path of the backup. That covers a script or SQL that updates, deletes or rebuilds rows or tables, and replacing or deleting the file. Never delete a backup unless the user asks. Migrations that the host applies are backed up by themselves ([host/README.md](host/README.md#backups)).
 - **Make atomic commits:** one logical change per commit, with everything it needs and nothing unrelated. When a task covers several changes, commit each one separately, not as one batch at the end.
 - **Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) messages** (`docs(stock): …`, `feat(catalog): …`). Types, scopes and examples are in [`docs/contributing/git.md`](docs/contributing/git.md).
 - Commit, push or open pull requests only as `git.md` allows. There is no remote yet.

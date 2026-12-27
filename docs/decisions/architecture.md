@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-27: The host backs up the database before a migration that could damage data
+- **Decision:** before migrating, the host copies the SQLite file if a pending migration does anything but create a table or an index or add a column, and doesn't migrate without a good copy. The same copy is made by hand with `bun run db:backup` before other destructive changes. Backups are kept until someone deletes them.
+- **Alternatives:** a backup before every migration, or at every start; relying on the person to make one.
+- **Why:** a migration runs by itself on start, so nobody is there to remember a backup, and one that drops or rewrites something can't be undone. Adding an empty table or column can't lose anything, so it needs no copy. Listing what is safe rather than what is risky means a statement nobody thought of gets a backup.
+- **Given up:** disk space for each copy, until it is deleted. The copy is on the same disk, so it doesn't protect against losing that disk (J4).
+- **Affects:** J4, `host/src/backup.ts`.
+
 ## 2026-12-24: A workflow run keeps what was asked
 - **Decision:** `host_workflow_run` stores the request of the run, with its request context, as JSON. A later step, or a retry after a restart, reads everything from it. A run whose first step refuses is deleted, so the same ID can be confirmed again. Chosen while building; not yet confirmed by the product owner.
 - **Alternatives:** have the caller send the request again (the screen may be gone); build each step's input from what the earlier steps wrote (the leftovers' date and amount are written by none).

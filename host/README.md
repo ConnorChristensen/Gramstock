@@ -6,6 +6,7 @@ One Hono process on Bun that mounts the installed modules (identity, catalog, st
 |---|---|
 | `src/config.ts` | Reads and checks the settings; a bad one stops the start and is named |
 | `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
+| `src/backup.ts` | Copies the database before a risky migration, and by hand with `bun run db:backup` |
 | `src/dev-context.ts` | The request context of development mode |
 | `src/app.ts` | The routes: `/identity/*`, `/catalog/*`, `/stock/*`, `/recipes/*`, `/nutrition/*`, `/planner/*`, `/lookup/barcode/{barcode}`, `/events`, `/live`, `/modules` |
 | `src/workflows.ts` | Cooking, eating and their undo, and planning and removing a meal from a template, as repeat-safe steps saved in `host_workflow_run`; unfinished runs are retried at start and then once a minute, backing off |
@@ -159,4 +160,13 @@ curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/j
 A **new** household is one made now: these settings are read at the first start of a database, and what was changed since is not undone by them.
 
 ## Adding a migration
-Edit a module's `adapters/sqlite/src/schema.ts` (or `host/src/schema.ts`), then run `bunx drizzle-kit generate --config drizzle.config.ts --name <what>` in that folder. Migrations are generated, never edited by hand. The host applies them on start.
+Edit a module's `adapters/sqlite/src/schema.ts` (or `host/src/schema.ts`), then run `bunx drizzle-kit generate --config drizzle.config.ts --name <what>` in that folder. Migrations are generated, never edited by hand. The host applies them on start, after a [backup](#backups) if they could damage data.
+
+## Backups
+`bun run db:backup` copies the database to a new file in `backups/` beside it (`gramstock-<UTC time>.sqlite`, ignored by git), checks the copy and prints its path. It is safe while the host runs. Run it before any destructive change made by hand.
+
+The host does the same by itself before migrating, when a pending migration does anything but create a table or an index or add a column. If the backup fails, nothing is migrated and the host doesn't start.
+
+**To restore:** stop the host, move `gramstock.sqlite`, `gramstock.sqlite-wal` and `gramstock.sqlite-shm` away together, and copy the backup to `gramstock.sqlite`. An old `-wal` file beside a restored database can damage it. After a migration, go back to the code from before it too, or the host migrates the copy again.
+
+Backups are never deleted automatically. They hold the household's data and are on the same disk, so they don't replace a backup elsewhere (J4).

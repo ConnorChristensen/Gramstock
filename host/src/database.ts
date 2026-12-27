@@ -18,6 +18,7 @@ import { RECIPES_CONTRACT_VERSION } from "@gramstock/recipes-contract/routes";
 import { STOCK_CONTRACT_VERSION } from "@gramstock/stock-contract/routes";
 import { timestampFromMillis } from "@gramstock/shared/dates";
 import type { ModuleName } from "@gramstock/shared/request-context";
+import { backUp, riskyMigrations } from "./backup.ts";
 import { hostModule } from "./schema.ts";
 
 /** The Drizzle database over one `bun:sqlite` connection, with the connection (`$client`) to close it. */
@@ -68,11 +69,25 @@ function appliedMigrations(db: HostDatabase, module: ModuleName): number {
   return row?.applied ?? 0;
 }
 
-/** Applies every pending migration of the host and of each module, and records the modules in the registry. */
+const HOST_MIGRATIONS = { migrationsFolder: join(import.meta.dir, "..", "drizzle"), migrationsTable: "host_migrations" };
+
+function migrationsOf(installed: InstalledModule) {
+  return { migrationsFolder: migrationsFolderOf(installed.adapter), migrationsTable: `${installed.module}_migrations` };
+}
+
+/**
+ * Applies every pending migration of the host and of each module, and records the modules in the registry. If one of them could
+ * damage data, the database is backed up first; without a good backup nothing is migrated.
+ */
 export function migrateAll(db: HostDatabase, now: () => number = Date.now): void {
-  migrate(db, { migrationsFolder: join(import.meta.dir, "..", "drizzle"), migrationsTable: "host_migrations" });
+  const risky = [HOST_MIGRATIONS, ...INSTALLED.map(migrationsOf)].flatMap(({ migrationsFolder, migrationsTable }) => riskyMigrations(db.$client, migrationsFolder, migrationsTable));
+  if (risky.length > 0 && db.$client.filename !== ":memory:") {
+    console.log(`Backed up to ${backUp(db.$client, now)} before migrating: ${risky.join(", ")}`);
+  }
+
+  migrate(db, HOST_MIGRATIONS);
   for (const installed of INSTALLED) {
-    migrate(db, { migrationsFolder: migrationsFolderOf(installed.adapter), migrationsTable: `${installed.module}_migrations` });
+    migrate(db, migrationsOf(installed));
     const row = {
       module: installed.module,
       contract_version: installed.contractVersion,
