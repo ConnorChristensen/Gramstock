@@ -10,7 +10,7 @@ One search box that lists matching foods as the person types, case and accents i
 | Where | Offers |
 |---|---|
 | Adding a package, scan entry | Products only (a package is always of a product) |
-| Attaching an unknown barcode | Products only; all of them in a scrolling list, as [designed](<design/Desktop/Scan, add an unknown barcode.png>), not 6 at a time |
+| Attaching an unknown barcode | Products only, and only those without a barcode can be chosen; all of them in a scrolling list, as [designed](<design/Desktop/Scan, add an unknown barcode.png>), not 6 at a time |
 | A category card above a food | Categories only |
 | A card inside a category, a recipe ingredient, a plan entry, keep-stocked, a shopping entry | Products and categories |
 

@@ -4,7 +4,14 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
-## 2026-12-27: Every barcode of a packaged product has an amount and adds one package
+## 2026-12-27: A product has one package size, and its barcodes have no amount
+- **Decision:** a packaged product has one package size, and a scan of its barcode adds one package of it. Another size is another product. The food form and the unknown-barcode panel hold a product to one barcode of 8 to 14 digits; the catalog keeps any number.
+- **Alternatives:** an amount on every barcode, so that one product covers the sizes different shops sell; a form that lists every barcode.
+- **Why:** the size a product shows is then always the size of its packages on the shelf, so its name and stock can be trusted. And **product and category stay clearly apart:** with several sizes and barcodes in one product, it was harder to see what belongs in a product and what in a category, which makes the app less intuitive. Sizes that belong together go in a category. The catalog still takes several barcodes, so products that have two keep both, and both scan.
+- **Given up:** the same food in two sizes is entered twice, with its nutrition. A barcode the form doesn't show can't be seen or removed on screen. Shops' own codes that aren't 8 to 14 digits are refused.
+- **Affects:** B3, B4, B17, B19, D1, D3, `catalog_barcode`, the stock module's `scanIn`. Supersedes "Every barcode of a packaged product has an amount and adds one package".
+
+## 2026-12-27: Every barcode of a packaged product has an amount and adds one package (superseded by [one package size per product](#2026-12-27-a-product-has-one-package-size-and-its-barcodes-have-no-amount))
 - **Decision:** a packaged product's barcode has a required amount in g or ml, and a scan adds one package of it. There is no count of packages per scan, so a multipack's barcode takes the amount of the whole pack. A product with barcodes is not asked for a package size, which is taken from them. A loose product's barcode has no amount, and its scan asks (B4).
 - **Alternatives:** an optional amount that falls back to the package size; a count of packages per scan beside the amount.
 - **Why:** one rule to read on the form: what is beside a barcode is what scanning it adds. A second box for a count is one more thing to set on every barcode for the few that are multipacks, and the amount already says how much comes in.
