@@ -49,7 +49,7 @@ The household has a default language and a **country**, chosen at first run (J1)
 ### L8. Built-in data is translated
 **M** · For: [Organiser], [Nutrition tracker]
 
-Nutrient names, the guideline's rules and explanations, food groups, shelf-life entries, the default meal slots (created in the household's language, then the household's own text), and the explanation of date labels.
+Nutrient names, the guideline's rules and explanations, food groups, the default meal slots (created in the household's language, then the household's own text), and the explanation of date labels.
 
 ### L9. Date labels in the country's words
 **M** · For: [Organiser], [Member]

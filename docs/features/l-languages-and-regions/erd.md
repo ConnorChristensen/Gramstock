@@ -5,7 +5,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 ## Design notes
 - **The backend never sends sentences.** APIs, events, errors, data gaps (B11), guideline flags (F7) and accuracy notes (F11) carry a **code and typed parameters** (`{ code: "recipes.cannot_calculate", food_id, missing: "density" }`). The UI turns them into text in the reader's language. This keeps every contract language-neutral and lets any client translate.
 - **Household content stays as typed.** Food, recipe and step text, and slot names are the household's own words in the household's language. Gramstock doesn't translate them. Several names per food is later (L16).
-- **Built-in data has codes; its words live in message files.** Nutrients, food groups, guideline rules, shelf-life entries and default slot names are identified by stable codes. Their names and explanations are translated in each module's message files, like any other text, so adding a language needs no data migration.
+- **Built-in data has codes; its words live in message files.** Nutrients, food groups, guideline rules and default slot names are identified by stable codes. Their names and explanations are translated in each module's message files, like any other text, so adding a language needs no data migration.
 - **Formatting uses the platform's locale data** (the Unicode CLDR data behind the JavaScript `Intl` APIs) for numbers, units, dates, plural rules, sorting and the usual first day of the week. Gramstock keeps no locale tables of its own.
 - **Amounts and nutrients are stored one way everywhere:** decimals in g or ml, energy in kcal, salt (not sodium), carbohydrate excluding fibre. Conversions to what a person sees (kJ) happen on display; conversions from what a source supplies happen in the source adapter, on the way in (L11).
 
@@ -20,10 +20,9 @@ Each is defined in its own feature ERD; listed here so the whole of L is in one 
 | `planner_household_settings` ([F](../f-week-planner/erd.md)) | `week_start` | enum(mon … sun) | new table; default from the country (L4) |
 | `nutrition_person_settings` ([I](../i-targets-and-guidelines/erd.md)) | `energy_unit` | enum(kcal, kJ), null | null = the usual one of the country (L5) |
 | `catalog_external_ref` ([B](../b-foods/erd.md)) | `name_language` | text, null | the language of the name taken from the source, when it isn't the household's (L10) |
-| `stock_shelf_life_match` ([C](../c-expiry-defaults/erd.md)) | `language` | text, null | for `name_keyword` rules: the language the keyword is in; null for Open Food Facts category codes, which are language-neutral (L10) |
 | `nutrition_food_value` ([B](../b-foods/erd.md)) | – | – | no new field: `carbohydrate` always excludes fibre, `salt` is salt, `energy_kcal` is kcal; adapters convert before writing (L11) |
 
-Built-in names (`stock_shelf_life_reference.name`, `nutrition_food_group.name`, `nutrition_guideline.name`) become codes, with the words in message files (L8).
+Built-in names (`nutrition_food_group.name`, `nutrition_guideline.name`) become codes, with the words in message files (L8).
 
 ## Converting source data (L11)
 Done in each source adapter in `sources/`, before anything is written; the user confirms the result as for any pre-filled value.
