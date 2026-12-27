@@ -22,7 +22,7 @@ A category can contain products and other categories, **to any depth**, and any 
 
 **Every product is directly in a category that has its name,** ignoring case and extra spaces, and can be in any other categories too ([decision](../../decisions/foods.md#2026-12-27-every-product-is-in-a-category-with-its-name)). The app sees to it: saving a product puts it in that category, making the category, in the product's measure, if there is none. Products with one name (other brands or sizes) share it. So a product always has a category of its own to set its dates and shelf life on. **Recipes' dishes are the exception:** they are in "Leftovers" (E5a).
 
-While a product of its name is in it, the category can't be taken off that product, renamed or deleted. Renaming the product renames its category along with it if no other food is inside; otherwise the product moves to the category with the new name, and keeps its other categories.
+While a product of its name is in it, the category can't be taken off that product, renamed or deleted. Renaming the product renames its category along with it if no other food is inside; otherwise the product moves to the category with the new name, and keeps its other categories. **Before saving a rename that moves it, the form says so,** naming the category it leaves and the one it joins, since its dates and shelf life can change.
 
 ### B3. What a product carries
 **M** · For: [Organiser], [Nutrition tracker]
