@@ -20,7 +20,7 @@ Scan several products in a row without leaving the camera ("unpacking mode").
 ### D3. Unknown barcodes
 **M** · For: [Organiser]
 
-Unknown barcode: **create a new product**, offered first: an Open Food Facts lookup, then confirm the product, optionally put it in categories (suggested from its Open Food Facts category and similar products; new ones created in place, B16), and confirm the package size, all asked once per barcode ever. **Or add it to a product that has no barcode yet,** found by name or brand; one that has a barcode is shown and can't be chosen (B3). The next scan then adds a package as for any known barcode. Its dates and shelf life come from its categories (C1, C2), shown on the form. **After a new product from a barcode that was being scanned in is saved, the scan screen comes back and scans it in** (D1), so unpacking carries on.
+Unknown barcode: **create a new product**, offered first: an Open Food Facts lookup, then confirm the product, optionally put it in more categories than its own (B2a; suggested from its Open Food Facts category and similar products; new ones created in place, B16), and confirm the package size, all asked once per barcode ever. **Or add it to a product that has no barcode yet,** found by name or brand; one that has a barcode is shown and can't be chosen (B3). The next scan then adds a package as for any known barcode. Its dates and shelf life come from its categories (C1, C2), shown on the form. **After a new product from a barcode that was being scanned in is saved, the scan screen comes back and scans it in** (D1), so unpacking carries on.
 
 ### D4. Stock totals
 **M** · For: [Organiser], [Member]

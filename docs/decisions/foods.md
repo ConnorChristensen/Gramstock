@@ -4,6 +4,14 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-27: Every product is in a category with its name
+- **Status:** dishes being left out, and what renaming and deleting do, are proposed, not yet confirmed.
+- **Decision:** every product but a dish is directly in a category that has its name, made by the app if there is none, and can be in any number of others. The shelf-life table will fill that category.
+- **Alternatives:** categories optional; at least one category of the household's choosing; exactly one direct category.
+- **Why:** every product then has a place for its dates and shelf life, so it can be complete, and the values of one kind of food never land on a broad category such as "Protein". The brands and sizes of one thing share it.
+- **Given up:** many categories hold a single product, and a name appears twice in the pickers, as a product and as a category.
+- **Affects:** B2a, B15, B16, B17, B18, C3, C7. Supersedes "A category with a new product's name is offered as its category"; changes "A food is set up on one screen", where categories are optional.
+
 ## 2026-12-27: A deleted category's settings go with it
 - **Status:** that settings from higher up still reach through a deleted category is proposed, not yet confirmed.
 - **Decision:** once a category is deleted, nothing it set applies to the foods that were in it. Packages keep their dates.
@@ -40,7 +48,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** a product's name and stock row show the product's own package size, which may not be that of the packages on the shelf, and the sizes under one product share its brand and nutrition.
 - **Affects:** B3, B4, D1, D3, `catalog_barcode`.
 
-## 2026-12-27: A category with a new product's name is offered as its category
+## 2026-12-27: A category with a new product's name is offered as its category (superseded by [every product is in a category with its name](#2026-12-27-every-product-is-in-a-category-with-its-name))
 - **Decision:** when a new product's name matches a category (B15), the form says the category exists and asks whether to put the product in it, instead of warning that the food already exists. Saving waits for a yes or a no.
 - **Alternatives:** the duplicate warning for categories too; adding the product to the category without asking; an offer that can be ignored.
 - **Why:** a package of Brussels sprouts beside a "Brussels sprouts" category is expected, not a mistake, and the category is most likely where it belongs, so recipes and keep-stocked that ask for the category then count it. Asking leaves the choice with the household, since a shared name doesn't prove membership.
@@ -166,7 +174,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** at the default 15 %, the range can be wrong rather than just wide for foods far from water: honey and syrups (about 1.4 g/ml) and dry goods measured by volume, such as flour (about 0.5–0.6 g/ml), sugar or oats. These depend on the density lookup (B8) finding a value, on the data-gap list, or on the household widening the margin (which widens every assumed range, not just theirs). Middle values used for deductions and shopping can be off by as much as the food's real density differs from 1 g/ml. One more setting.
 - **Affects:** B7a, B8, B8a, E6, F11, `catalog_household_settings`; partly supersedes "Densities are pre-filled from databases" below (recipe lines only).
 
-## 2026-12-19: A food is set up on one screen; categories are optional and made in place (dates and shelf life are now [set on categories](stock.md#2026-12-27-dates-and-shelf-life-belong-to-categories))
+## 2026-12-19: A food is set up on one screen; categories are optional and made in place (products [now need a category](#2026-12-27-every-product-is-in-a-category-with-its-name))
 - **Decision:** the screen that creates a food sets everything about it, across modules (B17). Categories are optional, and a new one is created by typing its name wherever a food is chosen, with a one-line note on what categories do (B16).
 - **Alternatives:** Grocy's way: create the product, then add units and conversions on later screens; a separate category-management screen; requiring a category for every product.
 - **Why:** Grocy pain points: units could only be added after a product existed, which wasn't clear on first use, and making a parent product took a long time with no clear sense of what it was for.
@@ -250,7 +258,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** today's and future numbers move as stock changes (past days are saved: see [nutrition-and-planning.md](nutrition-and-planning.md#2026-12-19-past-days-are-saved-as-they-were-never-recalculated)). One unusual product can make a range wide.
 - **Affects:** B5, B5a, E1a, E4, F6, F6a, F11, H1.
 
-## 2026-12-19: Categories nest freely, with several parents (dates and shelf life [no longer flow down](stock.md#2026-12-27-dates-and-shelf-life-belong-to-categories))
+## 2026-12-19: Categories nest freely, with several parents (for dates and shelf life, the pick is [superseded](stock.md#2026-12-27-where-categories-disagree-the-strictest-wins))
 - **Decision:** categories nest to any depth, and any food can belong to several categories. Settings flow down the tree; when two categories at the same distance disagree, the household picks the winner.
 - **Alternative:** Grocy's single parent/child pair.
 - **Why:** real foods belong to several groups ("Dark chocolate" sits under both "Chocolate" and "Baking"), and recipes and shopping need to refer to any level.

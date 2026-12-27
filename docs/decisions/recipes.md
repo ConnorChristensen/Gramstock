@@ -8,7 +8,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Decision:** the catalog puts each new dish, a template meal's too, in one "Leftovers" category, which starts as "use by" with no shelf life. It is an ordinary category otherwise: its dates are changed on its form, and a dish can be in others too.
 - **Alternatives:** copy the dates of the template's last bowl; set them on every dish.
 - **Why:** leftovers' dates are set once, for every dish, so nothing is copied from an earlier dish and no new one has to be set by hand. It is use by because old leftovers are a matter of safety.
-- **Given up:** every dish shares these dates, and another category can only make them stricter ([the strictest wins](stock.md#2026-12-27-where-categories-disagree-the-strictest-wins)). The first leftovers ask for their date until the household fills in a shelf life.
+- **Given up:** every dish shares these dates, and a category it is also in can only make them stricter, unless that one is inside Leftovers ([the strictest wins](stock.md#2026-12-27-where-categories-disagree-the-strictest-wins)). Dishes get [no category of their own name](foods.md#2026-12-27-every-product-is-in-a-category-with-its-name). The first leftovers ask for their date until the household fills in a shelf life.
 - **Affects:** C1, C2, D12, E5a, F14; `catalog_household_settings`. Supersedes "A bowl's dish takes its dates from the last bowl of its template".
 
 ## 2026-12-27: A part of one food is shaded as a heading

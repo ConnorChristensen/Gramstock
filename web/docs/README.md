@@ -67,6 +67,11 @@ The requirement wins:
 29. **Where a recipe's range comes from** lists each generic ingredient's own figures; it also says how much each adds to the recipe's range (E1a).
 30. **Scan** designs show a date entry for scanned packages. One that needs nothing typed is added at once, with no entry ([decision](../../docs/decisions/stock.md#2026-12-27-a-scan-in-that-needs-nothing-typed-is-added-at-once)).
 
+### Where the food form's designs disagree with the requirements
+The requirement wins:
+
+31. **Dates and shelf life** are described as for the products directly inside a category; they pass down to every product inside (C1, C2). "Dates" has best before chosen; a category can leave it not set. A product's form can say "No category yet" and doesn't show the category with its name being added (B2a).
+
 ### Built on the nutrition cards without a design
 - A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).
 - A template's line under "Where the range comes from" is named by its part, and its subtitle says when a part's range covers foods that aren't in stock.

@@ -12,18 +12,17 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Affects:** B9, G3, `stock_keep_stocked`. Supersedes "Keep-stocked minimums can be a number of sealed packages".
 
 ## 2026-12-27: Dates and shelf life belong to categories
-- **Status:** reaching only the products directly inside, and "usually frozen" going with the shelf lives, are proposed, not yet confirmed.
-- **Decision:** date type, shelf lives, "usually frozen" and keep-stocked minimums are set on categories only. Dates and shelf lives reach the products directly inside; a minimum counts everything inside. A product shows what it gets and from where, and counts as best before without a category.
-- **Alternatives:** settings on products and categories, flowing down the tree with the food's own value winning.
-- **Why:** a value is set in one place, once, for every brand and size of a thing. Products of one kind keep for about as long, so settings on each product are noise.
-- **Given up:** a product that keeps differently needs a narrower category. A product in no category has no suggested dates and no minimum. Setting a shelf life high up in the tree does nothing for the categories below. A product's dates are changed on its category's form, one step away from its own.
-- **Affects:** B6, B9, B16, B17, C1, C2, C5, D1, D3, G3; `stock_food_shelf_life`, `stock_keep_stocked`, [ERD](../erd.md) section 7. Supersedes "A new product starts as best before" and "A food needs a date type before it can be stocked".
+- **Decision:** date type, shelf lives and "usually frozen" are set on categories only and pass down to every product inside, at any depth. Keep-stocked minimums are on categories too, and don't pass down. A product shows what it gets and from where.
+- **Alternatives:** settings on products too, with the product's own value winning; settings that reach only the products directly inside, as the food form's designs say; exactly one direct category per product, so that nothing could disagree.
+- **Why:** a value is set in one place, once, as high up as it holds, and everything below it has it, so products are complete without settings of their own. [Every product has a category of its own name](foods.md#2026-12-27-every-product-is-in-a-category-with-its-name) for what differs. One category per product would keep a dish from being both leftovers and pasta sauce, and not every pasta sauce is a leftover.
+- **Given up:** a value set high up reaches products nobody was thinking of. A product's dates are changed on a category's form, one step away from its own.
+- **Affects:** B6, B9, B16, B17, C1, C2, C3, C5, D1, D3, G3; `stock_food_shelf_life`, `stock_keep_stocked`, [ERD](../erd.md) section 7. Supersedes "A new product starts as best before" and "A food needs a date type before it can be stocked".
 
 ## 2026-12-27: Where categories disagree, the strictest wins
-- **Decision:** of the categories directly above a product, use by wins over best before, and either over doesn't expire; each shelf life is the shortest that any of them sets. Nobody is asked to pick.
-- **Alternatives:** no value until the household picks a category, as for food group and unit weight (B6).
-- **Why:** a missing warning is worse than one too many, and every product has a value without anyone being asked.
-- **Given up:** a product can't be given the longer of two shelf lives except by leaving a category. A category nobody set counts as best before, so it can put a date on a food that another category says doesn't expire.
+- **Decision:** a category's date type, shelf lives and "usually frozen" overrule those of a category it is inside. Of the values left, use by wins over best before and either over doesn't expire, the shortest shelf life counts, and not frozen wins over frozen. Each value is taken on its own, and nobody is asked to pick.
+- **Alternatives:** no value until the household picks a category, as for food group and unit weight (B6); the category the fewest steps from the product wins.
+- **Why:** a missing warning is worse than one too many, and every product has a value without anyone being asked. Overruling only along the way down lets a narrower category correct a broad one, however many steps each is from the product.
+- **Given up:** of two categories that aren't inside each other, a product can't be given the longer shelf life except by setting it on a category inside both.
 - **Affects:** C1, C2, D1, D5, D6.
 
 ## 2026-12-27: A package's amount and date can be corrected by hand

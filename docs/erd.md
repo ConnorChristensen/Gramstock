@@ -126,7 +126,7 @@ The interface nutrition uses, provided by stock:
 ## 7. Settings that flow down the food tree (B6)
 Several modules store per-food settings that inherit from categories: food group (nutrition), average unit weight and density (catalog). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
 
-**Dates, shelf life and minimum stock don't follow this rule** (stock). They are stored for categories only and reach the products directly inside, with the strictest winning ([C](features/c-expiry-defaults/erd.md#working-out-a-default)).
+**Dates, shelf life and "usually frozen" follow a rule of their own** (stock): they are stored for categories only, a category's value overrules that of a category it is inside, and of those left the strictest wins, with no pick ([C](features/c-expiry-defaults/erd.md#working-out-a-default)). A minimum in stock doesn't pass down.
 
 Resolution, the same for every setting, always leaving out what a deleted category set (B18):
 1. The food's own value, if set.

@@ -15,9 +15,9 @@ One search box that lists matching foods as the person types, case and accents i
 | A card inside a category, a recipe ingredient, a plan entry, keep-stocked, a shopping entry | Products and categories |
 
 ### Create in place
-**Settled** ([B16](../../docs/features/b-foods/prd.md#b16-categories-are-quick-and-optional)).
+**Settled** ([B16](../../docs/features/b-foods/prd.md#b16-categories-are-quick-to-make)).
 
-When nothing matches, or the person wants a new one, the last row of the list is **"Create the category ‘…’"** (or product) with what was typed. Choosing it makes a new food right there, marked **New**, saved with the screen's Save. A category made in place takes its measure from the food it was made for, or, on a recipe's ingredient, from the unit chosen beside the amount (g until changed). Wherever a category can be created, one line says what a category does: recipes, keep-stocked and shopping can ask for "any of these", its dates and shelf lives apply to the products directly inside, and food group, unit weight and density to everything inside. There is no separate category setup screen.
+When nothing matches, or the person wants a new one, the last row of the list is **"Create the category ‘…’"** (or product) with what was typed. Choosing it makes a new food right there, marked **New**, saved with the screen's Save. A category made in place takes its measure from the food it was made for, or, on a recipe's ingredient, from the unit chosen beside the amount (g until changed). Wherever a category can be created, one line says what a category does: recipes, keep-stocked and shopping can ask for "any of these", its dates and shelf lives pass down to the products inside unless a category nearer them says otherwise, and food group, unit weight and density to everything inside. There is no separate category setup screen.
 
 ## Amounts
 **Built, not reviewed.**
