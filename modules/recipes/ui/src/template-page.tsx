@@ -123,7 +123,7 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
       found,
       gone: found !== null && found.relies_on === null && found.in_stock === 0 && found.expired !== null,
     });
-    // A part of one food is that food's row, whatever there is of it: there is no heading to say "none" in its place.
+    // A part of one food is that food's row, whatever there is of it: nothing else would say "none" in its place.
     if (part.kind === "one_food") {
       const found = stock?.parts.find((other) => other.id === part.id)?.foods;
       return part.choices.map((choice) => rowOf(choice.food_id, found?.find((each) => each.food_id === choice.food_id) ?? null));
@@ -179,23 +179,27 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
               </thead>
               {parts.map(({ part, name, rows }) => (
                 <tbody key={part.id}>
-                  {part.kind === "one_food" ? null : <PartHeading t={t} part={part} name={name} rows={rows} missing={stock ? stock.missing : undefined} known={Boolean(stock)} />}
-                  {reading ? (
-                    <tr>
-                      <td colSpan={2} className="border-b px-4 py-2.5"><Skeleton className="h-5 w-full" /></td>
-                    </tr>
+                  {part.kind === "one_food" ? (
+                    rows.map((row) => <SoloPart key={row.id} t={t} locale={locale} part={part} row={row} today={stock ? stock.today : null} missing={stock?.missing} reading={reading} deleted={typeof foods.get(row.id)?.food.archived_at === "string"} chosen={chosen} onChoose={choose} />)
                   ) : (
-                    rows.map((row) => (
-                      <tr key={row.id} className={row.id === chosen ? "bg-muted" : undefined}>
-                        <th scope="row" className="border-b py-2 ps-4 pe-2 text-start font-normal">
-                          <FoodButton id={row.id} name={row.name} chosen={chosen} onChoose={choose} className="flex max-w-full min-w-0 font-medium [overflow-wrap:anywhere]" />
-                          {part.kind === "one_food" && part.optional ? <span className="block text-xs text-muted-foreground">{t("rule_optional")}</span> : null}
-                          {part.kind === "one_food" && typeof foods.get(row.id)?.food.archived_at === "string" ? <span className="block text-xs text-muted-foreground">{t("food_deleted")}</span> : null}
-                          {row.found === null || !stock ? null : <Notes t={t} locale={locale} row={row} found={row.found} today={stock.today} />}
-                        </th>
-                        <td className="border-b py-2 ps-2 pe-4 text-end tabular-nums"><Amount t={t} locale={locale} row={row} short={part.kind === "one_food" ? isLacking(part, [row], stock?.missing) : undefined} /></td>
-                      </tr>
-                    ))
+                    <>
+                      <PartHeading t={t} part={part} name={name} rows={rows} missing={stock ? stock.missing : undefined} known={Boolean(stock)} />
+                      {reading ? (
+                        <tr>
+                          <td colSpan={2} className="border-b px-4 py-2.5"><Skeleton className="h-5 w-full" /></td>
+                        </tr>
+                      ) : (
+                        rows.map((row) => (
+                          <tr key={row.id} className={row.id === chosen ? "bg-muted" : undefined}>
+                            <th scope="row" className="border-b py-2 ps-8 pe-2 text-start font-normal">
+                              <FoodButton id={row.id} name={row.name} chosen={chosen} onChoose={choose} className="flex max-w-full min-w-0 font-medium [overflow-wrap:anywhere]" />
+                              {row.found === null || !stock ? null : <Notes t={t} locale={locale} row={row} found={row.found} today={stock.today} />}
+                            </th>
+                            <td className="border-b py-2 ps-2 pe-4 text-end tabular-nums"><Amount t={t} locale={locale} row={row} short={undefined} /></td>
+                          </tr>
+                        ))
+                      )}
+                    </>
                   )}
                 </tbody>
               ))}
@@ -333,6 +337,28 @@ function PartHeading(props: { t: RecipesMessages; part: Part; name: string; rows
   );
 }
 
+/** A part of one food: its heading is the food's own row, as there is nothing to choose. */
+function SoloPart(props: { t: RecipesMessages; locale: string; part: Part; row: Row; today: LocalDate | null; missing: readonly string[] | null | undefined; reading: boolean; deleted: boolean; chosen: FoodId | null; onChoose: (id: FoodId, button: HTMLButtonElement) => void }) {
+  const { t, locale, part, row, today } = props;
+  return (
+    <tr>
+      <th colSpan={2} scope="rowgroup" className={`border-b px-4 py-2 text-start font-medium ${row.id === props.chosen ? "bg-muted" : "bg-muted/60"}`}>
+        <span className="flex items-center justify-between gap-x-3">
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            <FoodButton id={row.id} name={row.name} chosen={props.chosen} onChoose={props.onChoose} className="inline-flex max-w-full min-w-0 [overflow-wrap:anywhere]" />
+            {part.optional ? <span className="font-normal text-muted-foreground"> {t("rule_optional")}</span> : null}
+            {props.deleted ? <span className="block text-xs font-normal text-muted-foreground">{t("food_deleted")}</span> : null}
+            {row.found === null || today === null ? null : <Notes t={t} locale={locale} row={row} found={row.found} today={today} inHeading />}
+          </span>
+          <span className="shrink-0 text-end font-normal tabular-nums">
+            {props.reading ? <Skeleton className="h-5 w-24" /> : <Amount t={t} locale={locale} row={row} short={isLacking(part, [row], props.missing)} />}
+          </span>
+        </span>
+      </th>
+    </tr>
+  );
+}
+
 /** What is needed / what there is. Both exact when there isn't enough and rounding would make them read the same. */
 function Amount(props: { t: RecipesMessages; locale: string; row: Row; short: boolean | undefined }) {
   const { t, locale } = props;
@@ -348,7 +374,7 @@ function Amount(props: { t: RecipesMessages; locale: string; row: Row; short: bo
 }
 
 /** What to know of a food before choosing it: its date, the freezer, what can be made, what has expired. */
-function Notes(props: { t: RecipesMessages; locale: string; row: Row; found: FoodStock; today: LocalDate }) {
+function Notes(props: { t: RecipesMessages; locale: string; row: Row; found: FoodStock; today: LocalDate; inHeading?: boolean }) {
   const { t, locale, found, today } = props;
   const { measure } = props.row;
   const { date, expired, in_stock } = found;
@@ -368,11 +394,11 @@ function Notes(props: { t: RecipesMessages; locale: string; row: Row; found: Foo
   return (
     <>
       {notes.map((note) => (
-        <span key={note} className="block text-xs break-words text-muted-foreground">{note}</span>
+        <span key={note} className="block text-xs font-normal break-words text-muted-foreground">{note}</span>
       ))}
       {expired === null ? null : (
         <span className="flex items-start gap-1 text-xs font-medium text-destructive">
-          <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+          {props.inHeading ? null : <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />}
           <span className="min-w-0 break-words">{props.row.gone ? t("food_expired", { date: day(expired.date) }) : t("food_expired_part", { amount: amountText(expired.amount, measure, locale), date: day(expired.date) })}</span>
         </span>
       )}

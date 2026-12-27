@@ -4,7 +4,14 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
-## 2026-12-26: A part of one food is one row
+## 2026-12-27: A part of one food is shaded as a heading
+- **Decision:** on a template's page, the one row of a part of one food is shaded and starts where the headings do, with "optional" beside the name, and the foods of the other parts are indented under their headings. The row is still there when there is none of the food.
+- **Alternatives:** a row like the other foods, with "optional" under its name; the design's "None in stock" in place of the amounts when there is none.
+- **Why:** each part starts with one shaded line, so where a part begins and which foods are under it show at a glance. "60 g / 0 g" says more than "None in stock".
+- **Given up:** a food's name sits in two places down the column, depending on its part.
+- **Affects:** E12; supersedes where the row and "optional" go in [a part of one food is one row](#2026-12-26-a-part-of-one-food-is-one-row-how-it-looks-superseded-by-shaded-as-a-heading).
+
+## 2026-12-26: A part of one food is one row (how it looks superseded by [shaded as a heading](#2026-12-27-a-part-of-one-food-is-shaded-as-a-heading))
 - **Decision:** on a template's page, a part of one food is that food's row under Ingredients, with no heading. "Optional" goes under its name, and the row is there when there is none of the food ("100 g / 0 g"), red only when the part is required.
 - **Alternatives:** a heading over the one food, as for other parts; the same merging for any part that happens to allow or have in stock a single food.
 - **Why:** the heading repeats the food's name and there is nothing to choose. A part from a category or of several foods keeps its heading, as its name and count say something the row doesn't.

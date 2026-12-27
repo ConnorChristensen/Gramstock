@@ -131,8 +131,8 @@ test("each part lists what the house has for it, and what to know of each food",
     "Test Saucethe rest can be made30 g / 10 g",
     "Test Peasin the freezer50 g expired Feb 2080 g / 500 g",
     "Test SeedsOverdue, best before Feb 27: check it5 g / 90 g",
-    // A part of one food is its row, with no heading.
-    "Test Eggsoptional60 g / 0 g",
+    // A part of one food is its heading row, with nothing under it.
+    "Test Eggs optional60 g / 0 g",
     "Test Garnish choose 1None in stock",
   ]);
   // Red only where the bowl can't do without it.
