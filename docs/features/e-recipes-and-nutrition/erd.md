@@ -4,7 +4,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 
 ## Design notes
 - **Every ingredient is a food.** An ingredient points at a catalog food: a product, a category, or a **recipe's output product**. A sub-recipe (E5) is simply an ingredient whose food is another recipe's output. One kind of reference covers all three, and a category can mix bought and homemade foods (E5a: "Pasta sauce" holds jarred sauce and homemade tomato sauce).
-- **Each recipe owns exactly one output product** in the catalog (`prepared = true`). Recipes creates it with the recipe and keeps its name in step. Through it, the dish can sit in categories, be planned, be bought as leftovers in stock (D12), and have a shelf life (C, via `stock_food_shelf_life` on that product).
+- **Each recipe owns exactly one output product** in the catalog (`prepared = true`). Recipes creates it with the recipe and keeps its name in step. Through it, the dish can sit in categories, be planned, be bought as leftovers in stock (D12), and get its dates (C). `save_dish` puts every new dish in the leftovers category (E5a).
 - **Ingredients belong to steps** (E1). Each ingredient row names its step; the recipe's full ingredient list is every step's ingredients in step order. A recipe's nutrition, deductions and shopping read the full list, so the steps only decide where each ingredient is shown. Screens add up a food's lines where they list the ingredients together (E1, E11); the stored lines and the API keep them apart.
 - **No servings field** (E1). The recipe stores a finished weight once weighed (E2); until then it's the ingredient sum, marked estimated (E3).
 - **A recipe is saved whole,** its steps and ingredients with it, under one `updated_at`: two people can't each change half of it. The caller chooses every ID, and positions follow the order sent.
@@ -152,7 +152,7 @@ The cook's deductions are the `stock_movement` rows with its `cook_id`; its left
 3. On confirm: stock applies the deductions and records shortfalls, recipes writes the `recipes_cook`, and stock adds the leftovers package (batch minus the portions served). Optional ingredients are deducted, but a missing one is no shortfall ([decision](../../decisions/recipes.md#2026-12-24-optional-ingredients-are-deducted-and-a-missing-one-is-no-shortfall)). If stock refuses because a package changed, nothing is written and it is planned again ([decision](../../decisions/recipes.md#2026-12-24-a-cook-takes-from-stock-before-it-is-recorded)).
 4. Without the stock module, steps 1–3 skip stock: the cook is recorded and nothing is deducted.
 
-Before step 3 writes anything, recipes checks what a later step could refuse (the recipe, the amounts, the dish's date type and the leftovers' date), as a workflow can't refuse halfway.
+Before step 3 writes anything, recipes checks what a later step could refuse (the recipe, the amounts, the leftovers' date), as a workflow can't refuse halfway.
 
 Step 3 runs as the host's **cook workflow** ([overview](../../erd.md#12-running-across-processes-events-request-context-workflows)): the cook's ID is created first, every step carries it, and a step repeated after a crash changes nothing. Stock applies a cook's deductions only once per `cook_id`. Undoing (F8a) is a workflow too: stock puts back and takes the leftovers, or refuses; then recipes marks the cook undone. A cook still being saved can't be undone yet.
 

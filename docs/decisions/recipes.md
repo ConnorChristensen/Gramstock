@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-27: Every dish is in the "Leftovers" category
+- **Decision:** the catalog puts each new dish, a template meal's too, in one "Leftovers" category, which starts as "use by" with no shelf life. It is an ordinary category otherwise: its dates are changed on its form, and a dish can be in others too.
+- **Alternatives:** copy the dates of the template's last bowl; set them on every dish.
+- **Why:** leftovers' dates are set once, for every dish, so nothing is copied from an earlier dish and no new one has to be set by hand. It is use by because old leftovers are a matter of safety.
+- **Given up:** every dish shares these dates. The first leftovers ask for their date until the household fills in a shelf life.
+- **Affects:** C1, C2, D12, E5a, F14; `catalog_household_settings`. Supersedes "A bowl's dish takes its dates from the last bowl of its template".
+
 ## 2026-12-27: A part of one food is shaded as a heading
 - **Decision:** on a template's page, the one row of a part of one food is shaded and starts where the headings do, with "optional" beside the name, and the foods of the other parts are indented under their headings. The row is still there when there is none of the food.
 - **Alternatives:** a row like the other foods, with "optional" under its name; the design's "None in stock" in place of the amounts when there is none.
@@ -61,7 +68,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** a reader has to know what 1x means, the page doesn't name allowed foods that aren't in the house (the editor does), and a planned meal that isn't cooked yet leaves "Never cooked."
 - **Affects:** C1, D7a, E8, E12.
 
-## 2026-12-24: A bowl's dish takes its dates from the last bowl of its template
+## 2026-12-24: A bowl's dish takes its dates from the last bowl of its template (superseded by [the leftovers category](#2026-12-27-every-dish-is-in-the-leftovers-category))
 - **Decision:** the dish made for a meal from a template starts with the date type and shelf lives of the newest dish made from the same template that has a date type, if there is one. On the plan the meal is called what the template is; its dish carries the date too ("Korean rice bowl, 26 December").
 - **Alternatives:** set them on every bowl's dish, as on a new recipe's; keep them on the template.
 - **Why:** leftovers can't be saved without a date type, and every bowl is a new dish, so the household would be asked each time. A template has no food to hold them.

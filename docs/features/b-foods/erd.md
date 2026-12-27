@@ -8,7 +8,8 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Nutrition is not in the catalog.** Nutrient values live in the nutrition module, so a catalog + stock app carries no nutrition at all. Catalog has no idea what a kcal is.
 - **Category ranges are computed, not stored** (B5). Nutrition walks the category down to its products, asks stock which of them are in stock (if stock is installed), and takes the min, max and average per nutrient. Fallbacks follow B5a.
 - **Recipe outputs are products.** Each recipe owns one product in the catalog (its "finished dish"), so it can sit in categories (E5a), be an ingredient of other recipes (E5), and be a package in stock (D12). The catalog marks it as `prepared`, without knowing about recipes. See [E](../e-recipes-and-nutrition/erd.md).
-- **A dish has operations of its own.** `save_dish` makes it (a loose product in grams) or renames it, and `archive_dish` archives it; only recipes calls them. The ordinary edit and delete refuse to rename or archive a `prepared` product (`food_is_dish`), so a recipe and its dish can't drift apart ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)). Its categories, barcodes and shelf life stay editable as any product's.
+- **A dish has operations of its own.** `save_dish` makes it (a loose product in grams, in the leftovers category) or renames it, and `archive_dish` archives it; only recipes calls them. The ordinary edit and delete refuse to rename or archive a `prepared` product (`food_is_dish`), so a recipe and its dish can't drift apart ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)). Its categories and barcodes stay editable as any product's.
+- **The leftovers category** (E5a) is remembered by its ID (`catalog_household_settings.leftovers_category_id`), so renaming or translating it changes nothing. `save_dish` makes it, named in the request's locale, when none is remembered or the remembered one is deleted. Making it "use by" is stock's setting, so the host does that, repeat-safe.
 - **Inherited settings (B6)** follow the rule in the [overview](../../erd.md#7-settings-that-flow-down-the-food-tree-b6). Density and average unit weight are catalog settings; shelf life is stock's ([C](../c-expiry-defaults/erd.md)); food group is nutrition's ([I](../i-targets-and-guidelines/erd.md)).
 - **The average unit weight is never an amount** (B7). It is one number on the food. Recipes divide by it to show "about 3", and conversion multiplies by it to suggest a weight (E9b). USDA lists several sizes for some foods ("1 medium", "1 large"); the household can change the one filled in.
 - **Spoons are units, not portions** (B7a): `tsp` (5 ml) and `tbsp` (15 ml) are defined once in `shared/` and convert through density, so there are no per-food spoon rows.
@@ -103,6 +104,7 @@ Where a food's data was pre-filled from, so it can be refreshed or contributed b
 |---|---|---|
 | id | int | always 1: the instance's one household has one row |
 | assumed_density_margin_pct | int | B8a; 0–90, default 15; anything outside is refused |
+| leftovers_category_id | id → catalog_food, null | E5a; null until the first dish |
 
 ### catalog_person_settings
 | Field | Type | Notes |

@@ -79,7 +79,7 @@ When a deduction needs more than the stock has, the shortfall is recorded (not n
 ### D12. Cooked dishes in stock
 **M** · For: [Organiser], [Member], [Nutrition tracker]
 
-Leftovers from cooking (F8) are a package in grams with the nutrition per 100 g the dish had **when it was cooked** (later recipe edits or stock changes don't alter it, E4), a date from the recipe's shelf life (default: a short "cooked food" use-by), and freeze/thaw like any package. Meals planned from leftovers deduct from it; it can be scanned or tapped out when finished.
+Leftovers from cooking (F8) are a package in grams with the nutrition per 100 g the dish had **when it was cooked** (later recipe edits or stock changes don't alter it, E4), a date from the shelf life of the dish's categories (E5a), typed where they set none, and freeze/thaw like any package. Meals planned from leftovers deduct from it; it can be scanned or tapped out when finished.
 
 ### D13. Stock view
 **M** · For: [Organiser], [Member]
