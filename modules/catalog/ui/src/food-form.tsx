@@ -511,10 +511,12 @@ function FoodFormBody(props: BodyProps) {
   const dish = original?.view.kind === "product" && original.view.product.prepared;
   const unit = form.measure === "g" ? t("unit_g") : t("unit_ml");
   const stock = api.stock !== null;
+  // C1: "same as its category" says nothing for a new product with no category, and stock would refuse its packages.
+  const dateTypeMissing = stock && !editing && product && form.dateType === "" && !graph.links.some((link) => link.member === id);
   const send = () => {
     setSubmitted(true);
     setFailure(null);
-    if (!read.ok || Object.keys(graphErrors).length > 0 || Object.keys(nutrients.errors).length > 0 || checking || blockedByMatches) {
+    if (!read.ok || Object.keys(graphErrors).length > 0 || Object.keys(nutrients.errors).length > 0 || dateTypeMissing || checking || blockedByMatches) {
       return;
     }
     save.mutate();
@@ -546,7 +548,7 @@ function FoodFormBody(props: BodyProps) {
           </AlertDescription>
         </Alert>
       ) : null}
-      {submitted && (!read.ok || Object.keys(graphErrors).length > 0 || Object.keys(nutrients.errors).length > 0) ? (
+      {submitted && (!read.ok || Object.keys(graphErrors).length > 0 || Object.keys(nutrients.errors).length > 0 || dateTypeMissing) ? (
         <Alert variant="destructive">
           <AlertDescription>{t("error_form_invalid")}</AlertDescription>
         </Alert>
@@ -566,9 +568,10 @@ function FoodFormBody(props: BodyProps) {
       {editing ? null : (
         <fieldset className="flex flex-col gap-2">
           <legend className="font-medium">{t("kind_legend")}</legend>
-          <Choice name="kind" checked={product} label={t("kind_product")} hint={t("kind_product_hint")} onSelect={() => { change({ kind: "product" satisfies Kind }); setGraph((current) => dropChildren(current, id)); }} />
+          <Choice name="kind" checked={product} label={t("kind_product")} hint={t("kind_product_hint")} onSelect={() => { change({ kind: "product" satisfies Kind, dateType: form.dateType === "" ? "best_before" : form.dateType }); setGraph((current) => dropChildren(current, id)); }} />
           <Choice name="kind" checked={!product} label={t("kind_category")} hint={t("kind_category_hint")} onSelect={() => {
-            change({ kind: "category" satisfies Kind, loose: false });
+            // The pre-filled date meaning is a product's: a category starts without one.
+            change({ kind: "category" satisfies Kind, loose: false, dateType: form.dateType === "best_before" ? "" : form.dateType });
             setGraph((current) => namesakes.reduce((next, match) => removeLink(next, { category: match.food.id, member: id }), current));
           }} />
         </fieldset>
@@ -698,8 +701,8 @@ function FoodFormBody(props: BodyProps) {
         <>
           <fieldset className="flex flex-col gap-3">
             <legend className="font-medium">{t("stock_legend")}</legend>
-            <Field label={t("date_type_label")} hint={t("date_type_hint")} error={null}>
-              <select className={SELECT} value={form.dateType} onChange={(event) => { change({ dateType: dateTypeOf(event.target.value) }); }}>
+            <Field label={t("date_type_label")} hint={t("date_type_hint")} error={submitted && dateTypeMissing ? t("error_date_type_unset") : null}>
+              <select className={SELECT} value={form.dateType} aria-invalid={submitted && dateTypeMissing} onChange={(event) => { change({ dateType: dateTypeOf(event.target.value) }); }}>
                 <option value="">{t("date_type_unset")}</option>
                 <option value="best_before">{t("date_type_best_before")}</option>
                 <option value="use_by">{t("date_type_use_by")}</option>

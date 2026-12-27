@@ -77,6 +77,7 @@ export default {
   date_type_use_by: "Te gebruiken tot: daarna niet veilig",
   date_type_none: "Verloopt nooit",
   date_type_hint: "Nodig voordat de eerste verpakking kan worden toegevoegd.",
+  error_date_type_unset: "Kies wat de datum betekent, of voeg het product toe aan een categorie.",
   shelf_more: "Houdbaarheid in dagen, maanden of jaren",
   shelf_more_hint: "Laat een vak leeg voor dezelfde als de categorie. Zonder getal typ je de datum van elke verpakking. Een maand telt als 30 dagen en een jaar als 365; opgeslagen worden dagen.",
   unit_group: "Eenheid van {name}",

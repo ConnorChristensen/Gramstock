@@ -4,6 +4,15 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-27: A new product starts as best before
+- **Decision:** the food form pre-fills a new product's date type with best before, and refuses to save a new product set to "same as its category" while it is in no category. A new category starts with none.
+- **Alternatives:** start at "same as its category" and only refuse it without a category; pre-fill only while the product is in no category.
+- **Why:** a product with no date type can't take a package, and the scan screen has nowhere to set one. Most printed dates are best-before dates, and the value is on the form to check before saving.
+- **Given up:** the pre-filled value is the product's own, so it wins over its category's (B6). A product put in a use-by category needs the box changed to "use by" or "same as its category", or a passed date shows as overdue instead of expired.
+- **Affects:** B17, C1. The shelf-life table (C3) will pre-fill from the food itself.
+
+---
+
 ## 2026-12-26: Stock is shared between g and ml in each package's own unit
 - **Status:** the limit under "Given up" is proposed, not yet confirmed.
 - **Decision:** a package stays in its product's measure. When a food measured the other way draws on it, the amounts are converted by the product's density, with a rate for each food and source in the one rule that shares stock (`shareOut`).

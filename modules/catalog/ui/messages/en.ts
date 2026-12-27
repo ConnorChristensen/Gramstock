@@ -77,6 +77,7 @@ export default {
   date_type_use_by: "Use by: not safe afterwards",
   date_type_none: "Never expires",
   date_type_hint: "Needed before the first package can be added.",
+  error_date_type_unset: "Choose what the date means, or add the product to a category.",
   shelf_more: "Shelf life in days, months or years",
   shelf_more_hint: "Leave a box empty to use the same as its category. Without a number, you type the date from each package. Months count as 30 days and years as 365; days are what is saved.",
   unit_group: "Unit of {name}",

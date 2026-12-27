@@ -102,7 +102,7 @@ A product needs no category. A category is created **in place**, by typing its n
 ### B17. One screen creates a food
 **M** · For: [Organiser]
 
-**One screen creates a food with everything it needs:** measure, package size, barcodes, categories, nutrition, average unit weight, density, date type and shelf lives, keep-stocked and "not stocked", with the pre-filled values shown there to confirm. **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step.
+**One screen creates a food with everything it needs:** measure, package size, barcodes, categories, nutrition, average unit weight, density, date type and shelf lives, keep-stocked and "not stocked", with the pre-filled values shown there to confirm. A new product's date type starts as best before, and **a new product in no category is not saved without one** (C1). **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step.
 
 ### B18. Delete a food
 **M** · For: [Organiser]

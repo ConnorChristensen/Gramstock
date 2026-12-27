@@ -53,7 +53,8 @@ export function emptyForm(kind: Kind): FormState {
     packageSize: "",
     density: "",
     barcodes: [],
-    dateType: "",
+    // A new product starts as best before; a category sets nothing for the foods inside it until someone does.
+    dateType: kind === "product" ? "best_before" : "",
     sealedDays: "",
     openedDays: "",
     frozenDays: "",

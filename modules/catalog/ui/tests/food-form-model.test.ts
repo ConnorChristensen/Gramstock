@@ -83,7 +83,7 @@ test("a loose product's barcode adds one package and its count box is ignored", 
 });
 
 test("shelf life is read per setting, and a food with none set has no row to write", () => {
-  const none = readForm(valid);
+  const none = readForm({ ...valid, dateType: "" });
   expect(none.ok && hasShelfLife(none.value.shelfLife)).toBe(false);
   const set = readForm({ ...valid, dateType: "use_by", sealedDays: "7", usuallyFrozen: "no" });
   expect(set.ok && set.value.shelfLife).toEqual({ date_type: "use_by", sealed_days: 7, opened_days: null, frozen_days: null, thawed_days: null, usually_frozen: false });
