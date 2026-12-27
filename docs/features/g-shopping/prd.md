@@ -20,7 +20,7 @@ Add from the plan: the **amount** each food is short for the week's planned meal
 ### G3. Add keep-stocked shortfalls
 **M** · For: [Organiser]
 
-Add "keep stocked" categories that are below their minimum amount or have fewer sealed packages than their minimum.
+Add "keep stocked" categories that are below their minimum amount.
 
 ### G4. Manual entries
 **M** · For: [Organiser], [Member]

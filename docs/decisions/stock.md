@@ -4,6 +4,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-27: A keep-stocked minimum is an amount
+- **Decision:** a minimum is an amount in g or ml, on a category. There is no minimum in sealed packages.
+- **Alternatives:** an amount or a number of sealed packages.
+- **Why:** one kind of minimum, as the food form is designed. A minimum in packages can be looked at again when the shopping list is built.
+- **Given up:** "two cans in the cupboard" has to be said in grams, and an opened package's estimated amount counts towards it.
+- **Affects:** B9, G3, `stock_keep_stocked`. Supersedes "Keep-stocked minimums can be a number of sealed packages".
+
 ## 2026-12-27: Dates and shelf life belong to categories
 - **Status:** reaching only the products directly inside, and "usually frozen" going with the shelf lives, are proposed, not yet confirmed.
 - **Decision:** date type, shelf lives, "usually frozen" and keep-stocked minimums are set on categories only. Dates and shelf lives reach the products directly inside; a minimum counts everything inside. A product shows what it gets and from where, and counts as best before without a category.
@@ -201,7 +208,7 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** "where is it" answers. The author's Grocy uses 7 locations, with 40 transfers in a month and 64 products that move on opening (28 to the spice drawer, 19 to the fridge).
 - **Affects:** PRD principles and section 7; C, D.
 
-## 2026-12-19: Keep-stocked minimums can be a number of sealed packages (minimums are [set on categories only](#2026-12-27-dates-and-shelf-life-belong-to-categories))
+## 2026-12-19: Keep-stocked minimums can be a number of sealed packages (superseded by [a minimum is an amount](#2026-12-27-a-keep-stocked-minimum-is-an-amount))
 - **Decision:** a keep-stocked minimum is either an amount in g/ml or a number of sealed packages; "one sealed spare" is the case of one.
 - **Alternatives:** amount or one sealed spare only (the earlier B9); any number of packages, opened or not.
 - **Why:** 101 of the author's 331 Grocy products have a minimum, nearly all counted in packages ("2 units", "1 bottle"), and 23 of them only count sealed ones (Grocy's "treat opened as out of stock"). Households think "two cans in the cupboard", not "800 g". Counting only sealed packages keeps the rule exact even though opened amounts are estimates.

@@ -67,7 +67,7 @@ Where an amount has to cross between g and ml (a recipe line in ml or spoons of 
 ### B9. Keep stocked
 **M** · For: [Organiser]
 
-"Keep stocked" on a category, not on a product, with a minimum: an amount (at least 1000 ml of milk) or **a number of sealed packages** ("two sealed cans of tomatoes"; one is the "sealed spare"). Any product inside it, at any depth, counts ("always have some dark chocolate", "two sealed jars of any pasta sauce").
+"Keep stocked" on a category, not on a product, with a minimum amount in g or ml (at least 1000 ml of milk). Any product inside it, at any depth, counts ("always have some dark chocolate"). A minimum is a category's own: it isn't passed down (B6).
 
 ### B9a. Not stocked
 **M** · For: [Organiser]
@@ -127,9 +127,6 @@ Merge two foods that turn out to be the same.
 **L** (re-check before building) · For: [Organiser]
 
 Contribute a missing product back to Open Food Facts.
-
-## Open questions
-1. **Does a minimum in sealed packages stay (B9)?** The category form's design has only an amount. To settle when the minimum is built, with the shopping list (G3).
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

@@ -154,10 +154,7 @@ B9. Any product inside the category counts.
 |---|---|---|
 | id | id | |
 | food_id | ref → catalog.food | a category; unique |
-| min_amount | decimal, null | in the food's measure |
-| min_sealed_packages | int, null | ≥ 1; sealed, non-empty packages of the food (or of any product inside the category); 1 = "one sealed spare" |
-
-Exactly one of `min_amount` and `min_sealed_packages` is set.
+| min_amount | decimal | in the category's measure; above 0 |
 
 ### stock_untracked_food
 B9a: foods never kept in stock. Set per food; not inherited.
