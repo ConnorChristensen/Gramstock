@@ -85,10 +85,10 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Affects:** D16, D3.
 
 ## 2026-12-23: An unknown barcode is attached or created from a panel on the scan screen, and a new product returns there
-- **Decision:** "Add it as a food" on an unknown scan opens a panel over the scan screen: find a product by name or brand and add the barcode to it, or create a new product ([design](<../../web/docs/design/Desktop/Scan, add an unknown barcode.png>)). An attached barcode adds one package per scan; a multipack's count is set on the food form (B3). Saving a new product from a barcode that was being scanned in goes back to the scan screen and scans it in; from scan out or open, the form stays.
+- **Decision:** "Add it as a food" on an unknown scan opens a panel over the scan screen: find a product by name or brand and add the barcode to it, or create a new product ([design](<../../web/docs/design/Desktop/Scan, add an unknown barcode.png>)). An attached barcode of a packaged product takes the amount one package holds (B3). Saving a new product from a barcode that was being scanned in goes back to the scan screen and scans it in; from scan out or open, the form stays.
 - **Alternatives:** for attaching, a "Already have this food?" box on the new-product form; after saving, staying on the form.
 - **Why:** attaching is one short choice, so it shouldn't need the whole food form, a lookup at Open Food Facts or leaving the scan screen. After saving, the package is still in the person's hand, so unpacking carries on with it (D2).
-- **Given up:** the list of what was scanned so far is lost when the food form is opened and saved (the last hour's list, D16, keeps what was scanned in); a multipack attached here needs a second step for its count.
+- **Given up:** the list of what was scanned so far is lost when the food form is opened and saved (the last hour's list, D16, keeps what was scanned in).
 - **Affects:** D3, D2, B3; `modules/stock/ui`.
 
 ## 2026-12-23: Category suggestions for a scanned product wait

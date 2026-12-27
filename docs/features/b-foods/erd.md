@@ -22,8 +22,10 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Categories created in place (B16)** are an ordinary `catalog_food` row with `kind = category` and a membership edge to the food being set up, written in the same create call; `measure` comes from that food or the amount's unit. Membership is optional: a product with no edges is valid.
 - **The duplicate check is a query, not a refusal** (B15). The catalog offers `findDuplicates(name)`; the create screen calls it before saving and shows the matches. `create` never refuses for a duplicate, so confirming "it's different" is simply a create. The deterministic rule: the folded words of the two names (L12, punctuation dropped) are the same set once sorted. Archived foods and other households' foods are never matches.
 - **Names and barcodes are text with limits.** A name or brand is NFC, trimmed, 1 to 200 characters. A barcode is trimmed, 1 to 64 characters without spaces; no length or check digit is enforced, because shops also print their own codes.
-- **A loose product has no brand but may have barcodes** (B4): a brand on one is refused (`loose_product_has_no_brand`). A loose product has no fixed package size, so scanning a barcode of it with no `amount` means "ask how many g or ml" (D1): the catalog marks the product `loose`, stock and the UI do the asking. `packages_per_scan` has no meaning for it and is not used.
-- **A barcode's `amount`** (B3) is checked like a package size: above 0, at most 3 decimals, in the product's measure. Stock reads it from `findByBarcode` and gives it to each package the scan adds, so a package keeps its own size whatever is changed later. It is not the product's package size, which stays the one for packages added by hand and shown in the product's name (B19).
+- **A loose product has no brand but may have barcodes** (B4): a brand on one is refused (`loose_product_has_no_brand`). A loose product has no fixed package size, so scanning its barcode means "ask how many g or ml" (D1): the catalog marks the product `loose`, stock and the UI do the asking. Its barcodes have no `amount`: making a product loose clears them.
+- **A barcode's `amount`** (B3) is the size of the package a scan adds. A packaged product's barcode needs one (`barcode_needs_amount`) and a loose product's takes none (`loose_barcode_has_no_amount`). It is checked like a package size: above 0, at most 3 decimals, in the product's measure. Stock reads it from `findByBarcode` and gives it to the package, so a package keeps its own size whatever is changed later.
+- **A product's `package_size`** stays beside them, for packages added by hand and for the product's name (B19). The food form asks for it only when there is no barcode, and otherwise keeps the one it had while a barcode still has that amount, else takes the first barcode's.
+- A barcode without an amount on a packaged product with no package size can still be stored, from before amounts were required: its scan is refused (`package_size_unknown`) until the food form is saved with one.
 - **Archived foods** (rule 6.3) can be read, but not edited and not added to a category or given a barcode. An archived category still counts as an ancestor, so settings set on it keep flowing down (the household archived the category, not what it said about its foods); foods inside it are listed at the top level of the tree, since their category is hidden. An archived product keeps its barcodes: they stay taken, and scanning one finds the archived product so the caller can say so.
 - **Pick of an inherited setting** (B6) must name a category that is above the food. A pick whose category later leaves the food's ancestors stays stored and is reported as stale by the shared rule, never applied.
 - **Data-gap reports (B11) are computed** by asking each installed module what it's missing for a food. No table.
@@ -82,8 +84,7 @@ Extra fields for `kind = product`.
 |---|---|---|
 | barcode | text | unique |
 | product_id | id → catalog_product | a product can have several (B3) |
-| packages_per_scan | int | ≥ 1, default 1; a multipack's outer barcode adds this many packages of the product (B3, D1) |
-| amount | decimal, null | the size of each package this barcode adds, in the product's measure (B3); null = the product's package size |
+| amount | decimal, null | the size of the package a scan adds, in the product's measure (B3); null for a loose product's (B4) |
 
 ### catalog_external_ref
 Where a food's data was pre-filled from, so it can be refreshed or contributed back (B13).

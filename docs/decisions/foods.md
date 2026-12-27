@@ -4,7 +4,14 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
-## 2026-12-27: A barcode can carry its own amount
+## 2026-12-27: Every barcode of a packaged product has an amount and adds one package
+- **Decision:** a packaged product's barcode has a required amount in g or ml, and a scan adds one package of it. There is no count of packages per scan, so a multipack's barcode takes the amount of the whole pack. A product with barcodes is not asked for a package size, which is taken from them. A loose product's barcode has no amount, and its scan asks (B4).
+- **Alternatives:** an optional amount that falls back to the package size; a count of packages per scan beside the amount.
+- **Why:** one rule to read on the form: what is beside a barcode is what scanning it adds. A second box for a count is one more thing to set on every barcode for the few that are multipacks, and the amount already says how much comes in.
+- **Given up:** a multipack is one package in stock, so scanning one item of it out removes all of it, and it counts as one towards a minimum number of sealed packages (B9). The author's Grocy data has a count of 12 on three barcodes.
+- **Affects:** B3, B17, D1, D3, `catalog_barcode`, the stock module's `scanIn`.
+
+## 2026-12-27: A barcode can carry its own amount (superseded by the entry on every barcode having one)
 - **Decision:** a barcode may have an amount in g or ml. A scan adds that amount per package; with none it adds the product's package size, or asks for the amount of a loose product (B3, D1). The product keeps one package size.
 - **Alternatives:** one product per size, gathered in a category; asking for the amount at every scan.
 - **Why:** shops sell the same commodity, such as Brussels sprouts, in different sizes under their own barcodes. To the household it is one food with one set of nutrients, so separate products would mean entering it again for each size, and asking at every scan means typing what the barcode already says.
@@ -158,7 +165,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** an extra step when a new food really is different; combined foods ("Salt and pepper") aren't caught.
 - **Affects:** B15, B12.
 
-## 2026-12-19: A barcode can add several packages
+## 2026-12-19: A barcode can add several packages (superseded by "every barcode of a packaged product has an amount")
 - **Decision:** each barcode says how many packages one scan adds (default 1), so a multipack's outer barcode adds all of them.
 - **Alternatives:** a separate product for the multipack; scanning each item inside.
 - **Why:** Grocy stores an amount per barcode, and the author's data uses it (12 on three barcodes). A separate multipack product would split one food's stock in two; inner items often have no barcode of their own or aren't reachable without unpacking.

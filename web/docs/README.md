@@ -39,7 +39,7 @@ The PRDs decide what Gramstock does; the designs decide how it looks. A design t
 12. **The density on the food form** is built where the designs have it, in the rarely needed fold, but its words say what it does so far, counting g and ml together, not suggesting weights for cups and spoons (E9b). The designs' "Counted in whole items", with the average weight of one (B7), isn't built.
 13. **The recipe page's "Amount / in stock"** has no place for what a short sub-recipe is missing, which goes under its name ([decision](../../docs/decisions/recipes.md#2026-12-24-a-short-sub-recipe-says-whether-the-rest-can-be-made)), or for "not stocked", which stands where the amount in stock would. It shows a short optional ingredient in red; the built one doesn't, as it stops nothing. Nor has it the error for stock that can't be counted (E8), which is built above the recipe, with a link to the food's form.
 14. **The panels of an ingredient and of stock** have "Open in Stock", which isn't built, and a Food tab in the stock view, where a link to the food's page is built.
-15. **"Sold loose"** on the food form says it hides barcodes; a loose product may have them (B4).
+15. **"Sold loose"** on the food form says it hides barcodes; a loose product may have them (B4), with no amount, and the built label and hint say so.
 16. **Dates:** the designs have no warning about food past its date (E8a) and no question whether to use it (D7a). Both are built without one: a bordered note above the ingredients, and a page of its own before cook mode or the confirmation.
 17. **Members** in household settings has only "Invite someone"; a person without a login (A5) gets a button of their own beside it ([decision](../../docs/decisions/product.md#2026-12-24-a-person-without-a-login-is-added-from-the-members-card)).
 18. **The household's name and time zone** have no place in settings. They get a "Household" card above Members ([decision](../../docs/decisions/product.md#2026-12-24-the-households-name-and-time-zone-have-a-card-in-household-settings)).
@@ -66,11 +66,6 @@ The requirement wins:
 28. **Settings' "Food data"** names USDA, which is left out until its search is built.
 29. **Where a recipe's range comes from** lists each generic ingredient's own figures; it also says how much each adds to the recipe's range (E1a).
 30. **Scan** designs show a date entry for scanned packages. One that needs nothing typed is added at once, with no entry ([decision](../../docs/decisions/stock.md#2026-12-27-a-scan-in-that-needs-nothing-typed-is-added-at-once)).
-
-### Where the barcode designs disagree with the requirements
-Open, for the owner to settle. The build follows the requirements.
-
-31. **A barcode's amount** (B3) is required in the designs, on the food form and when adding an unknown barcode, and a product with barcodes has no package size. The requirements make the amount optional, falling back to the package size, which a packaged product still has: stock added by hand and the product's name use it (B19). The designs have no box for how many packages a multipack's barcode adds (B3).
 
 ### Built on the nutrition cards without a design
 - A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).
