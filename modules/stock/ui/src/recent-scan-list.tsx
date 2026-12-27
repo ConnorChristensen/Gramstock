@@ -44,13 +44,18 @@ export function RecentScanList(props: { readonly t: StockMessages; readonly loca
   const productIds = [...new Set(items.flatMap((item) => (item.kind === "package" ? [item.package.product_id] : [])))].sort();
   const foods = useQuery(api.catalog.getFoods.queryOptions({ input: { ids: productIds }, enabled: productIds.length > 0, placeholderData: (before) => before }));
   const nameOf = useProductName(locale);
-  const names = new Map<FoodId, string>();
+  const products = new Map<FoodId, { readonly name: string; readonly measure: "g" | "ml"; readonly brand: string | null }>();
   for (const view of foods.data ?? []) {
     if (view.kind === "product") {
       const { name, measure } = view.food;
-      names.set(view.food.id, nameOf({ name, measure, brand: view.product.brand, size: view.product.package_size }));
+      products.set(view.food.id, { name, measure, brand: view.product.brand });
     }
   }
+  // B19: a line is about one package, so it shows that package's size, which a barcode's own amount can set (B3).
+  const nameOfPackage = (scan: PackageScan): string => {
+    const product = products.get(scan.package.product_id);
+    return product === undefined ? "" : nameOf({ ...product, size: scan.package.size });
+  };
   // One movement ID per package, so pressing Undo again after a lost answer is the same action (ERD rule 6.8).
   const movements = useRef(new Map<PackageId, MovementId>());
   const undo = useMutation(
@@ -106,7 +111,7 @@ export function RecentScanList(props: { readonly t: StockMessages; readonly loca
                 return (
                   <li key={key} className="flex flex-wrap items-center gap-3 px-4 py-3 first:bg-muted">
                     <div className="flex min-w-0 flex-1 basis-48 flex-col">
-                      <span id={nameId} className="font-medium">{item.kind === "package" ? (names.get(item.package.product_id) ?? "") : t("recent_unknown", { barcode: item.barcode })}</span>
+                      <span id={nameId} className="font-medium">{item.kind === "package" ? nameOfPackage(item) : t("recent_unknown", { barcode: item.barcode })}</span>
                       <span className="text-sm text-muted-foreground">{item.kind === "package" ? dateLine(t, item, locale) : t("recent_not_in_stock")}</span>
                     </div>
                     <span className="text-sm text-muted-foreground">{age(t, item.kind === "package" ? item.added_at : item.scanned_at, recent.data.now)}</span>

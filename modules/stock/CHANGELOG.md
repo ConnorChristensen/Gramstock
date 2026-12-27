@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Scanning a barcode with its own amount adds packages of that size, without asking a loose product how much; an unknown barcode given to a product can have the amount typed (B3, D1, D3).
 - Screens: `SettingsView` can open on a tab (`open`), for a link to your own settings.
 - Screens: a category's total is shown in its own measure, converting by density.
 - Contract version 0.10.0, breaking: a product measured the other way from its category counts towards it, converted by its density, and is drawn from when cooking (D4, D7, B8). A holding carries `own_amount`, a planned deduction is in its package's product's measure, and the catalog port gains `densities`.

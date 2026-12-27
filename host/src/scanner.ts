@@ -43,7 +43,7 @@ export function createScanner(deps: { readonly catalog: CatalogModule; readonly 
       return { kind: "not_a_product" };
     }
     const { id: product_id, name, measure } = match.product.food;
-    const product = { name, measure, brand: match.product.product.brand, size: match.product.product.package_size };
+    const product = { name, measure, brand: match.product.product.brand, size: match.barcode.amount ?? match.product.product.package_size };
     if (mode === "in") {
       const ids = Array.from({ length: match.barcode.packages_per_scan }, () => newId(PackageId));
       try {

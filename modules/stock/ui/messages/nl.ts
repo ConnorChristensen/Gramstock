@@ -175,6 +175,8 @@ export default {
   barcode_search: "Zoek op naam of merk",
   barcode_products: "Producten",
   barcode_no_match: "Geen product gevonden. Maak het hieronder aan.",
+  barcode_amount_label: "Hoeveelheid in {unit} (niet verplicht)",
+  barcode_amount_hint: "Wat één pak met deze streepjescode bevat. Leeg is de verpakkingsgrootte, of bij los voedsel wordt bij elke scan gevraagd hoeveel.",
   barcode_attach: "Voeg barcode toe aan dit product",
   barcode_new_question: "Nog niet in Gramstock?",
   barcode_create: "Nieuw product aanmaken",

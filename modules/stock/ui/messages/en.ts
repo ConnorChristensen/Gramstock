@@ -175,6 +175,8 @@ export default {
   barcode_search: "Search by name or brand",
   barcode_products: "Products",
   barcode_no_match: "No product matches. Create it below.",
+  barcode_amount_label: "Amount in {unit} (optional)",
+  barcode_amount_hint: "What one package with this barcode holds. Empty uses the package size, or asks at each scan for a loose food.",
   barcode_attach: "Add barcode to this product",
   barcode_new_question: "Not in Gramstock yet?",
   barcode_create: "Create a new product",

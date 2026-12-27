@@ -1,6 +1,6 @@
 // Putting packages into stock (D1, B3, C6) and marking foods as never kept in stock (B9a).
-// A package is added sealed, with its full size as the remaining amount; a loose product has no size, so
-// the caller says how much. The date is the one typed from the package (C6), else the default for the
+// A package is added sealed, with its full size as the remaining amount; a barcode with its own amount gives that instead (B3).
+// A loose product has no size, so without such an amount the caller says how much. The date is the one typed from the package (C6), else the default for the
 // package's state worked out from the product's shelf-life settings (C2), else the add is refused with
 // `date_required`: until the reference table exists a product with no setting needs a typed
 // date (decisions/stock.md). A product with no date type at all is refused first (`date_type_required`),
@@ -34,9 +34,12 @@ export type AddOperations = Pick<Stock, "addPackages" | "scanIn" | "setNotStocke
 
 type ProductView = Extract<FoodView, { kind: "product" }>;
 
-/** D1: the size each new package gets: the product's package size, or the amount given for a loose product. */
-function sizeFor(view: ProductView, amount: number | null): PackageAmount {
+/** D1: the size each new package gets: the scanned barcode's amount, else the product's package size, or the amount given for a loose product. */
+function sizeFor(view: ProductView, amount: number | null, barcodeAmount: PackageAmount | null): PackageAmount {
   const id = view.food.id;
+  if (barcodeAmount !== null) {
+    return amount === null ? barcodeAmount : fail({ code: "amount_not_allowed", product_id: id });
+  }
   if (view.product.loose) {
     return amount === null ? fail({ code: "amount_required", product_id: id }) : amountIn(view.food.measure, amount, "amount");
   }
@@ -69,9 +72,10 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
     via: AddedVia,
     cook: CookId | null = null,
     defaultDate = false,
+    barcodeAmount: PackageAmount | null = null,
   ): Promise<PackageRecord[]> {
     const productId = view.food.id;
-    const size = sizeFor(view, amount);
+    const size = sizeFor(view, amount, barcodeAmount);
     const tree = await treeOf(catalog, context, productId);
 
     return storage.transaction(async (tx) => {
@@ -173,7 +177,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
       if (input.ids.length !== expected) {
         return fail({ code: "package_count_mismatch", expected, given: input.ids.length });
       }
-      return addTo(context, view, input.ids, input.amount, input.date, null, "scan");
+      return addTo(context, view, input.ids, input.amount, input.date, null, "scan", null, false, match.barcode.amount);
     },
 
     async setNotStocked(context, raw) {

@@ -31,7 +31,7 @@ const SCAN = "01900000-0000-7000-8000-0000000000b1";
 const NOW = "2026-12-24T10:10:00.000Z";
 
 function packageLine(id: string, addedAt: string, canUndo: boolean) {
-  return { kind: "package", package: { id, product_id: MILK, date: "2026-12-27" }, added_at: addedAt, date_type: "use_by", can_undo: canUndo };
+  return { kind: "package", package: { id, product_id: MILK, size: 1000, date: "2026-12-27" }, added_at: addedAt, date_type: "use_by", can_undo: canUndo };
 }
 
 /** Barcodes the stand-in knows: a 1 L milk, a multipack of three, loose rice by weight. */
@@ -43,7 +43,7 @@ function match(code: string) {
   const loose = code === RICE_CODE;
   const id = loose ? RICE : MILK;
   return {
-    barcode: { barcode: code, product_id: id, packages_per_scan: code === PACK_CODE ? 3 : 1 },
+    barcode: { barcode: code, product_id: id, packages_per_scan: code === PACK_CODE ? 3 : 1, amount: null },
     product: { kind: "product", food: { id, name: loose ? "Test Rice" : "Test Milk 1 L", measure: loose ? "g" : "ml" }, product: { brand: null, package_size: loose ? null : 1000, loose } },
   };
 }
@@ -253,9 +253,10 @@ test("an unknown barcode can be given to a product the household has, found by n
   expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Test Milk - 1 L - (Testco)"]);
   await userEvent.keyboard("{Enter}");
   expect(screen.queryByRole("listbox")).toBeNull();
+  await userEvent.type(screen.getByLabelText(/^Amount in millilitres \(optional\)/), "500");
   await userEvent.click(attach);
   expect(await screen.findByText("Barcode added to Test Milk - 1 L - (Testco). Scan it again to add a package to stock.")).toBeTruthy();
-  expect(inputOf(calls, "setBarcode")).toEqual({ barcode: UNKNOWN, product_id: MILK, packages_per_scan: 1 });
+  expect(inputOf(calls, "setBarcode")).toEqual({ barcode: UNKNOWN, product_id: MILK, packages_per_scan: 1, amount: 500 });
   await userEvent.click(screen.getByRole("button", { name: "Done" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });

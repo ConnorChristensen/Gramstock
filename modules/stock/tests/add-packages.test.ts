@@ -201,6 +201,21 @@ test("B3: a multipack's barcode adds one package per pack, each with its own ID;
   expect(await fixture.stock.listPackages(fixture.home, { product_id: cola, include_removed: false })).toHaveLength(6);
 });
 
+test("B3: a barcode's own amount is the size of each package it adds, for a loose product or instead of the package size", async () => {
+  const fixture = newFixture();
+  const sprouts = await makeProduct(fixture, "Test Sprouts", { loose: true, size: null });
+  const beans = await makeProduct(fixture, "Test Beans", { size: 400 });
+  fixture.catalog.addBarcode(fixture.home, "2000000000001", sprouts, 1, 500);
+  fixture.catalog.addBarcode(fixture.home, "2000000000002", sprouts, 1, 750);
+  fixture.catalog.addBarcode(fixture.home, "2000000000003", beans, 2, 800);
+  const date = day("2026-12-01");
+  const scan = async (barcode: string, count = 1) => (await fixture.stock.scanIn(fixture.home, { barcode, ids: ids(count), date })).map((row) => [row.size / 1000, row.remaining / 1000]);
+  expect(await scan("2000000000001")).toEqual([[500, 500]]);
+  expect(await scan("2000000000002")).toEqual([[750, 750]]);
+  expect(await scan("2000000000003", 2)).toEqual([[800, 800], [800, 800]]);
+  expect(await refusal(() => fixture.stock.scanIn(fixture.home, { barcode: "2000000000001", ids: ids(1), amount: 100, date }))).toEqual({ code: "amount_not_allowed", product_id: sprouts });
+});
+
 test("D1, B4: scanning a loose product's barcode asks for the amount", async () => {
   const fixture = newFixture();
   const rice = await makeProduct(fixture, "Test Bulk Rice", { loose: true, size: null });
