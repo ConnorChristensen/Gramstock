@@ -61,6 +61,8 @@ export function refusalMessage(t: StockMessages, refusal: StockError): string {
       return t("error_date_required");
     case "food_does_not_expire":
       return t("error_food_does_not_expire");
+    case "amount_exceeds_size":
+      return t("error_amount_exceeds_size");
     case "amount_required":
       return t("error_amount_required");
     case "amount_not_allowed":

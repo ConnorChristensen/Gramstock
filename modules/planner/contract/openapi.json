@@ -1105,6 +1105,22 @@
                             "type": "object",
                             "properties": {
                               "code": {
+                                "const": "amount_exceeds_size"
+                              },
+                              "package_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "package_id"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
                                 "const": "package_count_mismatch"
                               },
                               "expected": {

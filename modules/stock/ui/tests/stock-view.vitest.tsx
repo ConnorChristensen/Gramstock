@@ -111,6 +111,17 @@ function fakeHost(packs: Pack[], options: { grouped?: boolean; refuse?: string; 
           }
           return Promise.resolve(null);
         }
+        case "setPackageAmount":
+        case "setPackageDate": {
+          const body = typeof input === "object" && input !== null ? input : {};
+          for (const pack of packs) {
+            if ("package_id" in body && pack.id === body.package_id) {
+              pack.remaining = "amount" in body && typeof body.amount === "number" ? body.amount : pack.remaining;
+              pack.date = "date" in body && typeof body.date === "string" ? body.date : pack.date;
+            }
+          }
+          return Promise.resolve(null);
+        }
         default:
           return Promise.reject(new Error(`unexpected call ${name}`));
       }
@@ -217,7 +228,8 @@ test("choosing a food shows its packages over the list on a small screen, with w
   const { api } = fakeHost(packs());
   show(api, "en");
   await userEvent.click(await row(/Show details of Test Milk/));
-  expect(await screen.findByText("Best before Mar 21, 2027 · in 3 months")).toBeTruthy();
+  expect(await screen.findByText("Best before Mar 21, 2027")).toBeTruthy();
+  expect(screen.getByText("in 3 months")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Thaw a package of Test Milk" })).toBeTruthy();
   expect(screen.getByRole("dialog", { name: "Test Milk - 1 L - (Test Dairyco)" })).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Close details" }));
@@ -233,6 +245,47 @@ test("on a wide screen the details sit in a panel beside the list, and the list 
   expect(within(panel).getByRole("button", { name: "Thaw a package of Test Milk" })).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByRole("button", { name: "Show details of Test Rice - 500 g" })).toBeTruthy();
+});
+
+test("D18: the amount left is changed on the package's card, saying what a full one holds", async () => {
+  screenWidth(false);
+  const { api, calls } = fakeHost(packs());
+  show(api, "en");
+  await userEvent.click(await row(/Show details of Test Rice/));
+  await userEvent.click(await screen.findByRole("button", { name: /^Change amount: Sealed/ }));
+  const box = screen.getByRole("textbox", { name: "Amount left" });
+  await userEvent.clear(box);
+  await userEvent.type(box, "600");
+  expect(screen.getByText("This package holds 500 g at most.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Save amount" })).toHaveProperty("disabled", true);
+  await userEvent.clear(box);
+  await userEvent.type(box, "300");
+  expect(screen.getByText("A full package is 500 g. This package will show as opened.")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Save amount" }));
+  expect(await screen.findByText("Amount changed")).toBeTruthy();
+  expect(calls.find((call) => call.path === "setPackageAmount")?.input).toMatchObject({ package_id: RICE_PACK, amount: 300 });
+  expect(await screen.findByText("300 g of 500 g")).toBeTruthy();
+});
+
+test("D18: a date is changed as printed, and Escape cancels the edit without closing the sheet", async () => {
+  screenWidth(false);
+  const { api, calls } = fakeHost(packs());
+  show(api, "en");
+  await userEvent.click(await row(/Show details of Test Milk/));
+  const [first] = await screen.findAllByRole("button", { name: /^Change date/ });
+  await userEvent.click(first ?? expect.unreachable("no dated package"));
+  await screen.findByRole("textbox", { name: "Best before date, as printed" });
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.getByRole("dialog")).toBeTruthy();
+
+  const [again] = screen.getAllByRole("button", { name: /^Change date/ });
+  await userEvent.click(again ?? expect.unreachable("no dated package"));
+  const box = await screen.findByRole("textbox", { name: "Best before date, as printed" });
+  await userEvent.clear(box);
+  await userEvent.type(box, "30-12-26{Enter}");
+  expect(await screen.findByText("Date changed")).toBeTruthy();
+  expect(calls.find((call) => call.path === "setPackageDate")?.input).toMatchObject({ date: "2026-12-30" });
 });
 
 test("opening a package sends the action with a movement ID and the row then shows it as open", async () => {

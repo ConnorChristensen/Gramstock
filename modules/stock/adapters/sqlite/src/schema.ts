@@ -35,7 +35,7 @@ export const stockMovement = sqliteTable(
   {
     id: text("id").notNull(),
     package_id: text("package_id").notNull(),
-    kind: text("kind", { enum: ["add", "deduct", "open", "freeze", "thaw", "set_date", "remove", "undo"] }).notNull(),
+    kind: text("kind", { enum: ["add", "deduct", "open", "freeze", "thaw", "set_amount", "set_date", "remove", "undo"] }).notNull(),
     reverses_id: text("reverses_id"),
     amount: integer("amount", { mode: "number" }),
     cook_id: text("cook_id"),

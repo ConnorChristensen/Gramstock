@@ -101,7 +101,6 @@ Alex and Sam are the [named personas](personas/README.md#named-personas) of the 
 - Recipe import from web pages (later, E9). Pasted text is imported from the start (E9a).
 - USB/Bluetooth barcode scanners and kiosk mode: the phone camera is the only scanner at launch.
 - Storage locations beyond frozen / not frozen (no pantry, fridge or spice-drawer places, no moving packages on opening).
-- Manual amount corrections on packages.
 - Imperial units, in any country, except in a pasted recipe's steps and kept original (E9a) (everything else regional is in L).
 - Connected (Bluetooth/smart) kitchen scales; weighing is done on any kitchen scale and typed in.
 - AI that acts without confirmation.

@@ -26,6 +26,8 @@ import type {
   RecentScans,
   RecordUnknownScanInput,
   RemovePackageInput,
+  SetPackageAmountInput,
+  SetPackageDateInput,
   ScanInInput,
   ScanOutInput,
   SetFoodShelfLifeInput,
@@ -67,6 +69,11 @@ export interface Stock {
   freezePackage(context: RequestContext, input: PackageActionInput): Promise<PackageRecord>;
   /** D6: thaws a package; its date comes from the after-thawing shelf life. */
   thawPackage(context: RequestContext, input: PackageActionInput): Promise<PackageRecord>;
+
+  /** D18: sets the amount left in a package by hand. Less than a full sealed package opens it. */
+  setPackageAmount(context: RequestContext, input: SetPackageAmountInput): Promise<PackageRecord>;
+  /** D18: sets a package's date by hand. */
+  setPackageDate(context: RequestContext, input: SetPackageDateInput): Promise<PackageRecord>;
 
   /** D8, D9: takes one package out, used up or binned, whatever amount is left on it. */
   removePackage(context: RequestContext, input: RemovePackageInput): Promise<PackageRecord>;

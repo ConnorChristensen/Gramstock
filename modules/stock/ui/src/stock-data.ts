@@ -90,7 +90,13 @@ export function useStockActions(t: StockMessages) {
   const freeze = useMutation(api.stock.freezePackage.mutationOptions({ onSuccess: after(t("done_frozen")), onError }));
   const thaw = useMutation(api.stock.thawPackage.mutationOptions({ onSuccess: after(t("done_thawed")), onError }));
   const remove = useMutation(api.stock.removePackage.mutationOptions({ onError }));
-  const busy = open.isPending || freeze.isPending || thaw.isPending || remove.isPending;
+  const amountSet = useMutation(api.stock.setPackageAmount.mutationOptions({ onError }));
+  const dateSet = useMutation(api.stock.setPackageDate.mutationOptions({ onError }));
+  const busy = open.isPending || freeze.isPending || thaw.isPending || remove.isPending || amountSet.isPending || dateSet.isPending;
+  const saved = (message: string, then: () => void) => () => {
+    then();
+    void after(message)();
+  };
   const take = (id: PackageId, removedAs: "used_up" | "binned") => {
     remove.mutate({ movement_id: newId(MovementId), package_id: id, removed_as: removedAs }, { onSuccess: () => { void after(removedAs === "used_up" ? t("done_used_up") : t("done_binned"))(); } });
   };
@@ -101,6 +107,8 @@ export function useStockActions(t: StockMessages) {
     thaw: (id) => { thaw.mutate({ movement_id: newId(MovementId), package_id: id }); },
     usedUp: (id) => { take(id, "used_up"); },
     binned: (id) => { take(id, "binned"); },
+    setAmount: (id, amount, onSaved) => { amountSet.mutate({ movement_id: newId(MovementId), package_id: id, amount }, { onSuccess: saved(t("done_amount"), onSaved) }); },
+    setDate: (id, date, onSaved) => { dateSet.mutate({ movement_id: newId(MovementId), package_id: id, date }, { onSuccess: saved(t("done_date"), onSaved) }); },
   };
 
   /** Forgets what was said about an earlier action. */

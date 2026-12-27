@@ -16,6 +16,7 @@ Requirements C1, C2, C4, C5, C6 (the date typed from a package arrives as a date
 
 - **Shelf-life settings per food** (`setFoodShelfLife`, `effectiveShelfLife`): date type including "doesn't expire", sealed, opened, frozen and after-thawing days, "usually frozen". They flow down the food tree with the rule in `shared/` (B6), each setting on its own; a setting the categories disagree on has no value until the household picks. The household's caution and reminder time are kept (`householdSettings`) but have nothing to act on until the shelf-life table exists; its `printed_date_order` (`dmy` or `mdy`) is the order a screen reads a typed printed date in (C6).
 - **Adding** (`addPackages`, `scanIn`): sealed, full size as remaining, frozen if the food is usually frozen (`addPackages` can say otherwise with `frozen`). The food needs a date type first (`date_type_required`); the date is then the typed one, else today + the default for the state, else `date_required`. A loose product asks for the amount; a multipack barcode adds `packages_per_scan` packages, one caller-chosen ID each. Foods marked not stocked refuse (`setNotStocked`).
+- **Correcting by hand** (`setPackageAmount`, `setPackageDate`, D18).
 - **Open, freeze, thaw** (`openPackage`, `freezePackage`, `thawPackage`) and **removing** (`scanOut`, `removePackage`, used up or binned). A scan-out takes the package deductions would draw from next: probably empty first, then opened, then the soonest date, frozen last (`src/order.ts`).
 - **The last hour's scans** (`recentScans`, D16): packages scanned in from any device and unknown barcodes noted with `recordUnknownScan`, newest first; a barcode leaves once a product has it. `undoAdd` takes back a package nothing else has happened to, as neither used up nor binned.
 - **Totals** (`available`, `availableMany` for several foods at once, `availableOn` for a day to come with every package in the order cooking takes them (F14), `inStockProducts`): a product's or category's amount and package count, the products that make it up and how much of each is frozen, each product in a category counted once; probably-empty packages counted apart; products measured the other way left out and named.
@@ -29,7 +30,7 @@ Failures throw `StockFailure`, whose `error` is a code with typed parameters (`c
 
 ## Not built yet
 - The shelf-life reference table, matching and caution (C3, C4's effect, C7, C8's FoodKeeper origin): until then a product with no setting for a package's state needs a typed date ([decision](../../docs/decisions/stock.md)). The settings table has no `reference_id`, `origin` or `confirmed` yet.
-- The "check stock" message (D11, on Today) and dismissing a shortfall. Nothing on a screen cooks yet, so only the API lowers a package's remaining amount.
+- The "check stock" message (D11, on Today) and dismissing a shortfall. 
 - Keep-stocked rules (B9, `below_minimum`), the daily reminder, the history and drift report (D15), and listing dated packages of a food that now never expires.
 
 ## Using it

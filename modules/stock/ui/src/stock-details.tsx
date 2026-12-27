@@ -1,13 +1,14 @@
 "use client";
 // What a chosen row holds (D13). A category lists its products, worst first; a product lists its packages with their sealed,
-// opened and frozen marks, what each date means and how far away it is, and the actions. Shown in a panel beside the list on a
+// opened and frozen marks, the amount left, what each date means and how far away it is, and the actions, correcting the amount or the date among them. Shown in a panel beside the list on a
 // wide screen and in a sheet over it on a small one; this is the content of both.
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, ChevronRight, PackageOpen, Snowflake, Sun, Trash2, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { FoodId, PackageId } from "@gramstock/shared/ids";
 import { Button } from "@gramstock/ui/components/button";
 import { useStockApi } from "./api.tsx";
+import { AmountEditor, DateEditor } from "./package-editors.tsx";
 import { formatAmount, formatDay, formatRelative } from "./format.ts";
 import type { Locale, StockMessages } from "./messages.ts";
 import { productMeta } from "./product-name.ts";
@@ -152,23 +153,30 @@ function StatusBadge(props: { status: Status; children: ReactNode }) {
   return <span className={`inline-flex h-5 w-fit shrink-0 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap ${BADGE[props.status]}`}>{props.children}</span>;
 }
 
+interface Editing {
+  readonly id: PackageId;
+  readonly what: "amount" | "date";
+}
+
 function Packages(props: DetailsProps & { item: Item }) {
   const api = useStockApi();
   // What the date means is looked up for the product being shown, not for every food in the list.
   const shelfLife = useQuery(api.stock.effectiveShelfLife.queryOptions({ input: { food_id: props.item.id } }));
   const type = shelfLife.data?.date_type;
   const dateType: DateType = type !== undefined && "value" in type ? type.value : null;
+  // One correction is open at a time.
+  const [editing, setEditing] = useState<Editing | null>(null);
   return (
     <ul className="flex flex-col gap-3 px-4 pb-4">
       {props.item.packages.map((pack) => (
-        <PackageCard key={pack.id} {...props} pack={pack} dateType={dateType} />
+        <PackageCard key={pack.id} {...props} pack={pack} dateType={dateType} editing={editing?.id === pack.id ? editing.what : null} onEdit={(what) => { setEditing(what === null ? null : { id: pack.id, what }); }} />
       ))}
     </ul>
   );
 }
 
-function PackageCard(props: DetailsProps & { item: Item; pack: PackageRow; dateType: DateType }) {
-  const { pack, item, t, locale, actions, today } = props;
+function PackageCard(props: DetailsProps & { item: Item; pack: PackageRow; dateType: DateType; editing: Editing["what"] | null; onEdit: (what: Editing["what"] | null) => void }) {
+  const { pack, item, t, locale, actions, today, editing, onEdit } = props;
   const { measure, name } = item.product;
   const status = pack.remaining > 0 ? (props.statuses.get(pack.id) ?? null) : null;
   const amount =
@@ -177,13 +185,23 @@ function PackageCard(props: DetailsProps & { item: Item; pack: PackageRow; dateT
       : pack.remaining === pack.size
         ? formatAmount(pack.size, measure, locale)
         : t("package_remaining", { remaining: formatAmount(pack.remaining, measure, locale), size: formatAmount(pack.size, measure, locale) });
-  const title = [pack.opened_at === null ? t("package_sealed") : t("package_opened"), pack.frozen ? t("package_frozen") : null, amount].filter((part) => part !== null).join(" · ");
+  const title = [pack.opened_at === null ? t("package_sealed") : t("package_opened"), pack.frozen ? t("package_frozen") : null].filter((part) => part !== null).join(" · ");
   let date: string = t("never_expires");
+  let relative: string | null = null;
+  let day = "";
   if (pack.date !== null) {
-    const day = formatDay(pack.date, today, locale);
-    const meaning = props.dateType === "best_before" ? t("date_best_before", { date: day }) : props.dateType === "use_by" ? t("date_use_by", { date: day }) : t("date_unknown_type", { date: day });
-    date = today === null ? meaning : `${meaning} · ${formatRelative(daysBetween(today, pack.date), locale)}`;
+    day = formatDay(pack.date, today, locale);
+    date = props.dateType === "best_before" ? t("date_best_before", { date: day }) : props.dateType === "use_by" ? t("date_use_by", { date: day }) : t("date_unknown_type", { date: day });
+    relative = today === null ? null : formatRelative(daysBetween(today, pack.date), locale);
   }
+  const dated = props.dateType === "best_before" || props.dateType === "use_by";
+  const part = pack.remaining < pack.size;
+  const change = (label: string, spoken: string, what: Editing["what"]) => (
+    <Button type="button" size="sm" variant="outline" className="shrink-0 max-md:h-11 max-md:text-sm" disabled={actions.busy} aria-label={spoken} onClick={() => { onEdit(what); }}>
+      {label}
+    </Button>
+  );
+  const saved = () => { onEdit(null); };
   const action = (label: string, spoken: string, icon: ReactNode, run: (id: PackageId) => void) => (
     <Button type="button" size="sm" variant="outline" className="flex-1 px-1.5 max-md:h-11 max-md:basis-[45%] max-md:text-sm" disabled={actions.busy} aria-label={spoken} onClick={() => { run(pack.id); }}>
       {icon}
@@ -193,20 +211,45 @@ function PackageCard(props: DetailsProps & { item: Item; pack: PackageRow; dateT
   return (
     <li className="flex flex-col gap-3 rounded-lg border p-3">
       <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-0.5">
-          <p className="font-medium tabular-nums">{title}</p>
-          <p className="text-muted-foreground">{date}</p>
-        </div>
+        <p className="font-medium">{title}</p>
         {status === null ? null : <StatusBadge status={status}>{statusText(t, status)}</StatusBadge>}
       </div>
-      <div className="flex gap-1.5 max-md:flex-wrap">
-        {pack.opened_at === null ? action(t("action_open"), t("action_label_open", { name }), <PackageOpen aria-hidden="true" />, actions.open) : null}
-        {pack.frozen
-          ? action(t("action_thaw"), t("action_label_thaw", { name }), <Sun aria-hidden="true" />, actions.thaw)
-          : action(t("action_freeze"), t("action_label_freeze", { name }), <Snowflake aria-hidden="true" />, actions.freeze)}
-        {action(t("action_used_up"), t("action_label_used_up", { name }), <Check aria-hidden="true" />, actions.usedUp)}
-        {action(t("action_binned"), t("action_label_binned", { name }), <Trash2 aria-hidden="true" />, actions.binned)}
-      </div>
+      {editing === "amount" ? (
+        <AmountEditor t={t} locale={locale} measure={measure} size={pack.size} remaining={pack.remaining} sealed={pack.opened_at === null} loose={item.product.size === null} busy={actions.busy} onSave={(value) => { actions.setAmount(pack.id, value, saved); }} onCancel={saved} />
+      ) : (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="min-w-0 tabular-nums">{amount}</p>
+            {editing === null ? change(t("action_change_amount"), t("action_label_change_amount", { title, amount }), "amount") : null}
+          </div>
+          {part && pack.remaining > 0 ? (
+            <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-foreground" style={{ width: `${String(Math.round((pack.remaining / pack.size) * 100))}%` }} />
+            </div>
+          ) : null}
+        </div>
+      )}
+      {editing === "date" ? (
+        <DateEditor t={t} locale={locale} dateType={props.dateType} date={pack.date} today={today} busy={actions.busy} onSave={(value) => { actions.setDate(pack.id, value, saved); }} onCancel={saved} />
+      ) : (
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p>{date}</p>
+            {relative === null ? null : <p className="text-muted-foreground">{relative}</p>}
+          </div>
+          {editing === null && dated ? change(t("action_change_date"), t("action_label_change_date", { title, date: pack.date === null ? date : day }), "date") : null}
+        </div>
+      )}
+      {editing !== null ? null : (
+        <div className="flex gap-1 max-md:flex-wrap">
+          {pack.opened_at === null ? action(t("action_open"), t("action_label_open", { name }), <PackageOpen aria-hidden="true" />, actions.open) : null}
+          {pack.frozen
+            ? action(t("action_thaw"), t("action_label_thaw", { name }), <Sun aria-hidden="true" />, actions.thaw)
+            : action(t("action_freeze"), t("action_label_freeze", { name }), <Snowflake aria-hidden="true" />, actions.freeze)}
+          {action(t("action_used_up"), t("action_label_used_up", { name }), <Check aria-hidden="true" />, actions.usedUp)}
+          {action(t("action_binned"), t("action_label_binned", { name }), <Trash2 aria-hidden="true" />, actions.binned)}
+        </div>
+      )}
     </li>
   );
 }

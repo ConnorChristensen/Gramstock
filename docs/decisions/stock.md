@@ -4,11 +4,18 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-27: A package's amount and date can be corrected by hand
+- **Decision:** the package's card has Change amount and Change date (D18), [as designed](<../../web/docs/design/Desktop/Stock, changing an amount.png>). A hand amount that is below a full sealed package opens it, with the opened shelf life, as any other taking out does (D5). Undoing a cook adds nothing back on top of an amount typed since.
+- **Alternatives:** only scanning out fixes amounts, and a wrong date needs the package undone and added again.
+- **Why:** an estimate or a default date that is known to be wrong can be put right where it is seen. A [scan-in that needs nothing typed](#2026-12-27-a-scan-in-that-needs-nothing-typed-is-added-at-once) takes the default date, so the printed one has to be enterable afterwards.
+- **Given up:** a hand correction can be wrong too, and a package whose amount or date was changed can no longer be taken back with Undo (D16), nor leftovers' cook undone.
+- **Affects:** D18, D16, F8a; `stock_movement` kinds; supersedes "no manual amount corrections" below.
+
 ## 2026-12-27: A scan-in that needs nothing typed is added at once
 - **Decision:** a known barcode scanned in is added without a box or button, by the camera or a phone scanner, with its default date, or none for a food that doesn't expire. Something is asked for only where the add can't be made without it: the amount of a loose product, or the date of a food with no default shelf life.
 - **Alternatives:** an entry for every scan, with the date optional; adding at once only foods that don't expire.
 - **Why:** unpacking known things is then one scan each, much easier than a scan and a press.
-- **Given up:** the printed date of a food with a default can't be typed while scanning it in, and a package's date can't be changed afterwards: it has to be undone (D16) and added by hand. A wrong scan is added before anyone sees it, and Undo is how it is taken back.
+- **Given up:** the printed date of a food with a default can't be typed while scanning it in, it is [changed on the package afterwards](#2026-12-27-a-packages-amount-and-date-can-be-corrected-by-hand) (D18). A wrong scan is added before anyone sees it, and Undo is how it is taken back.
 - **Affects:** C6, D1, D3, D17; `modules/stock`, `host/src/scanner.ts`.
 
 ## 2026-12-27: A new product starts as best before
@@ -208,8 +215,8 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Affects:** D10.
 
 ## By 2026-12-19: Stock is estimated, packages are facts
-- **Decision:** cooking deducts amounts automatically, and scanning a package out removes it whatever amount was left on it. No manual amount corrections.
-- **Alternatives:** weigh ingredients; correct package amounts by hand.
+- **Decision:** cooking deducts amounts automatically, and scanning a package out removes it whatever amount was left on it. Nothing is weighed to keep stock right; a package can still be [corrected by hand](#2026-12-27-a-packages-amount-and-date-can-be-corrected-by-hand).
+- **Alternatives:** weigh ingredients.
 - **Why:** removes drift from untracked use without asking anyone to weigh anything.
 - **Given up:** between scan-outs the total is only an estimate. Users keep a sealed spare of critical ingredients instead.
 - **Affects:** D7, D8, D10, D11.

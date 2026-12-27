@@ -25,6 +25,13 @@ export function parseAmount(text: string): FieldResult<number, "amount_invalid">
   return amount > 0 ? { ok: true, value: amount } : { ok: false, error: "amount_invalid" };
 }
 
+/** A date as someone would type it from a package, in the household's order, for a box that starts with the date a package has. */
+export function typedDate(date: string, order: DateOrder): string {
+  const [year = "", month = "", day = ""] = date.split("-");
+  const short = year.startsWith("20") ? year.slice(2) : year;
+  return order === "dmy" ? `${day}-${month}-${short}` : `${month}-${day}-${short}`;
+}
+
 /** The date typed from a package, its day, month and year in the household's order, or null when the box is empty (the food's usual shelf life is then used, C1). */
 export function parseDateText(text: string, order: DateOrder): FieldResult<string | null, PrintedDateErrorCode> {
   if (text.trim() === "") {

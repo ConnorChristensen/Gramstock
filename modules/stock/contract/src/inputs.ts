@@ -140,6 +140,14 @@ export type ScanInInput = z.input<typeof ScanInInput>;
 export const PackageActionInput = z.object({ movement_id: MovementId, package_id: PackageId });
 export type PackageActionInput = z.input<typeof PackageActionInput>;
 
+/** D18: the amount left in one package, typed by hand, in g or ml by the product's measure. */
+export const SetPackageAmountInput = z.object({ movement_id: MovementId, package_id: PackageId, amount: z.number() });
+export type SetPackageAmountInput = z.input<typeof SetPackageAmountInput>;
+
+/** D18: the date of one package, as printed on it. */
+export const SetPackageDateInput = z.object({ movement_id: MovementId, package_id: PackageId, date: LocalDate });
+export type SetPackageDateInput = z.input<typeof SetPackageDateInput>;
+
 /** D8, D9: taps one package out, whatever amount is left on it. */
 export const RemovePackageInput = z.object({
   movement_id: MovementId,

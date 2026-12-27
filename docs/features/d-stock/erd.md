@@ -4,7 +4,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 
 ## Design notes
 - **Packages are the facts; totals are computed.** A product's stock is the sum of its live packages' `remaining` (D4). A category's stock is the sum over its products, each counted once. Nothing stores a total.
-- **Every change is a movement.** Adding, deducting, opening, freezing, thawing and removing a package each write a `stock_movement`. Movements give the history and drift report (D15) and let a cook's deductions be listed and undone. A package's current fields are the latest state; movements are the log.
+- **Every change is a movement.** Adding, deducting, opening, freezing, thawing, correcting by hand (D18) and removing a package each write a `stock_movement`. Movements give the history and drift report (D15) and let a cook's deductions be listed and undone. A package's current fields are the latest state; movements are the log.
 - **"Probably empty" is derived:** a package with `remaining = 0` and no `removed_at` (D10). Not stored.
 - **Stock knows nothing about nutrition or recipes.** A cook's deductions and leftovers refer to `recipes.cook` by ID only. Leftovers are a package of the recipe's output product (a catalog product with `prepared = true`), so they behave like any other package.
 - **A cook is known only by its ID.** Its deductions, openings and leftovers carry it, and nothing else records that stock applied it: a cook is applied once because its movements and shortfalls are there, and asking again with other amounts is refused.
@@ -14,7 +14,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Across g and ml.** A package is stored and deducted in its product's measure. A category measured the other way counts it, and draws from it, through the product's density (B8, [B](../b-foods/erd.md)); without one it is left out and named. Sharing what is in stock between foods (`shareOut` in `shared/`) works in each source's own unit with a rate per food and source, so a package is never counted twice; a need that leaves less than a thousandth of a package's unit uncovered is covered.
 - **Packages past their date are a last resort** (D7a). For deductions they come after every other package of the food, frozen ones included; sharing packages out between foods uses them only where no sharing of the others covers the batch. The dry run marks each one it would need. The answers go back with the plan: one answered "don't use" is left out and the plan made again without it. Applying is refused (`package_past_date`) while a past-date package it draws from has no yes. A package whose food has no date type counts as past its date once the date has passed. Answers aren't stored; the movements show what was taken.
 - **Draw order** (D7, D8, D10) is a rule, not data: a probably-empty package first, then opened ones, then the soonest date, frozen last; no date after a date, and the oldest package settles a tie. A scan-out removes the first package in this order; deductions use it too, but with packages past their date after all the others (D7a). For a category, the same order across every package of every product inside it. The reasoning is in [decisions/stock.md](../../decisions/stock.md).
-- **Actions are repeat-safe through the movement ID.** Open, freeze, thaw, tap out and scan out carry a movement ID the caller chose; the same action with the same ID again changes nothing, and the ID used for anything else is refused. Adding packages is repeat-safe through the package IDs.
+- **Actions are repeat-safe through the movement ID.** Open, freeze, thaw, the two corrections, tap out and scan out carry a movement ID the caller chose; the same action with the same ID again changes nothing, and the ID used for anything else is refused. Adding packages is repeat-safe through the package IDs.
 - **A package's date never carries its type.** Whether a passed date means overdue or expired is read from the product's date type when listed (D14), so changing a food's date type changes how its packages are listed. The expiry list leaves out packages with no date, packages that are probably empty, and foods that don't expire.
 - **A package is added only to a food with a date type** (`date_type_required` otherwise), so every package's date means something; the date is the typed one, else the food's default for the package's state ([decisions/stock.md](../../decisions/stock.md)).
 - **"Today" is the household's day,** built from the request context's time zone, for new dates (today + shelf life) and for the expiry list.
@@ -58,9 +58,9 @@ Opening, freezing and thawing set `date` from the shelf-life defaults (D5, D6); 
 |---|---|---|
 | id | id | |
 | package_id | id → stock_package | |
-| kind | enum(add, deduct, open, freeze, thaw, set_date, remove, undo) | `undo` reverses one earlier movement: a deduction of an undone cook, or the `add` of a package taken back (D16) |
+| kind | enum(add, deduct, open, freeze, thaw, set_amount, set_date, remove, undo) | `undo` reverses one earlier movement: a deduction of an undone cook, or the `add` of a package taken back (D16) |
 | reverses_id | id → stock_movement, null | for `undo`: the movement it reverses |
-| amount | decimal, null | for `deduct`: amount taken; for `remove`: amount still on the package when removed (the drift corrected, D15) |
+| amount | decimal, null | for `deduct`: amount taken; for `remove`: amount still on the package when removed (the drift corrected, D15); for `set_amount`: the amount it had before |
 | cook_id | ref → recipes.cook, null | the cook that deducted, opened or added, or that undid it |
 | person_id | ref → identity.person, null | who did it |
 | occurred_at | timestamp | |
@@ -109,7 +109,7 @@ Keep-stocked rules (B9) are in [B](../b-foods/erd.md); shelf-life settings in [C
 
 ## Undoing a cook (F8a)
 A cook can be undone **only while none of the packages it drew from has been removed and its leftovers package is untouched** (nothing deducted from it, not opened, frozen, thawed or removed; a later cook's deduction that has been undone doesn't count). Otherwise undo is refused with the reason ("can't undo: Milk 1 L has been scanned out").
-- Each of the cook's deductions gets an `undo` movement that puts the amount back on its package; a package the cook opened (D7) is sealed again, with the date it had. While another cook's deduction stands on it, it stays open until that one is undone too; a date set by freezing or thawing since stays. Its shortfalls are marked resolved, and the leftovers package is removed, neither used up nor binned. Nothing is deleted, so the history shows the cook and its undo.
+- Each of the cook's deductions gets an `undo` movement that puts the amount back on its package; a package the cook opened (D7) is sealed again, with the date it had. While another cook's deduction stands on it, it stays open until that one is undone too; a date set by freezing or thawing since stays. Its shortfalls are marked resolved, and the leftovers package is removed, neither used up nor binned. Nothing is deleted, so the history shows the cook and its undo. Where the amount was typed by hand after the deduction (D18), nothing is added back and the package stays open: what was typed is what is there.
 - It runs as the host's **undo-cook workflow**: repeat-safe, keyed by the cook's ID.
 - Undo depends on the packages still being there, not on how long events are kept: events only say *that* something changed (section 12 of the overview), while `stock_movement` is the permanent record of *what* changed.
 

@@ -12,6 +12,7 @@ import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
 import { addOperations } from "./add-packages.ts";
 import { availabilityOperations } from "./availability.ts";
+import { correctOperations } from "./correct-package.ts";
 import { cookingOperations } from "./cooking.ts";
 import { eventOf } from "./events.ts";
 import { expiryOperations } from "./expiry.ts";
@@ -48,6 +49,7 @@ export function createStock(options: StockOptions): StockModule {
     ...addOperations(deps),
     ...stateOperations(deps),
     ...removeOperations(deps),
+    ...correctOperations(deps),
     ...recentScanOperations(deps),
     ...readOperations(deps),
     ...availabilityOperations(deps),

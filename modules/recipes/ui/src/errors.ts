@@ -41,6 +41,7 @@ export function stockRefusalMessage(t: RecipesMessages, refusal: StockError, nam
     case "date_required":
     case "food_does_not_expire":
       return t("refused_cook_stale");
+    case "amount_exceeds_size":
     case "amount_not_allowed":
     case "amount_required":
     case "barcode_not_found":

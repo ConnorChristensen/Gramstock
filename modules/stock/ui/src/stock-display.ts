@@ -12,6 +12,9 @@ export interface Actions {
   readonly thaw: (id: PackageId) => void;
   readonly usedUp: (id: PackageId) => void;
   readonly binned: (id: PackageId) => void;
+  /** D18: `onSaved` runs once the host has taken the change. */
+  readonly setAmount: (id: PackageId, amount: number, onSaved: () => void) => void;
+  readonly setDate: (id: PackageId, date: string, onSaved: () => void) => void;
 }
 
 export type DateType = "best_before" | "use_by" | "none" | null;

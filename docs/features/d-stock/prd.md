@@ -101,6 +101,11 @@ The scan screen shows **every package scanned in during the last hour from any d
 
 A barcode scanner app on a phone (tried with Binary Eye) can send each scan to Gramstock, which acts on it **once**, however many screens are open. It acts in the **scan mode** chosen last on any screen: **Purchase** (scan in, D1), **Consume** (scan out, D8), **Open** (D5) or **Bin** (D9). The mode is chosen on the scan screen, so a desktop can set it while someone scans with a phone. A scan screen starts in Purchase when it opens. Every open one shows the current mode. Scan out, open and bin happen at once, with no scan screen needed. A scan-in also happens at once, unless it needs something typed (D1); then it waits until someone types it on a scan screen, or skips it. Unknown barcodes are handled as in D3 and D16. Scan screens show what each phone scan did.
 
+### D18. Correct a package by hand
+**M** · For: [Organiser], [Member]
+
+A package's **amount left** and its **date** can be typed in where its details are (D13). Both change that package only. The amount is above zero and, for a product with a package size, no more than it; **nothing left is a scan-out or tap** (D8), not an amount. Typing less than a full sealed package holds **opens it** (D5), which the form says before saving. A **loose product**'s package takes any amount, which becomes its full size. The date is typed as printed (C6) and counts as printed; a food that doesn't expire has none to change. Correcting is for when the estimate or a default date is wrong; scanning out stays the everyday way stock is kept right.
+
 ### D15. History and drift report
 **L** (re-check before building) · For: [Organiser]
 

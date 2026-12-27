@@ -29,6 +29,8 @@ import {
   PlanDeductionsInput,
   RecordUnknownScanInput,
   RemovePackageInput,
+  SetPackageAmountInput,
+  SetPackageDateInput,
   ScanInInput,
   ScanOutInput,
   SetFoodShelfLifeInput,
@@ -87,6 +89,7 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
     case "date_type_required":
     case "date_required":
     case "food_does_not_expire":
+    case "amount_exceeds_size":
     case "amount_required":
     case "amount_not_allowed":
     case "package_size_unknown":
@@ -151,6 +154,14 @@ export const stockContract = {
   thawPackage: procedure
     .route({ method: "POST", path: "/packages/{package_id}/thaw", tags, summary: "Thaw a package (D6). Repeat-safe by movement_id." })
     .input(PackageActionInput)
+    .output(PackageWire),
+  setPackageAmount: procedure
+    .route({ method: "POST", path: "/packages/{package_id}/set-amount", tags, summary: "Set the amount left in a package by hand (D18). Repeat-safe by movement_id." })
+    .input(SetPackageAmountInput)
+    .output(PackageWire),
+  setPackageDate: procedure
+    .route({ method: "POST", path: "/packages/{package_id}/set-date", tags, summary: "Set a package's date by hand (D18). Repeat-safe by movement_id." })
+    .input(SetPackageDateInput)
     .output(PackageWire),
   removePackage: procedure
     .route({ method: "POST", path: "/packages/{package_id}/remove", tags, summary: "Take one package out, used up or binned, whatever amount is left (D8, D9). Repeat-safe by movement_id." })

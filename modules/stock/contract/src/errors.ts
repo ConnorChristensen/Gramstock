@@ -37,7 +37,7 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("package_id_in_use"), package_id: PackageId }),
   /** The ID is already used by a different movement (a repeat of the same action is fine). */
   z.object({ code: z.literal("movement_id_in_use"), movement_id: MovementId }),
-  /** D16: the package was opened, frozen, thawed or drawn from since it was added, so adding it can't be undone. */
+  /** D16: the package was opened, frozen, thawed, drawn from or corrected by hand since it was added, so adding it can't be undone. */
   z.object({ code: z.literal("package_changed_since_added"), package_id: PackageId }),
   /** The ID is already used by the scan of another barcode. */
   z.object({ code: z.literal("unknown_scan_id_in_use"), id: UnknownScanId }),
@@ -57,6 +57,8 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("amount_not_allowed"), product_id: FoodId }),
   /** D1: the product is not loose and has no package size, so there is no amount to add. */
   z.object({ code: z.literal("package_size_unknown"), product_id: FoodId }),
+  /** D18: a package with a fixed size can't hold more than it. */
+  z.object({ code: z.literal("amount_exceeds_size"), package_id: PackageId }),
   /** B3: the barcode adds `expected` packages per scan and `given` IDs were sent. */
   z.object({ code: z.literal("package_count_mismatch"), expected: z.int(), given: z.int() }),
   /** D8: the product has no package to scan out. */
@@ -71,7 +73,7 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("cook_applied_differently"), cook_id: CookId }),
   /** F8a: a package the cook drew from has been removed, so the cook can't be undone. */
   z.object({ code: z.literal("cook_package_removed"), package_id: PackageId, product_id: FoodId }),
-  /** F8a: the leftovers were drawn from, opened, frozen, thawed or removed, so the cook can't be undone. */
+  /** F8a: the leftovers were drawn from, opened, frozen, thawed, corrected by hand or removed, so the cook can't be undone. */
   z.object({ code: z.literal("cook_leftovers_touched"), package_id: PackageId, product_id: FoodId }),
   /** Rule 6.12: the shelf-life settings changed after the caller read them; `current_updated_at` is null if they were removed. */
   z.object({ code: z.literal("shelf_life_changed_since_read"), food_id: FoodId, current_updated_at: Timestamp.nullable() }),

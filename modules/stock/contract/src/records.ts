@@ -31,8 +31,8 @@ export type AddedVia = z.infer<typeof AddedVia>;
 export const RemovedAs = z.enum(["used_up", "binned"]);
 export type RemovedAs = z.infer<typeof RemovedAs>;
 
-/** What a movement records. `deduct` is cooking's; `undo` reverses one earlier movement. `set_date` is not written yet. */
-export const MovementKind = z.enum(["add", "deduct", "open", "freeze", "thaw", "set_date", "remove", "undo"]);
+/** What a movement records. `deduct` is cooking's; `undo` reverses one earlier movement. `set_amount` and `set_date` are corrections by hand (D18). */
+export const MovementKind = z.enum(["add", "deduct", "open", "freeze", "thaw", "set_amount", "set_date", "remove", "undo"]);
 export type MovementKind = z.infer<typeof MovementKind>;
 
 /** C4: which end of a shelf-life range the household uses. Kept now, used once the reference table exists. */
@@ -84,7 +84,7 @@ export const MovementRecord = z.object({
   kind: MovementKind,
   /** For `undo`: the movement it reverses. */
   reverses_id: MovementId.nullable(),
-  /** `add`: the size; `deduct`: the amount taken; `remove`: the amount still on the package, which is the drift this scan-out corrected. */
+  /** `add`: the size; `deduct`: the amount taken; `remove`: the amount still on the package, which is the drift this scan-out corrected; `set_amount`: the amount it had before. */
   amount: PackageAmount.nullable(),
   /** The cook that made this movement, or that undid it. */
   cook_id: CookId.nullable(),

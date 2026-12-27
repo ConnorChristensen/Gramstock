@@ -74,6 +74,8 @@ export function createStockRouter(stock: Stock) {
     openPackage: os.openPackage.handler(async ({ input, context }) => packageToWire(await stock.openPackage(context.request, input))),
     freezePackage: os.freezePackage.handler(async ({ input, context }) => packageToWire(await stock.freezePackage(context.request, input))),
     thawPackage: os.thawPackage.handler(async ({ input, context }) => packageToWire(await stock.thawPackage(context.request, input))),
+    setPackageAmount: os.setPackageAmount.handler(async ({ input, context }) => packageToWire(await stock.setPackageAmount(context.request, input))),
+    setPackageDate: os.setPackageDate.handler(async ({ input, context }) => packageToWire(await stock.setPackageDate(context.request, input))),
     removePackage: os.removePackage.handler(async ({ input, context }) => packageToWire(await stock.removePackage(context.request, input))),
     scanOut: os.scanOut.handler(async ({ input, context }) => packageToWire(await stock.scanOut(context.request, input))),
 

@@ -111,13 +111,17 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
     const undo = (reversed: MovementRecord) =>
       tx.insertMovement(movementOf(context, stamp, { id: newId(MovementId), package_id: id, kind: "undo", reverses_id: reversed.id, cook_id: cookId }));
 
+    // An amount typed by hand since (D18) is what is really there, so nothing is added back on top of it and it stays open.
+    const correctedSince = (earlier: MovementRecord) => left.some((each) => each.kind === "set_amount" && each.id > earlier.id);
     for (const movement of left.filter((each) => each.kind === "deduct" && each.cook_id === cookId)) {
-      row = { ...row, remaining: PackageAmount.parse(row.remaining + (movement.amount ?? 0)) };
+      if (!correctedSince(movement)) {
+        row = { ...row, remaining: PackageAmount.parse(row.remaining + (movement.amount ?? 0)) };
+      }
       await undo(movement);
     }
     const opening = left.find((movement) => movement.kind === "open" && movement.cook_id !== null);
     const stillDrawn = left.some((movement) => movement.kind === "deduct" && movement.cook_id !== cookId);
-    if (opening !== undefined && !stillDrawn) {
+    if (opening !== undefined && !stillDrawn && !correctedSince(opening)) {
       row = resealed(row, opening, history);
       await undo(opening);
     }

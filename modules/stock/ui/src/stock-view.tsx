@@ -17,6 +17,7 @@ import { stockMessages, type Locale, type StockMessages } from "./messages.ts";
 import { useProductName } from "./product-name.ts";
 import { buildRows, passes, sortRows, topLevel, type Filter, type Product, type Row, type Sort, type SortBy, type Status } from "./stock-model.ts";
 import { useStockActions, useStockData } from "./stock-data.ts";
+import { EDITOR_ATTRIBUTE } from "./package-editors.tsx";
 import { DetailsBody, DetailsHeader, detailsSummary, detailsTitle, type DetailsProps } from "./stock-details.tsx";
 import { DOT } from "./stock-display.ts";
 import { StockTable } from "./stock-table.tsx";
@@ -217,7 +218,7 @@ export function StockView(props: { locale: Locale }) {
       {!wide && showing ? (
         <Dialog open onOpenChange={(isOpen) => { if (!isOpen) { select(null); } }}>
           {/* Focus goes to the sheet itself, so opening it doesn't mark its first row as if the person had moved there. */}
-          <DialogContent onOpenAutoFocus={focusItself} closeLabel={t("details_close")} className="top-0 start-auto end-0 flex h-dvh max-w-full translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none p-0 sm:max-w-full md:max-w-[25rem] rtl:translate-x-0">
+          <DialogContent onOpenAutoFocus={focusItself} onEscapeKeyDown={keepForEditor} closeLabel={t("details_close")} className="top-0 start-auto end-0 flex h-dvh max-w-full translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none p-0 sm:max-w-full md:max-w-[25rem] rtl:translate-x-0">
             <DetailsHeader {...details} title={<DialogTitle className="pe-8"><bdi>{title}</bdi></DialogTitle>} description={<DialogDescription>{detailsSummary(details)}</DialogDescription>} onClose={null} />
             <DetailsBody {...details} />
           </DialogContent>
@@ -225,6 +226,13 @@ export function StockView(props: { locale: Locale }) {
       ) : null}
     </div>
   );
+}
+
+/** Escape in a package editor cancels the edit, not the sheet. */
+function keepForEditor(event: KeyboardEvent) {
+  if (event.target instanceof Element && event.target.closest(`[${EDITOR_ATTRIBUTE}]`) !== null) {
+    event.preventDefault();
+  }
 }
 
 function focusItself(event: Event) {
