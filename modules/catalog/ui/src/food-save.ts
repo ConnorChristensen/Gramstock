@@ -125,12 +125,15 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
     // The form shows the barcode added first and writes only that one: a product's others are not its to remove (B3).
     const current = progress.barcode === undefined ? (original?.barcodes[0]?.barcode ?? null) : progress.barcode;
     if (form.barcode !== current) {
-      // The new one first, so one that is refused leaves the old one in place.
-      if (form.barcode !== null) {
+      if (form.barcode === null) {
+        if (current !== null) {
+          await catalog.removeBarcode.call({ barcode: current });
+        }
+      } else if (current === null) {
         await catalog.setBarcode.call({ barcode: form.barcode, product_id: id });
-      }
-      if (current !== null) {
-        await catalog.removeBarcode.call({ barcode: current });
+      } else {
+        // In the old one's place, so it is the one the form shows next.
+        await catalog.replaceBarcode.call({ product_id: id, barcode: current, replacement: form.barcode });
       }
       progress.barcode = form.barcode;
     }

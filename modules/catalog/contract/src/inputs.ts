@@ -90,6 +90,14 @@ export const SetBarcodeInput = z.object({
 });
 export type SetBarcodeInput = z.input<typeof SetBarcodeInput>;
 
+export const ReplaceBarcodeInput = z.object({
+  product_id: FoodId,
+  /** The one replaced. */
+  barcode: Barcode,
+  replacement: SavedBarcode,
+});
+export type ReplaceBarcodeInput = z.input<typeof ReplaceBarcodeInput>;
+
 export const BarcodeInput = z.object({ barcode: Barcode });
 export type BarcodeInput = z.input<typeof BarcodeInput>;
 

@@ -85,3 +85,30 @@ test("B4: a loose product can have a barcode, and a scan finds it marked loose",
   const found = await fixture.catalog.findByBarcode(fixture.home, { barcode: "2000000000017" });
   expect(found?.product.kind === "product" && found.product.product.loose).toBe(true);
 });
+
+test("B3: a replaced barcode's successor takes its place, also where two were added at once", async () => {
+  const fixture = newFixture();
+  const sprouts = await makeProduct(fixture, "Test Sprouts");
+  const listed = async () => (await fixture.catalog.listBarcodes(fixture.home, { id: sprouts })).map((row): string => row.barcode);
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "40000001", product_id: sprouts });
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "40000002", product_id: sprouts });
+  fixture.advance(1000);
+  const swap = { product_id: sprouts, barcode: "40000001", replacement: "40000009" };
+  const made = await fixture.catalog.replaceBarcode(fixture.home, swap);
+  expect(await listed()).toEqual(["40000009", "40000002"]);
+  expect(await fixture.catalog.replaceBarcode(fixture.home, swap)).toEqual(made);
+  expect(await listed()).toEqual(["40000009", "40000002"]);
+  // Replaced by one of its own others, which moves.
+  await fixture.catalog.replaceBarcode(fixture.home, { product_id: sprouts, barcode: "40000009", replacement: "40000002" });
+  expect(await listed()).toEqual(["40000002"]);
+});
+
+test("B3: replacing with another product's barcode is refused and changes nothing", async () => {
+  const fixture = newFixture();
+  const milk = await makeProduct(fixture, "Test Milk");
+  const juice = await makeProduct(fixture, "Test Juice");
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "40000001", product_id: milk });
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "40000002", product_id: juice });
+  expect(await refusal(() => fixture.catalog.replaceBarcode(fixture.home, { product_id: milk, barcode: "40000001", replacement: "40000002" }))).toMatchObject({ code: "barcode_taken", product_id: juice });
+  expect(await fixture.catalog.listBarcodes(fixture.home, { id: milk })).toHaveLength(1);
+});

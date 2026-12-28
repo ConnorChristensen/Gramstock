@@ -14,6 +14,7 @@ import {
   FoodIdInput,
   GetFoodsInput,
   MembershipInput,
+  ReplaceBarcodeInput,
   SaveDishInput,
   SetBarcodeInput,
   SetExternalRefInput,
@@ -613,6 +614,44 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
           return fail({ code: "barcode_taken", barcode: input.barcode, product_id: existing.product_id });
         }
         return existing;
+      });
+    },
+
+    async replaceBarcode(context, raw) {
+      requirePermission(context, "catalog:write");
+      const input = parseInput(ReplaceBarcodeInput, raw);
+      return storage.transaction(async (tx) => {
+        await requireProduct(tx, input.product_id);
+        const existing = await tx.getBarcode(input.replacement);
+        if (existing !== null && existing.product_id !== input.product_id) {
+          return fail({ code: "barcode_taken", barcode: input.replacement, product_id: existing.product_id });
+        }
+        const listed = (await tx.listBarcodes(input.product_id)).sort(addedFirst);
+        const old = listed.find((row) => row.barcode === input.barcode);
+        if (old !== undefined && input.barcode === input.replacement) {
+          return old;
+        }
+        if (old === undefined && existing !== null) {
+          return existing;
+        }
+        const stamp = now();
+        let added = old?.created_at ?? stamp;
+        if (old !== undefined) {
+          await tx.deleteBarcode(old.barcode);
+          // The first one's replacement stays first, also where another was added at the same moment and has lower digits.
+          const next = listed.find((row) => row.barcode !== old.barcode && row.barcode !== input.replacement);
+          if (listed[0] === old && next !== undefined && next.created_at === added && next.barcode < input.replacement) {
+            added = timestampFromMillis(timestampToMillis(added) - 1);
+          }
+        }
+        // It may be another of this product's already: then it moves.
+        if (existing !== null) {
+          await tx.deleteBarcode(existing.barcode);
+        }
+        const row: BarcodeRecord = { barcode: input.replacement, product_id: input.product_id, created_at: added, updated_at: stamp };
+        await tx.insertBarcode(row);
+        await publish(tx, stamp, { type: "catalog.barcode.changed", subject: input.product_id, data: { barcode: row.barcode } });
+        return row;
       });
     },
 

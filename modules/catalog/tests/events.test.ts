@@ -57,7 +57,8 @@ test("every other write publishes one event of its own type, and repeating it no
     { name: "updateFood", type: "catalog.food.changed", run: () => fixture.catalog.updateFood(fixture.home, { id: milk, expected_updated_at: updatedAt, name: "Test Whole Milk" }) },
     { name: "addMembership", type: "catalog.membership.changed", run: () => fixture.catalog.addMembership(fixture.home, { category_id: dairy, member_id: milk }) },
     { name: "setBarcode (new)", type: "catalog.barcode.changed", run: () => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: milk }) },
-    { name: "removeBarcode", type: "catalog.barcode.changed", run: () => fixture.catalog.removeBarcode(fixture.home, { barcode: "4000000000001" }) },
+    { name: "replaceBarcode", type: "catalog.barcode.changed", run: () => fixture.catalog.replaceBarcode(fixture.home, { product_id: milk, barcode: "4000000000001", replacement: "4000000000002" }) },
+    { name: "removeBarcode", type: "catalog.barcode.changed", run: () => fixture.catalog.removeBarcode(fixture.home, { barcode: "4000000000002" }) },
     { name: "chooseInheritance", type: "catalog.inheritance.changed", run: () => fixture.catalog.chooseInheritance(fixture.home, { food_id: milk, setting_key: "stock.shelf_life", winning_category_id: dairy }) },
     { name: "clearInheritance", type: "catalog.inheritance.changed", run: () => fixture.catalog.clearInheritance(fixture.home, { food_id: milk, setting_key: "stock.shelf_life" }) },
     { name: "removeMembership", type: "catalog.membership.changed", run: () => fixture.catalog.removeMembership(fixture.home, { category_id: dairy, member_id: milk }) },
@@ -70,7 +71,7 @@ test("every other write publishes one event of its own type, and repeating it no
 
   // Sending the same removals again changes nothing, so they publish nothing.
   for (const again of [
-    () => fixture.catalog.removeBarcode(fixture.home, { barcode: "4000000000001" }),
+    () => fixture.catalog.removeBarcode(fixture.home, { barcode: "4000000000002" }),
     () => fixture.catalog.clearInheritance(fixture.home, { food_id: milk, setting_key: "stock.shelf_life" }),
     () => fixture.catalog.removeMembership(fixture.home, { category_id: dairy, member_id: milk }),
     () => fixture.catalog.archiveFood(fixture.home, { id: milk }),

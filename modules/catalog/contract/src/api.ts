@@ -21,6 +21,7 @@ import type {
   MembershipInput,
   PersonSettingsView,
   SaveDishInput,
+  ReplaceBarcodeInput,
   SetBarcodeInput,
   SetExternalRefInput,
   UpdateFoodInput,
@@ -67,6 +68,11 @@ export interface Catalog {
 
   /** B3: gives a product a barcode (a loose product too, B4: scanning it means "ask how much", which is stock's job). Repeating it changes nothing. */
   setBarcode(context: RequestContext, input: SetBarcodeInput): Promise<BarcodeRecord>;
+  /**
+   * B3: puts another barcode where one of a product's was, so it takes that one's place in `listBarcodes`; the product's
+   * others stay. If the old one isn't the product's (any more), the new one is only added. Repeating it changes nothing.
+   */
+  replaceBarcode(context: RequestContext, input: ReplaceBarcodeInput): Promise<BarcodeRecord>;
   /** Removes a barcode. Repeating it changes nothing. */
   removeBarcode(context: RequestContext, input: BarcodeInput): Promise<void>;
   /** The product a scanned barcode belongs to, or null. An archived product is returned too: the caller decides. */

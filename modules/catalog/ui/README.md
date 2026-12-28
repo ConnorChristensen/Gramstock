@@ -31,7 +31,7 @@ How it behaves, and why:
 - **Stock and nutrition are optional.** Without the stock API the dates and "not stocked" are left out, and without nutrition's the nutrition boxes.
 - **An empty nutrition box is unknown, not 0** (E6), and the form says so.
 - **A packaged product needs a package size** here, because stock refuses to add a package without one; the catalog itself allows none. A loose product has no brand or size (B4).
-- **The form never removes a barcode it doesn't show (B3).** It shows the one added first; changing or clearing the box replaces or removes only that one, so a product's other barcodes keep scanning, and the next one added is then shown.
+- **The form never removes a barcode it doesn't show (B3).** It shows the one added first; changing the box puts the new one in its place, and clearing it removes only that one, after which the next is shown. The others keep scanning.
 - **The measure is fixed once saved** (B14 is not built), shown as text on an edit.
 - **A new name is checked against the foods that exist** (`findDuplicates`, B15) after a pause in typing; matches are listed with links, and saving needs "This food is different". A category among a new product's matches is offered as its category instead, and saving needs a yes or a no. A failed check does not stop saving.
 

@@ -76,6 +76,7 @@ export function createCatalogRouter(catalog: Catalog) {
     browse: os.browse.handler(async ({ input, context }) => (await catalog.browse(context.request, input)).map(foodViewToWire)),
 
     setBarcode: os.setBarcode.handler(async ({ input, context }) => catalog.setBarcode(context.request, input)),
+    replaceBarcode: os.replaceBarcode.handler(async ({ input, context }) => catalog.replaceBarcode(context.request, input)),
     removeBarcode: os.removeBarcode.handler(async ({ input, context }) => {
       await catalog.removeBarcode(context.request, input);
       return null;

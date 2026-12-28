@@ -397,7 +397,7 @@ test("an edit opens with the food and its categories filled in, keeps its measur
   expect(calls.find((call) => call.path === "removeBarcode")?.input).toEqual({ barcode: "40000001" });
 });
 
-test("changing the barcode replaces the one shown and leaves the product's others (B3)", async () => {
+test("changing the barcode replaces the one shown, in its place, and leaves the product's others (B3)", async () => {
   const user = userEvent.setup();
   const { api, calls, names } = fakeHost();
   show(api, "en", MILK);
@@ -406,9 +406,8 @@ test("changing the barcode replaces the one shown and leaves the product's other
   await user.type(box, "40000003");
   await pressSave(user, "Save changes");
   expect(await screen.findByText("Changes to Test Milk 1 L were saved.")).toBeTruthy();
-  expect(names()).toEqual(["setBarcode", "removeBarcode"]);
-  expect(calls.find((call) => call.path === "setBarcode")?.input).toEqual({ barcode: "40000003", product_id: MILK });
-  expect(calls.find((call) => call.path === "removeBarcode")?.input).toEqual({ barcode: "40000001" });
+  expect(names()).toEqual(["replaceBarcode"]);
+  expect(calls.find((call) => call.path === "replaceBarcode")?.input).toEqual({ product_id: MILK, barcode: "40000001", replacement: "40000003" });
 });
 
 test("a save that leaves the barcode box alone writes no barcode", async () => {

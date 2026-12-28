@@ -24,6 +24,7 @@ import {
   MembershipInput,
   PersonSettingsView,
   SaveDishInput,
+  ReplaceBarcodeInput,
   SetBarcodeInput,
   SetExternalRefInput,
   UpdateFoodInput,
@@ -33,7 +34,7 @@ import { ExternalRefRecord, InheritanceChoiceRecord, MembershipRecord } from "./
 import { AncestorWire, BarcodeMatchWire, BarcodeWire, DensityViewWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.12.0";
+export const CATALOG_CONTRACT_VERSION = "0.13.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -140,6 +141,10 @@ export const catalogContract = {
   setBarcode: procedure
     .route({ method: "PUT", path: "/barcodes/{barcode}", tags, summary: "Give a product a barcode (B3): 8 to 14 digits. Repeat-safe." })
     .input(SetBarcodeInput)
+    .output(BarcodeWire),
+  replaceBarcode: procedure
+    .route({ method: "PUT", path: "/barcodes/{barcode}/replacement", tags, summary: "Put another barcode where one of a product's was (B3). Repeat-safe." })
+    .input(ReplaceBarcodeInput)
     .output(BarcodeWire),
   removeBarcode: procedure.route({ method: "DELETE", path: "/barcodes/{barcode}", tags, summary: "Remove a barcode. Repeat-safe." }).input(BarcodeInput).output(Done),
   findByBarcode: procedure
