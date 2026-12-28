@@ -106,7 +106,7 @@ A category is created **in place**, by typing its name wherever a food is chosen
 ### B17. One screen creates a food
 **M** · For: [Organiser]
 
-**One screen creates a food with everything it needs:** measure, package size, barcode, categories, nutrition, average unit weight, density, shelf life and "not stocked", with the pre-filled values shown there to confirm. **Shelf life is on a product's form only** (C2), where one can also be made or edited, so nothing typed is lost; **keep-stocked is on a category's only.** **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step. While the food can't be saved, a line under Save says what is missing.
+**One screen creates a food with everything it needs:** measure, package size, barcode, categories, nutrition, average unit weight, density, shelf life and "not stocked", with the pre-filled values shown there to confirm. **Shelf life is on a product's form only** (C2), where values of its own can also be saved as one for others; **keep-stocked is on a category's only.** **No setting is reachable only after the food is saved**; the same screen edits it later. Rarely needed fields are tucked away, not moved to another step. While the food can't be saved, a line under Save says what is missing.
 
 ### B18. Delete a food
 **M** · For: [Organiser]
