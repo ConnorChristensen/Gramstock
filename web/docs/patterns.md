@@ -40,9 +40,9 @@ The editor is a panel beside the list, and a modal on a phone, as other [details
 A worked-out date has the word "estimated" with it ("12 March, estimated"), read out by a screen reader too, never only a colour or a symbol. In a narrow table column "est." will do. No badge or colour says that food in date is good: only overdue and expired have one.
 
 ## Durations
-**Built, not reviewed** ([decision](../../docs/decisions/foods.md#2026-12-22-shelf-lives-can-be-typed-in-months-or-years-and-are-saved-as-days)).
+**Built, not reviewed** ([decision](../../docs/decisions/foods.md#2026-12-22-shelf-lives-can-be-typed-in-months-or-years-and-are-saved-as-days-its-unit-is-now-saved-too)).
 
-A number with an inline days / months / years switch and "= 180 days" under it. Only days are saved.
+A number with an inline days / months / years switch. It comes back in the unit it was typed in ([decision](../../docs/decisions/stock.md#2026-12-28-a-shelf-lifes-lengths-keep-the-unit-they-were-typed-in)).
 
 ## Refusals
 **Built, not reviewed** (ERD section 13, rule 1).

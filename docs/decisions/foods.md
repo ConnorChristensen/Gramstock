@@ -139,7 +139,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** a category's members load one level at a time, and a food's categories cost one small call per food shown.
 - **Affects:** B2, B10, J2, L1; `modules/catalog/ui`, `web`.
 
-## 2026-12-22: Shelf lives can be typed in months or years, and are saved as days
+## 2026-12-22: Shelf lives can be typed in months or years, and are saved as days (its unit is now [saved too](stock.md#2026-12-28-a-shelf-lifes-lengths-keep-the-unit-they-were-typed-in))
 - **Decision:** each shelf-life box on the food form has an inline days / months / years toggle. The form turns what is typed into whole days (a month is 30 days, a year 365) and shows the result ("= 180 days") before saving; only days are ever sent. An edit always opens in days. Proposed by the agent, not yet confirmed by the user.
 - **Alternatives:** store the unit the person chose; calendar-exact months and years; opening an edit in the largest exact unit.
 - **Why:** "6 months" is how a package says it, but stock and its contract count whole days, and a stored unit would make every date calculation depend on a calendar. A fixed conversion shown on screen is strict and loud, and nothing is guessed.

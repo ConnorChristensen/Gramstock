@@ -32,6 +32,7 @@ A named shelf life of the household, or one product's own values (C2). Exactly o
 | only_for | ref → catalog.food, null | the one product whose own values these are; unique |
 | date_type | enum(best_before, use_by, none) | C1; `none` = doesn't expire |
 | sealed_days, opened_days, frozen_days, thawed_days | int, null | null = not set |
+| sealed_unit, opened_unit, frozen_unit, thawed_unit | enum(day, month, year), null | the unit it was typed in, for showing it; set exactly when its days are, which are a whole number of it (a month is 30 days, a year 365) |
 | usually_frozen | bool | default false |
 | created_at, updated_at | timestamp | |
 

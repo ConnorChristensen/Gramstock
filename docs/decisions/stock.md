@@ -4,6 +4,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-28: A shelf life's lengths keep the unit they were typed in
+- **Decision:** each length is saved in whole days together with its unit: days, months (30 days) or years (365 days). It is shown and edited in that unit, and dates are worked out from the days.
+- **Alternatives:** only days, always shown in days; only days, shown in the largest unit that fits.
+- **Why:** a length then reads as the person and the package say it. From days alone, 60 days and 2 months can't be told apart, so one of them would come back as something nobody typed.
+- **Given up:** one more field per length. Months and years still aren't calendar-exact: 12 months is 360 days. Two shelf lives that differ only in units count as the same, so "30 days" is refused beside "1 month".
+- **Affects:** C2, C2b; `stock_shelf_life`. Changes "Shelf lives can be typed in months or years, and are saved as days", where the unit is forgotten.
+
 ## 2026-12-28: "Never expires" is a shelf life too, and no two are the same
 - **Decision:** "doesn't expire" is one of a shelf life's date types, so a product has three choices: ask each time, a shelf life, or values of its own. Two shelf lives can't have the same values, and each has at least one length unless it doesn't expire. They have a page of their own under Foods. Deleting one that is in use can leave its values on each product. This is [as designed](<../../web/docs/design/Desktop/Shelf lives, with the editor.png>), except that the designs fill in values found by the barcode, which no source has ([no built-in values](../features/c-expiry-defaults/prd.md#c5-no-built-in-values)).
 - **Alternatives:** "doesn't expire" as a choice of its own on the product; refusing only the same name; a list in the settings, with the editor opening over a product's form too.
