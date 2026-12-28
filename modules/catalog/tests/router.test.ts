@@ -108,15 +108,14 @@ test("operations with nothing to return answer null", async () => {
   expect(await client.removeMembership({ category_id: category, member_id: product })).toBeNull();
 });
 
-test("a barcode lookup returns the product with its amount on the wire, or null", async () => {
+test("a barcode lookup returns the product with its size on the wire, or null", async () => {
   const fixture = newFixture();
   const client = clientFor(fixture);
   const product = newId(FoodId);
   await client.createFood({ kind: "product", id: product, name: "Test Rice", measure: "g", package_size: 500 });
-  await client.setBarcode({ barcode: "4000000000001", product_id: product, amount: 100 });
+  await client.setBarcode({ barcode: "4000000000001", product_id: product });
   const found = await client.findByBarcode({ barcode: "4000000000001" });
   expect(BarcodeMatchWire.nullable().parse(found)).toEqual(found);
-  expect<number | null | undefined>(found?.barcode.amount).toBe(100);
   expect(found?.product.kind === "product" && found.product.product.package_size).toBe(500);
   expect(await client.findByBarcode({ barcode: "9999" })).toBeNull();
 });

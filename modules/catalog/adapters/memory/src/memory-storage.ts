@@ -137,6 +137,7 @@ function transactionOver(tables: Tables): CatalogTransaction {
       Promise.resolve(tables.memberships.delete(edgeKey(categoryId, memberId))),
 
     getBarcode: (barcode) => Promise.resolve(copyOrNull(tables.barcodes.get(barcodeKey(barcode)))),
+    listAllBarcodes: () => Promise.resolve(Array.from(tables.barcodes.values(), (row) => ({ ...row }))),
     listBarcodes: (productId) =>
       Promise.resolve(
         Array.from(tables.barcodes.values())
@@ -145,9 +146,6 @@ function transactionOver(tables: Tables): CatalogTransaction {
       ),
     insertBarcode: (row) => done(() => {
       insertNew(tables.barcodes, "catalog_barcode", barcodeKey(row.barcode), row);
-    }),
-    updateBarcode: (row) => done(() => {
-      replaceExisting(tables.barcodes, "catalog_barcode", barcodeKey(row.barcode), row);
     }),
     deleteBarcode: (barcode) => Promise.resolve(tables.barcodes.delete(barcodeKey(barcode))),
 

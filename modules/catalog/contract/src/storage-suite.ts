@@ -94,7 +94,6 @@ function barcodeOf(code: string, product: FoodRecord): BarcodeRecord {
   return {
     barcode: Barcode.parse(code),
     product_id: product.id,
-    amount: null,
     created_at: T1,
     updated_at: T1,
   };
@@ -234,22 +233,24 @@ export function storageTests(create: () => CatalogStorage): StorageTest[] {
     check(found?.product_id === rice.id, "barcode resolves to its product");
   });
 
-  add("barcodes of a product list, update and delete", async (storage) => {
+  add("barcodes list per product and all together, and delete", async (storage) => {
     const rice = food("product", "Test Rice");
+    const beans = food("product", "Test Beans");
     await storage.transaction(async (tx) => {
-      await tx.insertFood(rice);
-      await tx.insertProduct(productOf(rice));
+      for (const row of [rice, beans]) {
+        await tx.insertFood(row);
+        await tx.insertProduct(productOf(row));
+      }
       await tx.insertBarcode(barcodeOf("111", rice));
       await tx.insertBarcode(barcodeOf("222", rice));
+      await tx.insertBarcode(barcodeOf("333", beans));
     });
     const listed = await storage.transaction((tx) => tx.listBarcodes(rice.id));
     expectData(listed.map((row) => row.barcode).sort(), ["111", "222"], "barcodes of the product");
-    const resized = { ...barcodeOf("111", rice), amount: gram.of(500), updated_at: T2 };
-    await storage.transaction((tx) => tx.updateBarcode(resized));
-    expectData(await storage.transaction((tx) => tx.getBarcode(Barcode.parse("111"))), resized, "after update");
+    const all = await storage.transaction((tx) => tx.listAllBarcodes());
+    expectData(all.map((row) => row.barcode).sort(), ["111", "222", "333"], "every barcode");
     check(await storage.transaction((tx) => tx.deleteBarcode(Barcode.parse("111"))), "delete of an existing barcode");
     check(!(await storage.transaction((tx) => tx.deleteBarcode(Barcode.parse("111")))), "delete of a missing barcode");
-    await expectThrows(() => storage.transaction((tx) => tx.updateBarcode(resized)), StorageNotFound, "update of a missing barcode");
   });
 
   add("external references list per food, update, and are one per source and ID", async (storage) => {

@@ -1,7 +1,6 @@
 "use client";
-// An unknown barcode, from the scan screen (D3): give it to a product the household already has, or go and create one. The panel sits
-// at the end edge and fills a phone's screen. A packaged product's barcode is attached with the amount one
-// package holds (B3); a loose product's has none (B4).
+// An unknown barcode, from the scan screen (D3): go and create a product for it, or give it to a product the household already has that
+// has none (B3: the screens hold a product to one). The panel sits at the end edge and fills a phone's screen.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ORPCError } from "@orpc/client";
 import { ChevronDown } from "lucide-react";
@@ -14,9 +13,7 @@ import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@gramstock/ui/components/dialog";
 import { Input } from "@gramstock/ui/components/input";
-import { parseAmount } from "./add-form.ts";
 import { useStockApi } from "./api.tsx";
-import { Field } from "./field.tsx";
 import { formatAmount } from "./format.ts";
 import type { Locale, StockMessages } from "./messages.ts";
 import { useProductName } from "./product-name.ts";
@@ -26,6 +23,9 @@ interface Choice {
   readonly name: string;
   readonly measure: Measure;
   readonly loose: boolean;
+  readonly size: number | null;
+  /** It has a barcode already, so it can't be chosen. */
+  readonly taken: boolean;
   /** Name, size and brand (B19), as listed and as shown in the box once chosen. */
   readonly label: string;
   readonly search: string;
@@ -53,25 +53,31 @@ export function AddBarcodeDialog(props: AddBarcodeProps) {
   const id = useId();
   const listId = `${id}-list`;
   const foods = useQuery(api.catalog.listFoods.queryOptions());
+  const barcodes = useQuery(api.catalog.listAllBarcodes.queryOptions());
   const nameOf = useProductName(locale);
   const products = useMemo(() => {
     const list: Choice[] = [];
+    if (barcodes.data === undefined) {
+      return list;
+    }
+    const withBarcode = new Set(barcodes.data.map((row) => row.product_id));
     for (const view of foods.data ?? []) {
       if (view.kind === "product") {
         const { name, measure } = view.food;
         const { brand, package_size: size, loose } = view.product;
-        list.push({ id: view.food.id, name, measure, loose, label: nameOf({ name, measure, brand, size }), search: foldText(`${name} ${brand ?? ""}`) });
+        list.push({ id: view.food.id, name, measure, loose, size, taken: withBarcode.has(view.food.id), label: nameOf({ name, measure, brand, size }), search: foldText(`${name} ${brand ?? ""}`) });
       }
     }
     return list.sort((a, b) => a.label.localeCompare(b.label, locale));
-  }, [foods.data, locale, nameOf]);
+  }, [barcodes.data, foods.data, locale, nameOf]);
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState<Choice | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [amount, setAmount] = useState("");
-  const needsAmount = chosen !== null && !chosen.loose;
-  const typed = needsAmount ? parseAmount(amount) : ({ ok: true, value: null } as const);
+  // A barcode that can't be saved (B3) can still be scanned: say why it can't be added.
+  const savable = /^\d{8,14}$/u.test(barcode);
+  // What a scan of it will add: a loose product's asks (B4).
+  const adds = chosen === null || chosen.loose || chosen.size === null ? null : formatAmount(chosen.size, chosen.measure, locale);
   const attach = useMutation(api.catalog.setBarcode.mutationOptions({ onSuccess: async () => { await queryClient.invalidateQueries(); props.onAttached(); } }));
   // The box shows the chosen product's label: that is not something to search for, so the whole list is offered again.
   const wanted = chosen === null ? foldText(text.trim()) : "";
@@ -79,6 +85,9 @@ export function AddBarcodeDialog(props: AddBarcodeProps) {
   const current = Math.min(active, matches.length - 1);
   const optionId = (index: number) => `${id}-option-${String(index)}`;
   const choose = (product: Choice) => {
+    if (product.taken) {
+      return;
+    }
     setChosen(product);
     setText(product.label);
     setOpen(false);
@@ -117,7 +126,7 @@ export function AddBarcodeDialog(props: AddBarcodeProps) {
         {attach.isSuccess ? (
           <>
             <p role="status">
-              {chosen !== null && typed.ok && typed.value !== null ? t("barcode_added_amount", { name: chosen.label, amount: formatAmount(typed.value, chosen.measure, locale) }) : t("barcode_added", { name: chosen?.label ?? "" })}
+              {chosen !== null && adds !== null ? t("barcode_added_amount", { name: chosen.label, amount: adds }) : t("barcode_added", { name: chosen?.label ?? "" })}
             </p>
             <Button type="button" className="h-11" onClick={props.onClose}>{t("barcode_done")}</Button>
           </>
@@ -128,6 +137,13 @@ export function AddBarcodeDialog(props: AddBarcodeProps) {
                 <AlertDescription>{failureText(t, attach.error)}</AlertDescription>
               </Alert>
             ) : null}
+            <div className="flex flex-col gap-2">
+              <Button asChild className="h-11">
+                <a href={props.createHref}>{t("barcode_create")}</a>
+              </Button>
+              <p className="text-muted-foreground">{t("barcode_create_hint")}</p>
+            </div>
+            <p className="border-t pt-4">{t("barcode_or_existing")}</p>
             <div className="flex flex-col gap-1.5">
               <label htmlFor={id} className="font-medium">{t("add_product_label")}</label>
               <div className="relative">
@@ -174,36 +190,26 @@ export function AddBarcodeDialog(props: AddBarcodeProps) {
                         role="option"
                         tabIndex={-1}
                         aria-selected={product.id === chosen?.id}
-                        className={`min-h-11 shrink-0 rounded-md px-2.5 py-2 text-start aria-selected:font-semibold ${index === current ? "bg-muted" : ""}`}
+                        aria-disabled={product.taken}
+                        className={`min-h-11 shrink-0 rounded-md px-2.5 py-2 text-start aria-disabled:cursor-default aria-disabled:text-muted-foreground aria-selected:font-semibold ${index === current ? "bg-muted" : ""}`}
                         onClick={() => { choose(product); }}
                       >
                         {product.label}
+                        {product.taken ? <span className="block text-xs">{t("barcode_has_one")}</span> : null}
                       </button>
                     ))}
                     {matches.length > 0 ? null : (
-                      <p className="px-2.5 py-3 text-muted-foreground">{foods.isError ? t("load_failed") : foods.data === undefined ? t("loading") : t("barcode_no_match")}</p>
+                      <p className="px-2.5 py-3 text-muted-foreground">{foods.isError || barcodes.isError ? t("load_failed") : foods.data === undefined || barcodes.data === undefined ? t("loading") : t("barcode_no_match")}</p>
                     )}
                   </div>
                 ) : null}
               </div>
             </div>
-            {needsAmount ? (
-              <Field required label={t("barcode_amount_label")} hint={t("barcode_amount_hint")} status={typed.ok || amount.trim() === "" ? null : { text: t("add_amount_invalid"), tone: "error" }}>
-                <div className="relative">
-                  <Input className="pe-9 text-end" inputMode="decimal" aria-required="true" value={amount} aria-invalid={!typed.ok && amount.trim() !== ""} onChange={(event) => { setAmount(event.target.value); }} />
-                  <span aria-hidden="true" className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground">{t(chosen.measure === "g" ? "symbol_g" : "symbol_ml")}</span>
-                </div>
-              </Field>
-            ) : null}
-            <Button type="button" className="h-11" disabled={chosen === null || !typed.ok || attach.isPending} onClick={() => { if (chosen !== null && typed.ok) { attach.mutate({ barcode, product_id: chosen.id, amount: typed.value }); } }}>
+            {adds === null ? (chosen?.loose === true ? <p role="status" className="text-muted-foreground">{t("barcode_will_ask")}</p> : null) : <p role="status" className="text-muted-foreground">{t("barcode_will_add", { amount: adds })}</p>}
+            {savable ? null : <p role="alert" className="text-destructive">{t("barcode_wrong_format")}</p>}
+            <Button type="button" variant="outline" className="h-11" disabled={chosen === null || !savable || attach.isPending} onClick={() => { if (chosen !== null) { attach.mutate({ barcode, product_id: chosen.id }); } }}>
               {t("barcode_attach")}
             </Button>
-            <div className="flex flex-col gap-2 border-t pt-4">
-              <span className="text-muted-foreground">{t("barcode_new_question")}</span>
-              <Button asChild variant="outline" className="h-11">
-                <a href={props.createHref}>{t("barcode_create")}</a>
-              </Button>
-            </div>
           </>
         )}
       </DialogContent>

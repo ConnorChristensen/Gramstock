@@ -34,7 +34,7 @@ function packageLine(id: string, addedAt: string, canUndo: boolean) {
   return { kind: "package", package: { id, product_id: MILK, size: 1000, date: "2026-12-27" }, added_at: addedAt, date_type: "use_by", can_undo: canUndo };
 }
 
-/** Barcodes the stand-in knows: a 1 L milk, a 750 ml bottle of it, loose rice by weight. */
+/** Barcodes the stand-in knows: a 1 L milk, a 750 ml bottle of it (another product), loose rice by weight. */
 const MILK_CODE = "4000000000001";
 const BOTTLE_CODE = "4000000000002";
 const RICE_CODE = "4000000000003";
@@ -43,12 +43,12 @@ function match(code: string) {
   const loose = code === RICE_CODE;
   const id = loose ? RICE : MILK;
   return {
-    barcode: { barcode: code, product_id: id, amount: loose ? null : code === BOTTLE_CODE ? 750 : 1000 },
-    product: { kind: "product", food: { id, name: loose ? "Test Rice" : "Test Milk 1 L", measure: loose ? "g" : "ml" }, product: { brand: null, package_size: loose ? null : 1000, loose } },
+    barcode: { barcode: code, product_id: id },
+    product: { kind: "product", food: { id, name: loose ? "Test Rice" : "Test Milk 1 L", measure: loose ? "g" : "ml" }, product: { brand: null, package_size: loose ? null : code === BOTTLE_CODE ? 750 : 1000, loose } },
   };
 }
 
-function fakeHost(options: { dateType?: "best_before" | "none"; sealedDays?: number; refuseScanIn?: string; phone?: Partial<ScannerState>; recent?: unknown[] } = {}) {
+function fakeHost(options: { dateType?: "best_before" | "none"; sealedDays?: number; refuseScanIn?: string; milkHasBarcode?: boolean; phone?: Partial<ScannerState>; recent?: unknown[] } = {}) {
   let recent = options.recent ?? [];
   let phone: ScannerState = { mode: "in", waiting: [], results: [], ...options.phone };
   const scanner: StockApi["scanner"] = {
@@ -75,7 +75,9 @@ function fakeHost(options: { dateType?: "best_before" | "none"; sealedDays?: num
         case "listFoods":
           return Promise.resolve([{ kind: "product", food: { id: MILK, name: "Test Milk", measure: "ml" }, product: { brand: "Testco", package_size: 1000, loose: false } }]);
         case "setBarcode":
-          return Promise.resolve({ barcode: UNKNOWN, product_id: MILK, amount: 500 });
+          return Promise.resolve({ barcode: UNKNOWN, product_id: MILK });
+        case "listAllBarcodes":
+          return Promise.resolve((options.milkHasBarcode === true ? [{ barcode: MILK_CODE, product_id: MILK }] : []));
         case "recordUnknownScan":
           recent = [{ kind: "unknown", id: SCAN, barcode: UNKNOWN, scanned_at: NOW }, ...recent];
           return Promise.resolve(null);
@@ -253,12 +255,26 @@ test("an unknown barcode can be given to a product the household has, found by n
   expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Test Milk - 1 L - (Testco)"]);
   await userEvent.keyboard("{Enter}");
   expect(screen.queryByRole("listbox")).toBeNull();
-  await userEvent.type(screen.getByLabelText(/^Amount in one package/), "500");
+  expect(screen.getByText("Scanning this barcode will add 1 L to stock.")).toBeTruthy();
   await userEvent.click(attach);
-  expect(await screen.findByText("Barcode added to Test Milk - 1 L - (Testco). Scan it again to add 500 mL to stock.")).toBeTruthy();
-  expect(inputOf(calls, "setBarcode")).toEqual({ barcode: UNKNOWN, product_id: MILK, amount: 500 });
+  expect(await screen.findByText("Barcode added to Test Milk - 1 L - (Testco). Scan it again to add 1 L to stock.")).toBeTruthy();
+  expect(inputOf(calls, "setBarcode")).toEqual({ barcode: UNKNOWN, product_id: MILK });
   await userEvent.click(screen.getByRole("button", { name: "Done" }));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("a product that has a barcode is shown but can't be given another (B3)", async () => {
+  const { api, calls } = fakeHost({ milkHasBarcode: true });
+  show(api);
+  await openPanel();
+  await userEvent.type(screen.getByRole("combobox", { name: "Product" }), "testco");
+  const option = await screen.findByRole("option");
+  expect(option.textContent).toContain("Already has a barcode");
+  expect(option.getAttribute("aria-disabled")).toBe("true");
+  await userEvent.click(option);
+  await userEvent.keyboard("{Enter}");
+  expect(screen.getByRole("button", { name: "Add barcode to this product" })).toHaveProperty("disabled", true);
+  expect(calls.some((call) => call.path === "setBarcode")).toBe(false);
 });
 
 test("the product list says when nothing matches, and Escape closes the list before the panel", async () => {
@@ -266,7 +282,7 @@ test("the product list says when nothing matches, and Escape closes the list bef
   show(api);
   await openPanel();
   await userEvent.type(screen.getByRole("combobox", { name: "Product" }), "zzz");
-  expect(await screen.findByText("No product matches. Create it below.")).toBeTruthy();
+  expect(await screen.findByText("No product matches. Create it above.")).toBeTruthy();
   await userEvent.keyboard("{Escape}");
   expect(screen.queryByRole("listbox")).toBeNull();
   expect(screen.getByRole("dialog")).toBeTruthy();

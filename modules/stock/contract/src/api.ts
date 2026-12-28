@@ -60,7 +60,7 @@ export interface Stock {
 
   /** D1, C6: adds sealed packages of a product, with a date from the package or the default. Repeating it changes nothing. */
   addPackages(context: RequestContext, input: AddPackagesInput): Promise<PackageRecord[]>;
-  /** D1, B3: scans a barcode in: adds one package of its product, of the barcode's amount. */
+  /** D1, B3: scans a barcode in: adds one package of its product, of the product's size. */
   scanIn(context: RequestContext, input: ScanInInput): Promise<PackageRecord>;
 
   /** D5: opens a package; its date becomes the earlier of its date and today + the opened shelf life. */

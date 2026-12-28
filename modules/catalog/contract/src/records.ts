@@ -32,13 +32,16 @@ export type FoodName = z.infer<typeof FoodName>;
 export const ProductBrand = nameText(200).brand<"ProductBrand">();
 export type ProductBrand = z.infer<typeof ProductBrand>;
 
-/** A barcode as scanned or typed: 1 to 64 characters without spaces. No check digit or length is enforced, since shops also print their own codes. */
+/** A barcode as scanned or looked up: 1 to 64 characters without spaces. Saving one takes `SavedBarcode`, so a scan of anything else is simply unknown. */
 export const Barcode = z
   .string()
   .transform((text) => text.trim())
   .pipe(z.string().regex(/^\S{1,64}$/u))
   .brand<"Barcode">();
 export type Barcode = z.infer<typeof Barcode>;
+
+/** B3: a barcode that may be saved: 8 to 14 digits. No check digit is enforced. */
+export const SavedBarcode = Barcode.refine((barcode) => /^\d{8,14}$/u.test(barcode));
 
 /** A setting that can flow down the tree, namespaced by module: `catalog.density`, `stock.shelf_life` (ERD section 7). */
 export const SettingKey = z
@@ -94,12 +97,10 @@ export const MembershipRecord = z.object({
 });
 export type MembershipRecord = z.infer<typeof MembershipRecord>;
 
-/** catalog_barcode: unique (B3). */
+/** catalog_barcode: unique (B3). It only names a product: a scan adds one package of the product's size. */
 export const BarcodeRecord = z.object({
   barcode: Barcode,
   product_id: FoodId,
-  /** B3: the size of the package a scan of this barcode adds, in the product's measure; null for a loose product (B4). */
-  amount: z.union([Grams, Millilitres]).nullable().default(null),
   created_at: Timestamp,
   updated_at: Timestamp,
 });

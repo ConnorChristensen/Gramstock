@@ -54,6 +54,7 @@ function bodyOf(input: unknown): Record<string, unknown> {
 
 function fakeHost(options: Options = {}) {
   const calls: Call[] = [];
+  // The milk has two barcodes, the one added first first; the form shows only that one (B3).
   let refused = false;
   const milk = { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml", density_g_per_ml: null, archived_at: null, created_at: VERSION, updated_at: VERSION }, product: { food_id: MILK, brand: "Test Dairy Co", package_size: 1000, loose: false, prepared: options.dish === true, listed: true, created_at: VERSION, updated_at: VERSION } };
   const link: ClientLink<ClientContext> = {
@@ -63,7 +64,7 @@ function fakeHost(options: Options = {}) {
       calls.push({ path: name, input: body });
       if (options.refuseOnce?.path === name && !refused) {
         refused = true;
-        return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuseOnce.code, barcode: "4000", product_id: MILK, food_id: MILK, current_updated_at: VERSION } }));
+        return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuseOnce.code, barcode: "40000001", product_id: MILK, food_id: MILK, current_updated_at: VERSION } }));
       }
       switch (name) {
         case "getSettings":
@@ -100,7 +101,9 @@ function fakeHost(options: Options = {}) {
         case "browse":
           return Promise.resolve([]);
         case "listBarcodes":
-          return Promise.resolve([{ barcode: "4000", product_id: MILK, amount: 1000 }, { barcode: "4001", product_id: MILK, amount: 1500 }]);
+          return Promise.resolve([{ barcode: "40000001", product_id: MILK }, { barcode: "40000002", product_id: MILK }]);
+        case "findByBarcode":
+          return Promise.resolve(body["barcode"] === "40000009" ? { barcode: { barcode: "40000009", product_id: MILK }, product: milk } : null);
         case "getFoodShelfLife":
           return Promise.resolve({ food_id: MILK, date_type: "best_before", sealed_days: 7, opened_days: null, frozen_days: null, thawed_days: null, usually_frozen: null, created_at: VERSION, updated_at: VERSION });
         case "available":
@@ -120,7 +123,7 @@ function fakeHost(options: Options = {}) {
     milk.food.name = "Test Milk 1 L Organic";
     milk.food.updated_at = "2026-12-21T10:00:00.000Z";
   };
-  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "getFoodShelfLife", "available", "densities", "getSettings", "getFoodValues"].includes(path)) };
+  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "getFoodShelfLife", "available", "densities", "getSettings", "getFoodValues"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string, queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
@@ -153,11 +156,8 @@ test("creates a product with a category made in place, a barcode and a date type
   await user.type(await screen.findByLabelText(/^Name/), "Test Yoghurt 500 g");
   await user.click(screen.getByRole("radio", { name: /Grams/ }));
   await user.type(screen.getByLabelText(/^Package size/), "500");
-  await user.click(screen.getByRole("button", { name: "Add a barcode" }));
-  await user.type(screen.getByLabelText("Barcode 1"), "5000");
-  // The first barcode takes over the size typed, and the size box goes.
-  expect(screen.getByLabelText("Amount in one package with barcode 1")).toHaveProperty("value", "500");
-  expect(screen.queryByLabelText(/^Package size/)).toBeNull();
+  await user.type(screen.getByLabelText("Barcode"), "50000001");
+  expect(screen.getByText("Scanning it adds 500 g to stock.")).toBeTruthy();
   await user.selectOptions(screen.getByLabelText(/^What the date on the package means/), "best_before");
   // The plus on top of the food's card adds a card above it; a category is made by typing its name in that card.
   await user.click(screen.getByRole("button", { name: "Add a category above Test Yoghurt 500 g" }));
@@ -174,7 +174,7 @@ test("creates a product with a category made in place, a barcode and a date type
   expect(creates[1]?.input).toMatchObject({ kind: "category", name: "Test Cultured", measure: "g" });
   expect(calls.find((call) => call.path === "addMembership")?.input).toEqual({ category_id: creates[1]?.input["id"], member_id: creates[0]?.input["id"] });
   const barcode = calls.find((call) => call.path === "setBarcode")?.input;
-  expect(barcode).toMatchObject({ barcode: "5000", amount: 500, product_id: creates[0]?.input["id"] });
+  expect(barcode).toEqual({ barcode: "50000001", product_id: creates[0]?.input["id"] });
   expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toMatchObject({ food_id: creates[0]?.input["id"], expected_updated_at: null, date_type: "best_before", sealed_days: null });
 });
 
@@ -271,7 +271,7 @@ test("checks the boxes before sending anything, and says what is wrong", async (
   expect(names()).toEqual([]);
 });
 
-test("a loose product has no brand, size or barcode amount", async () => {
+test("a loose product has no brand or size, and a scan of its barcode asks how much", async () => {
   const user = userEvent.setup();
   const { api, calls } = fakeHost({ stock: false });
   show(api, "en");
@@ -279,13 +279,11 @@ test("a loose product has no brand, size or barcode amount", async () => {
   await user.click(screen.getByRole("checkbox", { name: /Loose/ }));
   expect(screen.queryByLabelText(/^Brand/)).toBeNull();
   expect(screen.queryByLabelText(/^Package size/)).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Add a barcode" }));
-  expect(screen.queryByLabelText("Amount in one package with barcode 1")).toBeNull();
-  await user.type(screen.getByLabelText("Barcode 1"), "6000");
+  await user.type(screen.getByLabelText("Barcode"), "60000001");
   await pressSave(user);
   expect(await screen.findByText("Test Loose Rice was saved.")).toBeTruthy();
   expect(calls.find((call) => call.path === "createFood")?.input).toMatchObject({ loose: true, brand: null, package_size: null });
-  expect(calls.find((call) => call.path === "setBarcode")?.input).toMatchObject({ barcode: "6000", amount: null });
+  expect(calls.find((call) => call.path === "setBarcode")?.input).toEqual({ barcode: "60000001", product_id: calls.find((call) => call.path === "createFood")?.input["id"] });
 });
 
 test("without the stock module there is nothing about dates or stock on the form", async () => {
@@ -349,10 +347,9 @@ test("when a later write is refused the form stays open, and saving again sends 
   show(api, "en");
   await user.type(await screen.findByLabelText(/^Name/), "Test Tea 100 g");
   await user.type(screen.getByLabelText(/^Package size/), "100");
-  await user.click(screen.getByRole("button", { name: "Add a barcode" }));
-  await user.type(screen.getByLabelText("Barcode 1"), "4000");
+  await user.type(screen.getByLabelText("Barcode"), "40000001");
   await pressSave(user);
-  expect(await screen.findByText("The barcode 4000 already belongs to another product.")).toBeTruthy();
+  expect(await screen.findByText("The barcode 40000001 already belongs to another product.")).toBeTruthy();
   expect(screen.getByText(/The food itself is saved/)).toBeTruthy();
   await pressSave(user);
   expect(await screen.findByText("Test Tea 100 g was saved.")).toBeTruthy();
@@ -372,16 +369,16 @@ test("an edit opens with the food and its categories filled in, keeps its measur
   expect(parentName).toHaveProperty("value", "Test Dairy");
   expect(name).toHaveProperty("value", "Test Milk 1 L");
   expect(screen.getByLabelText(/^Brand/)).toHaveProperty("value", "Test Dairy Co");
-  expect(screen.queryByLabelText(/^Package size/)).toBeNull();
+  expect(screen.getByLabelText(/^Package size/)).toHaveProperty("value", "1000");
   expect(screen.getByText(/Measured in millilitres/)).toBeTruthy();
   expect(screen.queryByRole("radio")).toBeNull();
-  expect(screen.getByLabelText("Barcode 2")).toHaveProperty("value", "4001");
-  expect(screen.getByLabelText("Amount in one package with barcode 2")).toHaveProperty("value", "1500");
+  expect(screen.getByLabelText("Barcode")).toHaveProperty("value", "40000001");
+  expect(screen.queryByDisplayValue("40000002")).toBeNull();
   expect(screen.getByLabelText(/^What the date on the package means/)).toHaveProperty("value", "best_before");
 
   await user.clear(name);
   await user.type(name, "Test Milk 1 L Whole");
-  await user.click(screen.getByRole("button", { name: "Remove barcode 2" }));
+  await user.clear(screen.getByLabelText("Barcode"));
   await user.click(screen.getByRole("button", { name: "Remove the card of Test Dairy" }));
   await user.click(screen.getByRole("button", { name: "Add a category above Test Milk 1 L Whole" }));
   await user.type(screen.getByLabelText("Add to a category"), "Milk drinks");
@@ -397,7 +394,54 @@ test("an edit opens with the food and its categories filled in, keeps its measur
   expect(calls.find((call) => call.path === "updateFood")?.input).toMatchObject({ id: MILK, expected_updated_at: VERSION, name: "Test Milk 1 L Whole", loose: false, package_size: 1000, brand: "Test Dairy Co" });
   expect(calls.find((call) => call.path === "addMembership")?.input).toEqual({ category_id: OTHER_MILK, member_id: MILK });
   expect(calls.find((call) => call.path === "removeMembership")?.input).toEqual({ category_id: DAIRY, member_id: MILK });
-  expect(calls.find((call) => call.path === "removeBarcode")?.input).toEqual({ barcode: "4001" });
+  expect(calls.find((call) => call.path === "removeBarcode")?.input).toEqual({ barcode: "40000001" });
+});
+
+test("changing the barcode replaces the one shown and leaves the product's others (B3)", async () => {
+  const user = userEvent.setup();
+  const { api, calls, names } = fakeHost();
+  show(api, "en", MILK);
+  const box = await screen.findByLabelText("Barcode");
+  await user.clear(box);
+  await user.type(box, "40000003");
+  await pressSave(user, "Save changes");
+  expect(await screen.findByText("Changes to Test Milk 1 L were saved.")).toBeTruthy();
+  expect(names()).toEqual(["setBarcode", "removeBarcode"]);
+  expect(calls.find((call) => call.path === "setBarcode")?.input).toEqual({ barcode: "40000003", product_id: MILK });
+  expect(calls.find((call) => call.path === "removeBarcode")?.input).toEqual({ barcode: "40000001" });
+});
+
+test("a save that leaves the barcode box alone writes no barcode", async () => {
+  const user = userEvent.setup();
+  const { api, names } = fakeHost();
+  show(api, "en", MILK);
+  const size = await screen.findByLabelText(/^Package size/);
+  await user.clear(size);
+  await user.type(size, "900");
+  await pressSave(user, "Save changes");
+  expect(await screen.findByText("Changes to Test Milk 1 L were saved.")).toBeTruthy();
+  expect(names()).toEqual(["updateFood"]);
+});
+
+test("the line beside Save says what is missing, and a barcode that is taken is named (B3)", async () => {
+  const user = userEvent.setup();
+  const { api, names } = fakeHost();
+  show(api, "en");
+  await screen.findByLabelText(/^Name/);
+  expect(screen.getByText("Can’t save yet: fill in the name.")).toBeTruthy();
+  await user.type(screen.getByLabelText(/^Name/), "Test Juice");
+  expect(screen.getByText("Can’t save yet: fill in the package size.")).toBeTruthy();
+  await user.type(screen.getByLabelText("Barcode"), "1234");
+  expect(screen.getByText("A barcode has 8 to 14 digits.")).toBeTruthy();
+  await user.type(screen.getByLabelText(/^Package size/), "250");
+  expect(screen.getByText("Can’t save yet: put the barcode right.")).toBeTruthy();
+  await user.clear(screen.getByLabelText("Barcode"));
+  await user.type(screen.getByLabelText("Barcode"), "40000009");
+  expect(await screen.findByText(/^This barcode already belongs to Test Milk/)).toBeTruthy();
+  await pressSave(user);
+  expect(names()).toEqual([]);
+  await user.clear(screen.getByLabelText("Barcode"));
+  expect(screen.getByText("Not saved yet.")).toBeTruthy();
 });
 
 test("deleting a food asks once, then archives it and says what happened (B18)", async () => {

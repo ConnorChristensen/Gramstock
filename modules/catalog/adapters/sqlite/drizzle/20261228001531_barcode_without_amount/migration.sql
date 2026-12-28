@@ -1,0 +1,1 @@
+ALTER TABLE `catalog_barcode` DROP COLUMN `amount`;

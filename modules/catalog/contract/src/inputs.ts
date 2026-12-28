@@ -16,6 +16,7 @@ import {
   FoodRecord,
   ProductBrand,
   ProductRecord,
+  SavedBarcode,
   SettingKey,
 } from "./records.ts";
 
@@ -84,10 +85,8 @@ export const MembershipInput = z.object({ category_id: FoodId, member_id: FoodId
 export type MembershipInput = z.input<typeof MembershipInput>;
 
 export const SetBarcodeInput = z.object({
-  barcode: Barcode,
+  barcode: SavedBarcode,
   product_id: FoodId,
-  /** In g or ml, the product's measure. A packaged product's barcode needs one; a loose product's takes none. */
-  amount: z.number().nullable().default(null),
 });
 export type SetBarcodeInput = z.input<typeof SetBarcodeInput>;
 

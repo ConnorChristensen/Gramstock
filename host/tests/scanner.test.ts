@@ -25,7 +25,7 @@ async function setup() {
   const context = await contextOf();
   const id = newId(FoodId);
   await catalog.createFood(context, { kind: "product", id, name: "Test Milk 1 L", measure: "ml", package_size: 1000 });
-  await catalog.setBarcode(context, { barcode: CODE, product_id: id, amount: 1000 });
+  await catalog.setBarcode(context, { barcode: CODE, product_id: id });
 
   await stock.setFoodShelfLife(context, { food_id: id, expected_updated_at: null, date_type: "best_before" });
   const send = (method: string, path: string, body?: unknown, type = "application/json") =>

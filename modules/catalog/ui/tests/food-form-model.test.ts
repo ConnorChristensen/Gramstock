@@ -44,7 +44,7 @@ test("a form reads each shelf life in its own unit and always yields days", () =
 
 test("a product is read with its name trimmed and its size as a number", () => {
   const result = readForm(valid);
-  expect(result.ok && result.value).toMatchObject({ name: "Test Milk 1 L", brand: null, packageSize: 1000, barcodes: [], notStocked: false });
+  expect(result.ok && result.value).toMatchObject({ name: "Test Milk 1 L", brand: null, packageSize: 1000, barcode: null, notStocked: false });
 });
 
 test("a packaged product needs a name and a size", () => {
@@ -57,32 +57,21 @@ test("a loose product and a category need no size, and a loose product's brand i
   const loose = readForm({ ...valid, loose: true, packageSize: "", brand: "Test Brand" });
   expect(loose.ok && loose.value).toMatchObject({ brand: null, packageSize: null });
   const category = readForm({ ...emptyForm("category"), name: "Test Dairy" });
-  expect(category.ok && category.value).toMatchObject({ name: "Test Dairy", packageSize: null, barcodes: [] });
+  expect(category.ok && category.value).toMatchObject({ name: "Test Dairy", packageSize: null, barcode: null });
 });
 
-test("barcodes are trimmed, kept apart and each have an amount", () => {
-  const row = (key: string, code: string, amount = "100") => ({ key, code, amount });
-  const result = readForm({ ...valid, barcodes: [row("a", " 4000 "), row("b", "4001", "450,5")] });
-  expect(result.ok && result.value.barcodes).toEqual([{ code: "4000", amount: 100 }, { code: "4001", amount: 450.5 }]);
-  expect(errorsOf({ ...valid, barcodes: [row("a", "40 00"), row("b", ""), row("c", "x".repeat(65))] })).toEqual({ "barcode:a": "barcode_invalid", "barcode:b": "barcode_invalid", "barcode:c": "barcode_invalid" });
-  expect(errorsOf({ ...valid, barcodes: [row("a", "4000"), row("b", "4000")] })).toEqual({ "barcode:b": "barcode_repeated" });
-  expect(errorsOf({ ...valid, barcodes: [row("a", "4000", ""), row("b", "4001", "0")] })).toEqual({ "amount:a": "amount_invalid", "amount:b": "amount_invalid" });
+test("a barcode loses its spaces and is 8 to 14 digits", () => {
+  const result = readForm({ ...valid, barcode: " 4 000000 000001 " });
+  expect(result.ok && result.value.barcode).toBe("4000000000001");
+  for (const barcode of ["1234567", "123456789012345", "4000000a"]) {
+    expect(errorsOf({ ...valid, barcode })).toEqual({ barcode: "barcode_invalid" });
+  }
 });
 
-test("with barcodes the package size comes from their amounts, keeping the one it had while a barcode has it", () => {
-  const rows = [{ key: "a", code: "4000", amount: "500" }, { key: "b", code: "4001", amount: "750" }];
-  const sizeFor = (packageSize: string) => {
-    const result = readForm({ ...valid, packageSize, barcodes: rows });
-    return result.ok ? result.value.packageSize : null;
-  };
-  expect(sizeFor("")).toBe(500);
-  expect(sizeFor("750")).toBe(750);
-  expect(sizeFor("999")).toBe(500);
-});
-
-test("a loose product's barcodes have no amount", () => {
-  const result = readForm({ ...valid, loose: true, barcodes: [{ key: "a", code: "4000", amount: "nonsense" }] });
-  expect(result.ok && result.value.barcodes).toEqual([{ code: "4000", amount: null }]);
+test("a loose product can have a barcode (B4), and the package size is asked of a packaged one only", () => {
+  const loose = readForm({ ...valid, loose: true, packageSize: "", barcode: "40000001" });
+  expect(loose.ok && loose.value).toMatchObject({ packageSize: null, barcode: "40000001" });
+  expect(errorsOf({ ...valid, packageSize: "", barcode: "40000001" })).toEqual({ size: "size_required" });
 });
 
 test("shelf life is read per setting, and a food with none set has no row to write", () => {

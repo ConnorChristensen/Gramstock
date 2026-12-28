@@ -1,6 +1,6 @@
 "use client";
 // The one screen that creates a food with everything it needs, and edits it later (B17): kind, name, measure, package size,
-// barcodes, categories (made in place by typing a name, B16), what the date on the package means and the shelf lives, and "never
+// barcode, categories (made in place by typing a name, B16), what the date on the package means and the shelf lives, and "never
 // kept in stock". Nothing is reachable only after saving. Rarely needed boxes are folded away, not moved to another step.
 // A new name is checked against the foods that already exist before saving (B15); a category with a new product's name is offered
 // as its category instead. The dates and "not stocked" belong to stock and
@@ -15,21 +15,23 @@ import { Alert, AlertDescription, AlertTitle } from "@gramstock/ui/components/al
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
+import { formatAmount } from "@gramstock/shared/format-amount";
 import { useCatalogApi, type CatalogApi } from "./api.tsx";
 import { CategoryNutrition } from "./category-nutrition.tsx";
 import { NutritionFields, useNutritionBoxes } from "./nutrition-fields.tsx";
 import { errorMessage } from "./errors.ts";
 import {
+  barcodeDigits,
   cleanText,
   emptyForm,
-  MAX_BARCODE,
+  isSavableBarcode,
   MAX_DAYS,
   MAX_NAME,
   numberText,
   parseDays,
+  parseSize,
   SHELF_UNITS,
   readForm,
-  type BarcodeRow,
   type FormErrorCode,
   type FormErrors,
   type FormState,
@@ -273,9 +275,9 @@ interface BodyProps extends FormProps {
   readonly onBarcodeSaved?: (() => void) | undefined;
 }
 
-/** A new food's form, with the barcode it was opened for (if any) already in the first barcode box. */
+/** A new food's form, with the barcode it was opened for (if any) already in the barcode box. */
 function withBarcode(form: FormState, barcode: string | undefined): FormState {
-  return barcode === undefined || barcode.trim() === "" ? form : { ...form, barcodes: [{ key: "new-scanned", code: barcode.trim(), amount: "" }] };
+  return barcode === undefined || barcode.trim() === "" ? form : { ...form, barcode: barcode.trim() };
 }
 
 /** A new food's form with what Open Food Facts suggested typed in (D3); the household changes or confirms it. A missing part stays empty: nothing is guessed. */
@@ -291,14 +293,13 @@ function withSuggestion(form: FormState, lookup: BarcodeLookup | undefined, loca
     brand: brand ?? form.brand,
     // Without a package size to disagree with, the measure is the one the label's values are per 100 of.
     measure: measure ?? nutrition?.per ?? form.measure,
-    // The barcode looked up is the package the size is of.
-    ...(packageSize === null ? {} : { packageSize, barcodes: form.barcodes.map((row) => ({ ...row, amount: packageSize })) }),
+    ...(packageSize === null ? {} : { packageSize }),
   };
 }
 
 /** What to remember of a lookup (B13, D3): only for a product saved with the barcode it was looked up by. */
 function originOf(lookup: BarcodeLookup | undefined, kind: Kind, parsed: ParsedForm, locale: Locale): Origin | null {
-  if (lookup?.status !== "found" || kind !== "product" || !parsed.barcodes.some((barcode) => barcode.code === lookup.product.barcode)) {
+  if (lookup?.status !== "found" || kind !== "product" || parsed.barcode !== lookup.product.barcode) {
     return null;
   }
   const { barcode, name_language, category_tags } = lookup.product;
@@ -321,7 +322,8 @@ function stateOf(original: Original, locale: Locale): FormState {
     brand: product?.brand ?? "",
     packageSize: numberText(product?.package_size ?? null, locale),
     density: numberText(view.food.density_g_per_ml, locale),
-    barcodes: original.barcodes.map((barcode) => ({ key: barcode.barcode, code: barcode.barcode, amount: numberText(barcode.amount, locale) })),
+    // The one added first (B3): `listBarcodes` answers in that order.
+    barcode: original.barcodes[0]?.barcode ?? "",
     dateType: shelfLife?.date_type ?? "",
     sealedDays: shelfLife?.sealed_days?.toString() ?? "",
     openedDays: shelfLife?.opened_days?.toString() ?? "",
@@ -357,11 +359,11 @@ function FoodFormBody(props: BodyProps) {
   const [graph, setGraph] = useState<Graph>(() => startGraph(mainNodeOf(original, id0), props.parentViews ?? [], props.memberViews ?? []));
   const [failure, setFailure] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
-  // The ID is chosen here, once, so saving twice never makes two foods (ERD rule 6.8); the barcode rows get their own keys.
+  // The ID is chosen here, once, so saving twice never makes two foods (ERD rule 6.8).
   const [id] = useState<FoodId>(() => id0);
   const [started, setStarted] = useState(false);
+  const barcodeId = useId();
   const progress = useRef(newProgress());
-  const nextKey = useRef(0);
   const change = (patch: Partial<FormState>) => { setForm((current) => ({ ...current, ...patch })); };
 
   const read = readForm(form);
@@ -407,6 +409,12 @@ function FoodFormBody(props: BodyProps) {
   const blockedByMatches = unanswered || (lookAlikes.length > 0 && different !== typed);
 
   const foodsQuery = useQuery(api.catalog.listFoods.queryOptions());
+  // B3: whose the barcode typed is, asked as soon as it could be saved.
+  const code = form.kind === "product" ? barcodeDigits(form.barcode) : "";
+  const savableCode = isSavableBarcode(code);
+  const found = useQuery({ ...api.catalog.findByBarcode.queryOptions({ input: { barcode: code } }), enabled: savableCode });
+  const owner = savableCode && found.data !== undefined && found.data !== null && found.data.product.food.id !== id ? found.data.product : null;
+  const findingOwner = savableCode && found.isPending;
   // B6, B8: what applies to a food that has no density of its own, as last saved.
   const densities = useQuery({ ...api.catalog.densities.queryOptions({ input: { ids: [id0] } }), enabled: editing });
   const categoryName = (categoryId: FoodId) => {
@@ -441,7 +449,7 @@ function FoodFormBody(props: BodyProps) {
       const scanned = props.initialBarcode?.trim();
       if (editing) {
         props.onSaved(cleanText(form.name));
-      } else if (props.onBarcodeSaved !== undefined && form.kind === "product" && read.ok && read.value.barcodes.some((row) => row.code === scanned)) {
+      } else if (props.onBarcodeSaved !== undefined && form.kind === "product" && read.ok && read.value.barcode === scanned) {
         props.onBarcodeSaved();
       } else {
         setSaved(typed);
@@ -515,28 +523,51 @@ function FoodFormBody(props: BodyProps) {
   const stock = api.stock !== null;
   // C1: "same as its category" says nothing for a new product with no category, and stock would refuse its packages.
   const dateTypeMissing = stock && !editing && product && form.dateType === "" && !graph.links.some((link) => link.member === id);
+  const invalid = !read.ok || Object.keys(graphErrors).length > 0 || Object.keys(nutrients.errors).length > 0 || dateTypeMissing || owner !== null;
   const send = () => {
     setSubmitted(true);
     setFailure(null);
-    if (!read.ok || Object.keys(graphErrors).length > 0 || Object.keys(nutrients.errors).length > 0 || dateTypeMissing || checking || blockedByMatches) {
+    if (invalid || checking || findingOwner || blockedByMatches) {
       return;
     }
     save.mutate();
   };
-  const addBarcode = () => {
-    // The first barcode is for the package whose size was typed.
-    const row: BarcodeRow = { key: `new-${String(nextKey.current)}`, code: "", amount: form.barcodes.length === 0 ? form.packageSize : "" };
-    nextKey.current += 1;
-    change({ barcodes: [...form.barcodes, row] });
-  };
-  // Taking the last barcode off brings the package size box back, with that barcode's amount in it.
-  const removeBarcode = (row: BarcodeRow) => {
-    const rest = form.barcodes.filter((other) => other.key !== row.key);
-    change({ barcodes: rest, ...(rest.length === 0 && row.amount.trim() !== "" ? { packageSize: row.amount } : {}) });
-  };
-  const setBarcode = (key: string, patch: Partial<BarcodeRow>) => {
-    change({ barcodes: form.barcodes.map((row) => (row.key === key ? { ...row, ...patch } : row)) });
-  };
+  // The line beside Save: the first thing that is missing, said before Save is pressed.
+  const missing =
+    errors["name"] !== undefined
+      ? t("missing_name")
+      : errors["brand"] !== undefined
+        ? t("missing_brand")
+        : errors["size"] !== undefined
+          ? t("missing_size")
+          : errors["barcode"] !== undefined || owner !== null
+            ? t("missing_barcode")
+            : errors["density"] !== undefined
+              ? t("missing_density")
+              : dateTypeMissing || (["sealed", "opened", "frozen", "thawed"] satisfies ShelfField[]).some((field) => errors[field] !== undefined)
+                ? t("missing_shelf_life")
+                : Object.keys(nutrients.errors).length > 0
+                  ? t("missing_nutrition")
+                  : Object.keys(graphErrors).length > 0
+                    ? t("missing_cards")
+                    : blockedByMatches
+                      ? t("missing_answer")
+                      : null;
+  const bar = missing ?? (editing ? null : t("not_saved_yet"));
+  // B3: what a scan of the barcode typed does, or what is wrong with it.
+  const sizeTyped = parseSize(form.packageSize);
+  const barcodeWrong = owner !== null ? t("barcode_owned", { name: nameOf(owner) }) : code !== "" && !savableCode ? t("error_barcode_invalid") : null;
+  const barcodeSays =
+    barcodeWrong ??
+    (code === ""
+      ? t("barcode_empty")
+      : !stock
+        ? null
+        : form.loose
+          ? t("barcode_scan_asks")
+          : sizeTyped.ok && sizeTyped.value !== null
+            ? t("barcode_scan_adds", { amount: formatAmount(sizeTyped.value, form.measure, locale) })
+            : t("barcode_needs_size"));
 
   // J8: someone else changed the food while this form was open. Saving would be refused, so say so now, and offer to start again.
   // This form's own save is not someone else's change.
@@ -556,7 +587,7 @@ function FoodFormBody(props: BodyProps) {
           </AlertDescription>
         </Alert>
       ) : null}
-      {submitted && (!read.ok || Object.keys(graphErrors).length > 0 || Object.keys(nutrients.errors).length > 0 || dateTypeMissing) ? (
+      {submitted && invalid ? (
         <Alert variant="destructive">
           <AlertDescription>{t("error_form_invalid")}</AlertDescription>
         </Alert>
@@ -653,65 +684,19 @@ function FoodFormBody(props: BodyProps) {
           </label>
           {packaged ? (
             <>
-              <Field label={t("brand_label")} hint={null} error={fieldError(t, shown("brand"))}>
+              <Field label={t("brand_label")} hint={t("brand_hint")} error={fieldError(t, shown("brand"))}>
                 <Input value={form.brand} aria-invalid={shown("brand") !== null} onChange={(event) => { change({ brand: event.target.value }); }} />
               </Field>
-              {form.barcodes.length > 0 ? null : (
-                <Field required label={t("size_label", { unit })} hint={t("size_hint")} error={fieldError(t, shown("size"))}>
-                  <Input inputMode="decimal" value={form.packageSize} aria-required="true" aria-invalid={shown("size") !== null} onChange={(event) => { change({ packageSize: event.target.value }); }} />
-                </Field>
-              )}
+              <Field required label={t("size_label", { unit })} hint={t("size_hint")} error={fieldError(t, shown("size"))}>
+                <Input inputMode="decimal" value={form.packageSize} aria-required="true" aria-invalid={shown("size") !== null} onChange={(event) => { change({ packageSize: event.target.value }); }} />
+              </Field>
             </>
           ) : null}
-          <fieldset className="flex flex-col gap-3">
-            <legend className="font-medium">{t("barcodes_legend")}</legend>
-            {form.loose || form.barcodes.length === 0 ? null : (
-              // The column's heading; each box has its own name for a screen reader.
-              <div aria-hidden="true" className="flex justify-end gap-2 text-sm font-medium">
-                <span className="w-28">{t("barcode_amount_heading")}<span>{" *"}</span></span>
-                <span className="w-11" />
-              </div>
-            )}
-            {form.barcodes.map((row, index) => {
-              const number = index + 1;
-              return (
-                <div key={row.key} className="flex flex-col gap-1">
-                  <div className="flex items-start gap-2">
-                    <Input
-                      className="h-11 flex-1"
-                      inputMode="numeric"
-                      value={row.code}
-                      aria-label={t("barcode_label", { number })}
-                      aria-invalid={shown(`barcode:${row.key}`) !== null}
-                      onChange={(event) => { setBarcode(row.key, { code: event.target.value }); }}
-                    />
-                    {form.loose ? null : (
-                      <div className="relative w-28">
-                        <Input
-                          className="h-11 pe-9 text-end"
-                          inputMode="decimal"
-                          value={row.amount}
-                          aria-required="true"
-                          aria-label={t("barcode_amount_label", { number })}
-                          aria-invalid={shown(`amount:${row.key}`) !== null}
-                          onChange={(event) => { setBarcode(row.key, { amount: event.target.value }); }}
-                        />
-                        <span aria-hidden="true" className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{t(form.measure === "g" ? "symbol_g" : "symbol_ml")}</span>
-                      </div>
-                    )}
-                    <Button type="button" variant="outline" className="h-11 w-11" aria-label={t("barcode_remove", { number })} onClick={() => { removeBarcode(row); }}>
-                      <span aria-hidden="true">{"×"}</span>
-                    </Button>
-                  </div>
-                  <FieldError text={fieldError(t, shown(`barcode:${row.key}`) ?? shown(`amount:${row.key}`))} />
-                </div>
-              );
-            })}
-            <p className="text-sm text-muted-foreground">{t(form.loose ? "barcodes_hint_loose" : form.barcodes.length === 0 ? "barcodes_hint_none" : "barcodes_hint")}</p>
-            <div>
-              <Button type="button" variant="outline" className="h-11 px-4" onClick={addBarcode}>{t("barcode_add")}</Button>
-            </div>
-          </fieldset>
+          <div className="flex flex-col gap-1 text-sm font-medium">
+            <label htmlFor={barcodeId}>{t("barcode_label")}</label>
+            <Input id={barcodeId} inputMode="numeric" autoComplete="off" value={form.barcode} aria-invalid={barcodeWrong !== null} aria-describedby={`${barcodeId}-says`} onChange={(event) => { change({ barcode: event.target.value }); }} />
+            <span id={`${barcodeId}-says`} aria-live="polite" className={`font-normal ${barcodeWrong === null ? "text-muted-foreground" : "text-destructive"}`}>{barcodeSays}</span>
+          </div>
         </>
       ) : null}
 
@@ -808,8 +793,9 @@ function FoodFormBody(props: BodyProps) {
           </div>
         )
       ) : null}
-      <div className={props.embedded ? "sticky bottom-0 z-30 -mx-4 flex justify-end border-t bg-background p-3" : "fixed bottom-18 end-4 z-30 md:bottom-4"}>
-        <Button type="submit" size="lg" className="h-12 px-6 shadow-lg" disabled={save.isPending || checking}>
+      <div className={props.embedded ? "sticky bottom-0 z-30 -mx-4 flex items-center justify-end gap-3 border-t bg-background p-3" : "fixed bottom-18 end-4 z-30 flex max-w-[calc(100vw-2rem)] items-center gap-3 md:bottom-4"}>
+        <p aria-live="polite" className={bar === null ? "sr-only" : props.embedded ? "me-auto text-sm text-muted-foreground" : "rounded-lg border bg-background px-3 py-2 text-sm text-muted-foreground shadow-sm"}>{bar}</p>
+        <Button type="submit" size="lg" className="h-12 px-6 shadow-lg" disabled={save.isPending || checking || findingOwner}>
           {props.justSaved && !save.isPending ? (
             <span className="flex items-center gap-2 animate-in fade-in zoom-in-50 duration-300 motion-reduce:animate-none">
               <Check aria-hidden="true" className="size-5" />
@@ -881,11 +867,7 @@ function fieldError(t: CatalogMessages, code: FormErrorCode | null): string | nu
     case "size_required":
       return t("error_size_required");
     case "barcode_invalid":
-      return t("error_barcode_invalid", { max: MAX_BARCODE });
-    case "amount_invalid":
-      return t("error_amount_invalid");
-    case "barcode_repeated":
-      return t("error_barcode_repeated");
+      return t("error_barcode_invalid");
     case "days_invalid":
       return t("error_days_invalid", { max: MAX_DAYS });
     case "slot_empty":

@@ -51,7 +51,7 @@ export function RecentScanList(props: { readonly t: StockMessages; readonly loca
       products.set(view.food.id, { name, measure, brand: view.product.brand });
     }
   }
-  // B19: a line is about one package, so it shows that package's size, which a barcode's own amount can set (B3).
+  // B19: a line is about one package, so it shows that package's size, which it keeps whatever the product's size becomes (B3).
   const nameOfPackage = (scan: PackageScan): string => {
     const product = products.get(scan.package.product_id);
     return product === undefined ? "" : nameOf({ ...product, size: scan.package.size });

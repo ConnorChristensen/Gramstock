@@ -1,6 +1,6 @@
 // Tests of putting packages into stock (D1, B3, C6, B9a): the full size as remaining and sealed, the
 // date typed from the package or the default for its state, loose products asking for an amount, a
-// barcode's amount as the size, and foods that are never kept in stock.
+// product's package size, and foods that are never kept in stock.
 import { expect, test } from "bun:test";
 import { PackageId, FoodId, newId } from "@gramstock/shared/ids";
 import { contextFor, day, DAY, makeCategory, makeProduct, newFixture, refusal, setShelfLife } from "./support.ts";
@@ -181,17 +181,17 @@ test("B3: scanning a barcode adds the product's package, logged as added by scan
   expect(added).toMatchObject({ id, product_id: milk, added_via: "scan", date: "2026-03-07" });
 });
 
-test("B3: the scanned barcode's amount is the package's size; one without an amount takes the package size", async () => {
+test("B3: every barcode of a product adds a package of its size, and takes no other amount", async () => {
   const fixture = newFixture();
   const sprouts = await makeProduct(fixture, "Test Sprouts", { size: 500 });
-  fixture.catalog.addBarcode(fixture.home, "2000000000001", sprouts, 750);
+  fixture.catalog.addBarcode(fixture.home, "2000000000001", sprouts);
   fixture.catalog.addBarcode(fixture.home, "2000000000002", sprouts);
   const date = day("2026-12-01");
   const scan = async (barcode: string) => {
     const row = await fixture.stock.scanIn(fixture.home, { barcode, id: newId(PackageId), date });
     return [row.size / 1000, row.remaining / 1000];
   };
-  expect(await scan("2000000000001")).toEqual([750, 750]);
+  expect(await scan("2000000000001")).toEqual([500, 500]);
   expect(await scan("2000000000002")).toEqual([500, 500]);
   expect(await refusal(() => fixture.stock.scanIn(fixture.home, { barcode: "2000000000001", id: newId(PackageId), amount: 100, date }))).toEqual({ code: "amount_not_allowed", product_id: sprouts });
 });

@@ -64,8 +64,8 @@ export interface CatalogTransaction {
 
   getBarcode(barcode: Barcode): Promise<BarcodeRecord | null>;
   listBarcodes(productId: FoodId): Promise<BarcodeRecord[]>;
+  listAllBarcodes(): Promise<BarcodeRecord[]>;
   insertBarcode(row: BarcodeRecord): Promise<void>;
-  updateBarcode(row: BarcodeRecord): Promise<void>;
   /** Removes the barcode; false if there was none. */
   deleteBarcode(barcode: Barcode): Promise<boolean>;
 

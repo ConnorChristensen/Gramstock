@@ -12,7 +12,7 @@ The reference web app: a Next.js shell (React, server-side rendering) that shows
 | `src/app/nav.tsx` | The side bar (wide screens), the bottom bar with its More sheet (phones) and the not-live line on every screen, labelled with the screens' own titles |
 | `src/app/scan/page.tsx` | The scan screen; the camera and the lookups run in the browser |
 | `src/app/zxing-wasm/reader.wasm/route.ts` | Serves the barcode reader's `.wasm` from the installed `zxing-wasm` package, so scanning asks no CDN. It reads the file by path from `web/node_modules`, because the bundler would otherwise compile it into the app |
-| `src/app/foods/new/page.tsx` | The new-food form; `?barcode=` fills its first barcode box (an unknown scan comes here) |
+| `src/app/foods/new/page.tsx` | The new-food form; `?barcode=` fills its barcode box (an unknown scan comes here) |
 | `src/app/recipes/` | `cooked.tsx` gives the cook confirmation the planned meal from the planner. The recipe list, a recipe's page and the editor; `templates/` the same for a template; `editor.tsx` says where the editor leads after a save or a delete, `recipe.tsx` puts the catalog's food form and stock's details in a recipe page's panel (`templates/template-view.tsx` in a template page's), and the planner's "Add to plan" beside its buttons |
 | `src/app/settings/page.tsx` | The settings page, with the identity, catalog, nutrition and planner cards it takes; `members.tsx` puts each person's usual portion on the Members card |
 | `src/app/providers.tsx` | The query client, the API utilities the screens use, and the live connection |

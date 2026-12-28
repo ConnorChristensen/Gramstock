@@ -139,8 +139,7 @@ export function ScanView(props: ScanViewProps) {
         if (match.product.kind !== "product") {
           return;
         }
-        const { brand, package_size: packageSize } = match.product.product;
-        const size = match.barcode.amount ?? packageSize;
+        const { brand, package_size: size } = match.product.product;
         const name = nameOf({ name: match.product.food.name, measure: match.product.food.measure, brand, size });
         const measure = match.product.food.measure;
         if (mode === "in") {
@@ -424,8 +423,7 @@ function EntryForm(props: EntryProps) {
   const dateRequired = shelfLife.data !== undefined && !("value" in (usualFrozen ? shelfLife.data.frozen_days : shelfLife.data.sealed_days));
   // Adding waits until it is known whether there is a date to type.
   const ready = props.ready && !shelfLife.isPending;
-  const scanned = entry.match.barcode.amount;
-  const needsAmount = scanned === null && (product.product.loose || product.product.package_size === null);
+  const needsAmount = product.product.loose;
   const amountResult = needsAmount ? parseAmount(amount) : ({ ok: true, value: null } as const);
   const dateResult = parseDateText(date, order);
   const dateStatus: Status | null = !dateResult.ok
@@ -458,7 +456,7 @@ function EntryForm(props: EntryProps) {
         void send();
       }}
     >
-      <p className="font-medium">{nameOf({ name: product.food.name, measure: product.food.measure, brand: product.product.brand, size: scanned ?? product.product.package_size })}</p>
+      <p className="font-medium">{nameOf({ name: product.food.name, measure: product.food.measure, brand: product.product.brand, size: product.product.package_size })}</p>
       {failure === null ? null : (
         <Alert variant="destructive">
           <AlertDescription>{failure}</AlertDescription>

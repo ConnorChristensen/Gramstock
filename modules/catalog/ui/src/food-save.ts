@@ -61,12 +61,14 @@ export interface Progress {
   foodVersion: Timestamp | null;
   /** `undefined` until the first write, then the version stock last returned (null if it has no row). */
   shelfLifeVersion: Timestamp | null | undefined;
+  /** `undefined` until the barcode box is written, then what it last held. */
+  barcode: string | null | undefined;
   /** The version of each renamed food after its rename, so a second try is not refused as stale. */
   readonly renameVersions: Map<FoodId, Timestamp>;
 }
 
 export function newProgress(): Progress {
-  return { foodSaved: false, foodVersion: null, shelfLifeVersion: undefined, renameVersions: new Map() };
+  return { foodSaved: false, foodVersion: null, shelfLifeVersion: undefined, barcode: undefined, renameVersions: new Map() };
 }
 
 const NONE: ShelfLifeValues = { date_type: null, sealed_days: null, opened_days: null, frozen_days: null, thawed_days: null, usually_frozen: null };
@@ -120,18 +122,17 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
   await saveCards(api, input, progress);
 
   if (product) {
-    const had = new Map<string, BarcodeWire>((original?.barcodes ?? []).map((barcode) => [barcode.barcode, barcode]));
-    const wanted = new Set(form.barcodes.map((barcode) => barcode.code));
-    for (const barcode of form.barcodes) {
-      const before = had.get(barcode.code);
-      if (before === undefined || before.amount !== barcode.amount) {
-        await catalog.setBarcode.call({ barcode: barcode.code, product_id: id, amount: barcode.amount });
+    // The form shows the barcode added first and writes only that one: a product's others are not its to remove (B3).
+    const current = progress.barcode === undefined ? (original?.barcodes[0]?.barcode ?? null) : progress.barcode;
+    if (form.barcode !== current) {
+      // The new one first, so one that is refused leaves the old one in place.
+      if (form.barcode !== null) {
+        await catalog.setBarcode.call({ barcode: form.barcode, product_id: id });
       }
-    }
-    for (const barcode of original?.barcodes ?? []) {
-      if (!wanted.has(barcode.barcode)) {
-        await catalog.removeBarcode.call({ barcode: barcode.barcode });
+      if (current !== null) {
+        await catalog.removeBarcode.call({ barcode: current });
       }
+      progress.barcode = form.barcode;
     }
   }
 

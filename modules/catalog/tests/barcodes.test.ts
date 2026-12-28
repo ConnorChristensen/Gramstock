@@ -4,98 +4,77 @@ import { expect, test } from "bun:test";
 import { FoodId, newId } from "@gramstock/shared/ids";
 import { makeCategory, makeProduct, newFixture, refusal } from "./support.ts";
 
-test("B3: a product can have several barcodes, each with the amount of its package", async () => {
+test("B3: a product can have several barcodes, listed the one added first first", async () => {
   const fixture = newFixture();
   const sprouts = await makeProduct(fixture, "Test Sprouts");
-  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: sprouts, amount: 500 });
-  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000002", product_id: sprouts, amount: 750 });
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000002", product_id: sprouts });
+  fixture.advance(1000);
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: sprouts });
   const listed = await fixture.catalog.listBarcodes(fixture.home, { id: sprouts });
-  expect<string[]>(listed.map((row) => row.barcode)).toEqual(["4000000000001", "4000000000002"]);
-  expect<(number | null)[]>(listed.map((row) => row.amount)).toEqual([500_000, 750_000]);
+  expect<string[]>(listed.map((row) => row.barcode)).toEqual(["4000000000002", "4000000000001"]);
+  expect(await fixture.catalog.listAllBarcodes(fixture.home)).toEqual(listed);
 });
 
-test("B3: a packaged product's barcode needs an amount, above zero and with at most 3 decimals", async () => {
+test("B3: a saved barcode is 8 to 14 digits, and a scan of anything else is just unknown", async () => {
   const fixture = newFixture();
   const sprouts = await makeProduct(fixture, "Test Sprouts");
-  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: sprouts }))).toEqual({ code: "barcode_needs_amount", food_id: sprouts });
-  for (const amount of [0, -1, 1.0001]) {
-    expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: sprouts, amount }))).toMatchObject({ field: "amount" });
+  for (const barcode of ["1234567", "123456789012345", "40000000000a1", "40000 00001"]) {
+    expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode, product_id: sprouts }))).toMatchObject({ code: "invalid_input", field: "barcode" });
   }
-  expect(await fixture.catalog.findByBarcode(fixture.home, { barcode: "4000000000001" })).toBeNull();
-});
-
-test("B4: a loose product's barcode takes no amount, and making a product loose clears its barcodes' amounts", async () => {
-  const fixture = newFixture();
-  const id = newId(FoodId);
-  const made = await fixture.catalog.createFood(fixture.home, { kind: "product", id, name: "Test Beans", measure: "g" });
-  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: id, amount: 400 });
-  await fixture.catalog.updateFood(fixture.home, { id, expected_updated_at: made.food.updated_at, loose: true });
-  expect((await fixture.catalog.listBarcodes(fixture.home, { id }))[0]?.amount).toBeNull();
-  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000002", product_id: id, amount: 400 }))).toEqual({ code: "loose_barcode_has_no_amount", food_id: id });
+  expect(await fixture.catalog.findByBarcode(fixture.home, { barcode: "999" })).toBeNull();
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "12345678", product_id: sprouts });
+  await fixture.catalog.setBarcode(fixture.home, { barcode: " 12345678901234 ", product_id: sprouts });
+  expect((await fixture.catalog.findByBarcode(fixture.home, { barcode: "12345678901234" }))?.product.food.id).toBe(sprouts);
 });
 
 test("B3: a barcode belongs to one product in the household; the refusal names the owner", async () => {
   const fixture = newFixture();
   const milk = await makeProduct(fixture, "Test Milk");
   const juice = await makeProduct(fixture, "Test Juice");
-  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: milk, amount: 100 });
-  const error = await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: juice, amount: 100 }));
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: milk });
+  const error = await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: juice }));
   expect(error).toMatchObject({ code: "barcode_taken", barcode: "4000000000001", product_id: milk });
   expect((await fixture.catalog.findByBarcode(fixture.home, { barcode: "4000000000001" }))?.product.food.id).toBe(milk);
 });
 
-test("setting the same barcode again changes nothing; with another amount it updates it", async () => {
+test("setting the same barcode again changes nothing", async () => {
   const fixture = newFixture();
   const cola = await makeProduct(fixture, "Test Cola");
-  const first = await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000006", product_id: cola, amount: 330 });
-  fixture.advance(5000);
-  expect(await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000006", product_id: cola, amount: 330 })).toEqual(first);
-  const updated = await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000006", product_id: cola, amount: 500 });
-  expect<number | null>(updated.amount).toBe(500_000);
-  expect(updated.created_at).toBe(first.created_at);
-  expect(updated.updated_at > first.updated_at).toBe(true);
+  const first = await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000006", product_id: cola });
+  fixture.advance(1000);
+  expect(await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000006", product_id: cola })).toEqual(first);
 });
 
 test("removing a barcode frees it for another product; removing a missing one is fine", async () => {
   const fixture = newFixture();
   const milk = await makeProduct(fixture, "Test Milk");
   const juice = await makeProduct(fixture, "Test Juice");
-  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: milk, amount: 100 });
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: milk });
   await fixture.catalog.removeBarcode(fixture.home, { barcode: "4000000000001" });
   await fixture.catalog.removeBarcode(fixture.home, { barcode: "4000000000001" });
-  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: juice, amount: 100 });
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: juice });
   expect((await fixture.catalog.findByBarcode(fixture.home, { barcode: "4000000000001" }))?.product.food.id).toBe(juice);
-});
-
-test("an unknown barcode is not found, and a barcode with a space in it is refused", async () => {
-  const fixture = newFixture();
-  expect(await fixture.catalog.findByBarcode(fixture.home, { barcode: "999" })).toBeNull();
-  const milk = await makeProduct(fixture, "Test Milk");
-  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "40000 00001", product_id: milk, amount: 100 }))).toMatchObject({
-    code: "invalid_input",
-    field: "barcode",
-  });
 });
 
 test("barcodes go only on products that are not archived", async () => {
   const fixture = newFixture();
   const category = await makeCategory(fixture, "Test Pasta");
-  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "1", product_id: category, amount: 100 }))).toEqual({ code: "not_a_product", food_id: category });
+  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "40000001", product_id: category }))).toEqual({ code: "not_a_product", food_id: category });
 
   const old = await makeProduct(fixture, "Test Old");
   await fixture.catalog.archiveFood(fixture.home, { id: old });
-  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "3", product_id: old, amount: 100 }))).toEqual({ code: "food_archived", food_id: old });
+  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "40000003", product_id: old }))).toEqual({ code: "food_archived", food_id: old });
 });
 
 test("the barcode of an archived product still resolves to it, and stays taken", async () => {
   const fixture = newFixture();
   const old = await makeProduct(fixture, "Test Old");
   const fresh = await makeProduct(fixture, "Test New");
-  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: old, amount: 100 });
+  await fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: old });
   await fixture.catalog.archiveFood(fixture.home, { id: old });
   const found = await fixture.catalog.findByBarcode(fixture.home, { barcode: "4000000000001" });
   expect(found?.product.food.archived_at).not.toBeNull();
-  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: fresh, amount: 100 }))).toMatchObject({ code: "barcode_taken" });
+  expect(await refusal(() => fixture.catalog.setBarcode(fixture.home, { barcode: "4000000000001", product_id: fresh }))).toMatchObject({ code: "barcode_taken" });
 });
 
 test("B4: a loose product can have a barcode, and a scan finds it marked loose", async () => {

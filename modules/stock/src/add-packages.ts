@@ -1,5 +1,5 @@
 // Putting packages into stock (D1, B3, C6) and marking foods as never kept in stock (B9a).
-// A package is added sealed, with its full size as the remaining amount; a scan gives the barcode's amount (B3).
+// A package is added sealed, with its full size as the remaining amount; a scan adds one of the product's package size (B3).
 // A loose product has neither size nor amounts, so the caller says how much. The date is the one typed from the package (C6), else the default for the
 // package's state worked out from the product's shelf-life settings (C2), else the add is refused with
 // `date_required`: until the reference table exists a product with no setting needs a typed
@@ -34,8 +34,8 @@ export type AddOperations = Pick<Stock, "addPackages" | "scanIn" | "setNotStocke
 
 type ProductView = Extract<FoodView, { kind: "product" }>;
 
-/** D1: the size each new package gets: the scanned barcode's amount, else the product's package size; for a loose product, the amount given. */
-function sizeFor(view: ProductView, amount: number | null, barcodeAmount: PackageAmount | null): PackageAmount {
+/** D1: the size each new package gets: the product's package size; for a loose product, the amount given. */
+function sizeFor(view: ProductView, amount: number | null): PackageAmount {
   const id = view.food.id;
   if (view.product.loose) {
     return amount === null ? fail({ code: "amount_required", product_id: id }) : amountIn(view.food.measure, amount, "amount");
@@ -43,7 +43,7 @@ function sizeFor(view: ProductView, amount: number | null, barcodeAmount: Packag
   if (amount !== null) {
     return fail({ code: "amount_not_allowed", product_id: id });
   }
-  return barcodeAmount ?? view.product.package_size ?? fail({ code: "package_size_unknown", product_id: id });
+  return view.product.package_size ?? fail({ code: "package_size_unknown", product_id: id });
 }
 
 /** True if the package that exists is what this request would have made, so repeating the request changes nothing. */
@@ -69,10 +69,9 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
     via: AddedVia,
     cook: CookId | null = null,
     defaultDate = false,
-    barcodeAmount: PackageAmount | null = null,
   ): Promise<PackageRecord[]> {
     const productId = view.food.id;
-    const size = sizeFor(view, amount, barcodeAmount);
+    const size = sizeFor(view, amount);
     const tree = await treeOf(catalog, context, productId);
 
     return storage.transaction(async (tx) => {
@@ -170,7 +169,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
         return fail({ code: "barcode_not_found", barcode: input.barcode });
       }
       const view = await activeProductOf(catalog, context, match.barcode.product_id);
-      const [added] = await addTo(context, view, [input.id], input.amount, input.date, null, "scan", null, false, match.barcode.amount);
+      const [added] = await addTo(context, view, [input.id], input.amount, input.date, null, "scan");
       if (added === undefined) {
         throw new Error("a scan adds one package");
       }

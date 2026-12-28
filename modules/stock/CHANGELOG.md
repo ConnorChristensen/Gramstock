@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Scanning a barcode adds a package of the product's size, since barcodes have no amount. An unknown barcode's panel offers "Create a new product" first, and only products without a barcode can be given it (B3, D1, D3).
 - Contract version 0.11.0, breaking: `scanIn` takes one `id` and answers one package, and `package_count_mismatch` is gone, since a barcode adds one package (B3).
 - Scanning a barcode with its own amount adds packages of that size, without asking a loose product how much; an unknown barcode given to a product can have the amount typed (B3, D1, D3).
 - Screens: `SettingsView` can open on a tab (`open`), for a link to your own settings.

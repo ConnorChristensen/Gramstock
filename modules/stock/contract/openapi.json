@@ -5584,7 +5584,7 @@
     "/scan-in": {
       "post": {
         "operationId": "scanIn",
-        "summary": "Scan a barcode in: one package of the barcode's amount (D1, B3). The caller chooses the ID.",
+        "summary": "Scan a barcode in: one package of the product's size (D1, B3). The caller chooses the ID.",
         "tags": [
           "stock"
         ],

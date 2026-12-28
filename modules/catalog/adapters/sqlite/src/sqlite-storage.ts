@@ -143,6 +143,8 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         const row = first(db.select().from(catalogBarcode).where(and(eq(catalogBarcode.barcode, barcode))).all());
         return row === null ? null : BarcodeRecord.parse(row);
       }),
+    listAllBarcodes: () =>
+      run(() => db.select().from(catalogBarcode).all().map((row) => BarcodeRecord.parse(row))),
     listBarcodes: (productId) =>
       run(() =>
         db
@@ -157,19 +159,6 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         const made = db.insert(catalogBarcode).values(row).onConflictDoNothing().returning({ id: catalogBarcode.barcode }).all();
         if (made.length === 0) {
           throw new StorageConflict("catalog_barcode");
-        }
-      }),
-    updateBarcode: (row) =>
-      run(() => {
-        const { barcode, ...changes } = row;
-        const made = db
-          .update(catalogBarcode)
-          .set(changes)
-          .where(and(eq(catalogBarcode.barcode, barcode)))
-          .returning({ id: catalogBarcode.barcode })
-          .all();
-        if (made.length === 0) {
-          throw new StorageNotFound("catalog_barcode");
         }
       }),
     deleteBarcode: (barcode) =>

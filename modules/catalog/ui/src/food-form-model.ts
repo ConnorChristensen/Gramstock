@@ -13,14 +13,6 @@ export const SHELF_UNITS: readonly ShelfUnit[] = ["days", "months", "years"];
 /** A month is counted as 30 days and a year as 365: the form works out the days, and shows them, before anything is sent. */
 export const DAYS_PER_UNIT: Readonly<Record<ShelfUnit, number>> = { days: 1, months: 30, years: 365 };
 
-/** One barcode row as typed. `key` is the row's identity on screen, not part of the data. */
-export interface BarcodeRow {
-  readonly key: string;
-  readonly code: string;
-  /** B3: g or ml in one package. A loose product's barcodes have none, so what is typed is ignored. */
-  readonly amount: string;
-}
-
 /** The text of every field, exactly as typed. */
 export interface FormState {
   readonly kind: Kind;
@@ -31,7 +23,8 @@ export interface FormState {
   readonly packageSize: string;
   /** B8: g per ml; "" leaves it unset, so the food inherits it from its categories (B6). */
   readonly density: string;
-  readonly barcodes: readonly BarcodeRow[];
+  /** B3: the one barcode the form shows. A product can have more (`food-save.ts`). */
+  readonly barcode: string;
   /** "" leaves it unset, so the food inherits it from its categories (B6). */
   readonly dateType: DateType | "";
   readonly sealedDays: string;
@@ -53,7 +46,7 @@ export function emptyForm(kind: Kind): FormState {
     brand: "",
     packageSize: "",
     density: "",
-    barcodes: [],
+    barcode: "",
     // A new product starts as best before; a category sets nothing for the foods inside it until someone does.
     dateType: kind === "product" ? "best_before" : "",
     sealedDays: "",
@@ -66,9 +59,8 @@ export function emptyForm(kind: Kind): FormState {
   };
 }
 
-/** The longest a name, brand or barcode may be (the catalog's limits, B ERD). */
+/** The longest a name or brand may be (the catalog's limit, B ERD). */
 export const MAX_NAME = 200;
-export const MAX_BARCODE = 64;
 /** The longest shelf life the stock contract takes: 100 years in days. */
 export const MAX_DAYS = 36_500;
 
@@ -114,12 +106,10 @@ export type FormErrorCode =
   | "size_required"
   | "density_invalid"
   | "barcode_invalid"
-  | "barcode_repeated"
-  | "amount_invalid"
   | "days_invalid"
   | "slot_empty";
 
-/** The problems found, by field: `name`, `brand`, `size`, `density`, `sealed`, `opened`, `frozen`, `thawed`, and `barcode:<key>` or `amount:<key>` for a barcode row. */
+/** The problems found, by field: `name`, `brand`, `size`, `density`, `barcode`, `sealed`, `opened`, `frozen` and `thawed`. */
 export type FormErrors = Readonly<Record<string, FormErrorCode>>;
 
 export interface ShelfLifeValues {
@@ -137,7 +127,7 @@ export interface ParsedForm {
   readonly brand: string | null;
   readonly packageSize: number | null;
   readonly density: number | null;
-  readonly barcodes: readonly { readonly code: string; readonly amount: number | null }[];
+  readonly barcode: string | null;
   readonly shelfLife: ShelfLifeValues;
   readonly notStocked: boolean;
 }
@@ -150,6 +140,16 @@ export function hasShelfLife(values: ShelfLifeValues): boolean {
 /** A name or brand as the catalog stores it: NFC, surrounding spaces removed. */
 export function cleanText(text: string): string {
   return text.normalize("NFC").trim();
+}
+
+/** A barcode as typed, without the spaces it is printed with. */
+export function barcodeDigits(text: string): string {
+  return text.replace(/\s/gu, "");
+}
+
+/** B3: a barcode that can be saved is 8 to 14 digits. */
+export function isSavableBarcode(digits: string): boolean {
+  return /^\d{8,14}$/u.test(digits);
 }
 
 export function readForm(state: FormState): { readonly ok: true; readonly value: ParsedForm } | { readonly ok: false; readonly errors: FormErrors } {
@@ -173,43 +173,16 @@ export function readForm(state: FormState): { readonly ok: true; readonly value:
     errors["density"] = density.error;
   }
 
-  const barcodes: { code: string; amount: number | null }[] = [];
-  if (isProduct) {
-    const seen = new Set<string>();
-    for (const row of state.barcodes) {
-      const code = row.code.trim();
-      if (!/^\S{1,64}$/u.test(code)) {
-        errors[`barcode:${row.key}`] = "barcode_invalid";
-        continue;
-      }
-      if (seen.has(code)) {
-        errors[`barcode:${row.key}`] = "barcode_repeated";
-        continue;
-      }
-      seen.add(code);
-      // A loose product's scan asks how much (B4); a packaged one's barcode says it (B3).
-      if (state.loose) {
-        barcodes.push({ code, amount: null });
-        continue;
-      }
-      const amount = parseSize(row.amount);
-      if (!amount.ok || amount.value === null) {
-        errors[`amount:${row.key}`] = "amount_invalid";
-        continue;
-      }
-      barcodes.push({ code, amount: amount.value });
-    }
+  const barcode = isProduct ? barcodeDigits(state.barcode) : "";
+  if (barcode !== "" && !isSavableBarcode(barcode)) {
+    errors["barcode"] = "barcode_invalid";
   }
 
-  // Stock cannot add a package by hand with no size, so a packaged product has one: typed, or with barcodes taken from their
-  // amounts, keeping the one it had if a barcode still has it.
+  // Stock cannot add a package with no size, so a packaged product has one (B3).
   let packageSize: number | null = null;
   if (packaged) {
     const size = parseSize(state.packageSize);
-    if (state.barcodes.length > 0) {
-      const had = size.ok && barcodes.some((row) => row.amount === size.value) ? size.value : null;
-      packageSize = had ?? barcodes[0]?.amount ?? null;
-    } else if (!size.ok) {
+    if (!size.ok) {
       errors["size"] = size.error;
     } else if (size.value === null) {
       errors["size"] = "size_required";
@@ -240,7 +213,7 @@ export function readForm(state: FormState): { readonly ok: true; readonly value:
   }
   return {
     ok: true,
-    value: { name, brand: brand === "" ? null : brand, packageSize, density: density.ok ? density.value : null, barcodes, shelfLife, notStocked: state.notStocked },
+    value: { name, brand: brand === "" ? null : brand, packageSize, density: density.ok ? density.value : null, barcode: barcode === "" ? null : barcode, shelfLife, notStocked: state.notStocked },
   };
 }
 

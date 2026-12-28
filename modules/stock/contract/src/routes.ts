@@ -138,7 +138,7 @@ export const stockContract = {
     .input(AddPackagesInput)
     .output(z.array(PackageWire)),
   scanIn: procedure
-    .route({ method: "POST", path: "/scan-in", tags, summary: "Scan a barcode in: one package of the barcode's amount (D1, B3). The caller chooses the ID." })
+    .route({ method: "POST", path: "/scan-in", tags, summary: "Scan a barcode in: one package of the product's size (D1, B3). The caller chooses the ID." })
     .input(ScanInInput)
     .output(PackageWire),
 
