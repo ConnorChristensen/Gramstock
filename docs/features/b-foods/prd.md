@@ -128,6 +128,9 @@ Merge two foods that turn out to be the same.
 
 Contribute a missing product back to Open Food Facts.
 
+## Open questions
+- **Why must a barcode be 8 to 14 digits (B3)?** The limit is built, and no reason for it is recorded.
+
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md
 [nutrition tracker]: ../../personas/generic/nutrition-tracker.md
