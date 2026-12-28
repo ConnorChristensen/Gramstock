@@ -50,6 +50,10 @@ export function createPlannerRouter(planner: Planner, workflows: MealWorkflows) 
   return os.router({
     getSlots: os.getSlots.handler(({ context }) => planner.getSlots(context.request)),
     updateSlots: os.updateSlots.handler(({ input, context }) => planner.updateSlots(context.request, input)),
+    getSlotShares: os.getSlotShares.handler(({ context }) => planner.getSlotShares(context.request)),
+    setSlotShares: os.setSlotShares.handler(({ input, context }) => planner.setSlotShares(context.request, input)),
+    skipMeal: os.skipMeal.handler(({ input, context }) => planner.skipMeal(context.request, input)),
+    undoSkip: os.undoSkip.handler(({ input, context }) => planner.undoSkip(context.request, input)),
     getSettings: os.getSettings.handler(({ context }) => planner.getSettings(context.request)),
     updateSettings: os.updateSettings.handler(({ input, context }) => planner.updateSettings(context.request, input)),
     listUsualPortions: os.listUsualPortions.handler(async ({ context }) => (await planner.listUsualPortions(context.request)).map(usualPortionToWire)),

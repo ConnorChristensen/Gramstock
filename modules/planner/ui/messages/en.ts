@@ -134,6 +134,7 @@ export default {
   error_batch_not_found: "That batch is no longer planned.",
   error_batch_not_earlier: "Leftovers are eaten after the batch is cooked.",
   error_batch_in_use: "{count, plural, one {Another meal is eaten from this batch. Remove it first.} other {# other meals are eaten from this batch. Remove them first.}}",
+  error_has_meal: "Someone ticked already has a meal there, so they can’t skip it.",
   error_entry_done: "This meal is cooked or eaten, so it can’t be changed.",
   error_wrong_meal: "That meal can’t be marked like that. Reload the plan.",
   error_batch_not_cooked: "Cook the batch first: these leftovers don’t exist yet.",

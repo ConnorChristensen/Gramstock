@@ -10,7 +10,7 @@ import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { CookId, FoodId, MealSlotId, PersonId, PlanDishId, PlanEntryId, RecipeId, RecipeTemplateId } from "@gramstock/shared/ids";
 import { Locale } from "@gramstock/shared/request-context";
 import { PrepareBowlInput } from "@gramstock/recipes-contract/inputs";
-import { PortionOrigin, PortionRecord, SlotName, SlotRecord, WeekDay } from "./records.ts";
+import { PortionOrigin, PortionRecord, SkipRecord, SlotName, SlotRecord, WeekDay } from "./records.ts";
 
 /** The most slots a household can have at once. */
 export const MAX_SLOTS = 12;
@@ -79,6 +79,23 @@ const eaters = z
   .max(100)
   .refine((ids) => new Set(ids).size === ids.length, "duplicate_ids");
 
+/**
+ * F3a: the asking person's shares, saved whole: whole percentages adding up to 100, or none to have no shares.
+ */
+export const SetSlotSharesInput = z.object({
+  shares: z
+    .array(z.object({ slot_id: MealSlotId, percent: z.int().min(0).max(100) }))
+    .max(MAX_SLOTS)
+    .refine((rows) => new Set(rows.map((row) => row.slot_id)).size === rows.length, "duplicate_ids"),
+  /** The `updated_at` of the shares as read; null if there were none. */
+  expected_updated_at: Timestamp.nullable(),
+});
+export type SetSlotSharesInput = z.input<typeof SetSlotSharesInput>;
+
+/** F2a: who skips a slot of a day, or no longer does. */
+export const SkipInput = z.object({ date: LocalDate, slot_id: MealSlotId, people: eaters });
+export type SkipInput = z.input<typeof SkipInput>;
+
 /** F14: where a new meal goes and who eats it. */
 export const MealPlace = z.object({ date: LocalDate, slot_id: MealSlotId, people: eaters });
 export type MealPlace = z.input<typeof MealPlace>;
@@ -140,6 +157,13 @@ export type SlotsView = z.infer<typeof SlotsView>;
 export const SettingsView = z.object({ week_start: WeekDay, updated_at: Timestamp });
 export type SettingsView = z.infer<typeof SettingsView>;
 
+/**
+ * F3a: a person's share of each slot there is, in its order. `percent` is null for a slot they haven't given one, and
+ * for every slot when they have no shares; `updated_at` is null if nothing is saved.
+ */
+export const SlotShares = z.object({ shares: z.array(z.object({ slot_id: MealSlotId, percent: z.int().nullable() })), updated_at: Timestamp.nullable() });
+export type SlotShares = z.infer<typeof SlotShares>;
+
 /** A person's usual portion; `updated_at` null if never set. */
 export const UsualPortion = z.object({ person_id: PersonId, grams: Grams.nullable(), updated_at: Timestamp.nullable() });
 export type UsualPortion = z.infer<typeof UsualPortion>;
@@ -200,6 +224,8 @@ export const WeekView = z.object({
   slots: z.array(SlotRecord),
   /** By date, slot and position. */
   meals: z.array(Meal),
+  /** F2a: the meals of these days that are skipped, by date, slot and person. */
+  skips: z.array(SkipRecord.pick({ date: true, slot_id: true, person_id: true })),
 });
 export type WeekView = z.infer<typeof WeekView>;
 

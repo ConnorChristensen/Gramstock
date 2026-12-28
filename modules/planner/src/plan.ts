@@ -1,7 +1,7 @@
 // What is worked out from the plan's rows: the order meals are eaten in, a batch's size (F4), and who of a meal's
 // eaters is still in the household (A2).
 import type { Served } from "@gramstock/nutrition-contract/inputs";
-import type { DishRecord, EntryRecord, PortionRecord, SlotRecord } from "@gramstock/planner-contract/records";
+import type { DishRecord, EntryRecord, PortionRecord, SkipRecord, SlotRecord, SlotShareRecord } from "@gramstock/planner-contract/records";
 import type { PlannerTransaction } from "@gramstock/planner-contract/storage";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import type { LocalDate } from "@gramstock/shared/dates";
@@ -13,6 +13,10 @@ export interface Plan {
   readonly entries: ReadonlyMap<PlanEntryId, EntryRecord>;
   readonly dishes: ReadonlyMap<PlanDishId, DishRecord>;
   readonly portions: readonly PortionRecord[];
+  /** F2a: of the days read. */
+  readonly skips: readonly SkipRecord[];
+  /** F3a: everyone's. */
+  readonly shares: readonly SlotShareRecord[];
 }
 
 /** Negative if `a` is eaten before `b`: by date, then the slot's row, then the order within it. */
@@ -24,7 +28,10 @@ export function compareMeals(plan: Pick<Plan, "slots">, a: EntryRecord, b: Entry
   return row(a) - row(b) || a.position - b.position || (a.id < b.id ? -1 : 1);
 }
 
-/** The meals dated in the range, those they are eaten from, and those eaten from them, with their dishes and portions. */
+/**
+ * The meals dated in the range, those they are eaten from, and those eaten from them, with their dishes and portions,
+ * the range's skips and everyone's shares.
+ */
 export async function readPlan(tx: PlannerTransaction, from: LocalDate, to: LocalDate): Promise<Plan> {
   const entries = new Map((await tx.listEntries(from, to)).map((entry) => [entry.id, entry]));
   for (const entry of [...entries.values()]) {
@@ -39,7 +46,7 @@ export async function readPlan(tx: PlannerTransaction, from: LocalDate, to: Loca
     entries.set(eater.id, eater);
   }
   const slots = new Map<string, SlotRecord>((await tx.listSlots()).map((slot) => [slot.id, slot]));
-  return { slots, entries, dishes: new Map(cooked.map((dish) => [dish.id, dish])), portions: await tx.listPortions([...entries.keys()]) };
+  return { slots, entries, dishes: new Map(cooked.map((dish) => [dish.id, dish])), portions: await tx.listPortions([...entries.keys()]), skips: await tx.listSkips(from, to), shares: await tx.listSlotShares() };
 }
 
 /** The dishes a `cook` entry cooks. */
@@ -75,7 +82,15 @@ export function canBeSized(plan: Plan, entry: EntryRecord): boolean {
 /** Two reads of the plan as one. */
 export function mergePlans(a: Plan, b: Plan): Plan {
   const portions = new Map([...a.portions, ...b.portions].map((row) => [`${row.entry_id} ${row.person_id}`, row]));
-  return { slots: new Map([...a.slots, ...b.slots]), entries: new Map([...a.entries, ...b.entries]), dishes: new Map([...a.dishes, ...b.dishes]), portions: [...portions.values()] };
+  const skips = new Map([...a.skips, ...b.skips].map((row) => [`${row.date} ${row.slot_id} ${row.person_id}`, row]));
+  return {
+    slots: new Map([...a.slots, ...b.slots]),
+    entries: new Map([...a.entries, ...b.entries]),
+    dishes: new Map([...a.dishes, ...b.dishes]),
+    portions: [...portions.values()],
+    skips: [...skips.values()],
+    shares: b.shares,
+  };
 }
 
 /** A2: the portions of a meal; those of removed people are left out of a meal still to come. */

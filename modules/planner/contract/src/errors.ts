@@ -25,6 +25,8 @@ export const PlannerError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("batch_not_earlier"), dish_id: PlanDishId }),
   /** Other meals are eaten from this one's batch: they are removed first. */
   z.object({ code: z.literal("batch_in_use"), entry_ids: z.array(PlanEntryId) }),
+  /** F2a: someone with a meal in that slot can't skip it. */
+  z.object({ code: z.literal("has_meal"), person_id: PersonId }),
   /** The meal was cooked or eaten: it is undone first. */
   z.object({ code: z.literal("entry_done"), entry_id: PlanEntryId }),
   /** The meal is cooked, not eaten, or the other way round, or cooks another recipe. */

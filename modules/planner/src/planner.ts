@@ -29,6 +29,9 @@ import type { Previewed } from "./preview.ts";
 import { weekNutrition } from "./week-nutrition.ts";
 import { batchOf, canBeSized, eatenOf, compareMeals, dishesOf, isDone, portionsOf, readPlan } from "./plan.ts";
 import type { Plan } from "./plan.ts";
+import { sharesOf } from "./shares.ts";
+import { endSkips, skipOperations } from "./skips.ts";
+import { slotShareOperations } from "./slot-shares.ts";
 import { amountOf, fail, nextVersion, parseInput, requireOwner, requirePermission } from "./support.ts";
 
 export interface PlannerOptions {
@@ -243,6 +246,9 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
   }
 
   return {
+    ...slotShareOperations({ storage, nutrition, now }),
+    ...skipOperations({ storage, now, todayOf, currentPeople: async (context) => (await peopleOf(context)).current }),
+
     async setUp(raw) {
       const input = parseInput(SetUpInput, raw);
       await storage.transaction(async (tx) => {
@@ -406,7 +412,11 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
       });
       const used = new Set(meals.map((meal) => meal.slot_id));
       const slots = [...plan.slots.values()].filter((slot) => slot.archived_at === null || used.has(slot.id)).sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
-      return { start, end, today, slots, meals };
+      // A2, F2a: a skip in a removed slot, or of a removed person from today on, counts for nothing.
+      const skips = plan.skips
+        .filter((skip) => skip.date >= start && skip.date <= end && plan.slots.get(skip.slot_id)?.archived_at === null && !(skip.date >= today && removed.has(skip.person_id)))
+        .map(({ date, slot_id, person_id }) => ({ date, slot_id, person_id }));
+      return { start, end, today, slots, meals, skips };
     },
 
     async getWeekNutrition(context, raw) {
@@ -516,7 +526,10 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
       return {
         people: input.portions.map((row) => {
           const day = days.find((each) => each.person_id === row.person_id);
-          const capable = tracking.includes(row.person_id) && day !== undefined && day.status !== "no_energy_target";
+          // F3a: a meal in a slot given no share isn't sized.
+          const shares = sharesOf(plan, row.person_id);
+          const given = shares === null || (shares.get(input.slot_id) ?? 0) > 0;
+          const capable = given && tracking.includes(row.person_id) && day !== undefined && day.status !== "no_energy_target";
           const automatic = capable && row.origin === "auto";
           const grams = automatic && day.status === "balanced" ? (day.portions.find((each) => each.entry_id === input.entry_id)?.grams ?? null) : null;
           const why = automatic ? lacking.get(row.person_id) : undefined;
@@ -616,6 +629,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
           await tx.insertDish({ id: dish_id, entry_id: input.id, recipe_id: what.recipe_id, extra_g: extra ?? Grams.parse(0), cook_id: null, ...stamps });
         }
         await tx.setPortions(input.id, portions.map((row) => ({ ...row, entry_id: input.id, dish_id, ...stamps })));
+        await endSkips(tx, input.date, input.slot_id, portions.map((row) => row.person_id));
         await publish(tx, stamp, { type: "planner.day.changed", subject: input.date, data: {} });
       });
     },
@@ -652,6 +666,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
           entry.id,
           portions.map((row) => ({ ...row, entry_id: entry.id, dish_id: dish?.id ?? null, created_at: before.find((old) => old.person_id === row.person_id)?.created_at ?? stamp, updated_at })),
         );
+        await endSkips(tx, entry.date, entry.slot_id, portions.map((row) => row.person_id));
         await publish(tx, stamp, { type: "planner.day.changed", subject: entry.date, data: {} });
       });
     },
@@ -727,6 +742,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
             return { ...row, origin, entry_id: entry.id, dish_id: dish.id, created_at: old?.created_at ?? stamp, updated_at };
           }),
         );
+        await endSkips(tx, entry.date, entry.slot_id, eaten.map((row) => row.person_id));
         await publish(tx, stamp, { type: "planner.day.changed", subject: entry.date, data: {} });
         // F3: the meals eaten from this batch are fixed from now on, at what they came to.
         for (const eater of await tx.listEntriesEating([dish.id])) {

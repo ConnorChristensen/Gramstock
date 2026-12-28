@@ -159,6 +159,36 @@ export function storageTests(create: () => PlannerStorage): StorageTest[] {
     });
   });
 
+  add("shares are replaced per person; skips are read by date and deleted", async (storage) => {
+    const row = slot("Test Dinner");
+    const [first, second] = [newId(PersonId), newId(PersonId)].sort();
+    const [one, two] = [first ?? newId(PersonId), second ?? newId(PersonId)];
+    const share = (person_id: PersonId, percent: number) => ({ person_id, slot_id: row.id, percent, ...stamps });
+    const skip = (person_id: PersonId, date = MONDAY) => ({ date, slot_id: row.id, person_id, ...stamps });
+    await storage.transaction(async (tx) => {
+      await tx.insertSlot(row);
+      await tx.setSlotShares(two, [share(two, 100)]);
+      await tx.setSlotShares(one, [share(one, 40)]);
+      await tx.setSlotShares(one, [share(one, 100)]);
+      await tx.insertSkip(skip(one, TUESDAY));
+      await tx.insertSkip(skip(two));
+      await tx.insertSkip(skip(one));
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.insertSkip(skip(one))), StorageConflict, "same skip");
+    await storage.transaction(async (tx) => {
+      expectData(await tx.listSlotShares(), [share(one, 100), share(two, 100)], "shares by person");
+      expectData(await tx.listSkips(MONDAY, MONDAY), [skip(one), skip(two)], "one day");
+      expectData(await tx.listSkips(MONDAY, TUESDAY), [skip(one), skip(two), skip(one, TUESDAY)], "two days");
+      await tx.setSlotShares(one, []);
+      await tx.deleteSkip(MONDAY, row.id, one);
+      await tx.deleteSkip(MONDAY, row.id, one);
+    });
+    await storage.transaction(async (tx) => {
+      expectData(await tx.listSlotShares(), [share(two, 100)], "cleared");
+      expectData(await tx.listSkips(MONDAY, TUESDAY), [skip(two), skip(one, TUESDAY)], "deleted");
+    });
+  });
+
   add("a failed transaction leaves nothing behind", async (storage) => {
     await expectThrows(
       () =>

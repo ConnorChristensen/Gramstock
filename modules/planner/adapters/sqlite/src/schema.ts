@@ -81,6 +81,34 @@ export const plannerPortion = sqliteTable(
   ],
 );
 
+export const plannerSlotShare = sqliteTable(
+  "planner_slot_share",
+  {
+    person_id: text("person_id").notNull(),
+    slot_id: text("slot_id")
+      .notNull()
+      .references(() => plannerSlot.id),
+    percent: integer("percent", { mode: "number" }).notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.person_id, table.slot_id] })],
+);
+
+export const plannerSkip = sqliteTable(
+  "planner_skip",
+  {
+    date: text("date").notNull(),
+    slot_id: text("slot_id")
+      .notNull()
+      .references(() => plannerSlot.id),
+    person_id: text("person_id").notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.date, table.slot_id, table.person_id] })],
+);
+
 /** The module's events (ERD section 12): saved in the transaction of the change, kept 30 days. */
 export const plannerEvent = sqliteTable(
   "planner_event",

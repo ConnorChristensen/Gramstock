@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.9.0: skipped meals and meal shares (F2a, F3a). `skipMeal` and `undoSkip`, refused with `has_meal` for someone with a meal in the slot; planning a meal ends a skip. A week has its `skips`. `getSlotShares` and `setSlotShares`, your own, with nutrition on. Storage gains `listSlotShares`, `setSlotShares`, `listSkips`, `insertSkip` and `deleteSkip`, and the SQLite adapter a migration.
 - Screens: a portion says whether it is "Automatic", "Set by you" or the "Usual portion", and can be put back; a day that can't be balanced names the meal and the food. A template's panel has each person's grams, and each person's amount of each food follows them (F3, F14).
 - Contract version 0.8.0: automatic portions (F3). A portion's `origin` gains `auto`, worked out by nutrition each time the plan is read; `previewPortions` says what a meal being added or changed would get; `addBowl` takes the automatic and typed portions. `checkCooked` returns the automatic portions as they are, which `markCooked` takes as `settled`. The nutrition port also needs `autoPortions`, and the recipes port `prepareBowl`.
 - Contract version 0.7.0: a package of `planEat` carries `date_origin`. Screens: a worked-out date says "estimated" when choosing a bowl's foods and in the question about food past its date (C11).

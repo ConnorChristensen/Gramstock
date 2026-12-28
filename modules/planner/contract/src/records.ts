@@ -91,6 +91,26 @@ export const PortionRecord = z.object({
 });
 export type PortionRecord = z.infer<typeof PortionRecord>;
 
+/** planner_slot_share: the part of their day a person gives a slot (F3a). */
+export const SlotShareRecord = z.object({
+  person_id: PersonId,
+  slot_id: MealSlotId,
+  percent: z.int().min(0).max(100),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type SlotShareRecord = z.infer<typeof SlotShareRecord>;
+
+/** planner_skip: a meal a person eats but doesn't log (F2a). */
+export const SkipRecord = z.object({
+  date: LocalDate,
+  slot_id: MealSlotId,
+  person_id: PersonId,
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type SkipRecord = z.infer<typeof SkipRecord>;
+
 /** planner_household_settings: one row per instance. */
 export const HouseholdSettingsRecord = z.object({
   week_start: WeekDay,

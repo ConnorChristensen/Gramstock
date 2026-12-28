@@ -2,7 +2,7 @@
 // Transactions run one at a time; one that throws changes nothing, since it works on a copy.
 import { StorageConflict, StorageNotFound } from "@gramstock/planner-contract/storage";
 import type { PlannerStorage, PlannerTransaction } from "@gramstock/planner-contract/storage";
-import type { DishRecord, EntryRecord, HouseholdSettingsRecord, PersonSettingsRecord, PortionRecord, SlotRecord } from "@gramstock/planner-contract/records";
+import type { DishRecord, EntryRecord, HouseholdSettingsRecord, PersonSettingsRecord, PortionRecord, SkipRecord, SlotRecord, SlotShareRecord } from "@gramstock/planner-contract/records";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 
@@ -14,6 +14,8 @@ interface Tables {
   entries: Map<string, EntryRecord>;
   dishes: Map<string, DishRecord>;
   portions: Map<string, PortionRecord>;
+  shares: Map<string, SlotShareRecord>;
+  skips: Map<string, SkipRecord>;
   events: Map<string, EventRecord>;
 }
 
@@ -107,6 +109,23 @@ function transactionOver(tables: Tables): PlannerTransaction {
         }
       }),
 
+    listSlotShares: () => Promise.resolve(sorted(tables.shares)),
+    setSlotShares: (person, rows) =>
+      done(() => {
+        for (const [key, share] of tables.shares) {
+          if (share.person_id === person) {
+            tables.shares.delete(key);
+          }
+        }
+        for (const row of rows) {
+          tables.shares.set(`${row.person_id} ${row.slot_id}`, { ...row });
+        }
+      }),
+
+    listSkips: (from, to) => Promise.resolve(sorted(tables.skips).filter((row) => row.date >= from && row.date <= to)),
+    insertSkip: (row) => insert(tables.skips, `${row.date} ${row.slot_id} ${row.person_id}`, row, "planner_skip"),
+    deleteSkip: (date, slot, person) => done(() => void tables.skips.delete(`${date} ${slot} ${person}`)),
+
     insertEvent: (row) => insert(tables.events, row.id, { ...row, data: { ...row.data } }, "planner_event"),
     listEvents: (after, limit) =>
       Promise.resolve(
@@ -130,7 +149,7 @@ function transactionOver(tables: Tables): PlannerTransaction {
 
 /** A new, empty in-memory storage. */
 export function createMemoryStorage(): PlannerStorage {
-  let tables: Tables = { settings: new Map(), slots: new Map(), people: new Map(), entries: new Map(), dishes: new Map(), portions: new Map(), events: new Map() };
+  let tables: Tables = { settings: new Map(), slots: new Map(), people: new Map(), entries: new Map(), dishes: new Map(), portions: new Map(), shares: new Map(), skips: new Map(), events: new Map() };
   // Transactions queue up, so two calls never interleave their reads and writes.
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -144,6 +163,8 @@ export function createMemoryStorage(): PlannerStorage {
           entries: copied(tables.entries),
           dishes: copied(tables.dishes),
           portions: copied(tables.portions),
+          shares: copied(tables.shares),
+          skips: copied(tables.skips),
           events: copied(tables.events),
         };
         const result = await work(transactionOver(working));

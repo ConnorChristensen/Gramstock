@@ -3,11 +3,12 @@
 // (`storage-suite.ts`). Everything goes through `transaction`, so a call that writes several rows is all or nothing.
 // Rules every adapter follows: an `insert` of a row that exists (same key) throws `StorageConflict`; an `update`
 // of a missing row throws `StorageNotFound`; rows returned are copies, so changing one changes nothing stored;
-// lists come back ordered by ID, portions by entry then person.
+// lists come back ordered by ID, portions by entry then person, shares by person then slot, and skips by date, slot
+// and person.
 import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { CookId, EventId, PlanDishId, PlanEntryId } from "@gramstock/shared/ids";
-import type { DishRecord, EntryRecord, HouseholdSettingsRecord, PersonSettingsRecord, PortionRecord, SlotRecord } from "./records.ts";
+import type { CookId, EventId, MealSlotId, PersonId, PlanDishId, PlanEntryId } from "@gramstock/shared/ids";
+import type { DishRecord, EntryRecord, HouseholdSettingsRecord, PersonSettingsRecord, PortionRecord, SkipRecord, SlotRecord, SlotShareRecord } from "./records.ts";
 
 /** An insert would duplicate a key, or make a second settings row. */
 export class StorageConflict extends Error {
@@ -65,6 +66,17 @@ export interface PlannerTransaction {
   listPortions(entries: readonly PlanEntryId[]): Promise<PortionRecord[]>;
   /** Replaces the entry's portions with these. */
   setPortions(entry: PlanEntryId, rows: readonly PortionRecord[]): Promise<void>;
+
+  /** Everyone's. */
+  listSlotShares(): Promise<SlotShareRecord[]>;
+  /** Replaces the person's shares with these. */
+  setSlotShares(person: PersonId, rows: readonly SlotShareRecord[]): Promise<void>;
+
+  /** The skips dated from `from` to `to`, both included. */
+  listSkips(from: LocalDate, to: LocalDate): Promise<SkipRecord[]>;
+  insertSkip(row: SkipRecord): Promise<void>;
+  /** One that isn't there is no error. */
+  deleteSkip(date: LocalDate, slot: MealSlotId, person: PersonId): Promise<void>;
 
   insertEvent(row: EventRecord): Promise<void>;
   listEvents(after: EventId | null, limit: number): Promise<EventRecord[]>;

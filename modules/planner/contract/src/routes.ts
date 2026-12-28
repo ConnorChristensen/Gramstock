@@ -9,11 +9,11 @@ import { PlannerEvent } from "./events.ts";
 import { refusalNameOf as recipesRefusalNameOf } from "@gramstock/recipes-contract/routes";
 import { FilledTemplateWire } from "@gramstock/recipes-contract/wire";
 import { AddBowlInput, EatInput, EatPlan, EatPlanInput, UndoEatCheck } from "./meal-workflows.ts";
-import { AddEntryInput, EntryIdInput, GetWeekInput, ListBatchesInput, PreviewPortionsInput, SettingsView, SetUsualPortionInput, SlotsView, SuggestBowlInput, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "./inputs.ts";
+import { AddEntryInput, EntryIdInput, GetWeekInput, ListBatchesInput, PreviewPortionsInput, SetSlotSharesInput, SettingsView, SkipInput, SlotShares, SetUsualPortionInput, SlotsView, SuggestBowlInput, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "./inputs.ts";
 import { BatchOptionWire, PortionPreviewWire, UsualPortionWire, WeekNutritionViewWire, WeekViewWire } from "./wire.ts";
 
 /** The version of the planner API and events (semantic versioning; a breaking change needs a new major version). */
-export const PLANNER_CONTRACT_VERSION = "0.8.0";
+export const PLANNER_CONTRACT_VERSION = "0.9.0";
 
 /** The named refusals of the HTTP API, each carrying a `PlannerError`. */
 export const plannerRefusals = {
@@ -54,6 +54,7 @@ export function refusalNameOf(error: PlannerError): keyof typeof plannerRefusals
     case "undo_blocked":
     case "entry_done":
     case "day_past":
+    case "has_meal":
       return "REFUSED";
     case "recipes_refused":
       return recipesRefusalNameOf(error.refusal);
@@ -69,6 +70,13 @@ export const plannerContract = {
     .route({ method: "PUT", path: "/slots", tags, summary: "Save the slots whole. Refused with changed_since_read if they changed after expected_updated_at." })
     .input(UpdateSlotsInput)
     .output(SlotsView),
+  getSlotShares: procedure.route({ method: "GET", path: "/slot-shares", tags, summary: "Your share of each meal slot (F3a). Refused with nutrition_off." }).output(SlotShares),
+  setSlotShares: procedure
+    .route({ method: "PUT", path: "/slot-shares", tags, summary: "Save your shares whole, adding up to 100, or none. Refused with changed_since_read if they changed after expected_updated_at." })
+    .input(SetSlotSharesInput)
+    .output(SlotShares),
+  skipMeal: procedure.route({ method: "POST", path: "/skips", tags, summary: "Mark a slot of a day as eaten but not logged, from today on (F2a). Repeat-safe." }).input(SkipInput).output(z.void()),
+  undoSkip: procedure.route({ method: "POST", path: "/skips/undo", tags, summary: "Take a skip away (F2a). Repeat-safe." }).input(SkipInput).output(z.void()),
   getSettings: procedure.route({ method: "GET", path: "/settings", tags, summary: "The first day of the week (L4)." }).output(SettingsView),
   updateSettings: procedure.route({ method: "PUT", path: "/settings", tags, summary: "Change the first day of the week." }).input(UpdateSettingsInput).output(SettingsView),
   listUsualPortions: procedure.route({ method: "GET", path: "/usual-portions", tags, summary: "Everyone's usual portion (F3)." }).output(z.array(UsualPortionWire)),

@@ -12,6 +12,7 @@ import type { FoodId, PersonId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { portionsOf, servedBy } from "./plan.ts";
 import type { Plan } from "./plan.ts";
+import { skippedOf } from "./shares.ts";
 
 interface Week {
   readonly nutrition: NutritionForPlanner;
@@ -58,7 +59,8 @@ export async function weekNutrition(context: RequestContext, week: Week): Promis
             const portion = portionsOf(plan, entry, today, removed).find((row) => row.person_id === person_id);
             return served === null || portion === undefined ? [] : [{ entry_id: entry.id, served, grams: toNumber(portion.grams) }];
           });
-        return meals.length === 0 ? [] : [{ person_id, date, meals }];
+        const skipped = skippedOf(plan, date, person_id);
+        return meals.length === 0 && skipped.skipped_meals === 0 ? [] : [{ person_id, date, meals, ...skipped }];
       }),
   );
   const totals = await nutrition.totals(context, { days });

@@ -7,10 +7,11 @@ import type { PlannerStorage } from "@gramstock/planner-contract/storage";
 import { gram } from "@gramstock/shared/amounts/gram";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import type { LocalDate } from "@gramstock/shared/dates";
-import type { PersonId } from "@gramstock/shared/ids";
+import type { MealSlotId, PersonId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { canBeSized, mergePlans, portionsOf, readPlan, servedBy } from "./plan.ts";
 import type { Plan } from "./plan.ts";
+import { sharesOf, skippedOf } from "./shares.ts";
 
 export interface Automatic {
   readonly storage: PlannerStorage;
@@ -22,15 +23,39 @@ export interface Automatic {
 
 type Day = AutoPortionsInput["days"][number];
 
+type DayMeal = Day["meals"][number] & { readonly slot_id: MealSlotId };
+
 /** A person's meals on a day, those with an automatic portion that can be sized left open. */
-export function mealsOf(plan: Plan, date: LocalDate, person: PersonId, today: LocalDate, removed: ReadonlySet<PersonId>): Day["meals"] {
+export function mealsOf(plan: Plan, date: LocalDate, person: PersonId, today: LocalDate, removed: ReadonlySet<PersonId>): DayMeal[] {
   return [...plan.entries.values()]
     .filter((entry) => entry.date === date)
     .flatMap((entry) => {
       const served = servedBy(plan, entry);
       const portion = portionsOf(plan, entry, today, removed).find((row) => row.person_id === person);
-      return served === null || portion === undefined ? [] : [{ entry_id: entry.id, served, grams: toNumber(portion.grams), fixed: portion.origin !== "auto" || !canBeSized(plan, entry) }];
+      return served === null || portion === undefined
+        ? []
+        : [{ entry_id: entry.id, slot_id: entry.slot_id, served, grams: toNumber(portion.grams), fixed: portion.origin !== "auto" || !canBeSized(plan, entry) }];
     });
+}
+
+/**
+ * The day for nutrition to size: what of it the person skips (F2a), and each meal's part of it (F3a), a slot's share
+ * split over its meals to size. `ended` names a slot whose skip is about to end.
+ */
+export function dayOf(plan: Plan, date: LocalDate, person: PersonId, meals: readonly DayMeal[], ended: MealSlotId | null = null): Day {
+  const shares = sharesOf(plan, person);
+  const open = new Map<MealSlotId, number>();
+  for (const meal of meals) {
+    if (!meal.fixed) {
+      open.set(meal.slot_id, (open.get(meal.slot_id) ?? 0) + 1);
+    }
+  }
+  return {
+    person_id: person,
+    date,
+    skipped_share: skippedOf(plan, date, person, ended).skipped_share,
+    meals: meals.map(({ slot_id, ...meal }) => ({ ...meal, share: shares === null ? null : (shares.get(slot_id) ?? 0) / Math.max(1, open.get(slot_id) ?? 0) })),
+  };
 }
 
 /**
@@ -56,7 +81,7 @@ export async function withAutomatic(automatic: Automatic, context: RequestContex
     }
   }
   const days = [...new Map(open.map((each) => [`${each.date} ${each.person}`, each])).values()].map(
-    ({ date, person }): Day => ({ person_id: person, date, meals: mealsOf(whole, date, person, today, removed) }),
+    ({ date, person }) => dayOf(whole, date, person, mealsOf(whole, date, person, today, removed)),
   );
   const sized = new Map(
     (await nutrition.autoPortions(context, { days })).days.flatMap((day) =>

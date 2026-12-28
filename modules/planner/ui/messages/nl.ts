@@ -136,6 +136,7 @@ const messages: Record<keyof typeof en, string> = {
   error_batch_not_found: "Die kookbeurt is niet meer gepland.",
   error_batch_not_earlier: "Restjes eet je nadat er is gekookt.",
   error_batch_in_use: "{count, plural, one {Een andere maaltijd eet hiervan. Haal die eerst weg.} other {# andere maaltijden eten hiervan. Haal die eerst weg.}}",
+  error_has_meal: "Iemand die is aangevinkt heeft daar al een maaltijd en kan die dus niet overslaan.",
   error_entry_done: "Deze maaltijd is gekookt of gegeten en kan niet meer worden gewijzigd.",
   error_wrong_meal: "Die maaltijd kan niet zo worden afgevinkt. Laad de planning opnieuw.",
   error_batch_not_cooked: "Kook eerst de portie: deze restjes zijn er nog niet.",

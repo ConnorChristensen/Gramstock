@@ -21,7 +21,10 @@ import type {
   PreviewPortionsInput,
   SettledPortion,
   SettingsView,
+  SetSlotSharesInput,
   SetUsualPortionInput,
+  SkipInput,
+  SlotShares,
   SlotsView,
   SuggestBowlInput,
   UpdateEntryInput,
@@ -36,6 +39,12 @@ export interface Planner {
   /** F1: the meal slots not removed, in order. */
   getSlots(context: RequestContext): Promise<SlotsView>;
   updateSlots(context: RequestContext, input: UpdateSlotsInput): Promise<SlotsView>;
+  /** F3a: the asking person's shares of the slots. */
+  getSlotShares(context: RequestContext): Promise<SlotShares>;
+  setSlotShares(context: RequestContext, input: SetSlotSharesInput): Promise<SlotShares>;
+  /** F2a: who eats a meal without logging it, from today on. Repeat-safe. */
+  skipMeal(context: RequestContext, input: SkipInput): Promise<void>;
+  undoSkip(context: RequestContext, input: SkipInput): Promise<void>;
   /** L4: the first day of the week. */
   getSettings(context: RequestContext): Promise<SettingsView>;
   updateSettings(context: RequestContext, input: UpdateSettingsInput): Promise<SettingsView>;

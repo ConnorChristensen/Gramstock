@@ -6,13 +6,13 @@
 import { and, asc, eq, gt, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { DishRecord, EntryRecord, HouseholdSettingsRecord, PersonSettingsRecord, PortionRecord, SlotRecord } from "@gramstock/planner-contract/records";
+import { DishRecord, EntryRecord, HouseholdSettingsRecord, PersonSettingsRecord, PortionRecord, SkipRecord, SlotRecord, SlotShareRecord } from "@gramstock/planner-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/planner-contract/storage";
 import type { PlannerStorage, PlannerTransaction } from "@gramstock/planner-contract/storage";
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { plannerDish, plannerEntry, plannerEvent, plannerHouseholdSettings, plannerPersonSettings, plannerPortion, plannerSlot } from "./schema.ts";
+import { plannerDish, plannerEntry, plannerEvent, plannerHouseholdSettings, plannerPersonSettings, plannerPortion, plannerSkip, plannerSlot, plannerSlotShare } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -115,6 +115,30 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
           db.insert(plannerPortion).values([...rows]).run();
         }
       }),
+
+    listSlotShares: () =>
+      run(() => db.select().from(plannerSlotShare).orderBy(asc(plannerSlotShare.person_id), asc(plannerSlotShare.slot_id)).all().map((row) => SlotShareRecord.parse(row))),
+    setSlotShares: (person, rows) =>
+      run(() => {
+        db.delete(plannerSlotShare).where(eq(plannerSlotShare.person_id, person)).run();
+        if (rows.length > 0) {
+          db.insert(plannerSlotShare).values([...rows]).run();
+        }
+      }),
+
+    listSkips: (from, to) =>
+      run(() =>
+        db
+          .select()
+          .from(plannerSkip)
+          .where(and(gte(plannerSkip.date, from), lte(plannerSkip.date, to)))
+          .orderBy(asc(plannerSkip.date), asc(plannerSkip.slot_id), asc(plannerSkip.person_id))
+          .all()
+          .map((row) => SkipRecord.parse(row)),
+      ),
+    insertSkip: (row) => write(() => db.insert(plannerSkip).values(row).onConflictDoNothing().returning().all(), () => new StorageConflict("planner_skip")),
+    deleteSkip: (date, slot, person) =>
+      run(() => void db.delete(plannerSkip).where(and(eq(plannerSkip.date, date), eq(plannerSkip.slot_id, slot), eq(plannerSkip.person_id, person))).run()),
 
     insertEvent: (row) =>
       write(

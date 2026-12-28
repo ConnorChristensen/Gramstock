@@ -6,7 +6,7 @@ import type { TargetNutrient } from "@gramstock/nutrition-contract/nutrients";
 import type { LocalDate } from "@gramstock/shared/dates";
 import type { FoodId, MealSlotId, PersonId } from "@gramstock/shared/ids";
 import type { z } from "zod";
-import { mealsOf } from "./automatic.ts";
+import { dayOf, mealsOf } from "./automatic.ts";
 import type { Plan } from "./plan.ts";
 
 type Input = z.output<typeof PreviewPortionsInput>;
@@ -23,16 +23,20 @@ export interface Previewed {
   readonly removed: ReadonlySet<PersonId>;
 }
 
-/** Each person's day with the meal as it would be, for nutrition to size. */
+/** Each person's day with the meal as it would be, for nutrition to size. Saving it would end their skip of its slot. */
 export function previewDays({ plan, input, served, sizable, today, removed }: Previewed): AutoPortionsInput["days"] {
-  return input.portions.map((row) => ({
-    person_id: row.person_id,
-    date: input.date,
-    meals: [
-      ...mealsOf(plan, input.date, row.person_id, today, removed).filter((meal) => meal.entry_id !== input.entry_id),
-      { entry_id: input.entry_id, served, grams: row.grams ?? 0, fixed: !sizable || row.origin !== "auto" },
-    ],
-  }));
+  return input.portions.map((row) =>
+    dayOf(
+      plan,
+      input.date,
+      row.person_id,
+      [
+        ...mealsOf(plan, input.date, row.person_id, today, removed).filter((meal) => meal.entry_id !== input.entry_id),
+        { entry_id: input.entry_id, slot_id: input.slot_id, served, grams: row.grams ?? 0, fixed: !sizable || row.origin !== "auto" },
+      ],
+      input.slot_id,
+    ),
+  );
 }
 
 /** The first meal of a day that lacks a value, in the order they are eaten, what it lacks and a food that does. */

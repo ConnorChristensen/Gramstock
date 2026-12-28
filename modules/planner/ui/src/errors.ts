@@ -37,6 +37,8 @@ function refusalMessage(t: PlannerMessages, refusal: PlannerError): string {
       return t("error_batch_not_earlier");
     case "batch_in_use":
       return t("error_batch_in_use", { count: refusal.entry_ids.length });
+    case "has_meal":
+      return t("error_has_meal");
     case "entry_done":
       return t("error_entry_done");
     case "wrong_meal":
