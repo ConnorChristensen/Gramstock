@@ -284,3 +284,59 @@ test("sets targets and sees each day's marks and the week's figures against them
   await expect(breakdown).toContainText(t("per_day_title"));
   await expect(breakdown).toContainText(t("exact_plates"));
 });
+
+test("sizes dinners to the day's targets, and fits the others around a typed one (F3, F4)", async ({ page, locale }, testInfo) => {
+  const language = languageOf(locale);
+  const t = plannerMessages(language);
+  await setTrackingThroughTheApi(true);
+
+  // 1000 g of it meets every target the test before this one saved.
+  const food = newId(FoodId);
+  await catalog.createFood({ kind: "product", id: food, name: uniqueName("Balanced"), measure: "g", package_size: 500 });
+  const values = [["energy_kcal", 200], ["protein", 10], ["carbohydrate", 20], ["fat", 7]] as const;
+  await nutrition.setFoodValues({ food_id: food, values: values.map(([code, per_100]) => ({ code, per_100, source: "label" as const })), expected_updated_at: null });
+  const name = uniqueName("Stew");
+  const step = newId(RecipeStepId);
+  const recipe = newId(RecipeId);
+  await recipes.createRecipe({ id: recipe, output_food_id: newId(FoodId), name, no_cooking: true, steps: [{ id: step, text: "Mix." }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: food, amount: 100, optional: false, note: null }] });
+  // Another day of the project's own week than the test before this one planned on.
+  const ahead = ["en", "nl", "en-XA", "en-XB", "phone"].indexOf(testInfo.project.name.replace("nutrition-", "")) + 1;
+  const [{ start }, { slots }, people] = await Promise.all([planner.getWeek({}), planner.getSlots(), identity.listPeople({})]);
+  const [person, lunch, dinner] = [people[0], slots[1], slots[2]];
+  if (person === undefined || lunch === undefined || dinner === undefined) {
+    throw new Error("no person or slots");
+  }
+  const date = addDays(start, 7 * ahead + 2);
+
+  await page.goto(`/plan?date=${date}&add=${recipe}`);
+  const panel = page.getByRole("dialog");
+  const box = panel.getByRole("textbox", { name: t("grams_for", { name: person.display_name }) });
+  await panel.getByLabel(new RegExp(`^${t("day_label")}`)).fill(date);
+  await panel.getByLabel(new RegExp(`^${t("slot_label")}`)).selectOption(dinner.id);
+  await expect(box).toHaveValue("1000");
+  await expect(panel.getByText(t("automatic"), { exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: new RegExp(name, "u") }).last().click();
+  await expect(panel).toHaveCount(0);
+
+  const meals = async () => (await planner.getWeek({ date })).meals.filter((meal) => meal.date === date).map((meal) => meal.portions[0]?.grams);
+  expect(await meals()).toEqual([1000]);
+
+  // A second meal that day, and the two share it.
+  await planner.addEntry({ id: newId(PlanEntryId), date, slot_id: lunch.id, what: { kind: "cook", recipe_id: recipe }, portions: [{ person_id: person.id, grams: 1, origin: "auto" }] });
+  expect(await meals()).toEqual([500, 500]);
+
+  // Typing one locks it, and the other makes up the rest.
+  await page.goto(`/plan?date=${date}`);
+  const cards = page.locator("[data-slot=meal]").filter({ hasText: name });
+  if (testInfo.project.name.endsWith("phone")) {
+    await page.getByRole("button", { name: new RegExp(`^${new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`))}`, "u") }).click();
+  }
+  await cards.first().click();
+  await expect(box).toHaveValue("500");
+  await box.fill("700");
+  await expect(panel.getByText(t("set_by_you"))).toBeVisible();
+  await panel.getByRole("button", { name: t("save"), exact: true }).click();
+  await expect(panel).toHaveCount(0);
+  expect(await meals()).toEqual([700, 300]);
+  await setTrackingThroughTheApi(false);
+});

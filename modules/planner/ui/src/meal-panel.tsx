@@ -4,7 +4,9 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
-import type { MealWire } from "@gramstock/planner-contract/wire";
+import type { PreviewPortionsInput } from "@gramstock/planner-contract/inputs";
+import type { SlotRecord } from "@gramstock/planner-contract/records";
+import type { MealWire, UsualPortionWire } from "@gramstock/planner-contract/wire";
 import type { LocalDate } from "@gramstock/shared/dates";
 import { Button } from "@gramstock/ui/components/button";
 import { DialogFooter, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
@@ -12,32 +14,34 @@ import { usePlannerApi } from "./api.tsx";
 import { Failure } from "./card.tsx";
 import { errorMessage } from "./errors.ts";
 import { useNames } from "./food-name.ts";
-import { amountText, longDay, sum } from "./format.ts";
+import { amountText, longDay } from "./format.ts";
 import { MealActions } from "./meal-actions.tsx";
 import { MakeAbout, makeOf } from "./make-about.tsx";
 import type { PlannerMessages } from "./messages.ts";
 import { Panel } from "./panel.tsx";
-import { Portions, portionsToSend, typedTotal, type PortionRows } from "./portions.tsx";
+import { usePortionPreview, WhyNot } from "./portion-preview.tsx";
+import { Portions, portionsToSend, previewRows, settled as settledRows, typedTotal, type PortionRows } from "./portions.tsx";
 
-export function MealPanel(props: { t: PlannerMessages; locale: string; meal: MealWire; today: LocalDate; close: () => void }) {
+export function MealPanel(props: { t: PlannerMessages; locale: string; meal: MealWire; slots: readonly SlotRecord[]; today: LocalDate; close: () => void }) {
   const { t } = props;
   const api = usePlannerApi();
   const names = useNames(props.locale);
   const people = useQuery(api.identity.listPeople.queryOptions({ input: {} }));
-  if (people.data === undefined) {
+  const usual = useQuery(api.planner.listUsualPortions.queryOptions());
+  if (people.data === undefined || usual.data === undefined) {
     return (
       <Panel closeLabel={t("close")} close={props.close}>
         <DialogHeader>
           <DialogTitle>{names.meal(props.meal.label)}</DialogTitle>
         </DialogHeader>
-        {people.isError ? <Failure>{t("load_failed")}</Failure> : <p role="status">{t("loading")}</p>}
+        {people.isError || usual.isError ? <Failure>{t("load_failed")}</Failure> : <p role="status">{t("loading")}</p>}
       </Panel>
     );
   }
-  return <Form {...props} people={people.data} />;
+  return <Form {...props} people={people.data} usual={usual.data} />;
 }
 
-function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly PersonRecord[] }) {
+function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly PersonRecord[]; usual: readonly UsualPortionWire[] }) {
   const { t, locale, today } = props;
   const api = usePlannerApi();
   const queryClient = useQueryClient();
@@ -49,7 +53,9 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
       new Map(
         props.people.map((person) => {
           const portion = meal.portions.find((row) => row.person_id === person.id);
-          return [person.id, { ticked: portion !== undefined, typed: null, start: portion?.grams ?? null, origin: portion?.origin ?? "manual" }];
+          const own = props.usual.find((row) => row.person_id === person.id)?.grams ?? null;
+          // Someone ticked now starts as a new meal does.
+          return [person.id, portion === undefined ? { ticked: false, typed: null, start: own, usual: own, origin: "auto" as const, saved: false } : { ticked: true, typed: null, start: portion.grams, usual: own, origin: portion.origin, saved: true }];
         }),
       ),
   );
@@ -60,21 +66,40 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
   const name = names.meal(meal.label);
   const editable = meal.date >= today && !meal.done;
 
+  const what: PreviewPortionsInput["what"] | null =
+    meal.kind === "food"
+      ? meal.food_id === null ? null : { kind: "food", food_id: meal.food_id }
+      : meal.kind === "cook"
+        ? meal.recipe_id === null ? null : { kind: "cook", recipe_id: meal.recipe_id }
+        : meal.dish_id === null ? null : { kind: "from_batch", batch_dish_id: meal.dish_id };
+  const asked = previewRows(rows);
+  const preview = usePortionPreview(!editable || what === null || asked.length === 0 ? null : { date: meal.date, slot_id: meal.slot_id, entry_id: meal.id, what, portions: asked });
+  const shown = settledRows(rows, preview.people);
+
   // What later meals eat from this one's batch.
   const later = meal.later_g ?? 0;
-  const own = typedTotal(rows, locale);
+  const own = typedTotal(shown, locale);
   const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: editable && meal.kind === "cook" && meal.recipe_id !== null && !meal.label.deleted ? { id: meal.recipe_id } : skipToken }));
   // Without a finished weight there is no multiplier to show, and what was kept beyond the meals stays as it was.
   const finished = recipe.data?.finished.weight_g ?? null;
-  const make = finished === null ? null : makeOf(t, locale, { finished, saved: meal.batch_g, own, later, typed: typedMake });
-  const sent = portionsToSend(rows, locale);
+  // A batch sized to automatic portions isn't an amount anyone chose, so it follows what is typed over them too.
+  const automatic = meal.portions.some((row) => row.origin === "auto") || preview.people?.some((person) => person.grams !== null) === true;
+  const make = finished === null ? null : makeOf(t, locale, { finished, saved: meal.batch_g, own, later, typed: typedMake, grows: automatic });
+  const sent = portionsToSend(shown, locale);
+  // Cooking and eating act on the plan as saved. An automatic portion is as saved whatever it comes to.
+  const planned = new Map(meal.portions.map((row) => [row.person_id, row]));
+  const changed =
+    !("portions" in sent) ||
+    sent.portions.length !== planned.size ||
+    sent.portions.some((row) => {
+      const before = planned.get(row.person_id);
+      return before === undefined || before.origin !== row.origin || (row.origin !== "auto" && before.grams !== row.grams);
+    });
+  const unsaved = editable && (typedMake !== null || changed);
   // With neither the multiplier nor the portions touched, what was kept stays as it was; a batch that leftovers had
   // made grow shrinks again when they are removed.
-  const untouched = make === null || (typedMake === null && own === sum(meal.portions.map((row) => row.grams)));
+  const untouched = make === null || (typedMake === null && !changed);
   const extraToSave = () => (untouched ? (meal.extra_g ?? 0) : (make.extra ?? 0));
-  // Cooking and eating act on the plan as saved.
-  const planned = new Map(meal.portions.map((row) => [row.person_id, row.grams]));
-  const unsaved = editable && (typedMake !== null || !("portions" in sent) || sent.portions.length !== planned.size || sent.portions.some((row) => planned.get(row.person_id) !== row.grams));
   const without = "without" in sent ? props.people.find((person) => person.id === sent.without) : undefined;
   const problem = !tried ? null : "nobody" in sent ? t("error_who") : without === undefined ? null : t("error_amount", { name: without.display_name });
 
@@ -132,7 +157,18 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
         {editable ? (
           <>
             {make !== null ? <MakeAbout t={t} locale={locale} make={make} later={later} change={setTypedMake} /> : null}
-            <Portions t={t} locale={locale} people={props.people} rows={rows} measure={measure} change={setRows} />
+            <Portions
+              t={t}
+              locale={locale}
+              people={props.people}
+              rows={rows}
+              shown={shown}
+              preview={preview.people}
+              measure={measure}
+              change={setRows}
+              why={(person, unbalanced) => <WhyNot t={t} locale={locale} name={person.display_name} slots={props.slots} unbalanced={unbalanced} />}
+            />
+            {preview.error === null ? null : <Failure>{errorMessage(t, preview.error)}</Failure>}
           </>
         ) : (
           <>
@@ -155,7 +191,7 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
             <Button type="button" variant="ghost" className="h-11 px-4 text-destructive" disabled={busy} onClick={() => { setFailure(null); remove.mutate({ id: meal.id }); }}>{t("remove")}</Button>
             <span className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button type="button" variant="outline" className="h-11 px-4" onClick={props.close}>{t("cancel")}</Button>
-              <Button type="submit" className="h-11 px-4" disabled={busy || recipe.isLoading}>{t("save")}</Button>
+              <Button type="submit" className="h-11 px-4" disabled={busy || recipe.isLoading || preview.waiting}>{t("save")}</Button>
             </span>
           </DialogFooter>
         ) : null}

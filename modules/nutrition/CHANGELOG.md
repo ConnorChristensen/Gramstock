@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: a template's nutrition card says its figures are of the bowl before it is adjusted to each person (E12, F14).
 - Contract version 0.6.0: `autoPortions`, called in process by the planner: the portions that balance each person's day toward their targets (F3). `Served` gains `lines`, a bowl not yet saved.
 - Screens: the personal settings' "Nutrition and targets" card has the four targets and "How close counts", saved with the switch by one Save (I1). `NutritionApi` takes identity too.
 - Contract version 0.5.0: `getTargets` and `setTargets`, a person's targets for kcal, protein, carbs and fat and their two percentages (I1). Storage gains `listTargets` and `putTarget`, and settings the percentages.

@@ -3,6 +3,7 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
+import type { PreviewPortionsInput } from "@gramstock/planner-contract/inputs";
 import type { SlotRecord } from "@gramstock/planner-contract/records";
 import type { UsualPortionWire } from "@gramstock/planner-contract/wire";
 import { LocalDate } from "@gramstock/shared/dates";
@@ -18,11 +19,12 @@ import { partsToSend, placesOf, type Swaps } from "./bowl.ts";
 import { Failure } from "./card.tsx";
 import { errorMessage } from "./errors.ts";
 import { useNames } from "./food-name.ts";
-import { amountText, longDay, REQUIRED } from "./format.ts";
+import { amountText, longDay, REQUIRED, sum, typedAmount } from "./format.ts";
 import { MakeAbout, makeOf } from "./make-about.tsx";
 import type { PlannerMessages } from "./messages.ts";
 import { Panel } from "./panel.tsx";
-import { Eaters, Portions, portionsToSend, typedTotal, type PortionRows } from "./portions.tsx";
+import { usePortionPreview, WhyNot } from "./portion-preview.tsx";
+import { Portions, portionsToSend, previewRows, settled as settledRows, textOf, typedTotal, type PortionRows } from "./portions.tsx";
 
 type Kind = "recipe" | "leftovers" | "food";
 
@@ -89,7 +91,14 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const [food, setFood] = useState<string | null>(null);
   const [typedMake, setTypedMake] = useState<string | null>(null);
   const [rows, setRows] = useState<PortionRows>(
-    () => new Map(props.people.map((person) => [person.id, { ticked: true, typed: null, start: props.usual.find((row) => row.person_id === person.id)?.grams ?? null, origin: "default" as const }])),
+    () =>
+      new Map(
+        props.people.map((person) => {
+          const usual = props.usual.find((row) => row.person_id === person.id)?.grams ?? null;
+          // Everyone starts as automatic; who can't be gets their usual portion.
+          return [person.id, { ticked: true, typed: null, start: usual, usual, origin: "auto" as const, saved: false }];
+        }),
+      ),
   );
   const [tried, setTried] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -131,9 +140,28 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const bowlParts = partsToSend(bowl ?? []);
   const emptyBowl = bowl !== null && bowlParts.every((part) => part.food_ids.length === 0);
 
+  // A bowl is one person's amounts together, a millilitre counting as a gram (F14).
+  const oneBowl = bowl === null ? null : sum(bowl.flatMap(({ places }) => places.map((place) => place.choice?.each ?? 0)));
+  const base: PortionRows = template === undefined ? rows : new Map([...rows].map(([person, row]) => [person, { ...row, start: oneBowl, usual: oneBowl }]));
+  const what: PreviewPortionsInput["what"] | null =
+    template !== undefined
+      ? filled === undefined || suggestion.isPlaceholderData || emptyBowl
+        ? null
+        : { kind: "bowl", ...made, template_id: filled.template.id, template_updated_at: filled.template.updated_at, parts: bowlParts }
+      : chosen === undefined
+        ? null
+        : kind === "recipe"
+          ? { kind: "cook", recipe_id: RecipeId.parse(recipe) }
+          : kind === "food"
+            ? { kind: "food", food_id: FoodId.parse(food) }
+            : { kind: "from_batch", batch_dish_id: PlanDishId.parse(batch) };
+  const preview = usePortionPreview(what === null || validDay === null || eaters.length === 0 ? null : { date: validDay, slot_id: slot, entry_id: entry, what, portions: previewRows(base) });
+  const shown = settledRows(base, preview.people);
+
   const finished = plannable.find((summary) => summary.recipe.id === recipe)?.finished.weight_g ?? null;
-  const make = finished === null ? null : makeOf(t, locale, { finished, saved: null, own: typedTotal(rows, locale), later: 0, typed: typedMake });
-  const sent = portionsToSend(rows, locale);
+  const automatic = preview.people?.some((person) => person.grams !== null) === true;
+  const make = finished === null ? null : makeOf(t, locale, { finished, saved: null, own: typedTotal(shown, locale), later: 0, typed: typedMake, grows: automatic });
+  const sent = portionsToSend(shown, locale);
   const without = "without" in sent ? props.people.find((person) => person.id === sent.without) : undefined;
   const problem = !tried
     ? null
@@ -141,10 +169,8 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
       ? t("error_what")
       : eaters.length === 0
         ? t("error_who")
-        : template !== undefined
-          ? emptyBowl
-            ? t("error_bowl_empty")
-            : null
+        : template !== undefined && emptyBowl
+          ? t("error_bowl_empty")
           : without === undefined
             ? null
             : t("error_amount", { name: without.display_name });
@@ -176,8 +202,10 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
           setTried(true);
           setFailure(null);
           if (template !== undefined) {
-            if (filled !== undefined && validDay !== null && eaters.length > 0 && !emptyBowl) {
-              addBowl.mutate({ id: entry, ...made, template_id: filled.template.id, template_updated_at: filled.template.updated_at, date: validDay, slot_id: slot, people: eaters.map((person) => person.id), parts: bowlParts });
+            if (filled !== undefined && validDay !== null && !emptyBowl && "portions" in sent) {
+              // Everyone without a portion of their own gets the template's amounts.
+              const portions = sent.portions.flatMap(({ person_id, grams, origin }) => (origin === "default" ? [] : [{ person_id, grams, origin }]));
+              addBowl.mutate({ id: entry, ...made, template_id: filled.template.id, template_updated_at: filled.template.updated_at, date: validDay, slot_id: slot, people: eaters.map((person) => person.id), parts: bowlParts, portions });
             }
             return;
           }
@@ -242,19 +270,30 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
           </TabsContent>
         </Tabs>
         {kind === "recipe" && make !== null ? <MakeAbout t={t} locale={locale} make={make} later={0} change={setTypedMake} /> : null}
-        {template === undefined ? <Portions t={t} locale={locale} people={props.people} rows={rows} measure={measure} change={setRows} /> : <Eaters t={t} people={props.people} rows={rows} change={setRows} />}
+        <Portions
+          t={t}
+          locale={locale}
+          people={props.people}
+          rows={base}
+          shown={shown}
+          preview={preview.people}
+          measure={measure}
+          change={setRows}
+          why={(person, unbalanced) => <WhyNot t={t} locale={locale} name={person.display_name} slots={props.slots} unbalanced={unbalanced} />}
+        />
+        {preview.error === null ? null : <Failure>{errorMessage(t, preview.error)}</Failure>}
         {template === undefined || eaters.length === 0 || validDay === null ? null : suggestion.isError ? (
           <Failure>{errorMessage(t, suggestion.error)}</Failure>
         ) : bowl === null ? (
           <p role="status">{t("loading")}</p>
         ) : (
-          <BowlFields t={t} locale={locale} bowl={bowl} eaters={eaters} swaps={swaps} change={setSwaps} />
+          <BowlFields t={t} locale={locale} bowl={bowl} eaters={eaters} grams={new Map(eaters.map((person) => { const row = shown.get(person.id); return [person.id, row === undefined ? null : typedAmount(textOf(row, locale))]; }))} swaps={swaps} change={setSwaps} />
         )}
         {problem === null ? null : <Failure>{problem}</Failure>}
         {failure === null ? null : <Failure>{failure}</Failure>}
         <DialogFooter className="sm:flex-col-reverse">
           <Button type="button" variant="outline" className="h-11 px-4" onClick={props.close}>{t("cancel")}</Button>
-          <Button type="submit" className="h-auto min-h-11 px-4 whitespace-normal" disabled={add.isPending || addBowl.isPending || filling || validDay === null}>
+          <Button type="submit" className="h-auto min-h-11 px-4 whitespace-normal" disabled={add.isPending || addBowl.isPending || filling || preview.waiting || validDay === null}>
             {chosen === undefined ? t("add_action", { day: dayName }) : t("add_named", { name: chosen.label, day: dayName })}
           </Button>
         </DialogFooter>

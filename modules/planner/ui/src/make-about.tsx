@@ -20,14 +20,16 @@ const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 /**
  * `finished` is the recipe's finished weight, `saved` the batch saved before (null for a new meal, which starts at the
  * recipe once), `own` this meal's portions, `later` those of the meals eaten from it, `typed` what is in the box, null
- * untouched.
+ * untouched. `grows` says
+ * a portion is automatic: it changes with the day, so an untouched box follows what the portions need.
  */
-export function makeOf(t: PlannerMessages, locale: string, input: { readonly finished: number; readonly saved: number | null; readonly own: number; readonly later: number; readonly typed: string | null }): Make {
+export function makeOf(t: PlannerMessages, locale: string, input: { readonly finished: number; readonly saved: number | null; readonly own: number; readonly later: number; readonly typed: string | null; readonly grows?: boolean }): Make {
   const { finished, own, typed } = input;
   const needed = sum([own, input.later]);
   const times = typed === null ? null : typedAmount(typed);
-  const yields = typed === null ? (input.saved ?? finished) : times === null ? null : thousandths(times * finished);
-  const text = typed ?? numberText(Math.round(((input.saved ?? finished) / finished) * 100) / 100, locale);
+  const start = input.grows === true ? Math.max(input.saved ?? finished, needed) : (input.saved ?? finished);
+  const yields = typed === null ? start : times === null ? null : thousandths(times * finished);
+  const text = typed ?? numberText(Math.round((start / finished) * 100) / 100, locale);
   if (yields === null) {
     return { text, yields, extra: null, error: typed?.trim() === "" ? null : t("error_make") };
   }

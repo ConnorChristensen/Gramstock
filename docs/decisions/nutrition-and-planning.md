@@ -4,6 +4,16 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-28: Choices made while building automatic portions on screen, not yet confirmed
+- **A portion that can't be automatic** (no nutrition, no energy target, a single food) starts as the usual portion, under that name. A meal already holding an automatic portion that can't be worked out any more keeps its grams, with no label.
+- **"Set by you"** shows only where there is something to go back to: "Back to automatic", or "Back to usual" for a person with a usual portion.
+- **A template's panel** fills the box of someone who isn't automatic with one bowl, labelled "Usual portion". Each person's amounts of a bowl's foods are rounded to whole grams, under 10 g to 0.1 g.
+- **"Make about"** follows the portions where one is automatic, or was when the meal was saved: nobody chose that batch, so typing over such a portion isn't refused as too much for it. A batch that only typed and usual portions make is left as it was (F4).
+- **Why:** each is the plainest reading of the designs and F3 where they don't say.
+- **Affects:** F3, F4, F14.
+
+---
+
 ## 2026-12-28: A cook fixes the portions as they were before stock changed
 - **Decision:** when a planned meal is cooked, the automatic portions of the meal and of those eaten from its batch are worked out before anything is taken from stock. The meals eaten from the batch store those, and a portion cooked with that amount stays automatic, so undoing the cook frees it.
 - **Alternatives:** work them out again when the meal is marked, after the deduction.
@@ -148,7 +158,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** F8, F14, `planner_dish`. A meal still stores its dishes apart, so one meal of several bowls can be added later.
 
 ## 2026-12-24: A bowl is filled with foods that cover everyone eating it
-- **Decision:** a food fills a part when what earlier meals leave of it covers everyone who eats the meal: soonest date first, then frozen, then food past its date. If none does, the part takes the food there is most of and says how much is short; if there is nothing at all, it takes one that isn't in the house. An optional part is left out unless a food covers everyone. A portion is the sum of the person's amounts, a millilitre counting as a gram; the panel asks for no grams and no "Make about".
+- **Decision:** a food fills a part when what earlier meals leave of it covers everyone who eats the meal: soonest date first, then frozen, then food past its date. If none does, the part takes the food there is most of and says how much is short; if there is nothing at all, it takes one that isn't in the house. An optional part is left out unless a food covers everyone. A portion is the sum of the person's amounts, a millilitre counting as a gram, unless it is typed or worked out from their targets (F3); the panel asks for no "Make about".
 - **Alternatives:** any food with something left counts as in the house; boxes for each person's grams, as for a recipe.
 - **Why:** a bowl that runs out halfway isn't filled. The template already says how much one person gets.
 - **Given up:** an almost sufficient food that has to be eaten first can be passed over for one that covers everyone.

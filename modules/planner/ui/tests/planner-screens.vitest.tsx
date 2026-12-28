@@ -11,7 +11,10 @@ import type { catalogContract } from "@gramstock/catalog-contract/routes";
 import type { identityContract } from "@gramstock/identity-contract/routes";
 import type { plannerContract } from "@gramstock/planner-contract/routes";
 import type { recipesContract } from "@gramstock/recipes-contract/routes";
-import { PersonId } from "@gramstock/shared/ids";
+import { PreviewPortionsInput } from "@gramstock/planner-contract/inputs";
+import type { PortionPreviewWire } from "@gramstock/planner-contract/wire";
+import { LocalDate } from "@gramstock/shared/dates";
+import { FoodId, MealSlotId, PersonId } from "@gramstock/shared/ids";
 import { PlannerApiProvider, type PlannerApi } from "../src/api.tsx";
 import { PlanView } from "../src/plan-view.tsx";
 import { SlotsCard } from "../src/slots-card.tsx";
@@ -54,7 +57,7 @@ const filledBowl = {
   ],
 };
 
-function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string; nutrition?: unknown } = {}) {
+function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string; nutrition?: unknown; preview?: (row: { person_id: string; origin: string }) => PortionPreviewWire["people"][number] | undefined } = {}) {
   const writes: { path: string; input: unknown }[] = [];
   const filledFor: unknown[] = [];
   const link: ClientLink<ClientContext> = {
@@ -85,6 +88,9 @@ function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string; nu
           return Promise.resolve([{ dish_id: uuid(7), date: "2026-03-04", slot_id: DINNER, recipe_id: CHILI, label, left_g: 350 }]);
         case "listTemplates":
           return Promise.resolve([{ template: { id: BOWL, name: "Test Bowl", updated_at: VERSION } }]);
+        case "previewPortions":
+          // Nobody has nutrition on, unless a test says otherwise.
+          return Promise.resolve({ people: PreviewPortionsInput.parse(input).portions.map((row) => options.preview?.(row) ?? { person_id: row.person_id, capable: false, grams: null, unbalanced: null }) });
         case "suggestBowl":
           filledFor.push(input);
           return Promise.resolve(filledBowl);
@@ -318,8 +324,10 @@ test("a template is found like a recipe, fills a bowl that can be swapped, and i
   expect(place("Test Eggs").selectedOptions[0]?.textContent).toBe("Leave out");
   expect(says("Test Eggs")).toBe("None in the house");
   expect(screen.getByRole("note").textContent).toBe("1 food isn’t in the houseTest Oil");
-  // No grams to type and nothing to multiply: the bowl says how much everyone gets.
-  expect(screen.queryByRole("textbox")).toBeNull();
+  // Nothing to multiply, and nothing to type: each box starts at one bowl.
+  const box = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name: `Amount for ${name}` });
+  expect([box("Test Alex").value, box("Test Sam").value]).toEqual(["220", "220"]);
+  expect(screen.queryByRole("textbox", { name: "Make about" })).toBeNull();
 
   const undoAll = screen.getByRole<HTMLButtonElement>("button", { name: "Undo all swaps" });
   expect(undoAll.disabled).toBe(true);
@@ -337,6 +345,10 @@ test("a template is found like a recipe, fills a bowl that can be swapped, and i
   await user.click(screen.getByRole("checkbox", { name: "Test Sam" }));
   await waitFor(() => { expect(filledFor.at(-1)).toEqual({ template_id: BOWL, date: "2026-03-05", slot_id: DINNER, people: [ALEX] }); });
   expect(says("Test Protein")).toBe("Test Alex 80 gPast its date: Mar 1.");
+  // A typed portion is more or less of the whole bowl.
+  await user.clear(box("Test Alex"));
+  await user.type(box("Test Alex"), "400");
+  expect(says("Test Protein")).toBe("Test Alex 160 gPast its date: Mar 1.");
   const add = screen.getByRole<HTMLButtonElement>("button", { name: "Add Test Bowl to Thursday 5" });
   await waitFor(() => { expect(add.disabled).toBe(false); });
   await user.click(add);
@@ -344,9 +356,46 @@ test("a template is found like a recipe, fills a bowl that can be swapped, and i
   expect(writes).toMatchObject([
     {
       path: "addBowl",
-      input: { template_id: BOWL, template_updated_at: VERSION, date: "2026-03-05", slot_id: DINNER, people: [ALEX], parts: [{ part_id: uuid(41), food_ids: [BOWL_RICE] }, { part_id: uuid(42), food_ids: [uuid(33)] }, { part_id: uuid(43), food_ids: [uuid(34)] }, { part_id: uuid(44), food_ids: [] }] },
+      input: { template_id: BOWL, template_updated_at: VERSION, date: "2026-03-05", slot_id: DINNER, people: [ALEX], parts: [{ part_id: uuid(41), food_ids: [BOWL_RICE] }, { part_id: uuid(42), food_ids: [uuid(33)] }, { part_id: uuid(43), food_ids: [uuid(34)] }, { part_id: uuid(44), food_ids: [] }], portions: [{ person_id: ALEX, grams: 400, origin: "manual" }] },
     },
   ]);
+});
+
+/** Someone with nutrition on and an energy target, whose portion comes to 450 g. */
+const sizedAlex = (row: { person_id: string; origin: string }) => (row.person_id === ALEX ? { person_id: PersonId.parse(ALEX), capable: true, grams: row.origin === "auto" ? 450 : null, unbalanced: null } : undefined);
+
+test("a portion worked out from targets says so, is locked by typing, and can be put back (F3)", async () => {
+  const user = userEvent.setup();
+  const { api, writes } = fakeHost({ preview: sizedAlex });
+  show(api, <PlanView locale="en" />);
+  await user.click(within(await cell("Thursday 5", "Test Dinner")).getByRole("button", { name: "Add to Thursday 5, Test Dinner" }));
+  await user.type(await screen.findByRole("combobox", { name: "Recipe" }), "chili{Enter}");
+  const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Amount for Test Alex" });
+  await screen.findByText("Automatic");
+  expect(box.value).toBe("450");
+  await user.clear(box);
+  await user.type(box, "300");
+  expect(screen.getByText("Set by you")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Back to automatic" }));
+  await screen.findByText("Automatic");
+  expect(box.value).toBe("450");
+  await user.type(screen.getByRole("textbox", { name: "Amount for Test Sam" }), "250");
+  const add = screen.getByRole<HTMLButtonElement>("button", { name: "Add Test Chili to Thursday 5" });
+  await waitFor(() => { expect(add.disabled).toBe(false); });
+  await user.click(add);
+  await waitFor(() => { expect(writes).toHaveLength(1); });
+  expect(writes[0]).toMatchObject({ path: "addEntry", input: { portions: [{ person_id: ALEX, grams: 450, origin: "auto" }, { person_id: SAM, grams: 250, origin: "manual" }] } });
+});
+
+test("a portion that can't be worked out names the meal and the food that lacks a value", async () => {
+  const user = userEvent.setup();
+  const why = { date: LocalDate.parse("2026-03-06"), slot_id: MealSlotId.parse(LUNCH), food_id: FoodId.parse(uuid(11)), label: { name: "Test Pesto", brand: null, package_size: null, measure: "g" as const, deleted: false }, codes: ["protein" as const] };
+  const { api } = fakeHost({ preview: (row) => (row.person_id === ALEX ? { person_id: PersonId.parse(ALEX), capable: true, grams: null, unbalanced: why } : undefined) });
+  show(api, <PlanView locale="en" />);
+  await user.click(within(await cell("Thursday 5", "Test Dinner")).getByRole("button", { name: "Add to Thursday 5, Test Dinner" }));
+  await user.type(await screen.findByRole("combobox", { name: "Recipe" }), "chili{Enter}");
+  expect((await screen.findByRole("alert")).textContent).toBe("Test Alex’s portion can’t be worked out: Test Pesto, in Friday’s test lunch, has no protein value.");
+  expect(screen.getByRole("link", { name: "Test Pesto" }).getAttribute("href")).toBe(`/foods/${uuid(11)}`);
 });
 
 test("a template with nobody ticked can't be added, and says why", async () => {

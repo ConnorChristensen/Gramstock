@@ -56,7 +56,7 @@ export default {
   recipe_per: "Per 100 g.",
   recipe_per_estimated: "Per 100 g, van een geschat eindgewicht.",
   recipe_range: "Een bereik betekent dat een voedingsmiddel in het recept een categorie is.",
-  template_per: "Per kom bij {times}x.",
+  template_per: "Per kom bij {times}x, voordat Gramstock het aan ieder aanpast.",
   template_range_stock: "Het bereik omvat de voedingsmiddelen in voorraad.",
   template_range_all: "Het bereik omvat de voedingsmiddelen in voorraad, of alles wat een onderdeel mag gebruiken als daar niets van is.",
   unit_either: "g of ml",

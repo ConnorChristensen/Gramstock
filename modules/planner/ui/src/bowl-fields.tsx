@@ -6,7 +6,7 @@ import { ChevronDown, ShoppingCart, Undo2 } from "lucide-react";
 import { useId } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
 import { formatAmount } from "@gramstock/shared/format-amount";
-import type { FoodId } from "@gramstock/shared/ids";
+import type { FoodId, PersonId } from "@gramstock/shared/ids";
 import { Button } from "@gramstock/ui/components/button";
 import { usePlannerApi } from "./api.tsx";
 import { missingFrom, type BowlChoiceWire, type BowlPartWire, type BowlPlace, type FilledBowlPart, type Swaps } from "./bowl.ts";
@@ -17,7 +17,9 @@ import type { PlannerMessages } from "./messages.ts";
 
 const LEFT_OUT = "";
 
-export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: readonly FilledBowlPart[]; eaters: readonly PersonRecord[]; swaps: Swaps; change: (swaps: Swaps) => void }) {
+export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: readonly FilledBowlPart[]; eaters: readonly PersonRecord[];
+  /** Each eater's portion; null while their box holds no amount. */
+  grams: ReadonlyMap<PersonId, number | null>; swaps: Swaps; change: (swaps: Swaps) => void }) {
   const { t, locale, bowl, swaps } = props;
   const api = usePlannerApi();
   const names = useNames(locale);
@@ -78,6 +80,14 @@ export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: re
     return choice.date === null ? null : t("bowl_date", { date: dateOf(choice.date, choice) });
   };
 
+  const oneBowl = bowl.reduce((total, { places }) => total + places.reduce((sum, row) => sum + (row.choice?.each ?? 0), 0), 0);
+  /** A person's amount of a food: the bowl's, as much as their portion is of one bowl (F14). */
+  const shareOf = (person: PersonId, each: number): number => {
+    const grams = props.grams.get(person) ?? oneBowl;
+    const share = grams === oneBowl ? each : (each * grams) / oneBowl;
+    return share >= 10 ? Math.round(share) : Math.round(share * 10) / 10;
+  };
+
   const place = (part: BowlPartWire, { key, choice, swapped, options }: BowlPlace, index: number, count: number) => {
     const label = count === 1 ? partName(part) : t("bowl_place", { part: partName(part), number: index + 1 });
     const note = noteOf(part, choice);
@@ -108,7 +118,7 @@ export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: re
         </div>
         <p id={`${id}-${key}`} className="flex flex-wrap justify-between gap-x-3 px-1 text-sm text-muted-foreground">
           <span>
-            {choice === null ? "" : new Intl.ListFormat(locale, { type: "unit" }).format(props.eaters.map((person) => t("bowl_portion", { name: person.display_name, amount: amountText(choice.each, measureOf(choice.food_id), locale) })))}
+            {choice === null ? "" : new Intl.ListFormat(locale, { type: "unit" }).format(props.eaters.map((person) => t("bowl_portion", { name: person.display_name, amount: amountText(shareOf(person.id, choice.each), measureOf(choice.food_id), locale) })))}
           </span>
           {note === null ? null : <span className={choice?.relies_on === "past_date" ? "text-destructive" : ""}>{note}</span>}
         </p>

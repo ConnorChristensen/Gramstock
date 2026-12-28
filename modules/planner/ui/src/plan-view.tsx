@@ -180,7 +180,7 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
           }}
         />
       )}
-      {meal === undefined ? null : <MealPanel key={meal.id} t={t} locale={locale} meal={meal} today={week.today} close={() => { setOpen(null); forgetOpening(); }} />}
+      {meal === undefined ? null : <MealPanel key={meal.id} t={t} locale={locale} meal={meal} slots={week.slots} today={week.today} close={() => { setOpen(null); forgetOpening(); }} />}
     </section>
   );
 }

@@ -56,7 +56,7 @@ export default {
   recipe_per: "Per 100 g.",
   recipe_per_estimated: "Per 100 g, from an estimated finished weight.",
   recipe_range: "A range means a food in the recipe is a category.",
-  template_per: "Per bowl at {times}x.",
+  template_per: "Per bowl at {times}x, before Gramstock adjusts it to each person.",
   template_range_stock: "The range covers the foods in stock.",
   template_range_all: "The range covers the foods in stock, or every food a part may use where none is.",
   unit_either: "g or ml",
