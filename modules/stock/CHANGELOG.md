@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: the settings page says what estimated dates are, under "About food dates" (C11).
 - Contract version 0.13.0: a lot of `availableOn` carries `date_origin`, so a caller can mark a worked-out date (C11).
 - A migration drops the value columns of `stock_food_shelf_life` from before shelf lives had names, and makes `shelf_life_id` a foreign key.
 - Screens: a date worked out from a shelf life says "estimated", on the list of what was just scanned in, on a package and in the table (C11).

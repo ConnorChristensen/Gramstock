@@ -85,6 +85,8 @@ export default {
   added: "{count, plural, one {# package} other {# packages}} of {name} added.",
   unit_g: "grams",
   unit_ml: "millilitres",
+  about_dates_title: "About food dates",
+  about_dates_notice: "Estimated dates come from the shelf lives chosen in this household, not from the package. They are a reminder, not a check that food is safe. Food can go bad before its date. Follow the date and the storage advice on the package, and when in doubt, throw it out.",
   settings_title: "Settings",
   nav_more: "More",
   settings_back: "Back to stock",

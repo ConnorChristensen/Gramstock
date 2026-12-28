@@ -61,6 +61,11 @@ export function SettingsView(props: { locale: Locale; household?: ReactNode; per
       <>
         {props.household}
         {own}
+        {/* C11: information, not something to agree to. */}
+        <section className="flex flex-col gap-2 rounded-xl border p-4">
+          <h2 className="font-medium">{t("about_dates_title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("about_dates_notice")}</p>
+        </section>
       </>
     );
     return props.personal === undefined ? (

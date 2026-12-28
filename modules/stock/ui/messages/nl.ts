@@ -85,6 +85,8 @@ export default {
   added: "{count, plural, one {# pak} other {# pakken}} van {name} toegevoegd.",
   unit_g: "gram",
   unit_ml: "milliliter",
+  about_dates_title: "Over houdbaarheidsdatums",
+  about_dates_notice: "Geschatte datums komen uit de houdbaarheden die in dit huishouden gekozen zijn, niet van de verpakking. Ze zijn een geheugensteuntje, geen controle of voedsel veilig is. Voedsel kan vóór de datum bederven. Volg de datum en het bewaaradvies op de verpakking, en gooi het bij twijfel weg.",
   settings_title: "Instellingen",
   nav_more: "Meer",
   settings_back: "Terug naar voorraad",

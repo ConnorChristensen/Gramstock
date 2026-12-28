@@ -249,6 +249,8 @@ function Editor(props: {
         )}
         {failure === null ? null : <p role="alert" className="text-destructive">{failure}</p>}
         {current === undefined ? null : <UsedBy t={t} locale={props.locale} products={current.products} />}
+        {/* C11. */}
+        <p className="border-t pt-4 text-muted-foreground">{t("life_dates_notice")}</p>
       </div>
       <div className="flex items-center gap-3 border-t p-4">
         {current === undefined ? null : <Button type="button" variant="destructive" className="h-11 px-4" onClick={() => { setDeleting(true); }}>{t("life_delete")}</Button>}
