@@ -55,6 +55,7 @@ const messages: Record<keyof typeof en, string> = {
   bowl_none: "{name}, niet in huis",
   bowl_used_up: "{name}, op door eerdere maaltijden",
   bowl_nothing: "Niets in huis",
+  bowl_no_others: "Verder niets in huis",
   bowl_needs: "{amount} nodig",
   bowl_from_recipe: "Uit het eigen recept",
   bowl_frozen: "Bevroren",

@@ -79,7 +79,7 @@ A template (E12), over HTTP only so far: a bowl of 80 g of rice, and up to one g
 ```sh
 TEMPLATE=$(id); SOY=$(id)
 c -H "$H" -X POST $B/catalog/foods -d "{\"kind\":\"product\",\"id\":\"$SOY\",\"name\":\"Test Soy Sauce\",\"measure\":\"ml\",\"package_size\":150}"
-c -H "$H" -X POST $B/recipes/templates -d "{\"id\":\"$TEMPLATE\",\"name\":\"Test Rice Bowl\",\"parts\":[{\"kind\":\"one_food\",\"id\":\"$(id)\",\"food_id\":\"$RICE\",\"amount_each\":80,\"instructions\":\"Cook the rice.\"},{\"kind\":\"several_foods\",\"id\":\"$(id)\",\"name\":\"Garnish\",\"pick_count\":1,\"optional\":true,\"choices\":[{\"food_id\":\"$SOY\",\"amount_each\":5}]}]}"
+c -H "$H" -X POST $B/recipes/templates -d "{\"id\":\"$TEMPLATE\",\"name\":\"Test Rice Bowl\",\"parts\":[{\"kind\":\"one_food\",\"id\":\"$(id)\",\"food_id\":\"$RICE\",\"amount_each\":80,\"instructions\":\"Cook the rice.\"},{\"kind\":\"several_foods\",\"id\":\"$(id)\",\"name\":\"Garnish\",\"min_count\":0,\"max_count\":1,\"choices\":[{\"food_id\":\"$SOY\",\"amount_each\":5}]}]}"
 c $B/recipes/templates/$TEMPLATE
 c $B/recipes/templates
 ```

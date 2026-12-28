@@ -95,8 +95,8 @@ export class World {
           const part_id = newId(RecipeTemplatePartId);
           return {
             id: part_id, template_id: id, position, kind: part.name === undefined ? "one_food" : "several_foods", category_id: null,
-            name: part.name ?? null, pick_count: part.pick, amount_each: part.name === undefined ? part.amount : null,
-            optional: part.optional ?? false, instructions: null, ...times,
+            name: part.name ?? null, min_count: part.optional === true ? 0 : part.pick, max_count: part.pick, amount_each: part.name === undefined ? part.amount : null,
+            instructions: null, ...times,
             choices: part.foods.map((food_id) => ({ part_id, food_id, amount_each: part.name === undefined ? null : part.amount, ...times })),
           };
         }),

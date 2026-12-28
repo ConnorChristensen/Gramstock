@@ -90,10 +90,13 @@ class Kitchen {
 }
 
 function part(picks: number, ...choices: (readonly [FoodId, number])[]): BowlPart {
-  return { id: newId(RecipeTemplatePartId), picks, optional: false, choices: choices.map(([food, grams]) => ({ food, amount: gram.of(grams) })) };
+  return { id: newId(RecipeTemplatePartId), picks, max: picks, choices: choices.map(([food, grams]) => ({ food, amount: gram.of(grams) })) };
 }
 
-const optional = (asked: BowlPart): BowlPart => ({ ...asked, optional: true });
+const upTo = (asked: BowlPart, max: number): BowlPart => ({ ...asked, max });
+
+/** A minimum of 0: left out without a food that covers everyone. */
+const optional = (asked: BowlPart): BowlPart => ({ ...asked, picks: 0 });
 
 test("the food with the soonest date comes first, one without a date after those with one", () => {
   const kitchen = new Kitchen();
@@ -136,12 +139,31 @@ test("with nothing in the house, a part takes its first food, and an optional on
   expect(kitchen.picks([part(1, [salmon, 100], [tofu, 100]), optional(part(1, [garnish, 20]))])).toEqual([[salmon], []]);
 });
 
-test("a part that asks for two takes what covers everyone, then the next best; an optional one only the first", () => {
+test("a part that asks for two takes what covers everyone, then the next best; one with a minimum of 0 only the first", () => {
   const kitchen = new Kitchen();
   const [peas, corn, kale] = [kitchen.product([500]), kitchen.product(), kitchen.product([40])];
   const vegetables = part(2, [corn, 80], [kale, 80], [peas, 80]);
   expect(kitchen.picks([vegetables])).toEqual([[peas, kale]]);
   expect(kitchen.picks([optional(vegetables)])).toEqual([[peas]]);
+});
+
+test("every minimum is filled before a part gets more, so an extra never takes what another needs", () => {
+  const kitchen = new Kitchen();
+  const egg = kitchen.product([100]);
+  const tofu = kitchen.product([100]);
+  const first = upTo(part(1, [egg, 100], [tofu, 100]), 2);
+  expect(kitchen.picks([first, part(1, [egg, 100])])).toEqual([[tofu], [egg]]);
+  // With nothing else to fill its minimum, the first part gets the extra once the others have theirs.
+  expect(kitchen.picks([first, part(1, [kitchen.product([100]), 100])])[0]).toHaveLength(2);
+});
+
+test("a part short of its minimum takes a food to buy, and nothing to buy beyond it", () => {
+  const kitchen = new Kitchen();
+  const [peas, corn, kale] = [kitchen.product([80]), kitchen.product(), kitchen.product()];
+  const choices = [[corn, 80], [kale, 80], [peas, 80]] as const;
+  expect(kitchen.picks([upTo(part(2, ...choices), 3)])[0]).toHaveLength(2);
+  expect(kitchen.picks([upTo(part(1, ...choices), 3)])).toEqual([[peas]]);
+  expect(kitchen.picks([upTo(part(0, [corn, 80]), 2)])).toEqual([[]]);
 });
 
 test("an optional part never takes what another part needs, wherever it stands", () => {
@@ -190,13 +212,13 @@ test("two foods of one part don't come from the same product", () => {
   expect(kitchen.picks([optional(part(2, [spinach, 80], [greens, 80], [kale, 80]))])[0]).toContain(kale);
 });
 
-test("when there are too many combinations, every part that isn't optional still has its foods", () => {
+test("when there are too many combinations, every part still has its minimum", () => {
   const kitchen = new Kitchen();
   const [egg, tofu] = [kitchen.product([500]), kitchen.product([500])];
   expect(kitchen.fill([part(1, [egg, 100]), optional(part(1, [tofu, 100]))], new Map(), 0).map((row) => row.picks)).toEqual([[egg], []]);
 });
 
-test("the search fills as many required parts as trying every combination does", () => {
+test("the search fills as many parts as trying every combination does", () => {
   let seed = 7;
   const random = (below: number): number => {
     seed = (seed * 48_271) % 2_147_483_647;

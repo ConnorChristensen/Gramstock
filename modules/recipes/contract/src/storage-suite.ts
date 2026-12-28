@@ -91,9 +91,9 @@ function part(of: TemplateRecord, position: number): TemplatePartRecord {
     kind: "category",
     category_id: newId(FoodId),
     name: null,
-    pick_count: 1,
+    min_count: 1,
+    max_count: 1,
     amount_each: AmountEach.parse(80),
-    optional: false,
     instructions: null,
     created_at: T1,
     updated_at: T1,
@@ -223,9 +223,9 @@ export function storageTests(create: () => RecipesStorage): StorageTest[] {
       kind: "several_foods",
       category_id: null,
       name: TemplatePartName.parse("Garnish"),
-      pick_count: 2,
+      min_count: 1,
+      max_count: 2,
       amount_each: null,
-      optional: true,
       instructions: StepText.parse("Sprinkle over"),
     };
     const [rice, leaves] = [part(bowl, 0), part(salad, 0)];

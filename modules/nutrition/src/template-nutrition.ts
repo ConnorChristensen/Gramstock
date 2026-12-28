@@ -1,5 +1,6 @@
-// One bowl of a template (E12) as a range over the foods each part could take today: those in the house, or all it may
-// use when none is. An optional part with nothing in the house is left out. Worked out on each read.
+// One bowl of a template (E12) as a range over the foods each part could take today: those in the house, up to its
+// maximum, and any it allows for what is short of its minimum. Without stock, all it allows, to its maximum. Worked out
+// on each read.
 import type { Nutrition } from "@gramstock/nutrition-contract/api";
 import { GetTemplateNutritionInput } from "@gramstock/nutrition-contract/inputs";
 import type { PartShare, TemplateNutrition } from "@gramstock/nutrition-contract/inputs";
@@ -9,7 +10,7 @@ import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { FoodId } from "@gramstock/shared/ids";
 import { eachNutrient, rounded, roundedAll, roundedNumber } from "./calc/figures.ts";
 import { mergeAccuracy, widthOf } from "./calc/recipe.ts";
-import { bowlFigures } from "./calc/template.ts";
+import { bowlFigures, poolsOf } from "./calc/template.ts";
 import type { BowlPart } from "./calc/template.ts";
 import { viaRecipes } from "./recipes-access.ts";
 import { requireTracking } from "./settings.ts";
@@ -23,6 +24,8 @@ interface Filled extends BowlPart {
   readonly part: Part;
   readonly foods: readonly FoodId[];
   readonly in_stock: boolean;
+  /** The foods the figures are worked out over. */
+  readonly candidates: BowlPart["stocked"];
 }
 
 /** The range over what is known of several foods per 100, as a category's is. */
@@ -57,15 +60,24 @@ export function templateNutritionOperations(deps: TreeDependencies): Pick<Nutrit
         // In the house: what stock has enough of, or what can be made for it (E8).
         const there = new Set(house?.parts.find((other) => other.id === part.id)?.foods.flatMap((food) => (food.relies_on === null ? [] : [food.food_id])) ?? []);
         const stocked = allowed.filter((choice) => there.has(choice.food_id));
-        const taken = stocked.length > 0 ? stocked : part.optional && house !== null ? [] : allowed;
-        return {
-          part,
-          pick_count: part.pick_count,
-          optional: part.optional,
+        const linesOf = (choices: typeof allowed) => choices.map((choice) => ({ amount: (part.amount_each ?? choice.amount_each ?? 0) * times, figures: tree.figures(choice.food_id) }));
+        const first = house === null ? allowed : stocked;
+        const others = allowed.filter((choice) => !first.includes(choice));
+        const bowlPart: BowlPart = {
+          min_count: part.min_count,
+          max_count: part.max_count,
+          stocked: linesOf(first),
+          others: linesOf(others),
           stands_for: part.category_id ?? part.choices[0]?.food_id ?? fail({ code: "invalid_input", field: "parts", reason: "no_choices" }),
+        };
+        const used = poolsOf(bowlPart).map((pool) => pool.foods);
+        const taken = [...(used.includes(bowlPart.stocked) ? first : []), ...(used.includes(bowlPart.others) ? others : [])];
+        return {
+          ...bowlPart,
+          part,
           foods: taken.map((choice) => choice.food_id),
           in_stock: stocked.length > 0,
-          candidates: taken.map((choice) => ({ amount: (part.amount_each ?? choice.amount_each ?? 0) * times, figures: tree.figures(choice.food_id) })),
+          candidates: used.flat(),
         };
       });
       const bowl = bowlFigures(filled);

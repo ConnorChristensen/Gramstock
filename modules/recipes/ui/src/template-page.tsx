@@ -227,7 +227,7 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
                           <li className="text-muted-foreground">{t("part_none")}</li>
                         ) : (
                           <>
-                            <li className="text-muted-foreground">{t(part.optional ? "step_up_to_these" : "step_choose_these", { count: part.pick_count })}</li>
+                            <li className="text-muted-foreground">{theseRule(t, part)}</li>
                             {rows.filter((row) => !row.gone).map((row) => (
                               <Use key={row.id} amount={scaledText(row.need, row.measure, locale)}>
                                 <FoodButton id={row.id} name={row.name} chosen={chosen} onChoose={choose} className="max-w-full [overflow-wrap:anywhere]" />
@@ -306,11 +306,26 @@ function Multiplier(props: { t: RecipesMessages; locale: string; times: number; 
   );
 }
 
+/** How many foods a part takes, as its heading says it: "choose 2", "choose 1 to 3" or "up to 3, optional". */
+function headingRule(t: RecipesMessages, { min_count: min, max_count: max }: Part): string {
+  return min === 0 ? t("rule_up_to", { count: max }) : min === max ? t("rule_choose", { count: max }) : t("rule_between", { min, max });
+}
+
+/** The same after a category's name in a step. */
+function stepRule(t: RecipesMessages, { min_count: min, max_count: max }: Part): string {
+  return min === 0 ? t("step_up_to", { count: max }) : min === max ? t("step_choose", { count: max }) : t("step_between", { min, max });
+}
+
+/** The same above the foods of a part of several. */
+function theseRule(t: RecipesMessages, { min_count: min, max_count: max }: Part): string {
+  return min === 0 ? t("step_up_to_these", { count: max }) : min === max ? t("step_choose_these", { count: max }) : t("step_between_these", { min, max });
+}
+
 /** Whether the bowl can't do without this part and can't have it. */
 function isLacking(part: Part, rows: readonly Row[], missing: readonly string[] | null | undefined): boolean {
   const enough = rows.filter((row) => row.found !== null && row.found.relies_on !== null).length;
   // Null when there were too many combinations to try: then each part is judged by its own foods.
-  return !part.optional && (missing?.includes(part.id) ?? enough < part.pick_count);
+  return part.min_count > 0 && (missing?.includes(part.id) ?? enough < part.min_count);
 }
 
 /** A part's name, how many foods it takes and how many there are to choose from; red when the bowl can't do without it and can't have it. */
@@ -318,7 +333,7 @@ function PartHeading(props: { t: RecipesMessages; part: Part; name: string; rows
   const { t, part, rows } = props;
   const enough = rows.filter((row) => row.found !== null && row.found.relies_on !== null).length;
   const lacking = isLacking(part, rows, props.missing);
-  const rule = t(part.optional ? "rule_up_to" : "rule_choose", { count: part.pick_count });
+  const rule = headingRule(t, part);
   return (
     <tr>
       <th colSpan={2} scope="rowgroup" className="border-b bg-muted/60 px-4 py-2 text-start font-medium">
@@ -346,7 +361,7 @@ function SoloPart(props: { t: RecipesMessages; locale: string; part: Part; row: 
         <span className="flex items-center justify-between gap-x-3">
           <span className="min-w-0 [overflow-wrap:anywhere]">
             <FoodButton id={row.id} name={row.name} chosen={props.chosen} onChoose={props.onChoose} className="inline-flex max-w-full min-w-0 [overflow-wrap:anywhere]" />
-            {part.optional ? <span className="font-normal text-muted-foreground"> {t("rule_optional")}</span> : null}
+            {part.min_count === 0 ? <span className="font-normal text-muted-foreground"> {t("rule_optional")}</span> : null}
             {props.deleted ? <span className="block text-xs font-normal text-muted-foreground">{t("food_deleted")}</span> : null}
             {row.found === null || today === null ? null : <Notes t={t} locale={locale} row={row} found={row.found} today={today} inHeading />}
           </span>
@@ -427,11 +442,10 @@ function OneAmount(props: { t: RecipesMessages; locale: string; part: Part; name
   // A category can hold foods in grams and foods in millilitres.
   const amount = measures.size > 1 ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: need >= 10 ? 0 : 1 }).format(need)} ${t("unit_either")}` : scaledText(need, measure, locale);
   const food = part.kind === "one_food" ? part.choices[0]?.food_id : undefined;
-  const count = { count: part.pick_count };
   return (
     <Use amount={amount}>
       {food === undefined ? <span className="font-medium">{props.name}</span> : <FoodButton id={food} name={props.name} chosen={props.chosen} onChoose={props.onChoose} className="max-w-full font-medium [overflow-wrap:anywhere]" />}
-      <span className="text-muted-foreground">{food !== undefined ? (part.optional ? t("step_optional") : "") : part.optional ? t("step_up_to", count) : t("step_choose", count)}</span>
+      <span className="text-muted-foreground">{food !== undefined ? (part.min_count === 0 ? t("step_optional") : "") : stepRule(t, part)}</span>
       {props.deleted && food !== undefined ? <span className="block text-muted-foreground">{t("food_deleted")}</span> : null}
     </Use>
   );

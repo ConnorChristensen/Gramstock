@@ -132,12 +132,12 @@ export const TemplatePartRecord = z.object({
   category_id: FoodId.nullable(),
   /** Set for `several_foods` only: the others are called what their category or food is called now. */
   name: TemplatePartName.nullable(),
-  /** How many of its choices go in one bowl; always 1 for `one_food`. */
-  pick_count: z.int().min(1),
+  /** The fewest of its choices a bowl must have; 0 makes the part optional. */
+  min_count: z.int().min(0),
+  /** The most one bowl takes, of what is in the house; always 1 for `one_food`. It may be more than the part has choices. */
+  max_count: z.int().min(1),
   /** Null for `several_foods`, whose choices each have their own. */
   amount_each: AmountEach.nullable(),
-  /** Left out when none of its choices is in the house. */
-  optional: z.boolean(),
   /** What to do with it. It becomes a step of the meal's recipe (F14), so it has a step's limit. */
   instructions: StepText.nullable(),
   created_at: Timestamp,

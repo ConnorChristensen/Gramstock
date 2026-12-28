@@ -110,11 +110,14 @@ test("a recipe is per 100 g of its finished weight, and a category's width is ca
 
 test("a template's part takes the smallest, the largest and the mean of its foods (E12)", () => {
   const each = [20, 30, 70].map((energy) => ({ amount: 100, figures: figured(newId(FoodId), { energy_kcal: known(energy) }) }));
-  const part = { pick_count: 2, optional: false, candidates: each, stands_for: category };
+  const part = { min_count: 2, max_count: 2, stocked: each, others: [], stands_for: category };
   expect(partValue(part, "energy_kcal")).toEqual(known(50, 80, 100));
   const lacking = newId(FoodId);
   // Nothing is made up for the food without a value: it can only lower the least, and is named.
-  expect(partValue({ ...part, candidates: [...each.slice(0, 1), { amount: 100, figures: figured(lacking, {}) }] }, "energy_kcal")).toEqual({ status: "at_least", range: { min: 20, avg: 20, max: 20 }, missing: [lacking] });
-  expect(partValue({ ...part, candidates: [] }, "energy_kcal")).toEqual({ status: "unknown", missing: [category] });
-  expect(partValue({ ...part, candidates: [], optional: true }, "energy_kcal")).toEqual(known(0));
+  expect(partValue({ ...part, stocked: [...each.slice(0, 1), { amount: 100, figures: figured(lacking, {}) }] }, "energy_kcal")).toEqual({ status: "at_least", range: { min: 20, avg: 20, max: 20 }, missing: [lacking] });
+  expect(partValue({ ...part, stocked: [] }, "energy_kcal")).toEqual({ status: "unknown", missing: [category] });
+  expect(partValue({ ...part, stocked: [], min_count: 0 }, "energy_kcal")).toEqual(known(0));
+  // Up to the maximum of what is in the house; short of the minimum, the rest is any other food it allows.
+  expect(partValue({ ...part, min_count: 0, max_count: 3, stocked: each.slice(0, 1) }, "energy_kcal")).toEqual(known(20));
+  expect(partValue({ ...part, max_count: 3, stocked: each.slice(0, 1), others: each.slice(1) }, "energy_kcal")).toEqual(known(50, 70, 90));
 });

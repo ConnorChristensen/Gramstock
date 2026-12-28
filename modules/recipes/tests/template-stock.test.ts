@@ -15,8 +15,8 @@ import type { Fixture } from "./support.ts";
 type Allowed = readonly (readonly [FoodId, number])[];
 
 /** A part of several foods, each with its own amount. */
-function part(allowed: Allowed, options: { pick_count?: number; optional?: boolean } = {}): TemplatePartInput & { id: RecipeTemplatePartId } {
-  return { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Test Part", pick_count: 1, choices: allowed.map(([food_id, amount_each]) => ({ food_id, amount_each })), ...options };
+function part(allowed: Allowed, options: { min_count?: number; max_count?: number } = {}): TemplatePartInput & { id: RecipeTemplatePartId } {
+  return { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Test Part", min_count: 1, max_count: 1, choices: allowed.map(([food_id, amount_each]) => ({ food_id, amount_each })), ...options };
 }
 
 async function template(fixture: Fixture, ...parts: (TemplatePartInput & { id: RecipeTemplatePartId })[]) {
@@ -116,7 +116,7 @@ test("a category and a product in it don't fill two places of one part", async (
   const spinach = fixture.catalog.product("Test Spinach");
   const greens = fixture.catalog.category("Test Greens", [spinach]);
   fixture.stock.put(spinach, 500);
-  const both = part([[spinach, 80], [greens, 80]], { pick_count: 2 });
+  const both = part([[spinach, 80], [greens, 80]], { min_count: 2, max_count: 2 });
   const { check, listed } = await template(fixture, both);
   expect((await check()).missing).toEqual([both.id]);
   expect(await listed()).toEqual([both.id]);
@@ -145,10 +145,10 @@ test("a food never stocked and a dish that can be made count; a dish in a loop h
   expect((await check()).missing).toEqual((await listed()) ?? null);
 });
 
-test("an optional part is said, but never missing", async () => {
+test("a part with a minimum of 0 is said, but never missing", async () => {
   const fixture = newFixture();
   const seeds = fixture.catalog.product("Test Seeds");
-  const { check } = await template(fixture, part([[seeds, 5]], { optional: true }));
+  const { check } = await template(fixture, part([[seeds, 5]], { min_count: 0 }));
   expect(await check()).toMatchObject({ missing: [], parts: [{ foods: [{ food_id: seeds, in_stock: 0, relies_on: null }] }] });
 });
 

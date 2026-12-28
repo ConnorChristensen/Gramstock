@@ -203,7 +203,7 @@ test("shows a recipe's and a template's nutrition as ranges, naming what has no 
   await recipes.createTemplate({
     id: template_id,
     name: uniqueName("Bowl"),
-    parts: [{ id: newId(RecipeTemplatePartId), kind: "category", category_id: category, choices: [{ food_id: category }], pick_count: 1, amount_each: 50, optional: false, instructions: null }],
+    parts: [{ id: newId(RecipeTemplatePartId), kind: "category", category_id: category, choices: [{ food_id: category }], min_count: 1, max_count: 1, amount_each: 50, instructions: null }],
   });
   await page.goto(`/recipes/templates/${template_id}`);
   await expect(card).toContainText(t("template_per", { times: "1" }));

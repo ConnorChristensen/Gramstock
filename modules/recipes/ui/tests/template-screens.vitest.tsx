@@ -54,7 +54,7 @@ const partId = uuid(20);
 const stored = (choice: string) => ({
   template: { id: BOWL, name: "Test Bowl", archived_at: null, ...made },
   parts: [
-    { id: partId, template_id: BOWL, position: 0, kind: "category", category_id: RICE, name: null, pick_count: 1, amount_each: 80, optional: false, instructions: "Cook it.", ...made, choices: [{ part_id: partId, food_id: choice, amount_each: null, ...made }] },
+    { id: partId, template_id: BOWL, position: 0, kind: "category", category_id: RICE, name: null, min_count: 1, max_count: 1, amount_each: 80, instructions: "Cook it.", ...made, choices: [{ part_id: partId, food_id: choice, amount_each: null, ...made }] },
   ],
   deleted_food_ids: choice === GONE ? [GONE] : [],
   last_cooked_at: null,
@@ -165,19 +165,32 @@ test("a part from a category offers what is directly inside it, and takes added 
   await user.click(within(part).getByRole("button", { name: "Remove Test Soy" }));
   expect(within(part).getByText("Grams each")).toBeTruthy();
 
-  await user.click(within(part).getByRole("button", { name: "One more for Test Rice" }));
-  await user.click(within(part).getByRole("button", { name: "One more for Test Rice" }));
+  const step = (name: string) => within(part).getByRole<HTMLButtonElement>("button", { name });
+  const box = (name: string) => within(part).getByRole<HTMLInputElement>("textbox", { name });
   await user.type(textbox("Grams each"), "80");
-  expect(said()).toContain("Test Rice: allow at least 3 foods, or lower how many.");
-  await user.click(within(part).getByRole("button", { name: "One less for Test Rice" }));
-  await user.click(within(part).getByRole("checkbox", { name: "Optional" }));
-  expect(within(part).getByText("Up to")).toBeTruthy();
+  expect(within(part).getByText("Each bowl gets 1 of these.")).toBeTruthy();
+  await user.click(step("Maximum for Test Rice, one more"));
+  expect(within(part).getByText("Each bowl gets 1 to 2 of these.")).toBeTruthy();
+  // The buttons go no higher than the foods allowed.
+  expect(step("Maximum for Test Rice, one more").disabled).toBe(true);
+  // A typed maximum may be higher; a minimum may not.
+  await user.clear(box("Maximum for Test Rice"));
+  await user.type(box("Maximum for Test Rice"), "3");
+  expect(within(part).getByText("Each bowl gets 1 to 3 of these. Only 2 are allowed now.")).toBeTruthy();
+  await user.clear(box("Minimum for Test Rice"));
+  await user.type(box("Minimum for Test Rice"), "3");
+  expect(within(part).getByText("Only 2 foods are allowed, so the minimum can’t be 3.")).toBeTruthy();
+  await user.clear(box("Minimum for Test Rice"));
+  await user.type(box("Minimum for Test Rice"), "0");
+  expect(within(part).getByText("Each bowl gets up to 3 of these, or none. Only 2 are allowed now.")).toBeTruthy();
+  await user.clear(box("Maximum for Test Rice"));
+  await user.type(box("Maximum for Test Rice"), "2");
   await user.type(textbox("What to do with Test Rice"), "Cook it.");
   await user.click(button("Save"));
 
   await waitFor(() => { expect(done).toHaveLength(1); });
   expect(host.writes()).toMatchObject([
-    { path: "createTemplate", input: { name: "Test Bowl", parts: [{ kind: "category", category_id: RICE, pick_count: 2, amount_each: 80, optional: true, instructions: "Cook it.", choices: [{ food_id: BASMATI }, { food_id: SAUCE_DISH }] }] } },
+    { path: "createTemplate", input: { name: "Test Bowl", parts: [{ kind: "category", category_id: RICE, min_count: 0, max_count: 2, amount_each: 80, instructions: "Cook it.", choices: [{ food_id: BASMATI }, { food_id: SAUCE_DISH }] }] } },
   ]);
 });
 
@@ -230,7 +243,7 @@ test("a part of several foods has a name and an amount on each", async () => {
 
   await waitFor(() => { expect(done).toHaveLength(1); });
   expect(host.writes()).toMatchObject([
-    { input: { parts: [{ kind: "several_foods", name: "Garnish", pick_count: 1, choices: [{ food_id: SEEDS, amount_each: 5 }, { food_id: SOY, amount_each: 10 }] }] } },
+    { input: { parts: [{ kind: "several_foods", name: "Garnish", min_count: 1, max_count: 1, choices: [{ food_id: SEEDS, amount_each: 5 }, { food_id: SOY, amount_each: 10 }] }] } },
   ]);
 });
 

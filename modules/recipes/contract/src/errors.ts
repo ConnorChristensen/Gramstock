@@ -61,8 +61,8 @@ export const RecipesError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("template_archived"), template_id: RecipeTemplateId }),
   /** E12: a template has at least one part. */
   z.object({ code: z.literal("no_parts") }),
-  /** E12: a part allows fewer foods than go in one bowl. */
-  z.object({ code: z.literal("too_few_choices"), part_id: RecipeTemplatePartId, pick_count: z.int(), choices: z.int() }),
+  /** E12: a part allows no food, or fewer than a bowl must have. */
+  z.object({ code: z.literal("too_few_choices"), part_id: RecipeTemplatePartId, min_count: z.int(), choices: z.int() }),
   /** E12: a part names the same food twice. */
   z.object({ code: z.literal("food_twice_in_part"), part_id: RecipeTemplatePartId, food_id: FoodId }),
   /** E12: a part's foods are ticked from a food that is a product. */

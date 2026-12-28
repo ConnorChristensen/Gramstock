@@ -203,7 +203,7 @@ export type RecipeCookability = z.infer<typeof RecipeCookability>;
 export const TemplateCookability = z.object({
   template_id: RecipeTemplateId,
   /**
-   * The parts that can't be filled, in the template's order, optional ones left out; none means cookable now.
+   * The parts that can't be filled, in the template's order, those with a minimum of 0 left out; none means cookable now.
    * Null when there are too many combinations of foods to work out.
    */
   missing: z.array(RecipeTemplatePartId).nullable(),
@@ -406,12 +406,11 @@ export type UndoCheck = z.infer<typeof UndoCheck>;
 /** What every kind of part has. */
 const partFields = {
   id: RecipeTemplatePartId,
-  /** Left out when none of its foods is in the house. */
-  optional: z.boolean().default(false),
   /** What to do with it ("Fry it and lay it on top"). */
   instructions: StepText.nullable().default(null),
 };
-const pickCount = z.int().min(1);
+/** The fewest foods a bowl must have, and the most it takes, which is no less (E12). */
+const counts = { min_count: z.int().min(0).max(200), max_count: z.int().min(1).max(200) };
 const choicesOf = <Choice extends z.ZodType>(choice: Choice) => z.array(choice).max(200);
 
 /**
@@ -425,17 +424,18 @@ export const TemplatePartInput = z.discriminatedUnion("kind", [
     ...partFields,
     /** The category the foods are ticked from. */
     category_id: FoodId,
-    pick_count: pickCount,
+    ...counts,
     amount_each: AmountEach,
     /** The ticked foods, and any added to them: products, categories or recipes' dishes. */
     choices: choicesOf(z.strictObject({ food_id: FoodId })),
   }),
-  z.strictObject({ kind: z.literal("one_food"), ...partFields, food_id: FoodId, amount_each: AmountEach }),
+  /** Its maximum is always 1, so only the minimum is sent: 0 makes it optional. */
+  z.strictObject({ kind: z.literal("one_food"), ...partFields, food_id: FoodId, amount_each: AmountEach, min_count: z.union([z.literal(0), z.literal(1)]).default(1) }),
   z.strictObject({
     kind: z.literal("several_foods"),
     ...partFields,
     name: TemplatePartName,
-    pick_count: pickCount,
+    ...counts,
     choices: choicesOf(z.strictObject({ food_id: FoodId, amount_each: AmountEach })),
   }),
 ]);
@@ -551,8 +551,8 @@ export const BowlChoice = z.object({
 });
 export type BowlChoice = z.infer<typeof BowlChoice>;
 
-export const BowlPartView = TemplatePartRecord.pick({ id: true, kind: true, category_id: true, name: true, pick_count: true, optional: true }).extend({
-  /** The foods it was filled with, best first: fewer than `pick_count` for an optional part, or when too few of its foods are left in the food list. */
+export const BowlPartView = TemplatePartRecord.pick({ id: true, kind: true, category_id: true, name: true, min_count: true, max_count: true }).extend({
+  /** The foods it was filled with, best first: from `min_count` to `max_count`, and fewer only when too few of its foods are left in the food list. */
   picks: z.array(FoodId),
   /** Everything it may use, best first. */
   choices: z.array(BowlChoice),

@@ -24,18 +24,19 @@ async function bowl(fixture: Fixture) {
     kind: "category" as const,
     id: newId(RecipeTemplatePartId),
     category_id: foods.rices,
-    pick_count: 1,
+    min_count: 1,
+    max_count: 1,
     amount_each: 80,
     instructions: " Cook the rice. ",
     choices: [{ food_id: foods.basmati }, { food_id: foods.sushi }],
   };
-  const egg = { kind: "one_food" as const, id: newId(RecipeTemplatePartId), food_id: foods.eggs, amount_each: 60, optional: true };
+  const egg = { kind: "one_food" as const, id: newId(RecipeTemplatePartId), food_id: foods.eggs, amount_each: 60, min_count: 0 as const };
   const garnish = {
     kind: "several_foods" as const,
     id: newId(RecipeTemplatePartId),
     name: "Garnish",
-    pick_count: 2,
-    optional: true,
+    min_count: 0,
+    max_count: 2,
     choices: [{ food_id: foods.soy, amount_each: 5 }, { food_id: foods.sauce, amount_each: 30 }],
   };
   const input: CreateTemplateInput & { id: RecipeTemplateId } = { id: newId(RecipeTemplateId), name: "Test Rice Bowl", parts: [rice, egg, garnish] };
@@ -54,9 +55,9 @@ test("a template of all three kinds is read back as it was sent, and changes not
   const view = await fixture.recipes.createTemplate(fixture.home, input);
   expect<string>(view.template.name).toBe("Test Rice Bowl");
   expect(view.parts).toMatchObject([
-    { id: rice.id, position: 0, kind: "category", category_id: foods.rices, name: null, pick_count: 1, amount_each: 80, optional: false, instructions: "Cook the rice." },
-    { id: egg.id, position: 1, kind: "one_food", category_id: null, name: null, pick_count: 1, amount_each: 60, optional: true, instructions: null },
-    { id: garnish.id, position: 2, kind: "several_foods", category_id: null, name: "Garnish", pick_count: 2, amount_each: null, optional: true, instructions: null },
+    { id: rice.id, position: 0, kind: "category", category_id: foods.rices, name: null, min_count: 1, max_count: 1, amount_each: 80, instructions: "Cook the rice." },
+    { id: egg.id, position: 1, kind: "one_food", category_id: null, name: null, min_count: 0, max_count: 1, amount_each: 60, instructions: null },
+    { id: garnish.id, position: 2, kind: "several_foods", category_id: null, name: "Garnish", min_count: 0, max_count: 2, amount_each: null, instructions: null },
   ]);
   const choices = view.parts.map((part) => new Map(part.choices.map((choice) => [choice.food_id, choice.amount_each === null ? null : Number(choice.amount_each)])));
   expect(choices).toEqual([
@@ -83,9 +84,12 @@ test("what can't be saved is refused, and nothing is made", async () => {
   expect(await refusal(() => fixture.recipes.createTemplate(fixture.home, { ...input, name: " " }))).toMatchObject({ code: "invalid_input", field: "name" });
   expect(await refused([{ ...garnish, name: " " }])).toMatchObject({ code: "invalid_input", field: "parts.0.name" });
 
-  expect(await refused([{ ...rice, pick_count: 0 }])).toMatchObject({ code: "invalid_input", field: "parts.0.pick_count" });
-  expect(await refused([{ ...rice, pick_count: 3 }])).toEqual({ code: "too_few_choices", part_id: rice.id, pick_count: 3, choices: 2 });
-  expect(await refused([{ ...garnish, choices: [] }])).toEqual({ code: "too_few_choices", part_id: garnish.id, pick_count: 2, choices: 0 });
+  expect(await refused([{ ...rice, min_count: -1 }])).toMatchObject({ code: "invalid_input", field: "parts.0.min_count" });
+  expect(await refused([{ ...rice, max_count: 0 }])).toMatchObject({ code: "invalid_input", field: "parts.0.max_count" });
+  expect(await refused([{ ...garnish, min_count: 2, max_count: 1 }])).toEqual({ code: "invalid_input", field: "parts.0.max_count", reason: "below_minimum" });
+  expect(await refused([{ ...rice, min_count: 3, max_count: 3 }])).toEqual({ code: "too_few_choices", part_id: rice.id, min_count: 3, choices: 2 });
+  // A minimum of 0 still needs something to pick from.
+  expect(await refused([{ ...garnish, choices: [] }])).toEqual({ code: "too_few_choices", part_id: garnish.id, min_count: 0, choices: 0 });
   for (const amount_each of [0, -5, 2.5]) {
     expect(await refused([egg, { ...rice, amount_each }])).toMatchObject({ code: "invalid_input", field: "parts.1.amount_each" });
     expect(await refused([{ ...garnish, choices: [{ food_id: foods.soy, amount_each }] }])).toMatchObject({ code: "invalid_input", field: "parts.0.choices.0.amount_each" });
@@ -107,7 +111,7 @@ test("a field of another kind of part is refused, not dropped", async () => {
   const wrong = [
     { ...rice, name: "Base" },
     { ...rice, choices: [{ food_id: foods.sushi, amount_each: 5 }] },
-    { ...egg, pick_count: 2 },
+    { ...egg, max_count: 1 },
     { ...garnish, amount_each: 10 },
     { ...garnish, category_id: foods.rices },
   ];

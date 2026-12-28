@@ -61,8 +61,13 @@ function checkParts(parts: readonly TemplatePartCommand[]): void {
       }
       foods.add(food_id);
     }
-    if (part.kind !== "one_food" && foods.size < part.pick_count) {
-      fail({ code: "too_few_choices", part_id: part.id, pick_count: part.pick_count, choices: foods.size });
+    if (part.kind !== "one_food") {
+      if (part.max_count < part.min_count) {
+        fail({ code: "invalid_input", field: `parts.${String(index)}.max_count`, reason: "below_minimum" });
+      }
+      if (foods.size < Math.max(1, part.min_count)) {
+        fail({ code: "too_few_choices", part_id: part.id, min_count: part.min_count, choices: foods.size });
+      }
     }
   }
 }
@@ -94,9 +99,9 @@ function rowsFor(id: RecipeTemplateId, sent: readonly TemplatePartCommand[], sta
       kind: part.kind,
       category_id: part.kind === "category" ? part.category_id : null,
       name: part.kind === "several_foods" ? part.name : null,
-      pick_count: part.kind === "one_food" ? 1 : part.pick_count,
+      min_count: part.min_count,
+      max_count: part.kind === "one_food" ? 1 : part.max_count,
       amount_each: part.kind === "several_foods" ? null : part.amount_each,
-      optional: part.optional,
       instructions: part.instructions,
       ...times,
     })),
@@ -144,7 +149,7 @@ function choiceKey(choice: TemplateChoiceRecord): string {
 function typed({ template, parts, choices }: Contents): string {
   return JSON.stringify([
     template.name,
-    parts.map((part) => [part.id, part.kind, part.category_id, part.name, part.pick_count, part.amount_each, part.optional, part.instructions]),
+    parts.map((part) => [part.id, part.kind, part.category_id, part.name, part.min_count, part.max_count, part.amount_each, part.instructions]),
     choices.map((choice) => [choiceKey(choice), choice.amount_each]).sort(([a], [b]) => (String(a) < String(b) ? -1 : 1)),
   ]);
 }
@@ -206,14 +211,14 @@ export function timesEach(each: number, times: number): Grams {
   return positiveGrams(Number((each * times).toFixed(3)), "times");
 }
 
-/** E8: the parts a bowl can't do without, with one person's amount of each food, or that many times it. */
+/** E8: the parts a bowl can't do without, each to its minimum, with one person's amount of each food, or that many times it. */
 export function partsToFill({ parts, choices }: Contents, times = 1): PartToFill[] {
   const byPart = choicesByPart(choices);
   return parts
-    .filter((part) => !part.optional)
+    .filter((part) => part.min_count > 0)
     .map((part) => ({
       id: part.id,
-      picks: part.pick_count,
+      picks: part.min_count,
       choices: (byPart.get(part.id) ?? []).flatMap((choice) => {
         // A part of several foods has an amount on each, the others one for the part.
         const each = choice.amount_each ?? part.amount_each;

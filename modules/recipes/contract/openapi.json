@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.17.0"
+    "version": "0.18.0"
   },
   "servers": [
     {
@@ -1272,7 +1272,7 @@
                 "type": "string",
                 "format": "uuid"
               },
-              "pick_count": {
+              "min_count": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
@@ -1286,7 +1286,7 @@
             "required": [
               "code",
               "part_id",
-              "pick_count",
+              "min_count",
               "choices"
             ]
           },
@@ -7169,10 +7169,6 @@
                               "type": "string",
                               "format": "uuid"
                             },
-                            "optional": {
-                              "type": "boolean",
-                              "default": false
-                            },
                             "instructions": {
                               "anyOf": [
                                 {
@@ -7188,10 +7184,15 @@
                               "type": "string",
                               "format": "uuid"
                             },
-                            "pick_count": {
+                            "min_count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 200
+                            },
+                            "max_count": {
                               "type": "integer",
                               "minimum": 1,
-                              "maximum": 9007199254740991
+                              "maximum": 200
                             },
                             "amount_each": {
                               "type": "integer",
@@ -7220,7 +7221,8 @@
                             "kind",
                             "id",
                             "category_id",
-                            "pick_count",
+                            "min_count",
+                            "max_count",
                             "amount_each",
                             "choices"
                           ],
@@ -7235,10 +7237,6 @@
                             "id": {
                               "type": "string",
                               "format": "uuid"
-                            },
-                            "optional": {
-                              "type": "boolean",
-                              "default": false
                             },
                             "instructions": {
                               "anyOf": [
@@ -7259,6 +7257,17 @@
                               "type": "integer",
                               "minimum": 1,
                               "maximum": 1000000000
+                            },
+                            "min_count": {
+                              "anyOf": [
+                                {
+                                  "const": 0
+                                },
+                                {
+                                  "const": 1
+                                }
+                              ],
+                              "default": 1
                             }
                           },
                           "required": [
@@ -7279,10 +7288,6 @@
                               "type": "string",
                               "format": "uuid"
                             },
-                            "optional": {
-                              "type": "boolean",
-                              "default": false
-                            },
                             "instructions": {
                               "anyOf": [
                                 {
@@ -7297,10 +7302,15 @@
                             "name": {
                               "type": "string"
                             },
-                            "pick_count": {
+                            "min_count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 200
+                            },
+                            "max_count": {
                               "type": "integer",
                               "minimum": 1,
-                              "maximum": 9007199254740991
+                              "maximum": 200
                             },
                             "choices": {
                               "type": "array",
@@ -7330,7 +7340,8 @@
                             "kind",
                             "id",
                             "name",
-                            "pick_count",
+                            "min_count",
+                            "max_count",
                             "choices"
                           ],
                           "additionalProperties": false
@@ -7445,7 +7456,12 @@
                               }
                             ]
                           },
-                          "pick_count": {
+                          "min_count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "max_count": {
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 9007199254740991
@@ -7461,9 +7477,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "optional": {
-                            "type": "boolean"
                           },
                           "instructions": {
                             "anyOf": [
@@ -7536,9 +7549,9 @@
                           "kind",
                           "category_id",
                           "name",
-                          "pick_count",
+                          "min_count",
+                          "max_count",
                           "amount_each",
-                          "optional",
                           "instructions",
                           "created_at",
                           "updated_at",
@@ -7997,7 +8010,12 @@
                                 }
                               ]
                             },
-                            "pick_count": {
+                            "min_count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "max_count": {
                               "type": "integer",
                               "minimum": 1,
                               "maximum": 9007199254740991
@@ -8013,9 +8031,6 @@
                                   "type": "null"
                                 }
                               ]
-                            },
-                            "optional": {
-                              "type": "boolean"
                             },
                             "instructions": {
                               "anyOf": [
@@ -8088,9 +8103,9 @@
                             "kind",
                             "category_id",
                             "name",
-                            "pick_count",
+                            "min_count",
+                            "max_count",
                             "amount_each",
-                            "optional",
                             "instructions",
                             "created_at",
                             "updated_at",
@@ -8493,10 +8508,6 @@
                               "type": "string",
                               "format": "uuid"
                             },
-                            "optional": {
-                              "type": "boolean",
-                              "default": false
-                            },
                             "instructions": {
                               "anyOf": [
                                 {
@@ -8512,10 +8523,15 @@
                               "type": "string",
                               "format": "uuid"
                             },
-                            "pick_count": {
+                            "min_count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 200
+                            },
+                            "max_count": {
                               "type": "integer",
                               "minimum": 1,
-                              "maximum": 9007199254740991
+                              "maximum": 200
                             },
                             "amount_each": {
                               "type": "integer",
@@ -8544,7 +8560,8 @@
                             "kind",
                             "id",
                             "category_id",
-                            "pick_count",
+                            "min_count",
+                            "max_count",
                             "amount_each",
                             "choices"
                           ],
@@ -8559,10 +8576,6 @@
                             "id": {
                               "type": "string",
                               "format": "uuid"
-                            },
-                            "optional": {
-                              "type": "boolean",
-                              "default": false
                             },
                             "instructions": {
                               "anyOf": [
@@ -8583,6 +8596,17 @@
                               "type": "integer",
                               "minimum": 1,
                               "maximum": 1000000000
+                            },
+                            "min_count": {
+                              "anyOf": [
+                                {
+                                  "const": 0
+                                },
+                                {
+                                  "const": 1
+                                }
+                              ],
+                              "default": 1
                             }
                           },
                           "required": [
@@ -8603,10 +8627,6 @@
                               "type": "string",
                               "format": "uuid"
                             },
-                            "optional": {
-                              "type": "boolean",
-                              "default": false
-                            },
                             "instructions": {
                               "anyOf": [
                                 {
@@ -8621,10 +8641,15 @@
                             "name": {
                               "type": "string"
                             },
-                            "pick_count": {
+                            "min_count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 200
+                            },
+                            "max_count": {
                               "type": "integer",
                               "minimum": 1,
-                              "maximum": 9007199254740991
+                              "maximum": 200
                             },
                             "choices": {
                               "type": "array",
@@ -8654,7 +8679,8 @@
                             "kind",
                             "id",
                             "name",
-                            "pick_count",
+                            "min_count",
+                            "max_count",
                             "choices"
                           ],
                           "additionalProperties": false
@@ -8769,7 +8795,12 @@
                               }
                             ]
                           },
-                          "pick_count": {
+                          "min_count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "max_count": {
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 9007199254740991
@@ -8785,9 +8816,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "optional": {
-                            "type": "boolean"
                           },
                           "instructions": {
                             "anyOf": [
@@ -8860,9 +8888,9 @@
                           "kind",
                           "category_id",
                           "name",
-                          "pick_count",
+                          "min_count",
+                          "max_count",
                           "amount_each",
-                          "optional",
                           "instructions",
                           "created_at",
                           "updated_at",
@@ -9330,7 +9358,12 @@
                               }
                             ]
                           },
-                          "pick_count": {
+                          "min_count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "max_count": {
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 9007199254740991
@@ -9346,9 +9379,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "optional": {
-                            "type": "boolean"
                           },
                           "instructions": {
                             "anyOf": [
@@ -9421,9 +9451,9 @@
                           "kind",
                           "category_id",
                           "name",
-                          "pick_count",
+                          "min_count",
+                          "max_count",
                           "amount_each",
-                          "optional",
                           "instructions",
                           "created_at",
                           "updated_at",
@@ -9893,7 +9923,12 @@
                               }
                             ]
                           },
-                          "pick_count": {
+                          "min_count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "max_count": {
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 9007199254740991
@@ -9909,9 +9944,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "optional": {
-                            "type": "boolean"
                           },
                           "instructions": {
                             "anyOf": [
@@ -9984,9 +10016,9 @@
                           "kind",
                           "category_id",
                           "name",
-                          "pick_count",
+                          "min_count",
+                          "max_count",
                           "amount_each",
-                          "optional",
                           "instructions",
                           "created_at",
                           "updated_at",

@@ -43,13 +43,13 @@ const FOODS = [
 ];
 
 const part = (id: number, kind: string, more: object, foods: readonly (readonly [string | undefined, number | null])[]) => ({
-  id: uuid(id), template_id: BOWL, position: id - 20, kind, category_id: null, name: null, pick_count: 1, amount_each: null, optional: false, instructions: null, ...made, ...more,
+  id: uuid(id), template_id: BOWL, position: id - 20, kind, category_id: null, name: null, min_count: 1, max_count: 1, amount_each: null, instructions: null, ...made, ...more,
   choices: foods.map(([food_id, amount_each]) => ({ part_id: uuid(id), food_id, amount_each, ...made })),
 });
 const PARTS = [
   part(20, "category", { category_id: RICE, amount_each: 80, instructions: "Cook the rice." }, [[BASMATI, null], [BROWN, null], [OLD, null], [GONE, null]]),
-  part(21, "several_foods", { name: "Test Extras", pick_count: 3, optional: true }, [[WATER, 200], [SAUCE, 30], [SEEDS, 5], [FROZEN, 80], [SOY, 7]]),
-  part(22, "one_food", { amount_each: 60, optional: true }, [[EGGS, null]]),
+  part(21, "several_foods", { name: "Test Extras", min_count: 0, max_count: 3 }, [[WATER, 200], [SAUCE, 30], [SEEDS, 5], [FROZEN, 80], [SOY, 7]]),
+  part(22, "one_food", { amount_each: 60, min_count: 0 }, [[EGGS, null]]),
   part(23, "several_foods", { name: "Test Garnish" }, [[SOY, 7]]),
 ];
 

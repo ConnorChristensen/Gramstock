@@ -27,9 +27,10 @@ export interface Part {
   readonly categoryId: FoodId | null;
   /** Typed for a part of several foods only; the others are called what their category or food is. */
   readonly name: string;
-  readonly pickCount: number;
+  /** How many go in one bowl, as typed: the fewest and the most. A part of one food has 1 as its maximum. */
+  readonly min: string;
+  readonly max: string;
   readonly amount: string;
-  readonly optional: boolean;
   readonly instructions: string;
   /** For a category, the ticked foods and those added to them; for one food, that food. */
   readonly choices: readonly Choice[];
@@ -45,7 +46,7 @@ export function emptyTemplate(): TemplateDraft {
 }
 
 export function newPart(kind: PartKind): Part {
-  return { id: newId(RecipeTemplatePartId), kind, categoryId: null, name: "", pickCount: 1, amount: "", optional: false, instructions: "", choices: [] };
+  return { id: newId(RecipeTemplatePartId), kind, categoryId: null, name: "", min: "1", max: "1", amount: "", instructions: "", choices: [] };
 }
 
 const amountText = (amount: number | null): string => (amount === null ? "" : String(amount));
@@ -58,9 +59,9 @@ export function draftOfTemplate(view: TemplateView): TemplateDraft {
       kind: part.kind,
       categoryId: part.category_id,
       name: part.name ?? "",
-      pickCount: part.pick_count,
+      min: String(part.min_count),
+      max: String(part.max_count),
       amount: amountText(part.amount_each),
-      optional: part.optional,
       instructions: part.instructions ?? "",
       choices: part.choices.map((choice) => ({ foodId: choice.food_id, amount: amountText(choice.amount_each) })),
     })),
@@ -141,8 +142,8 @@ export function unitsOf(measures: readonly Measure[]): "g" | "ml" | "mixed" {
 export type TemplateProblem =
   | { readonly at: "name"; readonly code: "name_required" | "name_too_long" }
   | { readonly at: "template"; readonly code: "no_parts" }
-  | { readonly at: "part"; readonly partId: RecipeTemplatePartId; readonly number: number; readonly code: "category_required" | "category_archived" | "food_required" | "part_name_required" | "part_name_too_long" | "amount_invalid" | "instructions_too_long" | "too_many_choices" }
-  | { readonly at: "part"; readonly partId: RecipeTemplatePartId; readonly number: number; readonly code: "too_few_choices"; readonly pickCount: number }
+  | { readonly at: "part"; readonly partId: RecipeTemplatePartId; readonly number: number; readonly code: "category_required" | "category_archived" | "food_required" | "part_name_required" | "part_name_too_long" | "min_invalid" | "max_invalid" | "min_above_max" | "amount_invalid" | "instructions_too_long" | "too_many_choices" }
+  | { readonly at: "part"; readonly partId: RecipeTemplatePartId; readonly number: number; readonly code: "too_few_choices"; readonly count: number }
   | { readonly at: "part"; readonly partId: RecipeTemplatePartId; readonly number: number; readonly code: "choice_amount_invalid" | "food_archived"; readonly foodId: FoodId };
 
 export type TemplateContents = { readonly name: string; readonly parts: TemplatePartInput[] };
@@ -159,6 +160,27 @@ function amountOf(text: string): number | null {
   }
   const value = Number(trimmed);
   return value > 0 && value <= MAX_AMOUNT ? value : null;
+}
+
+export interface Counts {
+  /** Null when the box holds no whole number in range. */
+  readonly min: number | null;
+  readonly max: number | null;
+  readonly problem: "min_invalid" | "max_invalid" | "min_above_max" | null;
+}
+
+function countOf(text: string, least: number): number | null {
+  const trimmed = text.trim();
+  const value = /^\d{1,4}$/u.test(trimmed) ? Number(trimmed) : null;
+  return value !== null && value >= least && value <= MAX_CHOICES ? value : null;
+}
+
+/** A part's minimum and maximum, and what is wrong with them by themselves. */
+export function countsOf(part: Pick<Part, "min" | "max">): Counts {
+  const min = countOf(part.min, 0);
+  const max = countOf(part.max, 1);
+  const problem = min === null ? "min_invalid" : max === null ? "max_invalid" : min > max ? "min_above_max" : null;
+  return { min, max, problem };
 }
 
 /** `archived` are the foods that were deleted from the food list. */
@@ -183,14 +205,18 @@ export function readTemplate(draft: TemplateDraft, archived: ReadonlySet<FoodId>
     } else if (part.kind === "several_foods" && partName.length > MAX_PART_NAME) {
       problems.push({ ...where, code: "part_name_too_long" });
     }
+    const counts = countsOf(part);
+    if (counts.problem !== null) {
+      problems.push({ ...where, code: counts.problem });
+    }
     if (part.kind === "category" && part.categoryId === null) {
       problems.push({ ...where, code: "category_required" });
     } else if (part.kind === "category" && part.categoryId !== null && archived.has(part.categoryId)) {
       problems.push({ ...where, code: "category_archived" });
     } else if (part.kind === "one_food" && part.choices.length === 0) {
       problems.push({ ...where, code: "food_required" });
-    } else if (part.kind !== "one_food" && part.choices.length < part.pickCount) {
-      problems.push({ ...where, code: "too_few_choices", pickCount: part.pickCount });
+    } else if (part.kind !== "one_food" && part.choices.length < Math.max(1, counts.min ?? 0)) {
+      problems.push({ ...where, code: "too_few_choices", count: Math.max(1, counts.min ?? 0) });
     }
     if (part.choices.length > MAX_CHOICES) {
       problems.push({ ...where, code: "too_many_choices" });
@@ -219,17 +245,18 @@ export function readTemplate(draft: TemplateDraft, archived: ReadonlySet<FoodId>
     if (instructions.length > MAX_INSTRUCTIONS) {
       problems.push({ ...where, code: "instructions_too_long" });
     }
-    if (problems.length > before) {
+    const { min, max } = counts;
+    if (problems.length > before || min === null || max === null) {
       continue;
     }
-    const shared = { id: part.id, optional: part.optional, instructions: instructions === "" ? null : instructions };
+    const shared = { id: part.id, instructions: instructions === "" ? null : instructions };
     const [first] = part.choices;
     if (part.kind === "category" && part.categoryId !== null && amount !== null) {
-      parts.push({ ...shared, kind: "category", category_id: part.categoryId, pick_count: part.pickCount, amount_each: amount, choices: part.choices.map((choice) => ({ food_id: choice.foodId })) });
+      parts.push({ ...shared, kind: "category", category_id: part.categoryId, min_count: min, max_count: max, amount_each: amount, choices: part.choices.map((choice) => ({ food_id: choice.foodId })) });
     } else if (part.kind === "one_food" && first !== undefined && amount !== null) {
-      parts.push({ ...shared, kind: "one_food", food_id: first.foodId, amount_each: amount });
+      parts.push({ ...shared, kind: "one_food", food_id: first.foodId, amount_each: amount, min_count: min === 0 ? 0 : 1 });
     } else if (part.kind === "several_foods") {
-      parts.push({ ...shared, kind: "several_foods", name: partName, pick_count: part.pickCount, choices: amounts });
+      parts.push({ ...shared, kind: "several_foods", name: partName, min_count: min, max_count: max, choices: amounts });
     }
   }
   return problems.length > 0 ? { ok: false, problems } : { ok: true, value: { name, parts } };

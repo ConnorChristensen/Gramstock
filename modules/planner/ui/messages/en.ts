@@ -53,6 +53,7 @@ export default {
   bowl_none: "{name}, none in the house",
   bowl_used_up: "{name}, used up by earlier meals",
   bowl_nothing: "None in the house",
+  bowl_no_others: "No others in the house",
   bowl_needs: "{amount} needed",
   bowl_from_recipe: "From its recipe",
   bowl_frozen: "Frozen",

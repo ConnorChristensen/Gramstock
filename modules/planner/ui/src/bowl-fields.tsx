@@ -61,9 +61,10 @@ export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: re
   /** C11: a date worked out from a shelf life says so. */
   const dateOf = (date: LocalDate, choice: BowlChoiceWire) => (choice.date_origin === "default" ? t("date_estimated", { date: shortDate(date, locale) }) : shortDate(date, locale));
   /** What to know about the food in a place, beyond how much there is. */
-  const noteOf = (part: BowlPartWire, choice: BowlChoiceWire | null): string | null => {
+  const noteOf = ({ choice, options }: BowlPlace, part: BowlPartWire): string | null => {
     if (choice === null) {
-      return part.choices.every((row) => row.relies_on === null) ? t("bowl_nothing") : null;
+      // `options` are the foods no other place has: fewer than all of them when some are taken.
+      return options.some((row) => row.relies_on !== null) ? null : t(options.length < part.choices.length ? "bowl_no_others" : "bowl_nothing");
     }
     if (choice.relies_on === null) {
       return (choice.left ?? 0) > 0 ? t("bowl_needs", { amount: formatAmount(choice.need, measureOf(choice.food_id), locale) }) : null;
@@ -88,9 +89,10 @@ export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: re
     return share >= 10 ? Math.round(share) : Math.round(share * 10) / 10;
   };
 
-  const place = (part: BowlPartWire, { key, choice, swapped, options }: BowlPlace, index: number, count: number) => {
+  const place = (part: BowlPartWire, row: BowlPlace, index: number, count: number) => {
+    const { key, choice, swapped, options, canLeaveOut } = row;
     const label = count === 1 ? partName(part) : t("bowl_place", { part: partName(part), number: index + 1 });
-    const note = noteOf(part, choice);
+    const note = noteOf(row, part);
     const set = (food: FoodId | null) => { props.change(new Map(swaps).set(key, food)); };
     return (
       <div key={key} className="flex flex-col gap-1">
@@ -106,7 +108,7 @@ export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: re
               {options.map((row) => (
                 <option key={row.food_id} value={row.food_id}>{optionText(row)}</option>
               ))}
-              {part.optional ? <option value={LEFT_OUT}>{t("bowl_leave_out")}</option> : null}
+              {canLeaveOut || choice === null ? <option value={LEFT_OUT}>{t("bowl_leave_out")}</option> : null}
             </select>
             <ChevronDown className="pointer-events-none absolute end-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           </div>

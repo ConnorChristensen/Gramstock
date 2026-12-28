@@ -16,6 +16,8 @@ export interface BowlPlace {
   readonly swapped: boolean;
   /** What it may hold: not what another place of its part has. */
   readonly options: readonly BowlChoiceWire[];
+  /** Whether leaving it out keeps the part's minimum. */
+  readonly canLeaveOut: boolean;
 }
 
 export interface FilledBowlPart {
@@ -26,51 +28,68 @@ export interface FilledBowlPart {
 const keyOf = (part: BowlPartWire, place: number): string => `${part.id}/${String(place)}`;
 
 /**
- * The bowl to show. It is filled again when who eats or the plan changes: a swap stays as long as its food may
- * still be used, and the other places take what they were filled with, or the next best where a swap took that.
+ * The bowl to show, a place for each food up to the part's maximum. It is filled again when who eats or the plan
+ * changes: a swap stays as long as its food may still be used, and the other places take what they were filled with.
+ * A place is left out only while the part keeps its minimum.
  */
 export function placesOf(filled: FilledTemplateWire, swaps: Swaps): FilledBowlPart[] {
   return filled.parts.map((part) => {
     const allowed = new Map(part.choices.map((choice) => [choice.food_id, choice]));
-    const count = Math.min(part.pick_count, part.choices.length);
-    const settled = new Map<number, FoodId | null>();
+    const count = Math.min(part.max_count, part.choices.length);
+    const floor = Math.min(part.min_count, count);
+    const swapped = new Map<number, FoodId>();
     const used = new Set<FoodId>();
     for (let place = 0; place < count; place += 1) {
       const swap = swaps.get(keyOf(part, place));
-      if (swap === null ? part.optional : swap !== undefined && allowed.has(swap) && !used.has(swap)) {
-        settled.set(place, swap ?? null);
-        if (swap) {
-          used.add(swap);
-        }
+      if (swap !== undefined && swap !== null && allowed.has(swap) && !used.has(swap)) {
+        swapped.set(place, swap);
+        used.add(swap);
       }
     }
-    // An optional part is never given a food that nothing chose for it.
-    const next = [...part.picks, ...(part.optional ? [] : part.choices.map((choice) => choice.food_id))];
-    const keptForLater = (place: number, food: FoodId): boolean => part.picks.some((pick, at) => at > place && pick === food && !settled.has(at));
+    const keptForLater = (place: number, food: FoodId): boolean => part.picks.some((pick, at) => at > place && pick === food && !swapped.has(at));
     const foods = Array.from({ length: count }, (_, place): FoodId | null => {
-      const swap = settled.get(place);
+      const swap = swapped.get(place);
       if (swap !== undefined) {
         return swap;
       }
       const own = part.picks[place];
-      if (own === undefined && part.optional) {
-        // It was left empty: what a swap or "Leave out" puts aside elsewhere must not turn up here.
+      if (own === undefined) {
         return null;
       }
-      const food = own !== undefined && !used.has(own) ? own : next.find((id) => !used.has(id) && !keptForLater(place, id));
+      const food = used.has(own) ? part.picks.find((id) => !used.has(id) && !keptForLater(place, id)) : own;
       if (food === undefined) {
         return null;
       }
       used.add(food);
       return food;
     });
+    let taken = foods.filter((food) => food !== null).length;
+    // A swap can take the food another place needed for the minimum.
+    for (let place = 0; place < count && taken < floor; place += 1) {
+      const next = foods[place] === null ? part.choices.find((choice) => !used.has(choice.food_id))?.food_id : undefined;
+      if (next !== undefined) {
+        foods[place] = next;
+        used.add(next);
+        taken += 1;
+      }
+    }
+    const leftOut = new Set<number>();
+    for (let place = 0; place < count; place += 1) {
+      const empty = foods[place] === null;
+      if (swaps.get(keyOf(part, place)) === null && (empty || taken > floor)) {
+        taken -= empty ? 0 : 1;
+        foods[place] = null;
+        leftOut.add(place);
+      }
+    }
     return {
       part,
       places: foods.map((food, place) => ({
         key: keyOf(part, place),
         choice: food === null ? null : (allowed.get(food) ?? null),
-        swapped: settled.has(place),
+        swapped: swapped.has(place) || leftOut.has(place),
         options: part.choices.filter((choice) => choice.food_id === food || !foods.includes(choice.food_id)),
+        canLeaveOut: taken - (food === null ? 0 : 1) >= floor,
       })),
     };
   });

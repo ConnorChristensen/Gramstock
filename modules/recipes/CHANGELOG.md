@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.18.0, breaking: a template's part has a minimum and a maximum of foods in a bowl (`min_count`, `max_count`), in place of `pick_count` and `optional`, in `BowlPartView` too (E8, E12, F14). Migrations carry stored parts over: an optional part to 0 up to its number, another to exactly its number. The `too_few_choices` refusal carries `min_count`. Screens: the template editor has Min and Max, and says what a bowl then gets.
 - Screens: the food picker lists a food of exactly the name typed first (B16).
 - Contract version 0.17.0: the dates of `checkTemplateStock` and `fillTemplate` carry `date_origin`. Screens: a worked-out date says "estimated" on the template page, in the cook confirmation and in the question about food past its date (C11).
 - Contract version 0.16.0, breaking: a new dish is given the "Leftovers" shelf life through the stock port's `setLeftoversShelfLife` (E5a), so a filled template no longer carries `dates_from`. The port's `effectiveShelfLife` answers with a product's pick, and a cook refuses no dish for its date type, so a leftover plan's `date_type` is never null. Screens: the cook confirmation no longer sends you to a dish's page to set one.

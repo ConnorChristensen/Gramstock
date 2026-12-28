@@ -156,8 +156,8 @@ test("the registry lists the modules, at the contract version and migrations the
     { module: "catalog", contract_version: "0.15.0", schema_version: 10 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "nutrition", contract_version: "0.7.0", schema_version: 2 },
-    { module: "planner", contract_version: "0.9.0", schema_version: 3 },
-    { module: "recipes", contract_version: "0.17.0", schema_version: 5 },
+    { module: "planner", contract_version: "0.10.0", schema_version: 3 },
+    { module: "recipes", contract_version: "0.18.0", schema_version: 8 },
     { module: "stock", contract_version: "0.15.0", schema_version: 9 },
   ]);
 });
@@ -233,8 +233,8 @@ test("a template over HTTP, on the real catalog: made, saved, a food of it delet
   await call(app, "POST", "/catalog/foods", { kind: "product", id: soy, name: "Test Soy Sauce", measure: "ml", package_size: 150 });
   await call(app, "POST", "/catalog/foods", { kind: "product", id: eggs, name: "Test Eggs", measure: "g", package_size: 360 });
   const id = newId(RecipeTemplateId);
-  const rice = { kind: "category", id: newId(RecipeTemplatePartId), category_id: rices, pick_count: 1, amount_each: 80, choices: [{ food_id: basmati }] };
-  const garnish = { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Garnish", pick_count: 1, optional: true, choices: [{ food_id: soy, amount_each: 5 }, { food_id: eggs, amount_each: 60 }] };
+  const rice = { kind: "category", id: newId(RecipeTemplatePartId), category_id: rices, min_count: 1, max_count: 1, amount_each: 80, choices: [{ food_id: basmati }] };
+  const garnish = { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Garnish", min_count: 0, max_count: 1, choices: [{ food_id: soy, amount_each: 5 }, { food_id: eggs, amount_each: 60 }] };
   const input = { id, name: "Test Rice Bowl", parts: [rice, garnish] };
   const Template = z.object({ template: z.object({ updated_at: z.string() }) });
 

@@ -41,16 +41,16 @@ const codes = (of: TemplateDraft, archived = NONE): TemplateProblem["code"][] =>
 };
 
 test("each kind of part sends its own fields, in the order shown", () => {
-  const parts = [category({ optional: true, instructions: "  Cook it. " }), oneFood(), several({ pickCount: 1 })];
+  const parts = [category({ min: "0", instructions: "  Cook it. " }), oneFood(), several({ max: "3" })];
   const read: unknown = readTemplate({ name: "  Test Bowl ", parts }, NONE);
   expect(read).toEqual({
     ok: true,
     value: {
       name: "Test Bowl",
       parts: [
-        { id: parts[0]?.id, kind: "category", category_id: RICE, pick_count: 1, amount_each: 80, optional: true, instructions: "Cook it.", choices: [{ food_id: BASMATI }] },
-        { id: parts[1]?.id, kind: "one_food", food_id: EGGS, amount_each: 60, optional: false, instructions: null },
-        { id: parts[2]?.id, kind: "several_foods", name: "Garnish", pick_count: 1, optional: false, instructions: null, choices: [{ food_id: SEEDS, amount_each: 5 }] },
+        { id: parts[0]?.id, kind: "category", category_id: RICE, min_count: 0, max_count: 1, amount_each: 80, instructions: "Cook it.", choices: [{ food_id: BASMATI }] },
+        { id: parts[1]?.id, kind: "one_food", food_id: EGGS, amount_each: 60, min_count: 1, instructions: null },
+        { id: parts[2]?.id, kind: "several_foods", name: "Garnish", min_count: 1, max_count: 3, instructions: null, choices: [{ food_id: SEEDS, amount_each: 5 }] },
       ],
     },
   });
@@ -68,7 +68,15 @@ test("a new part says what is still to be filled in", () => {
 });
 
 test("a part allows at least as many foods as go in one bowl", () => {
-  expect(readTemplate(draft(category({ pickCount: 2 })), NONE)).toMatchObject({ ok: false, problems: [{ code: "too_few_choices", pickCount: 2, number: 1 }] });
+  expect(readTemplate(draft(category({ min: "2", max: "2" })), NONE)).toMatchObject({ ok: false, problems: [{ code: "too_few_choices", count: 2, number: 1 }] });
+  // The maximum may be more than the foods allowed.
+  expect(codes(draft(category({ max: "5" })))).toEqual([]);
+});
+
+test("a minimum is 0 or more, a maximum 1 or more and no less", () => {
+  for (const [min, max, code] of [["", "1", "min_invalid"], ["-1", "1", "min_invalid"], ["1.5", "2", "min_invalid"], ["0", "0", "max_invalid"], ["0", "201", "max_invalid"], ["2", "1", "min_above_max"]] as const) {
+    expect({ min, max, codes: codes(draft(oneFood({ min, max }))) }).toEqual({ min, max, codes: [code] });
+  }
 });
 
 test("amounts are whole numbers above 0, and each of several foods needs its own", () => {
@@ -119,7 +127,7 @@ test("parts are added, changed, moved and removed", () => {
   const second = oneFood();
   const both = addPart(draft(first), second);
   expect(movePart(both, second.id, 0).parts.map((part) => part.id)).toEqual([second.id, first.id]);
-  expect(setPart(both, first.id, { optional: true }).parts[0]?.optional).toBe(true);
+  expect(setPart(both, first.id, { min: "0" }).parts[0]?.min).toBe("0");
   expect(removePart(both, first.id).parts.map((part) => part.id)).toEqual([second.id]);
 });
 
@@ -133,12 +141,12 @@ test("an amount's unit is that of what the part allows", () => {
 test("a stored template opens as it was saved", () => {
   const made = { created_at: "2026-12-24T09:00:00.000Z", updated_at: "2026-12-24T09:00:00.000Z" };
   const id = newId(RecipeTemplateId);
-  const part = several({ pickCount: 1, optional: true, instructions: "Sprinkle." });
+  const part = several({ min: "0", max: "3", instructions: "Sprinkle." });
   const view = TemplateView.parse({
     template: { id, name: "Test Bowl", archived_at: null, ...made },
     parts: [
       {
-        id: part.id, template_id: id, position: 0, kind: "several_foods", category_id: null, name: "Garnish", pick_count: 1, amount_each: null, optional: true, instructions: "Sprinkle.", ...made,
+        id: part.id, template_id: id, position: 0, kind: "several_foods", category_id: null, name: "Garnish", min_count: 0, max_count: 3, amount_each: null, instructions: "Sprinkle.", ...made,
         choices: [{ part_id: part.id, food_id: SEEDS, amount_each: 5, ...made }],
       },
     ],

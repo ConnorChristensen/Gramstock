@@ -1,8 +1,8 @@
 "use client";
-// The template editor (E12): a name and parts, each with the foods it may use, how many go in one bowl, the amount one person's
-// bowl starts with, whether it is optional and what to do with it. A template is saved whole under one version.
+// The template editor (E12): a name and parts, each with the foods it may use, the fewest and most of them in one bowl, the
+// amount one person's bowl starts with and what to do with it. A template is saved whole under one version.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Minus, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { TemplateView } from "@gramstock/recipes-contract/inputs";
@@ -16,6 +16,7 @@ import { BackLink, BOX, DeleteControl, EditorSkeleton, FieldError, IconButton, N
 import { errorMessage, recipesErrorOf, type Names } from "./errors.ts";
 import { FoodPicker, type FoodChoice } from "./food-picker.tsx";
 import { isDish, useFoodName } from "./foods.ts";
+import { PartCounts } from "./part-counts.tsx";
 import { unitSymbol } from "./format.ts";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
 import {
@@ -150,7 +151,13 @@ function sayProblem(shared: Pick<Shared, "t" | "views" | "labelOf">, part: Part 
     case "part_name_too_long":
       return t("error_part_name_too_long", { max: MAX_PART_NAME });
     case "too_few_choices":
-      return t("error_too_few", { count: problem.pickCount });
+      return t("error_too_few", { count: problem.count });
+    case "min_invalid":
+      return t("error_min_invalid");
+    case "max_invalid":
+      return t("error_max_invalid");
+    case "min_above_max":
+      return t("error_min_above_max");
     case "too_many_choices":
       return t("error_too_many_choices", { max: MAX_CHOICES });
     case "amount_invalid":
@@ -311,7 +318,7 @@ function Editor(props: TemplateEditorProps & { t: RecipesMessages; original: Tem
             </h2>
             <p>{t("parts_hint")}</p>
             <p>{t("parts_amount_hint")}</p>
-            <p>{t("parts_optional_hint")}</p>
+            <p>{t("parts_counts_hint")}</p>
           </div>
           {draft.parts.map((part, index) => (
             <PartCard key={part.id} {...shared} part={part} index={index} isNew={part.id === added} problems={shown.filter((problem) => problem.at === "part" && problem.partId === part.id)} />
@@ -356,6 +363,8 @@ function PartCard(props: Shared & { part: Part; index: number; isNew: boolean; p
   const units = partUnits(views, part);
   const bad = (...codes: TemplateProblem["code"][]) => props.problems.some((problem) => codes.includes(problem.code));
   const set = (patch: Parameters<typeof setPart>[2]) => { change((current) => setPart(current, part.id, patch)); };
+  // What the minimum and maximum say for themselves isn't said twice.
+  const problems = props.problems.filter((problem) => !["min_invalid", "max_invalid", "min_above_max"].includes(problem.code) && !(problem.code === "too_few_choices" && part.choices.length > 0));
   return (
     <div role="group" aria-label={name} className="rounded-xl border">
       <div className="flex items-center gap-1 rounded-t-xl border-b bg-muted/50 py-1 ps-4 pe-2">
@@ -382,23 +391,17 @@ function PartCard(props: Shared & { part: Part; index: number; isNew: boolean; p
               <Input id={`${id}-name`} className="h-11 md:h-9" autoFocus={props.isNew} aria-required="true" aria-invalid={bad("part_name_required", "part_name_too_long")} value={part.name} onChange={(event) => { set({ name: event.target.value }); }} />
             </div>
           ) : null}
-          <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-            {part.kind === "one_food" ? null : <HowMany t={t} part={part} name={name} onChange={(pickCount) => { set({ pickCount }); }} />}
-            {part.kind === "several_foods" ? null : (
-              <div className="flex flex-col gap-1.5 text-sm">
-                <label htmlFor={`${id}-amount`} className="font-medium">
-                  {t(AMOUNT_LABELS[units])}
-                  <Required />
-                </label>
-                <AmountBox id={`${id}-amount`} unit={units === "mixed" ? t("unit_either") : unitSymbol(units)} invalid={bad("amount_invalid")} value={part.amount} onChange={(amount) => { set({ amount }); }} />
-              </div>
-            )}
-            <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-              <input type="checkbox" className="size-5" checked={part.optional} onChange={(event) => { set({ optional: event.target.checked }); }} />
-              {t("optional")}
-            </label>
-          </div>
-          {props.problems.map((problem, at) => <FieldError key={at} text={sayProblem(props, part, problem)} />)}
+          <PartCounts t={t} name={name} min={part.min} max={part.max} foods={part.choices.length} oneFood={part.kind === "one_food"} onChange={set} />
+          {part.kind === "several_foods" ? null : (
+            <div className="flex flex-col gap-1.5 text-sm">
+              <label htmlFor={`${id}-amount`} className="font-medium">
+                {t(AMOUNT_LABELS[units])}
+                <Required />
+              </label>
+              <AmountBox id={`${id}-amount`} unit={units === "mixed" ? t("unit_either") : unitSymbol(units)} invalid={bad("amount_invalid")} value={part.amount} onChange={(amount) => { set({ amount }); }} />
+            </div>
+          )}
+          {problems.map((problem, at) => <FieldError key={at} text={sayProblem(props, part, problem)} />)}
           {part.kind === "category" ? <CategoryFoods {...props} name={name} /> : part.kind === "one_food" ? <OneFood {...props} /> : <SeveralFoods {...props} />}
         </div>
         <div className="flex flex-col p-4 max-lg:border-t">
@@ -411,24 +414,6 @@ function PartCard(props: Shared & { part: Part; index: number; isNew: boolean; p
             onChange={(event) => { set({ instructions: event.target.value }); }}
           />
         </div>
-      </div>
-    </div>
-  );
-}
-
-function HowMany(props: { t: RecipesMessages; part: Part; name: string; onChange: (count: number) => void }) {
-  const { t, part, name } = props;
-  return (
-    <div role="group" aria-label={t("how_many_for", { name })} className="flex flex-col gap-1.5 text-sm">
-      <span className="font-medium">{t(part.optional ? "up_to" : "how_many")}</span>
-      <div className="flex items-center gap-1">
-        <Button type="button" variant="outline" size="icon" className="size-11" aria-label={t("one_less", { name })} disabled={part.pickCount <= 1} onClick={() => { props.onChange(part.pickCount - 1); }}>
-          <Minus className="size-4" aria-hidden="true" />
-        </Button>
-        <span aria-live="polite" className="w-9 text-center text-base">{new Intl.NumberFormat().format(part.pickCount)}</span>
-        <Button type="button" variant="outline" size="icon" className="size-11" aria-label={t("one_more", { name })} disabled={part.pickCount >= MAX_CHOICES} onClick={() => { props.onChange(part.pickCount + 1); }}>
-          <Plus className="size-4" aria-hidden="true" />
-        </Button>
       </div>
     </div>
   );

@@ -3,8 +3,8 @@
 //
 // A food fills a place when what is left of it covers everyone who eats. The foods of a part are tried in this
 // order: covered by packages in date, then with frozen ones, then only with those past their date (D7a); within
-// each, the soonest date first, then the order given. Parts that aren't optional are filled first, so an optional
-// one never takes what they need.
+// each, the soonest date first, then the order given. Every part is filled to its minimum before any part gets
+// more, so an extra never takes what another needs.
 import type { AvailableView, Lot, StockOn } from "@gramstock/stock-contract/inputs";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { compareDates } from "@gramstock/shared/dates";
@@ -15,8 +15,9 @@ import type { Dish } from "./cookable.ts";
 import { createSearch, groupsOf } from "./cookable-template.ts";
 import type { Choice, PartToFill } from "./cookable-template.ts";
 
+/** `picks` is the minimum: the places a bowl can't do without. */
 export interface BowlPart extends PartToFill {
-  readonly optional: boolean;
+  readonly max: number;
 }
 
 /** What a choice has to rely on to cover everyone: frozen packages, or ones past their date. */
@@ -40,7 +41,7 @@ export interface ChoiceView {
 
 export interface FilledPart {
   readonly id: RecipeTemplatePartId;
-  /** What fills its places: fewer than asked for only when it is optional. */
+  /** What fills its places: from the minimum to the maximum, and fewer only when it allows fewer foods. */
   readonly picks: readonly FoodId[];
   /** Everything it may use, best first. */
   readonly choices: readonly ChoiceView[];
@@ -150,31 +151,37 @@ export function viewChoices(parts: readonly PartToFill[], dishes: ReadonlyMap<Fo
 }
 
 /**
- * The bowl, its parts in the order given. A part that isn't optional always gets as many foods as it asks for,
- * ones there isn't enough of if need be; an optional one only those that cover everyone.
+ * The bowl, its parts in the order given. A part always gets its minimum, foods there isn't enough of if need be;
+ * beyond it, up to its maximum, only those that cover everyone.
  */
 export function fillBowl(parts: readonly BowlPart[], dishes: ReadonlyMap<FoodId, Dish>, foods: StockOn["foods"], lots: readonly Lot[], tries?: number): FilledPart[] {
   const views = viewChoices(parts, dishes, foods, lots);
   const stock = stockOf(foods, lots);
   const viewsOf = (id: RecipeTemplatePartId): readonly ChoiceView[] => views.get(id) ?? [];
 
-  const covered = parts
-    .toSorted((a, b) => Number(a.optional) - Number(b.optional))
-    .map((part): PartToFill => ({ id: part.id, picks: part.picks, choices: viewsOf(part.id).flatMap((view) => (view.relies_on === null ? [] : [{ food: view.food, amount: view.need }])) }));
+  const covered = parts.map((part): BowlPart => ({ ...part, choices: viewsOf(part.id).flatMap((view) => (view.relies_on === null ? [] : [{ food: view.food, amount: view.need }])) }));
+  const limits = new Map(parts.map((part) => [part.id, part]));
   const picks = new Map<RecipeTemplatePartId, readonly FoodId[]>();
   for (const group of groupsOf(covered, dishes, stock)) {
     const search = createSearch(dishes, stock, tries);
-    const filled: PartToFill[] = [];
+    const places = new Map<RecipeTemplatePartId, number>();
     let best: ReadonlyMap<RecipeTemplatePartId, readonly Choice[]> = new Map();
-    for (const part of group) {
-      // As many of its places as can be filled together with the parts before it.
-      for (let places = Math.min(part.picks, part.choices.length); places > 0; places -= 1) {
-        const wanted = { ...part, picks: places };
-        const found = search.place([...filled, wanted]);
-        if (found !== null) {
-          filled.push(wanted);
-          best = found;
-          break;
+    // Minimums first, then what each may have beyond its own.
+    for (const limit of ["picks", "max"] as const) {
+      for (const part of group) {
+        const has = places.get(part.id) ?? 0;
+        // As many of its places as can be filled together with what the others have so far.
+        for (let count = Math.min(limits.get(part.id)?.[limit] ?? 0, part.choices.length); count > has; count -= 1) {
+          const wanted = group.flatMap((other) => {
+            const picks = other.id === part.id ? count : (places.get(other.id) ?? 0);
+            return picks === 0 ? [] : [{ ...other, picks }];
+          });
+          const found = search.place(wanted);
+          if (found !== null) {
+            places.set(part.id, count);
+            best = found;
+            break;
+          }
         }
       }
     }
@@ -184,7 +191,7 @@ export function fillBowl(parts: readonly BowlPart[], dishes: ReadonlyMap<FoodId,
   }
   return parts.map((part) => {
     const taken = picks.get(part.id) ?? [];
-    const rest = part.optional ? [] : viewsOf(part.id).map((view) => view.food).filter((food) => !taken.includes(food)).slice(0, part.picks - taken.length);
+    const rest = viewsOf(part.id).map((view) => view.food).filter((food) => !taken.includes(food)).slice(0, Math.max(0, part.picks - taken.length));
     return { id: part.id, picks: [...taken, ...rest], choices: viewsOf(part.id) };
   });
 }

@@ -112,7 +112,7 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
       const recipes = recipesFor([], everything);
       const parts = offersOf(context, contents, foods).map(({ part, offers }) => ({
         id: part.id,
-        picks: part.pick_count,
+        picks: part.min_count,
         choices: offers.map(({ food_id, each }) => ({ food: food_id, amount: timesEach(each, times) })),
       }));
       const today = localDateOf(now(), context.time_zone);
@@ -158,8 +158,8 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
       const filled = fillBowl(
         parts.map(({ part, offers }) => ({
           id: part.id,
-          picks: part.pick_count,
-          optional: part.optional,
+          picks: part.min_count,
+          max: part.max_count,
           choices: offers.map(({ food_id, view, each }) => ({ food: food_id, amount: Grams.parse(positiveAmount(view.food.measure, each * input.people, "people")) })),
         })),
         new Map([...dishes].filter(([dish]) => !looped.has(dish))),
@@ -176,8 +176,8 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
             kind: part.kind,
             category_id: part.category_id,
             name: part.name,
-            pick_count: part.pick_count,
-            optional: part.optional,
+            min_count: part.min_count,
+            max_count: part.max_count,
             picks: [...(found?.picks ?? [])],
             choices: (found?.choices ?? []).map((choice) => {
               const held = today.get(choice.food);
@@ -224,8 +224,8 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
       for (const { part, offers } of offersOf(context, contents, foods)) {
         const index = input.parts.findIndex((row) => row.part_id === part.id);
         const picks = (input.parts[index]?.food_ids ?? []).map((food_id) => offers.find((offer) => offer.food_id === food_id) ?? refuse(index, "not_allowed"));
-        // One that isn't optional is filled as far as its foods in the food list go.
-        if (picks.length > part.pick_count || (!part.optional && picks.length < Math.min(part.pick_count, offers.length))) {
+        // The minimum gives way when too few of the part's foods are left in the food list.
+        if (picks.length > part.max_count || picks.length < Math.min(part.min_count, offers.length)) {
           refuse(index, "wrong_count");
         }
         if (picks.length === 0) {

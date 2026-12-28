@@ -114,7 +114,7 @@ export async function seedBowlTemplate(name: string, rice: FoodId, proteins: rea
     name,
     parts: [
       { kind: "one_food", id: newId(RecipeTemplatePartId), food_id: rice, amount_each: 90 },
-      { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Protein", pick_count: 1, choices: proteins.map((food_id) => ({ food_id, amount_each: 100 })) },
+      { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Protein", min_count: 1, max_count: 1, choices: proteins.map((food_id) => ({ food_id, amount_each: 100 })) },
     ],
   });
 }

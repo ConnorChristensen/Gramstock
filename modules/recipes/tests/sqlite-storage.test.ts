@@ -7,7 +7,7 @@ import { storageTests } from "@gramstock/recipes-contract/storage-suite";
 import { createSqliteStorage } from "@gramstock/recipes-sqlite/sqlite-storage";
 import { RecipeName, StepText } from "@gramstock/recipes-contract/records";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, newId, RecipeId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
+import { FoodId, newId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { migrationNames, newSqliteDatabase, newSqliteDatabaseAt } from "./sqlite-database.ts";
 
 for (const storageTest of storageTests(() => createSqliteStorage(newSqliteDatabase()))) {
@@ -64,6 +64,27 @@ test("a database from before pasted recipes migrates with its ingredients intact
   });
   // The table was rebuilt: it still holds to its recipe.
   expect(() => db.run(sql`DELETE FROM recipes_step WHERE id = ${stepId}`)).toThrow();
+});
+
+test("E12: a stored part keeps its meaning as a minimum and a maximum", async () => {
+  const names = migrationNames();
+  const before = names.slice(0, names.findIndex((name) => name.endsWith("_part_counts_added")));
+  const { db, migrateAll } = newSqliteDatabaseAt(before);
+  const stamp = "2026-01-01T10:00:00.000Z";
+  const [template, required, optional] = [newId(RecipeTemplateId), newId(RecipeTemplatePartId), newId(RecipeTemplatePartId)];
+  db.run(sql`INSERT INTO recipes_template (id, name, created_at, updated_at) VALUES (${template}, 'Test Bowl', ${stamp}, ${stamp})`);
+  const part = (id: string, position: number, picks: number, isOptional: number) =>
+    db.run(sql`INSERT INTO recipes_template_part (id, template_id, position, kind, name, pick_count, optional, created_at, updated_at) VALUES (${id}, ${template}, ${position}, 'several_foods', 'Test Part', ${picks}, ${isOptional}, ${stamp}, ${stamp})`);
+  part(required, 0, 2, 0);
+  part(optional, 1, 3, 1);
+
+  migrateAll();
+  await createSqliteStorage(db).transaction(async (tx) => {
+    expect(await tx.listTemplateParts(template)).toMatchObject([
+      { id: required, min_count: 2, max_count: 2 },
+      { id: optional, min_count: 0, max_count: 3 },
+    ]);
+  });
 });
 
 test("the adapter refuses a database with foreign keys switched off", () => {

@@ -71,7 +71,7 @@ const COOKABLE = [
 ];
 
 /** A template of two parts: beans, called after the food, and a garnish of onions or a deleted food. */
-const PART = { template_id: uuid(50), category_id: null, pick_count: 1, amount_each: null, optional: false, instructions: null, created_at: VERSION, updated_at: VERSION };
+const PART = { template_id: uuid(50), category_id: null, min_count: 1, max_count: 1, amount_each: null, instructions: null, created_at: VERSION, updated_at: VERSION };
 const choice = (part: string, foodId: string, amount: number | null) => ({ part_id: part, food_id: foodId, amount_each: amount, created_at: VERSION, updated_at: VERSION });
 const BOWL_PARTS = [
   { ...PART, id: uuid(51), position: 0, kind: "one_food", name: null, amount_each: 60, choices: [choice(uuid(51), BEANS, null)] },

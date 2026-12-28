@@ -211,7 +211,7 @@ test("E8: an expired package doesn't make a recipe cookable, an overdue one does
 
 /** A template of parts of one food each, and which of those foods it is missing. */
 async function template(fixture: Fixture, ...parts: (readonly [FoodId, number, { optional: boolean }?])[]) {
-  const sent = parts.map(([food_id, amount_each, options]): TemplatePartInput & { id: RecipeTemplatePartId } => ({ kind: "one_food", id: newId(RecipeTemplatePartId), food_id, amount_each, optional: options?.optional ?? false }));
+  const sent = parts.map(([food_id, amount_each, options]): TemplatePartInput & { id: RecipeTemplatePartId } => ({ kind: "one_food", id: newId(RecipeTemplatePartId), food_id, amount_each, min_count: options?.optional === true ? 0 : 1 }));
   const id = newId(RecipeTemplateId);
   await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", parts: sent });
   return async (): Promise<string[] | null> => {
@@ -221,7 +221,7 @@ async function template(fixture: Fixture, ...parts: (readonly [FoodId, number, {
   };
 }
 
-test("E12: a template is cookable when stock has one person's amount for each part that isn't optional", async () => {
+test("E12: a template is cookable when stock has one person's amount for each part with a minimum", async () => {
   const fixture = newFixture();
   const [rice, soy, seeds] = [fixture.catalog.product("Test Rice"), fixture.catalog.product("Test Soy", "ml"), fixture.catalog.product("Test Seeds")];
   const missing = await template(fixture, [rice, 80], [soy, 15], [seeds, 5, { optional: true }]);
@@ -238,6 +238,21 @@ test("E12: a template is cookable when stock has one person's amount for each pa
   fixture.stock.put(rice, 80, 0, "expired");
   expect(await missing()).toEqual(["Test Rice"]);
   expect(await (await template(fixture, [seeds, 5, { optional: true }]))()).toEqual([]);
+});
+
+test("E12: 2 to 2 with one in the house is missing, 0 to 2 with none is not", async () => {
+  const fixture = newFixture();
+  const [kale, peas] = [fixture.catalog.product("Test Kale"), fixture.catalog.product("Test Peas")];
+  const choices = [{ food_id: kale, amount_each: 80 }, { food_id: peas, amount_each: 80 }];
+  const [both, extra] = [newId(RecipeTemplatePartId), newId(RecipeTemplatePartId)];
+  await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Two", parts: [{ kind: "several_foods", id: both, name: "Greens", min_count: 2, max_count: 2, choices }] });
+  await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Any", parts: [{ kind: "several_foods", id: extra, name: "Greens", min_count: 0, max_count: 2, choices }] });
+  const missing = async () => (await fixture.recipes.cookableNow(fixture.home))?.templates.map((row) => row.missing);
+  expect(await missing()).toEqual([[both], []]);
+  fixture.stock.put(kale, 80);
+  expect(await missing()).toEqual([[both], []]);
+  fixture.stock.put(peas, 80);
+  expect(await missing()).toEqual([[], []]);
 });
 
 test("E12: a food deleted since doesn't count, though some of it is left", async () => {
@@ -257,9 +272,9 @@ test("E12: a part of several foods uses each food's own amount", async () => {
   fixture.stock.put(kimchi, 10);
   const part = { kind: "several_foods" as const, id: newId(RecipeTemplatePartId), name: "Garnish", choices: [{ food_id: seeds, amount_each: 5 }, { food_id: kimchi, amount_each: 40 }] };
   const id = newId(RecipeTemplateId);
-  const made = await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", parts: [{ ...part, pick_count: 1 }] });
+  const made = await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", parts: [{ ...part, min_count: 1, max_count: 1 }] });
   expect((await fixture.recipes.cookableNow(fixture.home))?.templates).toEqual([{ template_id: id, missing: [] }]);
-  await fixture.recipes.updateTemplate(fixture.home, { id, expected_updated_at: made.template.updated_at, name: "Test Bowl", parts: [{ ...part, pick_count: 2 }] });
+  await fixture.recipes.updateTemplate(fixture.home, { id, expected_updated_at: made.template.updated_at, name: "Test Bowl", parts: [{ ...part, min_count: 2, max_count: 2 }] });
   expect((await fixture.recipes.cookableNow(fixture.home))?.templates).toEqual([{ template_id: id, missing: [part.id] }]);
   await fixture.recipes.archiveTemplate(fixture.home, { id });
   expect((await fixture.recipes.cookableNow(fixture.home))?.templates).toEqual([]);
