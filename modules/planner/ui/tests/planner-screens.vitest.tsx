@@ -41,7 +41,7 @@ const meal = (date: string) => ({ id: MEAL, date, slot_id: DINNER, position: 0, 
 const BOWL = uuid(30);
 const BOWL_RICE = uuid(31);
 const BOWL_FOODS = [["Test Rice", 31], ["Test Tofu", 32], ["Test Fish", 33], ["Test Sauce", 34], ["Test Oil", 35], ["Test Egg", 36], ["Test Beans", 37]].map(([name, id]) => ({ kind: "category", food: { id: uuid(Number(id)), name, measure: "g" } }));
-const bowlChoice = (id: number, each: number, changes: object) => ({ food_id: uuid(id), each, need: each * 2, in_stock: 1700, left: 1700, relies_on: "fresh", date: null, missing: [], ...changes });
+const bowlChoice = (id: number, each: number, changes: object) => ({ food_id: uuid(id), each, need: each * 2, in_stock: 1700, left: 1700, relies_on: "fresh", date: null, date_origin: null, missing: [], ...changes });
 const bowlPart = (id: number, picks: number[], choices: object[], changes: object = {}) => ({ id: uuid(id), kind: "several_foods", category_id: null, name: null, pick_count: 1, optional: false, picks: picks.map(uuid), choices, ...changes });
 /** Rice; tofu, or fish past its date, or beans used up before; a sauce that lacks oil; and no egg in the house. */
 const filledBowl = {
@@ -93,7 +93,7 @@ function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string; nu
         case "planEat": {
           // One package of the food is past its date, unless it is left out.
           const left = JSON.stringify(input).includes(uuid(12)) && !JSON.stringify(input).includes('"without":[]');
-          return Promise.resolve({ packages: left ? [] : [{ package_id: uuid(12), product_id: uuid(11), amount: 30, past: "overdue", date: "2026-01-02" }] });
+          return Promise.resolve({ packages: left ? [] : [{ package_id: uuid(12), product_id: uuid(11), amount: 30, past: "overdue", date: "2026-01-02", date_origin: "printed" }] });
         }
         case "personSettings":
           return Promise.resolve({ product_name_format: "{name}" });

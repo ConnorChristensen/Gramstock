@@ -378,15 +378,19 @@ function Notes(props: { t: RecipesMessages; locale: string; row: Row; found: Foo
   const { t, locale, found, today } = props;
   const { measure } = props.row;
   const { date, expired, in_stock } = found;
-  const day = (value: LocalDate | null) => (value === null ? "" : dayText(value, today, locale));
+  const day = (value: LocalDate | null, origin: FoodStock["date_origin"]) => {
+    const text = value === null ? "" : dayText(value, today, locale);
+    // C11: a date worked out from a shelf life says so.
+    return origin === "default" ? t("date_estimated", { date: text }) : text;
+  };
   const made = found.relies_on !== null && in_stock !== null && in_stock < found.need;
   const notes = [
     date === null
       ? null
       : found.past !== null
-        ? t(found.past === "overdue" ? "food_overdue" : "food_past_unknown", { date: day(date) })
+        ? t(found.past === "overdue" ? "food_overdue" : "food_past_unknown", { date: day(date, found.date_origin) })
         : compareDates(date, addDays(today, SOON_DAYS)) <= 0
-          ? t("food_date", { date: day(date) })
+          ? t("food_date", { date: day(date, found.date_origin) })
           : null,
     found.frozen === 0 ? null : found.frozen === in_stock ? t("food_in_freezer") : t("in_freezer", { amount: amountText(found.frozen, measure, locale) }),
     made ? t(in_stock === 0 ? "it_can_be_made" : "rest_can_be_made") : null,
@@ -399,7 +403,7 @@ function Notes(props: { t: RecipesMessages; locale: string; row: Row; found: Foo
       {expired === null ? null : (
         <span className="flex items-start gap-1 text-xs font-medium text-destructive">
           {props.inHeading ? null : <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />}
-          <span className="min-w-0 break-words">{props.row.gone ? t("food_expired", { date: day(expired.date) }) : t("food_expired_part", { amount: amountText(expired.amount, measure, locale), date: day(expired.date) })}</span>
+          <span className="min-w-0 break-words">{props.row.gone ? t("food_expired", { date: day(expired.date, expired.date_origin) }) : t("food_expired_part", { amount: amountText(expired.amount, measure, locale), date: day(expired.date, expired.date_origin) })}</span>
         </span>
       )}
     </>

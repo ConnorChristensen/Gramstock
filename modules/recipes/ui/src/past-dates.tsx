@@ -40,7 +40,9 @@ function useFoods(ids: readonly FoodId[], locale: Locale) {
 
 /** "overdue, best before 28 Feb 2026: check it." */
 function meaning(t: RecipesMessages, locale: Locale, entry: PlannedPackageWire): string {
-  const date = entry.package.date === null ? "" : dateText(entry.package.date, locale);
+  const read = entry.package.date === null ? "" : dateText(entry.package.date, locale);
+  // C11: a date worked out from a shelf life says so.
+  const date = entry.package.date_origin === "default" ? t("date_estimated", { date: read }) : read;
   switch (entry.past) {
     case "expired":
       return t("past_expired", { date });

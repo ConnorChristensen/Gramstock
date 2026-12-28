@@ -9,7 +9,7 @@ import { CookId, FoodId, PackageId, PersonId, PlanEntryId, RecipeId, RecipeIngre
 import { DateOrder } from "@gramstock/shared/printed-date";
 import { StockError } from "@gramstock/stock-contract/errors";
 import { PastDate } from "@gramstock/stock-contract/inputs";
-import { DateType, PackageRecord, ShelfLifeDays } from "@gramstock/stock-contract/records";
+import { DateOrigin, DateType, PackageRecord, ShelfLifeDays } from "@gramstock/stock-contract/records";
 import { FoodName } from "@gramstock/catalog-contract/records";
 import { AmountEach, CookRecord, IngredientNote, IngredientRecord, RecipeName, RecipeRecord, StepRecord, StepText, TemplateChoiceRecord, TemplateName, TemplatePartName, TemplatePartRecord, TemplateRecord } from "./records.ts";
 
@@ -495,12 +495,14 @@ export const TemplateFoodStock = z.object({
   relies_on: Reliance.nullable(),
   /** The first date among the packages it would take. */
   date: LocalDate.nullable(),
+  /** C11: whether that date was worked out; null without a date. */
+  date_origin: DateOrigin.nullable(),
   /** Set when one of those is past its date: overdue, or not known which kind of date it is. */
   past: PastDate.nullable(),
   /** What there isn't enough of: the food itself, or what its recipe lacks. */
   missing: z.array(FoodId),
   /** What is in expired packages, and the first of their dates; null when there are none. */
-  expired: z.object({ amount, date: LocalDate.nullable() }).nullable(),
+  expired: z.object({ amount, date: LocalDate.nullable(), date_origin: DateOrigin.nullable() }).nullable(),
 });
 export type TemplateFoodStock = z.infer<typeof TemplateFoodStock>;
 
@@ -542,6 +544,8 @@ export const BowlChoice = z.object({
   relies_on: Reliance.nullable(),
   /** The first date among the packages it would take. */
   date: LocalDate.nullable(),
+  /** C11: whether that date was worked out; null without a date. */
+  date_origin: DateOrigin.nullable(),
   /** What there isn't enough of: the food itself, or what its recipe lacks. */
   missing: z.array(FoodId),
 });

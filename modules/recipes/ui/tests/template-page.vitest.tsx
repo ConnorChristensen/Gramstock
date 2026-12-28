@@ -58,15 +58,15 @@ function stockAt(times: number) {
   const of = (food_id: string | undefined, in_stock: number | null, more: object = {}) => {
     const need = (EACH.get(food_id) ?? 0) * times;
     const enough = in_stock === null || in_stock >= need;
-    return { food_id, need, in_stock, frozen: 0, relies_on: enough ? "fresh" : null, date: null, past: null, missing: enough ? [] : [food_id], expired: null, ...more };
+    return { food_id, need, in_stock, frozen: 0, relies_on: enough ? "fresh" : null, date: null, date_origin: null, past: null, missing: enough ? [] : [food_id], expired: null, ...more };
   };
   return {
     template_id: BOWL,
     today: "2026-03-01",
     missing: [...(times > 1.25 ? [uuid(20)] : []), uuid(23)],
     parts: [
-      { id: uuid(20), foods: [of(BASMATI, 100, { date: "2026-03-08" }), of(BROWN, 79.9, { date: "2026-03-09" }), of(OLD, 0, { expired: { amount: 500, date: "2025-12-20" } })] },
-      { id: uuid(21), foods: [of(WATER, null), of(SAUCE, 10, { relies_on: "fresh", missing: [] }), of(FROZEN, 500, { frozen: 500, relies_on: "frozen", expired: { amount: 50, date: "2026-02-20" } }), of(SEEDS, 90, { relies_on: "past_date", past: "overdue", date: "2026-02-27" }), of(SOY, 0)] },
+      { id: uuid(20), foods: [of(BASMATI, 100, { date: "2026-03-08", date_origin: "default" }), of(BROWN, 79.9, { date: "2026-03-09", date_origin: "printed" }), of(OLD, 0, { expired: { amount: 500, date: "2025-12-20", date_origin: "printed" } })] },
+      { id: uuid(21), foods: [of(WATER, null), of(SAUCE, 10, { relies_on: "fresh", missing: [] }), of(FROZEN, 500, { frozen: 500, relies_on: "frozen", expired: { amount: 50, date: "2026-02-20", date_origin: "default" } }), of(SEEDS, 90, { relies_on: "past_date", past: "overdue", date: "2026-02-27", date_origin: "printed" }), of(SOY, 0)] },
       { id: uuid(22), foods: [of(EGGS, 0)] },
       { id: uuid(23), foods: [of(SOY, 0)] },
     ],
@@ -122,14 +122,14 @@ test("each part lists what the house has for it, and what to know of each food",
   await screen.findByText("1 to choose from");
   expect(rows()).toEqual([
     "Test Rice choose 11 to choose from",
-    "Test BasmatiDate Mar 880 g / 100 g",
+    "Test BasmatiDate Mar 8, estimated80 g / 100 g",
     // Rounded, both would read 80 g; and its date is 8 days off.
     "Test Brown80 g / 79.9 g",
     "Test OldExpired Dec 20, 202580 g / 500 g",
     "Test Extras up to 3, optional4 to choose from",
     "Test Water200 mL / not stocked",
     "Test Saucethe rest can be made30 g / 10 g",
-    "Test Peasin the freezer50 g expired Feb 2080 g / 500 g",
+    "Test Peasin the freezer50 g expired Feb 20, estimated80 g / 500 g",
     "Test SeedsOverdue, best before Feb 27: check it5 g / 90 g",
     // A part of one food is its heading row, with nothing under it.
     "Test Eggs optional60 g / 0 g",

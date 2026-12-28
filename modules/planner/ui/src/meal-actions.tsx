@@ -164,7 +164,7 @@ function PastQuestions(props: { t: PlannerMessages; locale: string; packages: re
         <fieldset key={entry.package_id} className="flex flex-col gap-1 rounded-xl border p-3 text-sm">
           <legend className="sr-only">{nameOf(entry.product_id)}</legend>
           <p aria-hidden="true" className="font-medium break-words"><bdi>{nameOf(entry.product_id)}</bdi></p>
-          <p className="text-muted-foreground">{entry.date === null ? t("past_no_date") : t("past_date", { date: longDay(entry.date, locale) })}</p>
+          <p className="text-muted-foreground">{entry.date === null ? t("past_no_date") : t("past_date", { date: entry.date_origin === "default" ? t("date_estimated", { date: longDay(entry.date, locale) }) : longDay(entry.date, locale) })}</p>
           <div className="flex flex-wrap gap-x-6">
             {([true, false] as const).map((use) => (
               <label key={String(use)} className="flex min-h-11 cursor-pointer items-center gap-2">

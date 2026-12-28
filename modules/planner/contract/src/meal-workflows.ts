@@ -29,6 +29,8 @@ export const EatPlan = z.object({
       /** D7a: set when it is past its date: the person is asked before it is used. */
       past: z.enum(["expired", "overdue"]).nullable(),
       date: LocalDate.nullable(),
+      /** C11: whether that date was worked out (`default`) or read from the package. */
+      date_origin: z.enum(["default", "printed"]),
     }),
   ),
 });

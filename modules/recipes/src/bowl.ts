@@ -32,6 +32,8 @@ export interface ChoiceView {
   readonly relies_on: Reliance | null;
   /** The first date among the packages it would take. */
   readonly date: LocalDate | null;
+  /** C11: whether that date was worked out; null without a date. */
+  readonly date_origin: Lot["date_origin"] | null;
   /** What there isn't enough of: the food itself, or what its recipe lacks. */
   readonly missing: readonly FoodId[];
 }
@@ -96,9 +98,10 @@ export function stockOf(foods: StockOn["foods"], lots: readonly Lot[]): Map<Food
   );
 }
 
-/** The first date among these packages. */
-export function earliestOf(lots: readonly Lot[]): LocalDate | null {
-  return lots.flatMap((lot) => (lot.date === null ? [] : [lot.date])).toSorted(compareDates)[0] ?? null;
+/** The first date among these packages, and whether it was worked out (C11): not if one with that date has it printed. */
+export function earliestOf(lots: readonly Lot[]): Pick<ChoiceView, "date" | "date_origin"> {
+  const date = lots.flatMap((lot) => (lot.date === null ? [] : [lot.date])).toSorted(compareDates)[0] ?? null;
+  return { date, date_origin: date === null ? null : lots.some((lot) => lot.date === date && lot.date_origin === "printed") ? "printed" : "default" };
 }
 
 /** The packages of these products (with their `ratesOf`) that this much would come out of: what is past its date is taken last (D7a). */
@@ -118,10 +121,10 @@ function viewChoice(choice: Choice, dishes: ReadonlyMap<FoodId, Dish>, stocks: R
   const missing = relies_on === null ? missingFrom(stocks.past_date) : [];
   const view = stocks.past_date.get(choice.food);
   if (view?.status !== "stocked") {
-    return { food: choice.food, need: choice.amount, left: view === undefined ? Grams.parse(0) : null, relies_on, date: null, missing };
+    return { food: choice.food, need: choice.amount, left: view === undefined ? Grams.parse(0) : null, relies_on, date: null, date_origin: null, missing };
   }
-  const date = earliestOf(lotsFor(ratesOf(view), choice.amount, lots));
-  return { food: choice.food, need: choice.amount, left: Grams.parse(view.amount), relies_on, date, missing };
+  const earliest = earliestOf(lotsFor(ratesOf(view), choice.amount, lots));
+  return { food: choice.food, need: choice.amount, left: Grams.parse(view.amount), relies_on, ...earliest, missing };
 }
 
 function compare(a: ChoiceView, b: ChoiceView): number {

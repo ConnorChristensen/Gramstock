@@ -97,7 +97,7 @@ export class FakeStock implements StockForRecipes {
     const lots = [...products].flatMap((product_id) => {
       const held = this.held.get(product_id);
       const date = this.dates.get(product_id) ?? null;
-      return held === undefined ? [] : [{ product_id, amount: Grams.parse(held.amount), date, frozen: held.frozen > 0, past_today: held.past, past: held.past ?? (date !== null && date < LocalDate.parse(on) ? ("overdue" as const) : null) }];
+      return held === undefined ? [] : [{ product_id, amount: Grams.parse(held.amount), date, date_origin: "printed" as const, frozen: held.frozen > 0, past_today: held.past, past: held.past ?? (date !== null && date < LocalDate.parse(on) ? ("overdue" as const) : null) }];
     });
     return { foods, lots };
   };

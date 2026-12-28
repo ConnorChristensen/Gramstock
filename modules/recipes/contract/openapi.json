@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.16.0"
+    "version": "0.17.0"
   },
   "servers": [
     {
@@ -10467,6 +10467,20 @@
                                         }
                                       ]
                                     },
+                                    "date_origin": {
+                                      "anyOf": [
+                                        {
+                                          "enum": [
+                                            "default",
+                                            "printed"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
                                     "past": {
                                       "anyOf": [
                                         {
@@ -10508,11 +10522,26 @@
                                                   "type": "null"
                                                 }
                                               ]
+                                            },
+                                            "date_origin": {
+                                              "anyOf": [
+                                                {
+                                                  "enum": [
+                                                    "default",
+                                                    "printed"
+                                                  ],
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
                                             }
                                           },
                                           "required": [
                                             "amount",
-                                            "date"
+                                            "date",
+                                            "date_origin"
                                           ]
                                         },
                                         {
@@ -10528,6 +10557,7 @@
                                     "frozen",
                                     "relies_on",
                                     "date",
+                                    "date_origin",
                                     "past",
                                     "missing",
                                     "expired"

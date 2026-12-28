@@ -32,9 +32,10 @@ export function stockForParts(parts: readonly PartToFill[], dishes: ReadonlyMap<
         frozen: Grams.parse(sumOf(frozen, products)),
         relies_on: view.relies_on,
         date: view.date,
+        date_origin: view.date_origin,
         past: lotsFor(products, view.need, usable).find((lot) => lot.past_today !== null)?.past_today ?? null,
         missing: [...view.missing],
-        expired: expired.length === 0 ? null : { amount: Grams.parse(sumOf(expired, products)), date: earliestOf(expired) },
+        expired: expired.length === 0 ? null : { amount: Grams.parse(sumOf(expired, products)), ...earliestOf(expired) },
       };
     }),
   }));

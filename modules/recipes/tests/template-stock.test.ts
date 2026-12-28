@@ -6,8 +6,8 @@ import { createMemoryStorage } from "@gramstock/recipes-memory/memory-storage";
 import { gram } from "@gramstock/shared/amounts/gram";
 import { MAX_AMOUNT } from "@gramstock/shared/amounts/shared";
 import { LocalDate } from "@gramstock/shared/dates";
-import { newId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
-import type { FoodId } from "@gramstock/shared/ids";
+import { FoodId, newId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
+import { earliestOf } from "../src/bowl.ts";
 import { createRecipes } from "../src/recipes.ts";
 import { contextFor, draft, inputOf, make, newFixture, refusal } from "./support.ts";
 import type { Fixture } from "./support.ts";
@@ -40,7 +40,7 @@ test("the multiplier scales each amount, and a part falls short once no food cov
   expect(once.missing).toEqual([second.id]);
   expect(await listed()).toEqual(once.missing);
   expect(once.parts.map((row) => row.id)).toEqual([first.id, second.id]);
-  expect(once.parts[0]?.foods).toEqual([{ food_id: rice, need: gram.of(80), in_stock: gram.of(120), frozen: gram.of(0), relies_on: "fresh", date: null, past: null, missing: [], expired: null }]);
+  expect(once.parts[0]?.foods).toEqual([{ food_id: rice, need: gram.of(80), in_stock: gram.of(120), frozen: gram.of(0), relies_on: "fresh", date: null, date_origin: null, past: null, missing: [], expired: null }]);
   expect((await check(1.5)).missing).toEqual([second.id]);
   expect((await check(1.501)).missing).toEqual([first.id, second.id]);
   expect((await check(0.5)).missing).toEqual([]);
@@ -173,4 +173,11 @@ test("it is null without stock, and needs both permissions", async () => {
   expect(await alone.checkTemplateStock(fixture.home, { id })).toBeNull();
   expect(await refusal(() => fixture.recipes.checkTemplateStock(contextFor(["catalog:read", "stock:read"]), { id }))).toEqual({ code: "permission_denied", permission: "recipes:read" });
   expect(await refusal(() => fixture.recipes.checkTemplateStock(contextFor(["recipes:read", "catalog:read"]), { id }))).toEqual({ code: "permission_denied", permission: "stock:read" });
+});
+
+test("C11: a part's date counts as worked out only when every package with it was", () => {
+  const lot = (date: string, date_origin: "default" | "printed") => ({ product_id: newId(FoodId), amount: gram.of(1), date: LocalDate.parse(date), date_origin, frozen: false, past_today: null, past: null });
+  expect(earliestOf([lot("2026-03-05", "default"), lot("2026-03-09", "printed")])).toEqual({ date: LocalDate.parse("2026-03-05"), date_origin: "default" });
+  expect(earliestOf([lot("2026-03-05", "default"), lot("2026-03-05", "printed")])).toEqual({ date: LocalDate.parse("2026-03-05"), date_origin: "printed" });
+  expect(earliestOf([])).toEqual({ date: null, date_origin: null });
 });

@@ -360,7 +360,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
       const foods = food === null ? [] : await drawOf(context, food, without);
       return {
         packages: foods.flatMap((planned) =>
-          planned.deductions.map((entry) => ({ package_id: entry.package.id, product_id: entry.package.product_id, amount: toNumber(Millilitres.parse(entry.amount)), past: entry.past, date: entry.package.date })),
+          planned.deductions.map((entry) => ({ package_id: entry.package.id, product_id: entry.package.product_id, amount: toNumber(Millilitres.parse(entry.amount)), past: entry.past, date: entry.package.date, date_origin: entry.package.date_origin })),
         ),
       };
     },

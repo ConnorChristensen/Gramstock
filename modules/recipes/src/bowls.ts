@@ -189,6 +189,7 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
                 left: choice.left,
                 relies_on: choice.relies_on,
                 date: choice.date,
+                date_origin: choice.date_origin,
                 missing: [...choice.missing],
               };
             }),

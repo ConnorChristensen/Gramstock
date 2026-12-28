@@ -133,7 +133,7 @@ export class World {
             id: part.id,
             foods: part.choices.map((choice) => {
               const there = this.stocked.has(choice.food_id);
-              return { food_id: choice.food_id, need: 0, in_stock: there ? 1_000_000 : 0, frozen: 0, relies_on: there ? "fresh" : null, date: null, past: null, missing: [], expired: null };
+              return { food_id: choice.food_id, need: 0, in_stock: there ? 1_000_000 : 0, frozen: 0, relies_on: there ? "fresh" : null, date: null, date_origin: null, past: null, missing: [], expired: null };
             }),
           })),
         }),

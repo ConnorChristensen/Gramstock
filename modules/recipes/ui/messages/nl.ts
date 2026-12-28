@@ -149,6 +149,7 @@ export default {
   refused_undo_leftovers: "Ongedaan maken kan niet: de restjes zijn al gebruikt.",
   refused_other: "Er ging iets mis. Probeer het opnieuw.",
   refused_past_date: "{name} is over datum, en je hebt nog niet aangegeven of je het gebruikt.",
+  date_estimated: "{date}, geschat",
   past_warning: "Hier gaat voedsel over datum in",
   past_expired: "verlopen, te gebruiken tot {date}: gooi het weg",
   past_overdue: "over datum, ten minste houdbaar tot {date}: controleer het",

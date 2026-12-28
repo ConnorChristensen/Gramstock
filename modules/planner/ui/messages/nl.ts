@@ -89,6 +89,7 @@ const messages: Record<keyof typeof en, string> = {
   undo_eaten: "Eten ongedaan maken",
   undo_blocked_leftovers: "Dit kan niet ongedaan worden gemaakt: de restjes zijn gebruikt. Maak eerst de maaltijden ongedaan die ervan gegeten zijn.",
   past_title: "Eten over de datum gebruiken?",
+  date_estimated: "{date}, geschat",
   past_date: "Over de datum: {date}.",
   past_no_date: "Over de datum.",
   past_use: "Gebruiken",

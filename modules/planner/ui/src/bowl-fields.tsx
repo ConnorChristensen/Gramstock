@@ -1,5 +1,6 @@
 "use client";
 // "The bowl" in the add panel (F14): each part of the template beside the foods it was filled with, any of which can be swapped.
+import type { LocalDate } from "@gramstock/shared/dates";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ShoppingCart, Undo2 } from "lucide-react";
 import { useId } from "react";
@@ -55,6 +56,8 @@ export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: re
     }
     return t("bowl_left", { name, amount: formatAmount(choice.left, measureOf(choice.food_id), locale) });
   };
+  /** C11: a date worked out from a shelf life says so. */
+  const dateOf = (date: LocalDate, choice: BowlChoiceWire) => (choice.date_origin === "default" ? t("date_estimated", { date: shortDate(date, locale) }) : shortDate(date, locale));
   /** What to know about the food in a place, beyond how much there is. */
   const noteOf = (part: BowlPartWire, choice: BowlChoiceWire | null): string | null => {
     if (choice === null) {
@@ -64,7 +67,7 @@ export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: re
       return (choice.left ?? 0) > 0 ? t("bowl_needs", { amount: formatAmount(choice.need, measureOf(choice.food_id), locale) }) : null;
     }
     if (choice.relies_on === "past_date") {
-      return choice.date === null ? t("past_no_date") : t("past_date", { date: shortDate(choice.date, locale) });
+      return choice.date === null ? t("past_no_date") : t("past_date", { date: dateOf(choice.date, choice) });
     }
     if (choice.left !== null && choice.left < choice.need) {
       return t("bowl_from_recipe");
@@ -72,7 +75,7 @@ export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: re
     if (choice.relies_on === "frozen") {
       return t("bowl_frozen");
     }
-    return choice.date === null ? null : t("bowl_date", { date: shortDate(choice.date, locale) });
+    return choice.date === null ? null : t("bowl_date", { date: dateOf(choice.date, choice) });
   };
 
   const place = (part: BowlPartWire, { key, choice, swapped, options }: BowlPlace, index: number, count: number) => {

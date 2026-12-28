@@ -15,6 +15,8 @@ interface Pack {
   readonly date?: string;
   readonly frozen?: boolean;
   readonly past?: boolean;
+  /** Its date was worked out, not printed. */
+  readonly estimated?: boolean;
 }
 
 /** Packages in the order they are added, but those past their date last, as stock gives them. */
@@ -28,7 +30,7 @@ class Kitchen {
     const id = newId(FoodId);
     this.members.set(id, [id]);
     for (const [grams, pack = {}] of packs) {
-      this.lots.push({ product_id: id, amount: gram.of(grams), date: pack.date === undefined ? null : date(pack.date), frozen: pack.frozen === true, past_today: null, past: pack.past === true ? "overdue" : null });
+      this.lots.push({ product_id: id, amount: gram.of(grams), date: pack.date === undefined ? null : date(pack.date), date_origin: pack.estimated === true ? "default" : "printed", frozen: pack.frozen === true, past_today: null, past: pack.past === true ? "overdue" : null });
     }
     return id;
   }

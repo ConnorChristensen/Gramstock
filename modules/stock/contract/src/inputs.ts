@@ -9,6 +9,7 @@ import { CookId, FoodId, MovementId, PackageId, ShelfLifeId, UnknownScanId } fro
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { DateOrder } from "@gramstock/shared/printed-date";
 import {
+  DateOrigin,
   DateType,
   PackageAmount,
   PackageRecord,
@@ -321,6 +322,8 @@ export const Lot = z.object({
   /** In the product's own measure. */
   amount: PackageAmount,
   date: LocalDate.nullable(),
+  /** C11: whether that date was worked out (`default`) or read from the package. */
+  date_origin: DateOrigin,
   frozen: z.boolean(),
   /** Set when its date has passed today (D7a). */
   past_today: PastDate.nullable(),

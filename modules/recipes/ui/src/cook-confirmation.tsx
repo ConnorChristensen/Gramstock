@@ -394,7 +394,7 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
                       <label htmlFor={`${boxId}-date`} className="font-medium">{t(leftovers.date_type === "use_by" ? "cooked_use_by" : "cooked_best_before")}<span aria-hidden="true">{" *"}</span></label>
                       <Input id={`${boxId}-date`} inputMode="numeric" className="h-11" aria-required="true" value={dateText} onChange={(event) => { edited(); setDate(event.target.value); }} />
                       <p className={read.error === null || read.error === "wrong_length" ? "text-muted-foreground" : "text-destructive"} role={submitted && read.date === null ? "alert" : undefined}>
-                        {read.error !== null ? t(`cooked_date_error_${read.error}`) : read.date === null ? (submitted ? t("cooked_date_missing") : null) : t("cooked_date_reads", { date: fullDate(read.date, locale) })}
+                        {read.error !== null ? t(`cooked_date_error_${read.error}`) : read.date === null ? (submitted ? t("cooked_date_missing") : null) : t("cooked_date_reads", { date: typedDate === null ? t("date_estimated", { date: fullDate(read.date, locale) }) : fullDate(read.date, locale) })}
                         {typedDate === null && worked !== null ? ` ${t(frozen ? "cooked_date_from_frozen" : "cooked_date_from_sealed", { days: worked.days })}` : null}
                       </p>
                     </div>
@@ -462,7 +462,9 @@ function fullDate(date: string, locale: string): string {
 /** "Sealed, best before 5 May 2028", "Opened, frozen", "For Test Sauce, loose". */
 function packageDetail(t: RecipesMessages, locale: string, entry: PlannedPackageWire, loose: boolean, foodName: (id: FoodId) => string): string {
   const { package: row, date_type, for_food, for_dish } = entry;
-  const date = row.date === null ? null : dateText(row.date, locale);
+  const read = row.date === null ? null : dateText(row.date, locale);
+  // C11: a date worked out from a shelf life says so.
+  const date = read !== null && row.date_origin === "default" ? t("date_estimated", { date: read }) : read;
   return sentence(
     [
       for_food === null ? null : t("cooked_for_food", { name: foodName(for_food) }),

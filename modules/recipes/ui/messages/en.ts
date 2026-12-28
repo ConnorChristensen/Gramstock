@@ -149,6 +149,7 @@ export default {
   refused_undo_leftovers: "It can't be undone: the leftovers have since been used.",
   refused_other: "Something went wrong. Try again.",
   refused_past_date: "{name} is past its date, and you haven't said whether to use it.",
+  date_estimated: "{date}, estimated",
   past_warning: "This uses food past its date",
   past_expired: "expired, use by {date}: bin it",
   past_overdue: "overdue, best before {date}: check it",

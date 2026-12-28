@@ -87,6 +87,7 @@ export default {
   undo_eaten: "Undo eaten",
   undo_blocked_leftovers: "This can’t be undone: the leftovers have been used. Undo the meals eaten from them first.",
   past_title: "Use food past its date?",
+  date_estimated: "{date}, estimated",
   past_date: "Past its date: {date}.",
   past_no_date: "Past its date.",
   past_use: "Use it",

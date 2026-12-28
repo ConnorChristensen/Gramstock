@@ -163,7 +163,7 @@ export function availabilityOperations({ storage, catalog, now }: AvailabilityDe
       const past = await pastDates(storage, inOrder, input.on);
       // D7a: those past their date after all the others, frozen ones included, as a cook takes them.
       const lots = [...inOrder.filter((row) => !pastToday.has(row.id)), ...inOrder.filter((row) => pastToday.has(row.id))];
-      return { foods, lots: lots.map((row) => ({ product_id: row.product_id, amount: row.remaining, date: row.date, frozen: row.frozen, past_today: pastToday.get(row.id) ?? null, past: past.get(row.id) ?? null })) };
+      return { foods, lots: lots.map((row) => ({ product_id: row.product_id, amount: row.remaining, date: row.date, date_origin: row.date_origin, frozen: row.frozen, past_today: pastToday.get(row.id) ?? null, past: past.get(row.id) ?? null })) };
     },
 
     async inStockProducts(context, raw) {

@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock planner",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "servers": [
     {
@@ -7136,6 +7136,20 @@
                                     }
                                   ]
                                 },
+                                "date_origin": {
+                                  "anyOf": [
+                                    {
+                                      "enum": [
+                                        "default",
+                                        "printed"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "missing": {
                                   "type": "array",
                                   "items": {
@@ -7152,6 +7166,7 @@
                                 "left",
                                 "relies_on",
                                 "date",
+                                "date_origin",
                                 "missing"
                               ]
                             }
@@ -8766,6 +8781,13 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "date_origin": {
+                            "enum": [
+                              "default",
+                              "printed"
+                            ],
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -8773,7 +8795,8 @@
                           "product_id",
                           "amount",
                           "past",
-                          "date"
+                          "date",
+                          "date_origin"
                         ]
                       }
                     }

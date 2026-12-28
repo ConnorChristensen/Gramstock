@@ -21,7 +21,7 @@ const filled = (picks: number[], options: { count?: number; optional?: boolean }
         pick_count: options.count ?? 2,
         optional: options.optional ?? false,
         picks: picks.map(food),
-        choices: [1, 2, 3, 4].map((number) => ({ food_id: food(number), each: 80, need: 80, in_stock: 500, left: number === 4 ? 0 : 500, relies_on: number === 4 ? null : "fresh", date: null, missing: number === 4 ? [food(4)] : [] })),
+        choices: [1, 2, 3, 4].map((number) => ({ food_id: food(number), each: 80, need: 80, in_stock: 500, left: number === 4 ? 0 : 500, relies_on: number === 4 ? null : "fresh", date: null, date_origin: null, missing: number === 4 ? [food(4)] : [] })),
       },
     ],
   });
