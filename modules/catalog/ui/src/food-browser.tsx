@@ -62,7 +62,16 @@ export function FoodBrowser(props: { locale: Locale }) {
     <section className={PAGE}>
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{t("browse_title")}</h1>
-        <a href="/foods/new" className="text-sm underline">{t("browse_new")}</a>
+        <div className="flex flex-wrap items-center gap-2">
+          {api.stock === null ? null : (
+            <Button asChild variant="outline" className="h-11 px-4">
+              <a href="/foods/shelf-lives">{t("life_list")}</a>
+            </Button>
+          )}
+          <Button asChild variant="outline" className="h-11 px-4">
+            <a href="/foods/new">{t("browse_new")}</a>
+          </Button>
+        </div>
       </div>
       <div className="relative">
         <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />

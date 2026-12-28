@@ -123,3 +123,8 @@ export function describeShelfLife(t: CatalogMessages, row: ShelfLifeRecord): str
   });
   return [t(`life_${row.date_type}`), ...lengths, ...(row.usually_frozen ? [t("life_usually_frozen")] : [])].join(" · ");
 }
+
+/** Whether the boxes hold the same as these, units and all: saving a changed unit changes what is shown. */
+export function sameValues(draft: ValuesDraft, other: ValuesDraft): boolean {
+  return draft.kind === other.kind && draft.frozen === other.frozen && (draft.kind === "none" || SHELF_FIELDS.every((field) => draft.texts[field].trim() === other.texts[field] && (other.texts[field] === "" || draft.units[field] === other.units[field])));
+}

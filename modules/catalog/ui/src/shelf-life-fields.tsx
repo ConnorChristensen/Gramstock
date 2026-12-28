@@ -9,13 +9,13 @@ import { badLengths, hasNoLength, SHELF_FIELDS, SHELF_UNITS, type ShelfField, ty
 /** A choice of a few, side by side. */
 export function Segments<Value extends string>(props: { label: string; value: Value; options: readonly { readonly value: Value; readonly label: string }[]; onChange: (value: Value) => void }) {
   return (
-    <div role="group" aria-label={props.label} className="flex w-fit shrink-0 overflow-hidden rounded-lg border">
+    <div role="group" aria-label={props.label} className="inline-flex h-11 w-fit max-w-full items-center rounded-lg bg-muted p-[3px] md:h-9">
       {props.options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={props.value === option.value}
-          className={`h-11 px-3 text-sm ${props.value === option.value ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+          className="h-full rounded-md px-2 text-sm font-medium whitespace-nowrap text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
           onClick={() => { props.onChange(option.value); }}
         >
           {option.label}
@@ -68,13 +68,11 @@ function Length(props: { t: CatalogMessages; field: ShelfField; draft: ValuesDra
   const id = useId();
   const label = t(`life_field_${field}`);
   return (
-    <div className="flex flex-col gap-1">
+    <div className="grid grid-cols-[3.5rem_3rem_auto] items-center gap-x-3 gap-y-1 md:grid-cols-[4.5rem_5rem_auto]">
       <label htmlFor={id} className="font-medium">{label}</label>
-      <div className="flex items-center gap-2">
-        <Input id={id} className="h-11 flex-1" inputMode="numeric" autoComplete="off" value={draft.texts[field]} aria-invalid={props.bad} onChange={(event) => { props.onChange({ ...draft, texts: { ...draft.texts, [field]: event.target.value } }); }} />
-        <Segments label={t("unit_group", { name: label })} value={draft.units[field]} options={SHELF_UNITS.map((unit) => ({ value: unit, label: t(`life_units_${unit}`) }))} onChange={(unit) => { props.onChange({ ...draft, units: { ...draft.units, [field]: unit } }); }} />
-      </div>
-      {props.bad ? <p role="alert" className="text-destructive">{t("life_bad_length")}</p> : null}
+      <Input id={id} className="h-11 text-end md:h-9" inputMode="numeric" autoComplete="off" value={draft.texts[field]} aria-invalid={props.bad} onChange={(event) => { props.onChange({ ...draft, texts: { ...draft.texts, [field]: event.target.value } }); }} />
+      <Segments label={t("unit_group", { name: label })} value={draft.units[field]} options={SHELF_UNITS.map((unit) => ({ value: unit, label: t(`life_units_${unit}`) }))} onChange={(unit) => { props.onChange({ ...draft, units: { ...draft.units, [field]: unit } }); }} />
+      {props.bad ? <p role="alert" className="col-span-3 text-destructive">{t("life_bad_length")}</p> : null}
     </div>
   );
 }

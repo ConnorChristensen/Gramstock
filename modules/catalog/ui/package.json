@@ -11,7 +11,8 @@
     "./food-browser": "./src/food-browser.tsx",
     "./food-data": "./src/food-data.tsx",
     "./messages": "./src/messages.ts",
-    "./product-names-settings": "./src/product-names-settings.tsx"
+    "./product-names-settings": "./src/product-names-settings.tsx",
+    "./shelf-lives": "./src/shelf-lives.tsx"
   },
   "dependencies": {
     "@gramstock/catalog-contract": "workspace:*",

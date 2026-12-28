@@ -17,6 +17,7 @@ The food form ([B17](../../../docs/features/b-foods/prd.md)): one screen that cr
 | `src/food-graph.ts` | The tree's state as pure functions: cards, lines, the lines read from the server, and what a save has to write |
 | `src/food-form-model.ts` | What is typed, read into values, as pure functions with a code for each failure |
 | `src/same-product.ts` | Asks the catalog whether what is typed, on the form or a card, is a product there is already (B15), and leaves packaged products of another brand or size out of the look-alike warning |
+| `src/shelf-lives.tsx` | **The shelf lives (C2b), at `/foods/shelf-lives`:** the list with each one's values and how many products use it, an editor beside it (over it on a phone) that refuses a taken name, no length or another's values, and deleting, which asks what the products use instead |
 | `src/shelf-life-pick.tsx` | "Shelf life" on a product's form (C2): ask for a date each time, use a shelf life, or values for the product only, which can be named there to become a shelf life |
 | `src/shelf-life-fields.tsx` | The boxes of a shelf life's values, and the side-by-side choice they use |
 | `src/shelf-life-model.ts` | What is typed about a shelf life, read into what stock takes: lengths, the shelf life with the same values, its one-line description. Pure functions |

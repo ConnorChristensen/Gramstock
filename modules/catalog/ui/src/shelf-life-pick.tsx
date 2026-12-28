@@ -14,6 +14,9 @@ import { RequiredMark } from "./required-mark.tsx";
 import { Segments, ShelfLifeFields } from "./shelf-life-fields.tsx";
 import { describeShelfLife, readValues, shelfNameKey, twinOf, type PickDraft } from "./shelf-life-model.ts";
 
+/** What goes with the choice made: boxed on a wide screen. */
+const BOX = "flex flex-col gap-2 md:rounded-lg md:border md:p-3.5";
+
 export function ShelfLifePick(props: {
   t: CatalogMessages;
   stock: NonNullable<CatalogApi["stock"]>;
@@ -38,7 +41,7 @@ export function ShelfLifePick(props: {
         </label>
       ))}
       {draft.mode === "ask" ? (
-        <div className="flex flex-col gap-1">
+        <div className={BOX}>
           <p className="font-medium">
             {t("life_kind_label")}
             <RequiredMark />
@@ -47,19 +50,23 @@ export function ShelfLifePick(props: {
           <p className="text-muted-foreground">{t("life_ask_hint")}</p>
         </div>
       ) : draft.mode === "type" ? (
-        <div className="flex flex-col gap-1">
-          <Picker t={t} rows={rows} chosen={draft.typeId} onChoose={(typeId) => { set({ typeId }); }} />
+        <div className={BOX}>
+          <ShelfLifePicker t={t} rows={rows} chosen={draft.typeId} onChoose={(typeId) => { set({ typeId }); }} />
           <p className="text-muted-foreground">{t("life_type_hint")}</p>
+          {/* In a new tab, so what is typed here stays. */}
+          <a href="/foods/shelf-lives" target="_blank" rel="noreferrer" className="inline-flex min-h-11 w-fit items-center font-medium underline underline-offset-4 md:min-h-7">{t("life_change")}</a>
         </div>
       ) : (
-        <Own {...props} />
+        <div className={BOX}>
+          <Own {...props} />
+        </div>
       )}
     </fieldset>
   );
 }
 
 /** The shelf lives, each with its values under its name. */
-function Picker(props: { t: CatalogMessages; rows: readonly ShelfLifeListItem[]; chosen: PickDraft["typeId"]; onChoose: (id: ShelfLifeId) => void }) {
+export function ShelfLifePicker(props: { t: CatalogMessages; rows: readonly ShelfLifeListItem[]; chosen: PickDraft["typeId"]; onChoose: (id: ShelfLifeId) => void }) {
   const { t } = props;
   const [open, setOpen] = useState(false);
   const current = props.rows.find((row) => row.id === props.chosen);
