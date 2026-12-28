@@ -71,7 +71,7 @@ export async function createHost(
   await planner.setUp({ locale: household.locale, country: household.country });
   // What the catalog changed while stock wasn't listening (ERD section 12).
   await stock.followCatalog(await contextOf());
-  const workflows = createWorkflows({ db, serialize, recipes, stock, planner, checkpoint });
+  const workflows = createWorkflows({ db, serialize, recipes, stock, planner, nutrition, checkpoint });
   const app = createApp({ db, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, contextOf });
   return { app, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, db, contextOf };
 }

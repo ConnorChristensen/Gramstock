@@ -7,10 +7,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 import { CookId, FoodId, newId, PackageId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
+import { createSerializer } from "@gramstock/shared/serializer";
 import { loadConfig } from "../src/config.ts";
 import { openDatabase } from "../src/database.ts";
 import { DEV_PERSON } from "../src/dev-context.ts";
 import { createHost } from "../src/main.ts";
+import { createWorkflows } from "../src/workflows.ts";
 
 let folder = "";
 beforeEach(() => {
@@ -187,7 +189,7 @@ async function stoppedAt(name: string, at: string, set: (host: Host) => Promise<
   return second;
 }
 
-for (const at of points(["deduct", "record", "leftovers", "plan"])) {
+for (const at of points(["deduct", "record", "nutrition", "leftovers", "plan"])) {
   test(`a cook stopped at "${at}" is finished at the next start`, async () => {
     const whole = await hostOn("whole.sqlite");
     const reference = await kitchen(whole);
@@ -211,7 +213,7 @@ for (const at of points(["deduct", "record", "leftovers", "plan"])) {
   });
 }
 
-for (const at of points(["restore", "unplan", "mark_undone"])) {
+for (const at of points(["restore", "unplan", "nutrition", "mark_undone"])) {
   test(`an undo stopped at "${at}" is finished at the next start`, async () => {
     const whole = await hostOn("whole.sqlite");
     const reference = await kitchen(whole);
@@ -376,10 +378,10 @@ const cookAndEat = async (host: Host, made: Awaited<ReturnType<typeof planned>>)
   await ok(host, "POST", `/planner/entries/${made.leftover}/eat`, made.eat);
 };
 
-for (const at of points(["deduct", "record", "leftovers", "plan"])) {
+for (const at of points(["deduct", "record", "nutrition", "leftovers", "plan"])) {
   test(`a planned meal's cook stopped at "${at}" is finished at the next start`, () => sameAsWhole(at, () => Promise.resolve(), (made) => ["/recipes/cooks", made.request]));
 }
-for (const at of points(["restore", "unplan", "mark_undone"])) {
+for (const at of points(["restore", "unplan", "nutrition", "mark_undone"])) {
   test(`a planned meal's undo stopped at "${at}" is finished at the next start`, () => sameAsWhole(at, cook, (made) => [`/recipes/cooks/${made.request.id}/undo`]));
 }
 for (const at of points(["deduct", "plan"])) {
@@ -540,4 +542,103 @@ test("F14: a bowl the plan refuses at the last has its recipe deleted again, and
   } finally {
     console.error = silenced;
   }
+});
+
+/** Turns nutrition on and makes a recipe of 100 g of a category, of whose two bars only one is in stock, 100 g of it. */
+async function bars(host: Host) {
+  const [category, held, other] = [newId(FoodId), newId(FoodId), newId(FoodId)];
+  await ok(host, "PUT", "/nutrition/settings", { tracking: true, expected_updated_at: null });
+  await ok(host, "POST", "/catalog/foods", { kind: "category", id: category, name: "Test Bars", measure: "g" });
+  for (const [id, name, energy] of [[held, "Test Bar A", 100], [other, "Test Bar B", 300]] as const) {
+    await ok(host, "POST", "/catalog/foods", { kind: "product", id, name, measure: "g", package_size: 100 });
+    await ok(host, "PUT", `/catalog/categories/${category}/members/${id}`);
+    await ok(host, "PUT", `/nutrition/foods/${id}/values`, { values: [{ code: "energy_kcal", per_100: energy, source: "label" }], expected_updated_at: null });
+  }
+  await ok(host, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: held, date: "2027-06-01" });
+  const [recipe, step] = [newId(RecipeId), newId(RecipeStepId)];
+  await ok(host, "POST", "/recipes", {
+    id: recipe,
+    output_food_id: newId(FoodId),
+    name: "Test Snack",
+    type: "snack",
+    steps: [{ id: step, text: "Unwrap." }],
+    ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: category, amount: 100 }],
+  });
+  const plan = Plan.parse(await ok(host, "GET", `/recipes/${recipe}/cook-plan`));
+  const request = {
+    id: newId(CookId),
+    recipe_id: recipe,
+    made_g: 100,
+    eaten_g: 100,
+    save_finished_weight: false,
+    deductions: plan.stock.packages.map((entry) => ({ package_id: entry.package.id, amount: entry.amount, expected_updated_at: entry.package.updated_at })),
+    shortfalls: plan.stock.shortfalls,
+    leftovers: null,
+  };
+  return { held, recipe, request };
+}
+
+/** The energy of 100 g of a meal from the batch. */
+async function energyOf(host: Host, made: Awaited<ReturnType<typeof bars>>) {
+  const totals = await host.nutrition.totals(await host.contextOf(), {
+    days: [{ person_id: DEV_PERSON, date: "2027-01-01", meals: [{ entry_id: newId(PlanEntryId), served: { kind: "cook", cook_id: made.request.id, recipe_id: made.recipe }, grams: 100 }] }],
+  });
+  const value = totals.days[0]?.values.energy_kcal;
+  return value?.status === "known" ? value.range : value;
+}
+
+const exactly = (amount: number) => ({ min: amount, avg: amount, max: amount });
+
+/** A new value for the bar that was in stock: what was kept of a batch doesn't move, the recipe does. */
+async function changeHeld(host: Host, held: FoodId) {
+  const { updated_at } = z.object({ updated_at: z.string() }).parse(await ok(host, "GET", `/nutrition/foods/${held}/values`));
+  await ok(host, "PUT", `/nutrition/foods/${held}/values`, { values: [{ code: "energy_kcal", per_100: 150, source: "label" }], expected_updated_at: updated_at });
+}
+
+for (const at of points(["deduct", "record", "nutrition", "leftovers", "plan"])) {
+  test(`E4: a cook stopped at "${at}" keeps the values from before stock changed`, async () => {
+    let made: Awaited<ReturnType<typeof bars>> | undefined;
+    const host = await stoppedAt("values.sqlite", at, async (first) => {
+      made = await bars(first);
+      const { request } = made;
+      return async () => {
+        expect((await call(first, "POST", "/recipes/cooks", request)).status).toBe(500);
+      };
+    });
+    const set = made ?? expect.unreachable("nothing was set up");
+    // The cook used up the only bar in stock: live, the category is now both bars.
+    await changeHeld(host, set.held);
+    expect(await energyOf(host, set)).toEqual(exactly(100));
+  });
+}
+
+test("F8a: undoing a cook deletes what was kept of it", async () => {
+  const host = await hostOn("forgotten.sqlite");
+  const made = await bars(host);
+  await ok(host, "POST", "/recipes/cooks", made.request);
+  await ok(host, "POST", `/recipes/cooks/${made.request.id}/undo`);
+  await changeHeld(host, made.held);
+  expect(await energyOf(host, made)).toEqual(exactly(150));
+});
+
+test("a cook begun without the nutrition module is finished with it, and keeps no values", async () => {
+  const host = await hostOn("without.sqlite");
+  const made = await bars(host);
+  const without = createWorkflows({
+    db: host.db,
+    serialize: createSerializer(),
+    recipes: host.recipes,
+    stock: host.stock,
+    planner: host.planner,
+    checkpoint: (at) => {
+      if (at === "record: noted") {
+        throw new Error("the host stops here");
+      }
+    },
+  });
+  await expect(without.cook(await host.contextOf(), made.request)).rejects.toThrow("the host stops here");
+  await host.workflows.resume("all");
+  await changeHeld(host, made.held);
+  // Live: the bar is used up, so both bars count.
+  expect(await energyOf(host, made)).toEqual({ min: 150, avg: 225, max: 300 });
 });
