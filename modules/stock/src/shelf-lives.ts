@@ -244,9 +244,6 @@ export function shelfLifeOperations({ storage, catalog, now }: ShelfLifeDeps): S
             updated_at: heldOwn === null ? stamp : nextVersion(stamp, heldOwn.updated_at),
           });
         }
-        if (heldOwn !== null && heldOwn.id !== shelfLife) {
-          await tx.deleteShelfLife(heldOwn.id);
-        }
         const row: FoodShelfLifeRecord = {
           food_id: input.food_id,
           shelf_life_id: shelfLife,
@@ -255,6 +252,10 @@ export function shelfLifeOperations({ storage, catalog, now }: ShelfLifeDeps): S
           updated_at: existing === null ? stamp : nextVersion(stamp, existing.updated_at),
         };
         await tx.putFoodShelfLife(row);
+        // Only once the pick no longer names them.
+        if (heldOwn !== null && heldOwn.id !== shelfLife) {
+          await tx.deleteShelfLife(heldOwn.id);
+        }
         await publish(tx, stamp, { type: "stock.shelf_life.changed", subject: input.food_id, data: {} });
         return viewOfShelfLife(tx, input.food_id);
       });

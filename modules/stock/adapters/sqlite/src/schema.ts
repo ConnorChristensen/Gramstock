@@ -111,25 +111,17 @@ export const stockShelfLife = sqliteTable(
   (table) => [primaryKey({ columns: [table.id] }), uniqueIndex("stock_shelf_life_only_for").on(table.only_for)],
 );
 
-/**
- * What one product picked (C2). The columns after `date_type` are values typed on products before shelf lives had names: nothing
- * reads them, and they stay until they have been carried over to `stock_shelf_life`.
- */
+/** What one product picked (C2): a shelf life, or what the date it is asked for each time means. */
 export const stockFoodShelfLife = sqliteTable(
   "stock_food_shelf_life",
   {
     food_id: text("food_id").notNull(),
     shelf_life_id: text("shelf_life_id"),
-    date_type: text("date_type", { enum: ["best_before", "use_by", "none"] }),
-    sealed_days: integer("sealed_days", { mode: "number" }),
-    opened_days: integer("opened_days", { mode: "number" }),
-    frozen_days: integer("frozen_days", { mode: "number" }),
-    thawed_days: integer("thawed_days", { mode: "number" }),
-    usually_frozen: integer("usually_frozen", { mode: "boolean" }),
+    date_type: text("date_type", { enum: ["best_before", "use_by"] }),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.food_id] })],
+  (table) => [primaryKey({ columns: [table.food_id] }), foreignKey({ columns: [table.shelf_life_id], foreignColumns: [stockShelfLife.id] })],
 );
 
 /** The instance's household has one row, with `id` 1. */

@@ -229,8 +229,12 @@ export function storageTests(create: () => StockStorage): StorageTest[] {
       await tx.putFoodShelfLife(rice);
     });
     expectData(await storage.transaction((tx) => tx.getFoodShelfLife(milk.food_id)), milk, "getFoodShelfLife");
-    const changed = { ...milk, shelf_life_id: newId(ShelfLifeId), date_type: null, updated_at: T2 };
-    await storage.transaction((tx) => tx.putFoodShelfLife(changed));
+    const cans = shelfLifeOf("Test Cans");
+    const changed = { ...milk, shelf_life_id: cans.id, date_type: null, updated_at: T2 };
+    await storage.transaction(async (tx) => {
+      await tx.putShelfLife(cans);
+      await tx.putFoodShelfLife(changed);
+    });
     expectData(await storage.transaction((tx) => tx.listFoodShelfLives()), [changed, rice].toSorted((a, b) => (a.food_id < b.food_id ? -1 : 1)), "listFoodShelfLives");
     check(await storage.transaction((tx) => tx.deleteFoodShelfLife(milk.food_id)), "delete of an existing row");
     check(!(await storage.transaction((tx) => tx.deleteFoodShelfLife(milk.food_id))), "delete of a missing row");

@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- A migration drops the value columns of `stock_food_shelf_life` from before shelf lives had names, and makes `shelf_life_id` a foreign key.
 - Screens: a date worked out from a shelf life says "estimated", on the list of what was just scanned in, on a package and in the table (C11).
 - Contract version 0.12.0, breaking: shelf lives are named and a product picks one, sets values of its own or asks for a date each time (C2). `listShelfLives`, `createShelfLife`, `updateShelfLife` and `deleteShelfLife` are new; `setFoodShelfLife` takes a `pick`, `effectiveShelfLife` answers with the pick and its values, and `getFoodShelfLife`, `clearFoodShelfLife`, `date_type_required` and the `unknown_type` status are gone: a product with no pick asks for a best-before date. Food categories pass nothing down to dates. `setLeftoversShelfLife` gives a new dish "Leftovers" (E5a). New event `stock.shelf_lives.changed`; new table `stock_shelf_life`, and `stock_household_settings` gains `leftovers_shelf_life_id`.
 - Also in 0.12.0, breaking: the household's `caution` is gone, as there is no built-in table it could choose from (C5); a migration drops the column.
