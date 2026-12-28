@@ -156,6 +156,7 @@ function transactionOver(tables: Tables): CatalogTransaction {
           .sort(([a], [b]) => (a < b ? -1 : 1))
           .map(([, row]) => copyExternalRef(row)),
       ),
+    listAllExternalRefs: () => Promise.resolve(Array.from(tables.externalRefs.values(), copyExternalRef)),
     insertExternalRef: (row) =>
       done(() => {
         if (tables.externalRefs.has(externalRefKey(row))) {

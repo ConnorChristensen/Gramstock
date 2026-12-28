@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.14.0: `mostPickedShelfLife`, `POST /stock/shelf-lives/most-picked`, says which shelf life most of some products picked (C2a). Screens: an unknown barcode's panel says the shelf life is filled in too.
 - Screens: the settings page says what estimated dates are, under "About food dates" (C11).
 - Contract version 0.13.0: a lot of `availableOn` carries `date_origin`, so a caller can mark a worked-out date (C11).
 - A migration drops the value columns of `stock_food_shelf_life` from before shelf lives had names, and makes `shelf_life_id` a foreign key.

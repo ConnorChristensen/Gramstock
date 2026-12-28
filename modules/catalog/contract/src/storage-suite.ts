@@ -264,6 +264,7 @@ export function storageTests(create: () => CatalogStorage): StorageTest[] {
     });
     expectData(await storage.transaction((tx) => tx.listExternalRefs(rice.id)), [first, second], "refs by ID there");
     expectData(await storage.transaction((tx) => tx.listExternalRefs(newId(FoodId))), [], "another food's");
+    expectData((await storage.transaction((tx) => tx.listAllExternalRefs())).toSorted((a, b) => (a.external_id < b.external_id ? -1 : 1)), [first, second], "all refs");
     await expectThrows(() => storage.transaction((tx) => tx.insertExternalRef(refOf(rice, "111"))), StorageConflict, "same source and ID");
     const later = { ...second, source_categories: [], fetched_at: T2, updated_at: T2 };
     await storage.transaction((tx) => tx.updateExternalRef(later));

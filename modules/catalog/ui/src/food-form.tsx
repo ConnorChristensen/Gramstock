@@ -44,6 +44,7 @@ import { catalogMessages, type CatalogMessages, type Locale } from "./messages.t
 import { useFoodName } from "./product-name.ts";
 import { pickDraftOf } from "./shelf-life-model.ts";
 import { ShelfLifePick } from "./shelf-life-pick.tsx";
+import { useShelfLifeSuggestion } from "./shelf-life-suggestion.ts";
 import { isOtherPackage, useSameProducts, type Wanted } from "./same-product.ts";
 
 const PAGE = "mx-auto flex w-full max-w-xl flex-col gap-5 p-2 sm:p-4";
@@ -357,7 +358,16 @@ function FoodFormBody(props: BodyProps) {
   const progress = useRef(newProgress());
   const change = (patch: Partial<FormState>) => { setForm((current) => ({ ...current, ...patch })); };
 
-  const read = readForm(form);
+  // C2a: a new product starts with a suggested shelf life, which follows its categories until the person picks one.
+  const [shelfPicked, setShelfPicked] = useState(false);
+  const suggested = useShelfLifeSuggestion(api, {
+    enabled: original === null && !shelfPicked && form.kind === "product",
+    source_categories: props.lookup?.status === "found" ? props.lookup.product.category_tags : [],
+    category_ids: graph.links.filter((link) => link.member === id0).map((link) => link.category),
+  });
+  const shelf = suggested.suggestion === null ? form.shelf : { ...form.shelf, mode: "type" as const, typeId: suggested.suggestion.shelf_life_id };
+
+  const read = readForm({ ...form, shelf });
   // B3: only a product has values typed in, and not a recipe's dish.
   const nutrition = useNutritionBoxes({
     foodId: original === null ? null : id0,
@@ -454,6 +464,23 @@ function FoodFormBody(props: BodyProps) {
     return found === undefined ? "…" : nameOf(found);
   };
   const densityText = (value: number) => numberText(value, locale);
+  // C2a: where the suggested shelf life is from.
+  const suggestion = suggested.suggestion;
+  /** The first two names of the products it is copied from, and how many more there are. */
+  const namesOf = (ids: readonly FoodId[]) => {
+    const names = [...new Set((foodsQuery.data ?? []).filter((view) => ids.includes(view.food.id)).map((view) => view.food.name))].sort((a, b) => a.localeCompare(b, locale));
+    const more = names.length > 2 ? [t("life_suggested_more", { count: names.length - 2 })] : [];
+    return names.length === 0 ? null : new Intl.ListFormat(locale).format([...names.slice(0, 2), ...more]);
+  };
+  const likeNames = suggestion?.from === "source" ? namesOf(suggestion.product_ids) : null;
+  const shelfNote =
+    suggestion === null
+      ? null
+      : suggestion.from === "category"
+        ? t("life_suggested_category", { name: categoryName(suggestion.category_id) })
+        : likeNames === null
+          ? null
+          : t("life_suggested_source", { names: likeNames });
   const applies = densities.data?.[0];
   const densityNote =
     form.density.trim() !== "" || applies === undefined
@@ -468,6 +495,9 @@ function FoodFormBody(props: BodyProps) {
       if (!read.ok) {
         return;
       }
+      // Saving settles the pick: a retry sends the same one.
+      setForm((current) => ({ ...current, shelf }));
+      setShelfPicked(true);
       await saveFood(
         api,
         { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes, nutrition: nutrients.write, origin: originOf(props.lookup, form.kind, read.value, locale), original },
@@ -579,7 +609,7 @@ function FoodFormBody(props: BodyProps) {
                       ? t("missing_answer")
                       : null;
   const bar = missing ?? (editing ? null : t("not_saved_yet"));
-  const blocked = missing !== null || checking || findingOwner || same.checking;
+  const blocked = missing !== null || checking || findingOwner || same.checking || suggested.pending;
   const send = () => {
     setFailure(null);
     if (!blocked) {
@@ -737,7 +767,7 @@ function FoodFormBody(props: BodyProps) {
 
       <NutritionFields t={t} boxes={nutrition} measure={form.measure} errors={nutrients.errors} open={props.folds.nutrition} onToggle={(open) => { props.onFold({ nutrition: open }); }} />
 
-      {api.stock !== null && product ? <ShelfLifePick t={t} stock={api.stock} draft={form.shelf} shelfLives={shelfLives.data} onChange={(shelf) => { change({ shelf }); }} /> : null}
+      {api.stock !== null && product ? <ShelfLifePick t={t} stock={api.stock} draft={shelf} shelfLives={shelfLives.data} note={shelfNote} onChange={(picked) => { setShelfPicked(true); change({ shelf: picked }); }} /> : null}
 
       {/* Open while its box is wrong, so the message is in sight. */}
       <details className="rounded-md border p-3" open={props.folds.rare || shown("density") !== null} onToggle={(event) => { props.onFold({ rare: event.currentTarget.open }); }}>

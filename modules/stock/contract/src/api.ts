@@ -32,6 +32,8 @@ import type {
   ScanOutInput,
   SetFoodShelfLifeInput,
   CreateShelfLifeInput,
+  MostPickedShelfLife,
+  MostPickedShelfLifeInput,
   DeleteShelfLifeInput,
   ShelfLifeListItem,
   UpdateShelfLifeInput,
@@ -58,6 +60,8 @@ export interface Stock {
   /** E5a: gives a new dish the leftovers shelf life, making it if the household has none. Nothing for a dish with a pick, so it can be repeated. */
   setLeftoversShelfLife(context: RequestContext, input: FoodIdInput): Promise<void>;
   /** C1, C2: what a product picked, with the values its dates are worked out from. */
+  /** C2a: what most of these products picked. */
+  mostPickedShelfLife(context: RequestContext, input: MostPickedShelfLifeInput): Promise<MostPickedShelfLife>;
   effectiveShelfLife(context: RequestContext, input: FoodIdInput): Promise<ShelfLifeView>;
 
   /** C6, D14: the household's reminder time and printed date order; the defaults if never changed. */

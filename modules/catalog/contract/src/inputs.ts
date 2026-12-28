@@ -136,6 +136,25 @@ export const FindSameProductInput = z.object({
 });
 export type FindSameProductInput = z.input<typeof FindSameProductInput>;
 
+/**
+ * C2a: what a new product is like, to suggest a shelf life from: the Open Food Facts categories of its barcode, and
+ * the categories it is put in.
+ */
+export const LikeProductsInput = z.object({
+  source_categories: z.array(z.string().min(1).max(200)).max(500).default([]),
+  category_ids: z.array(FoodId).max(500).default([]),
+});
+export type LikeProductsInput = z.input<typeof LikeProductsInput>;
+
+/** C2a: neither list holds a deleted product or a dish. */
+export const LikeProducts = z.object({
+  /** The products that have the new one's narrowest Open Food Facts category. */
+  alike: z.array(FoodId),
+  /** The products directly in one of the categories, once for each. */
+  members: z.array(z.object({ food_id: FoodId, category_id: FoodId })),
+});
+export type LikeProducts = z.infer<typeof LikeProducts>;
+
 /** B10: the children of one category, or the top level when `category_id` is null or left out. */
 export const BrowseInput = z.object({ category_id: FoodId.nullable().default(null) });
 export type BrowseInput = z.input<typeof BrowseInput>;

@@ -71,6 +71,8 @@ export interface CatalogTransaction {
 
   /** The food's references, by source and then ID there. */
   listExternalRefs(foodId: FoodId): Promise<ExternalRefRecord[]>;
+  /** Every food's references, in no particular order. */
+  listAllExternalRefs(): Promise<ExternalRefRecord[]>;
   /** A food has one row per source and ID there. */
   insertExternalRef(row: ExternalRefRecord): Promise<void>;
   updateExternalRef(row: ExternalRefRecord): Promise<void>;

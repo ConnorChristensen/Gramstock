@@ -346,3 +346,23 @@ test("B10, D13: several foods are read in one call, in the order asked, archived
   expect(views.map((view) => view.kind)).toEqual(["product", "category", "product"]);
   expect(await fixture.catalog.getFoods(fixture.home, { ids: [] })).toEqual([]);
 });
+
+test("C2a: products are alike when they have the narrowest Open Food Facts category, and dishes and deleted ones don't count", async () => {
+  const fixture = newFixture();
+  const { catalog, home } = fixture;
+  const vegetables = await makeCategory(fixture, "Test Vegetables");
+  const [canned, fresh, gone] = [await makeProduct(fixture, "Test Canned Peas", [vegetables]), await makeProduct(fixture, "Test Fresh Peas"), await makeProduct(fixture, "Test Old Peas", [vegetables])];
+  for (const [food_id, external_id, source_categories] of [
+    [canned, "111", ["en:plant-foods", "en:canned-peas"]],
+    [fresh, "222", ["en:plant-foods", "en:fresh-peas"]],
+    [gone, "333", ["en:plant-foods", "en:canned-peas"]],
+  ] as const) {
+    await catalog.setExternalRef(home, { food_id, source: "open_food_facts", external_id, name_language: null, source_categories: [...source_categories] });
+  }
+  await catalog.archiveFood(home, { id: gone });
+  const like = (source_categories: string[]) => catalog.likeProducts(home, { source_categories, category_ids: [vegetables] });
+  expect(await like(["en:plant-foods", "en:canned-peas"])).toEqual({ alike: [canned], members: [{ food_id: canned, category_id: vegetables }] });
+  // None has the narrowest, and a broader one they share doesn't count.
+  expect((await like(["en:plant-foods", "en:frozen-peas"])).alike).toEqual([]);
+  expect((await like(["en:drinks"])).alike).toEqual([]);
+});

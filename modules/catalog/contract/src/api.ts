@@ -16,6 +16,8 @@ import type {
   DensityView,
   FindDuplicatesInput,
   FindSameProductInput,
+  LikeProducts,
+  LikeProductsInput,
   FoodIdInput,
   FoodView,
   GetFoodsInput,
@@ -94,6 +96,8 @@ export interface Catalog {
    */
   findSameProduct(context: RequestContext, input: FindSameProductInput): Promise<FoodView | null>;
   /** B15: the foods whose name has the same words as `name`, ignoring case, accents and word order. */
+  /** C2a: the products a new one is like. */
+  likeProducts(context: RequestContext, input: LikeProductsInput): Promise<LikeProducts>;
   findDuplicates(context: RequestContext, input: FindDuplicatesInput): Promise<FoodView[]>;
 
   /** B6: the household's pick of which category wins a setting for a food. Repeating it changes nothing. */

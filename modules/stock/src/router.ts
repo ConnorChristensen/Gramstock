@@ -65,6 +65,7 @@ export function createStockRouter(stock: Stock) {
       await stock.setLeftoversShelfLife(context.request, input);
       return null;
     }),
+    mostPickedShelfLife: os.mostPickedShelfLife.handler(({ input, context }) => stock.mostPickedShelfLife(context.request, input)),
     effectiveShelfLife: os.effectiveShelfLife.handler(({ input, context }) => stock.effectiveShelfLife(context.request, input)),
 
     householdSettings: os.householdSettings.handler(({ context }) => stock.householdSettings(context.request)),

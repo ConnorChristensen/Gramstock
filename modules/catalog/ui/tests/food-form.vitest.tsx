@@ -46,6 +46,8 @@ interface Options {
   readonly similar?: readonly { readonly name: string; readonly package_size: number }[];
   /** The household's shelf lives. */
   readonly shelfLives?: readonly Record<string, unknown>[];
+  /** C2a: what `likeProducts` answers, and what most of those products picked. */
+  readonly like?: { readonly alike?: readonly string[]; readonly members?: readonly string[]; readonly picked: string };
   /** A category above "Test Dairy". */
   readonly aboveDairy?: string;
   /** The density "Test Dairy" gives the milk. */
@@ -115,6 +117,13 @@ function fakeHost(options: Options = {}) {
           return Promise.resolve(body["barcode"] === "40000009" ? { barcode: { barcode: "40000009", product_id: MILK }, product: milk } : null);
         case "effectiveShelfLife":
           return Promise.resolve({ food_id: MILK, pick: "ask", shelf_life: null, date_type: "best_before", updated_at: VERSION });
+        case "likeProducts":
+          return Promise.resolve({
+            alike: options.like?.alike ?? [],
+            members: (options.like?.members ?? []).map((food_id) => ({ food_id, category_id: DAIRY })),
+          });
+        case "mostPickedShelfLife":
+          return Promise.resolve({ picked: options.like === undefined ? null : { shelf_life_id: options.like.picked, product_ids: body["product_ids"] } });
         case "listShelfLives":
           return Promise.resolve(options.shelfLives ?? []);
         case "available":
@@ -134,7 +143,7 @@ function fakeHost(options: Options = {}) {
     milk.food.name = "Test Milk 1 L Organic";
     milk.food.updated_at = "2026-12-21T10:00:00.000Z";
   };
-  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "effectiveShelfLife", "listShelfLives", "available", "densities", "getSettings", "getFoodValues"].includes(path)) };
+  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "effectiveShelfLife", "listShelfLives", "likeProducts", "mostPickedShelfLife", "available", "densities", "getSettings", "getFoodValues"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string, queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
@@ -827,4 +836,33 @@ test("a category has no shelf life, and a new product asks for a best-before dat
   await user.click(screen.getByRole("radio", { name: /^Product/ }));
   expect(screen.getByRole("radio", { name: "Ask for a date each time" })).toHaveProperty("checked", true);
   expect(screen.getByRole("button", { name: "Best before" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+const CANNED = "01900000-0000-7000-8000-000000000021";
+const CANNED_ROW = { id: CANNED, name: "Test Canned goods", only_for: null, date_type: "best_before", sealed_days: 730, opened_days: null, frozen_days: null, thawed_days: null, sealed_unit: "year", opened_unit: null, frozen_unit: null, thawed_unit: null, usually_frozen: false, created_at: VERSION, updated_at: VERSION, products: [] };
+
+test("C2a: a new product starts with what products with like Open Food Facts categories picked, and saves it", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ shelfLives: [CANNED_ROW], like: { alike: [MILK], picked: CANNED } });
+  showFromBarcode(host.api, "en", () => Promise.resolve(SUGGESTION));
+  expect(await screen.findByText("Like Test Milk 1 L.")).toBeTruthy();
+  expect(screen.getByRole("radio", { name: "Use a shelf life" })).toHaveProperty("checked", true);
+  expect(screen.getByRole("button", { name: "Shelf life: Test Canned goods" })).toBeTruthy();
+  await pressSave(user);
+  await waitFor(() => { expect(host.calls.find((call) => call.path === "setFoodShelfLife")?.input["pick"]).toEqual({ kind: "shelf_life", shelf_life_id: CANNED }); });
+});
+
+test("C2a: a category put on the form suggests what most of it uses, until the person picks", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ shelfLives: [CANNED_ROW], like: { members: [MILK], picked: CANNED } });
+  show(host.api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Yoghurt");
+  expect(screen.getByRole("radio", { name: "Ask for a date each time" })).toHaveProperty("checked", true);
+  await user.click(screen.getByRole("button", { name: "Add a category above Test Yoghurt" }));
+  await user.type(screen.getByLabelText("Add to a category"), "Test Dairy");
+  await user.click(await screen.findByRole("button", { name: /^Test Dairy/u }));
+  expect(await screen.findByText("Most of Test Dairy uses this.")).toBeTruthy();
+  await user.click(screen.getByRole("radio", { name: "Ask for a date each time" }));
+  expect(screen.queryByText("Most of Test Dairy uses this.")).toBeNull();
+  expect(screen.getByRole("radio", { name: "Ask for a date each time" })).toHaveProperty("checked", true);
 });

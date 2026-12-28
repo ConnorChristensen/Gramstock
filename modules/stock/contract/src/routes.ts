@@ -35,6 +35,8 @@ import {
   ScanOutInput,
   SetFoodShelfLifeInput,
   CreateShelfLifeInput,
+  MostPickedShelfLife,
+  MostPickedShelfLifeInput,
   DeleteShelfLifeInput,
   ShelfLifeListItem,
   UpdateShelfLifeInput,
@@ -47,7 +49,7 @@ import { ShelfLifeRecord } from "./records.ts";
 import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire, StockOnWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.13.0";
+export const STOCK_CONTRACT_VERSION = "0.14.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -139,6 +141,10 @@ export const stockContract = {
     .route({ method: "PUT", path: "/foods/{food_id}/shelf-life/leftovers", tags, summary: "Give a new dish the leftovers shelf life (E5a). Nothing for a dish with a pick. Repeat-safe." })
     .input(FoodIdInput)
     .output(Done),
+  mostPickedShelfLife: procedure
+    .route({ method: "POST", path: "/shelf-lives/most-picked", tags, summary: "The shelf life most of these products picked, to suggest one (C2a). A read, sent as POST because the list can be long." })
+    .input(MostPickedShelfLifeInput)
+    .output(MostPickedShelfLife),
   effectiveShelfLife: procedure
     .route({ method: "GET", path: "/foods/{food_id}/shelf-life", tags, summary: "What a product picked, with the values its dates are worked out from (C1, C2)." })
     .input(FoodIdInput)

@@ -92,6 +92,7 @@ export function createCatalogRouter(catalog: Catalog) {
       const found = await catalog.findSameProduct(context.request, input);
       return found === null ? null : foodViewToWire(found);
     }),
+    likeProducts: os.likeProducts.handler(({ input, context }) => catalog.likeProducts(context.request, input)),
     findDuplicates: os.findDuplicates.handler(async ({ input, context }) => (await catalog.findDuplicates(context.request, input)).map(foodViewToWire)),
 
     chooseInheritance: os.chooseInheritance.handler(({ input, context }) => catalog.chooseInheritance(context.request, input)),

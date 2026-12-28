@@ -181,6 +181,7 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
           .all()
           .map((row) => ExternalRefRecord.parse(row)),
       ),
+    listAllExternalRefs: () => run(() => db.select().from(catalogExternalRef).all().map((row) => ExternalRefRecord.parse(row))),
     insertExternalRef: (row) =>
       run(() => {
         const made = db.insert(catalogExternalRef).values(row).onConflictDoNothing().returning({ id: catalogExternalRef.id }).all();

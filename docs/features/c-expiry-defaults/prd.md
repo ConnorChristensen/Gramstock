@@ -28,7 +28,7 @@ Where the picked shelf life has nothing for sealed, a scan asks for the date (D1
 **M** · For: [Organiser]
 
 A new product's form starts with a pick, and says where it is from:
-1. **From Open Food Facts' categories** ([decision](../../decisions/stock.md#2026-12-28-open-food-facts-categories-suggest-a-shelf-life)): what most of the household's products with like categories there have picked ("Like your other canned vegetables"). Open Food Facts has no shelf lives itself.
+1. **From Open Food Facts' categories** ([decision](../../decisions/stock.md#2026-12-28-open-food-facts-categories-suggest-a-shelf-life)): what most of the household's products with **the same narrowest category** there have picked ([decision](../../decisions/stock.md#2026-12-28-only-the-narrowest-open-food-facts-category-counts)). The line names them, the first two and how many more ("Like Chickpeas, Red beans and 3 others"). Open Food Facts has no shelf lives itself.
 2. **Otherwise from the household's own:** what most of the products directly in its categories have picked ("Most of Yoghurt uses this").
 
 A product's own values are never suggested, and no source outside the household gives any (C5). With none to go by, or a tie, it starts at asking for the date each time, best before. The suggestion follows the product's categories only until the person picks one or saves: after that, a change of category changes nothing. A product made where only its name is asked (B16) asks for the date each time, best before, until its form is opened.
@@ -72,7 +72,6 @@ In the shelf-life editor, look up a food in a published source, such as USDA Foo
 - A lawyer has looked at the feature and its texts (see Open questions).
 
 ## Open questions
-- **How alike must Open Food Facts' categories be for a suggestion (C2a)?** Too loose, and "plant-based foods" gives fresh beans the can's shelf life. To settle with the household's real products.
 - **What does the law ask of an app that estimates food dates?** To be answered by a lawyer before C12, and before Gramstock is sold or hosted for others. What is known so far is in the [decision](../../decisions/stock.md#2026-12-28-gramstock-estimates-dates-and-never-says-food-is-safe).
 
 [organiser]: ../../personas/generic/organiser.md

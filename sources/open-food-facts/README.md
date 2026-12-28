@@ -14,11 +14,11 @@ Looks a barcode up on [Open Food Facts](https://world.openfoodfacts.org) and ans
 - **A bounded queue:** at most 5 lookups wait at once; one more is answered `unavailable` (`busy`) immediately and sends nothing, so a loop of different barcodes can't build up requests.
 - **Once per barcode:** a found or not-found answer is remembered (per language) until the process restarts. An `unavailable` answer is not, so the next scan tries again.
 - **Not found is only a 404 with `result.id` `product_not_found`.** A server error, a bad shape or no network is `unavailable`, never "not found": the household is not told a product doesn't exist when the lookup failed.
-- **What is read:** `product_name_<household language>`, otherwise `product_name` with the product's `lang` (L10); the first of `brands`; `product_quantity` with `product_quantity_unit`, **only when the unit is `g` or `ml`** (any other is left out, not converted by guess); and `categories_tags`, kept as Open Food Facts' language-neutral codes for suggesting categories later. Anything missing is null.
+- **What is read:** `product_name_<household language>`, otherwise `product_name` with the product's `lang` (L10); the first of `brands`; `product_quantity` with `product_quantity_unit`, **only when the unit is `g` or `ml`** (any other is left out, not converted by guess); and `categories_tags`, kept as Open Food Facts' language-neutral codes for suggesting a shelf life (C2a) and, later, categories. Anything missing is null.
 - **Nutrition** (B3, L11): see below.
 - **Volunteer data is not trusted:** the household always confirms the suggestion, because names and sizes are typed in by volunteers (an unrelated word was seen as `product_name` on a product whose `product_name_en` was right).
 - **Barcodes that aren't 6 to 14 digits** are not sent; they answer "not found".
-- **Not done:** category suggestions from `category_tags` (D3), shelf lives (C).
+- **Not done:** category suggestions from `category_tags` (D3). There are no shelf lives to read; the tags suggest one of the household's own (C2a).
 
 ## Nutrition
 [Which values are suggested](../../docs/decisions/foods.md#2026-12-26-which-open-food-facts-nutrition-values-are-suggested), as read from API v3.6 on 2026-12-26 (its `nutriments` came back empty; the data is in `nutrition`):

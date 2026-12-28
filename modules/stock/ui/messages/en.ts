@@ -190,7 +190,7 @@ export default {
   barcode_done: "Done",
   barcode_close: "Close",
   barcode_taken: "This barcode already belongs to another product. Scan it again to see which.",
-  barcode_create_hint: "If the barcode is known, its details are filled in for you to check.",
+  barcode_create_hint: "If the barcode is known, its details and shelf life are filled in for you to check.",
   barcode_or_existing: "Or add it to a product that has no barcode yet. Each product has one.",
   barcode_has_one: "Already has a barcode",
   barcode_will_add: "Scanning this barcode will add {amount} to stock.",

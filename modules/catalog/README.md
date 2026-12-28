@@ -20,6 +20,7 @@ Requirements B1, B2, B3, B6, B10, B15 (exact part), B16 and B19, and the version
 - **The same product is refused** (B15): `createFood` and `updateFood` answer `product_exists`; `findSameProduct` says beforehand. `src/duplicates.ts` holds that rule and the softer look-alike one.
 - **Barcodes:** 8 to 14 digits, unique, several per product. A barcode only names a product and has no amount. `listBarcodes` gives the one added first first, `replaceBarcode` puts another in one's place, and `listAllBarcodes` every one.
 - **Duplicates:** `findDuplicates` returns foods with the same words as a name, ignoring case, accents, punctuation and word order. The UI calls it before creating; `createFood` never refuses for a duplicate.
+- **Like products** (C2a): `likeProducts` says which products are alike by their Open Food Facts categories (`src/alike.ts`) and which are directly in some categories, without deleted ones and dishes.
 - **Where a food came from** (B13): `setExternalRef` keeps the source, the ID there, the language of a name that isn't the household's, and the source's category codes; `externalRefs` reads them.
 - **Picks:** `chooseInheritance` records which category wins a setting for a food when categories at the same distance disagree.
 - **Person settings:** `personSettings` and `updatePersonSettings` keep how the asking person wants products shown (B19), checked with `expected_updated_at`.

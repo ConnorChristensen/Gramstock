@@ -139,3 +139,22 @@ test("E5a: a new dish gets Leftovers, use by with no length, made once; one with
   await fixture.stock.setLeftoversShelfLife(fixture.home, { food_id: pie });
   expect((await fixture.stock.effectiveShelfLife(fixture.home, { food_id: pie })).pick).toBe("ask");
 });
+
+test("C2a: the shelf life most of some products picked, none on a tie, and own values and asking don't count", async () => {
+  const fixture = newFixture();
+  const canned = await cans(fixture);
+  const fresh = await cans(fixture, "Test Fresh", { sealed: { amount: 10, unit: "day" } });
+  const make = (name: string) => makeProduct(fixture, name);
+  const [one, two, three, mine, asked] = [await make("Test A"), await make("Test B"), await make("Test C"), await make("Test D"), await make("Test E")];
+  await pick(fixture, one, canned.id);
+  await pick(fixture, two, canned.id);
+  await pick(fixture, three, fresh.id);
+  await fixture.stock.setFoodShelfLife(fixture.home, { food_id: mine, expected_updated_at: null, pick: { kind: "own", values: { date_type: "use_by", sealed: { amount: 1, unit: "day" } } } });
+  await fixture.stock.setFoodShelfLife(fixture.home, { food_id: asked, expected_updated_at: null, pick: { kind: "ask", date_type: "use_by" } });
+  const most = async (ids: (typeof one)[]) => (await fixture.stock.mostPickedShelfLife(fixture.home, { product_ids: ids })).picked;
+  const found = await most([one, two, three, mine, asked]);
+  expect([found?.shelf_life_id, found?.product_ids.toSorted()]).toEqual([canned.id, [one, two].toSorted()]);
+  expect(await most([one, three, mine])).toBeNull();
+  expect(await most([mine, asked])).toBeNull();
+  expect(await most([])).toBeNull();
+});

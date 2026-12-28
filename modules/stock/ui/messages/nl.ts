@@ -190,7 +190,7 @@ export default {
   barcode_done: "Klaar",
   barcode_close: "Sluiten",
   barcode_taken: "Deze barcode hoort al bij een ander product. Scan hem opnieuw om te zien welk.",
-  barcode_create_hint: "Als de barcode bekend is, worden de gegevens ingevuld zodat je ze kunt controleren.",
+  barcode_create_hint: "Als de barcode bekend is, worden de gegevens en de houdbaarheid ingevuld zodat je ze kunt controleren.",
   barcode_or_existing: "Of voeg hem toe aan een product dat nog geen barcode heeft. Elk product heeft er één.",
   barcode_has_one: "Heeft al een barcode",
   barcode_will_add: "Een scan van deze barcode voegt {amount} aan de voorraad toe.",

@@ -21,6 +21,7 @@ Requirements C1, C2, C4, C5, C6 (the date typed from a package arrives as a date
 - **The last hour's scans** (`recentScans`, D16): packages scanned in from any device and unknown barcodes noted with `recordUnknownScan`, newest first; a barcode leaves once a product has it. `undoAdd` takes back a package nothing else has happened to, as neither used up nor binned.
 - **Totals** (`available`, `availableMany` for several foods at once, `availableOn` for a day to come with every package in the order cooking takes them (F14), `inStockProducts`): a product's or category's amount and package count, the products that make it up and how much of each is frozen, each product in a category counted once; probably-empty packages counted apart; products measured the other way left out and named.
 - **Cooking** (D7, D11, F8, F8a): `planDeductions` is a dry run: which packages give how much of each food, in draw order with those past their date last (D7a, `src/past-date.ts`), and what is short. `applyDeductions` takes the amounts as the person left them under one `cook_id`, opens a sealed package left with some in it and records shortfalls (`listShortfalls`); it is refused whole if a package changed since the plan, or is past its date and not in `past_date_ok`. `addPackages` with `added_via: "cook"` and the `cook_id` adds the leftovers. `undoCook` puts everything back, or refuses once a package drawn from is removed or the leftovers are touched. Calling either twice changes nothing.
+- **Suggesting a shelf life** (C2a): `mostPickedShelfLife` says which named shelf life most of some products picked. Which products those are is the catalog's answer (`likeProducts`).
 - **Expiry** (`expiryList`): overdue (best before passed), expired (use by passed), expiring soon, for the household's own day.
 - Every change writes a movement (`listMovements`). Actions carry a movement ID the caller chose: sending one twice changes nothing.
 - **Events:** every change saves an event in its transaction (`stock.package.changed`, `shortfall.recorded`, `shortfall.resolved`, `shelf_life.changed`, `not_stocked.changed`, `settings.changed`, `unknown_scan.recorded`). `listEvents(context, { after, limit })` reads them; `pruneEvents()` deletes those older than 30 days (ERD section 12, rule 6.11).
@@ -29,7 +30,6 @@ Requirements C1, C2, C4, C5, C6 (the date typed from a package arrives as a date
 Failures throw `StockFailure`, whose `error` is a code with typed parameters (`contract/src/errors.ts`).
 
 ## Not built yet
-- Suggesting a product's shelf life from its categories (C2a).
 - The "check stock" message (D11, on Today) and dismissing a shortfall. 
 - Keep-stocked rules (B9, `below_minimum`), the daily reminder, the history and drift report (D15), and listing dated packages of a food that now never expires.
 

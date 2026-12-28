@@ -20,6 +20,14 @@ import {
   ShelfLifeUnit,
 } from "./records.ts";
 
+/** C2a: the products to see the picks of. */
+export const MostPickedShelfLifeInput = z.object({ product_ids: z.array(FoodId).max(10_000) });
+export type MostPickedShelfLifeInput = z.input<typeof MostPickedShelfLifeInput>;
+
+/** C2a: the named shelf life most of those products picked, and which did; null when none picked one, or on a tie. */
+export const MostPickedShelfLife = z.object({ picked: z.object({ shelf_life_id: ShelfLifeId, product_ids: z.array(FoodId) }).nullable() });
+export type MostPickedShelfLife = z.infer<typeof MostPickedShelfLife>;
+
 export const FoodIdInput = z.object({ food_id: FoodId });
 export type FoodIdInput = z.input<typeof FoodIdInput>;
 

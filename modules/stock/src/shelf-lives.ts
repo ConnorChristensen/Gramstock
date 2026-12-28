@@ -1,6 +1,6 @@
 // The household's shelf lives and what each product picks (C2, C2b). No two named ones share a name or values, checked in the
 // transaction that writes them. A product's own values are a shelf life without a name that goes when the product picks another.
-import { CreateShelfLifeInput, DeleteShelfLifeInput, FoodIdInput, SetFoodShelfLifeInput, UpdateShelfLifeInput } from "@gramstock/stock-contract/inputs";
+import { CreateShelfLifeInput, DeleteShelfLifeInput, FoodIdInput, MostPickedShelfLifeInput, SetFoodShelfLifeInput, UpdateShelfLifeInput } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
 import { UNIT_DAYS } from "@gramstock/stock-contract/records";
@@ -20,7 +20,7 @@ export interface ShelfLifeDeps {
   readonly now: () => Timestamp;
 }
 
-export type ShelfLifeOperations = Pick<Stock, "listShelfLives" | "createShelfLife" | "updateShelfLife" | "deleteShelfLife" | "setFoodShelfLife" | "setLeftoversShelfLife" | "effectiveShelfLife">;
+export type ShelfLifeOperations = Pick<Stock, "listShelfLives" | "createShelfLife" | "updateShelfLife" | "deleteShelfLife" | "setFoodShelfLife" | "setLeftoversShelfLife" | "effectiveShelfLife" | "mostPickedShelfLife">;
 
 type ParsedValues = ReturnType<typeof CreateShelfLifeInput.parse>;
 type Values = Pick<ParsedValues, "date_type" | "sealed" | "opened" | "frozen" | "thawed" | "usually_frozen">;
@@ -274,6 +274,25 @@ export function shelfLifeOperations({ storage, catalog, now }: ShelfLifeDeps): S
         const shelfLife = await leftovers(tx, context.locale, stamp);
         await tx.putFoodShelfLife({ food_id: input.food_id, shelf_life_id: shelfLife, date_type: null, created_at: stamp, updated_at: stamp });
         await publish(tx, stamp, { type: "stock.shelf_life.changed", subject: input.food_id, data: {} });
+      });
+    },
+
+    async mostPickedShelfLife(context, raw) {
+      requirePermission(context, "stock:read");
+      const input = parseInput(MostPickedShelfLifeInput, raw);
+      const among = new Set(input.product_ids);
+      return storage.transaction(async (tx) => {
+        const named = new Set((await tx.listShelfLives()).filter((row) => row.name !== null).map((row) => row.id));
+        const picks = new Map<ShelfLifeId, FoodId[]>();
+        for (const { food_id, shelf_life_id } of await tx.listFoodShelfLives()) {
+          // A product's own values and asking each time suggest nothing.
+          if (shelf_life_id !== null && named.has(shelf_life_id) && among.has(food_id)) {
+            picks.set(shelf_life_id, [...(picks.get(shelf_life_id) ?? []), food_id]);
+          }
+        }
+        const [first, second] = [...picks].sort(([, a], [, b]) => b.length - a.length);
+        const tied = first !== undefined && second !== undefined && first[1].length === second[1].length;
+        return { picked: first === undefined || tied ? null : { shelf_life_id: first[0], product_ids: first[1] } };
       });
     },
 

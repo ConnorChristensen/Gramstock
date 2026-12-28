@@ -12,6 +12,7 @@ import {
   CreateFoodInput,
   FindDuplicatesInput,
   FindSameProductInput,
+  LikeProductsInput,
   FoodIdInput,
   GetFoodsInput,
   MembershipInput,
@@ -21,6 +22,7 @@ import {
   SetExternalRefInput,
   UpdateFoodInput,
   UpdatePersonSettingsInput,
+  type LikeProducts,
 } from "@gramstock/catalog-contract/inputs";
 import type { DensityView, FoodView, PersonSettingsView } from "@gramstock/catalog-contract/inputs";
 import type { Catalog } from "@gramstock/catalog-contract/api";
@@ -43,6 +45,7 @@ import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates"
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
 import { ExternalRefId, newId } from "@gramstock/shared/ids";
+import { alikeBy } from "./alike.ts";
 import type { FoodId } from "@gramstock/shared/ids";
 import { resolveInherited } from "@gramstock/shared/inheritance";
 import { DEFAULT_PRODUCT_NAME_FORMAT } from "@gramstock/shared/product-name";
@@ -744,6 +747,30 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         }
         const same = await sameProduct(tx, identity, input.id);
         return same === null ? null : viewOf(tx, same);
+      });
+    },
+
+    async likeProducts(context, raw) {
+      requirePermission(context, "catalog:read");
+      const { source_categories, category_ids } = parseInput(LikeProductsInput, raw);
+      return storage.transaction(async (tx) => {
+        // Not deleted, and not a dish: neither says how a bought product keeps.
+        const products = new Set<FoodId>();
+        for (const food of await tx.listFoods()) {
+          if (food.kind === "product" && food.archived_at === null && (await tx.getProduct(food.id))?.prepared === false) {
+            products.add(food.id);
+          }
+        }
+        const members: LikeProducts["members"] = [];
+        for (const category_id of new Set(category_ids)) {
+          for (const edge of await tx.listMembers(category_id)) {
+            if (products.has(edge.member_id)) {
+              members.push({ food_id: edge.member_id, category_id });
+            }
+          }
+        }
+        const refs = (await tx.listAllExternalRefs()).filter((ref) => ref.source === "open_food_facts" && products.has(ref.food_id));
+        return { alike: alikeBy(source_categories, refs), members };
       });
     },
 

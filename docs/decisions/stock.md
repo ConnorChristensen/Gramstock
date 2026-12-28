@@ -4,6 +4,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-28: Only the narrowest Open Food Facts category counts
+- **Decision:** a new product is like the products that have its narrowest Open Food Facts category (C2a). Otherwise the household's own categories are tried. The line under the suggestion names the products it is copied from.
+- **Alternatives:** any category in common; the narrowest that any other product has, however broad; that only when two or more agree. For the line: the category's name, "Like your other canned vegetables".
+- **Why:** a wrong suggestion is saved unless someone notices it, and a missing one only leaves the date to be asked for. Tried on the 142 products of the author's household that had both categories and a shelf life, each guessed from the others: the narrowest alone suggested for 32, rightly for 23; the narrowest any other had suggested for 110, rightly for 59, giving almond milk the coconut milk's shelf life. Only category codes are saved, so their words would be English, or whatever a volunteer typed, on every screen. Product names are the household's own, and show what was copied.
+- **Given up:** most new products get nothing from Open Food Facts, also where a broader category would have been right. The line says which products, not what they have in common.
+- **Affects:** C2a; `catalog_external_ref`.
+
 ## 2026-12-28: A shelf life's lengths keep the unit they were typed in
 - **Decision:** each length is saved in whole days together with its unit: days, months (30 days) or years (365 days). It is shown and edited in that unit, and dates are worked out from the days.
 - **Alternatives:** only days, always shown in days; only days, shown in the largest unit that fits.

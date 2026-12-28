@@ -20,6 +20,8 @@ import {
   CreateFoodInput,
   FindDuplicatesInput,
   FindSameProductInput,
+  LikeProducts,
+  LikeProductsInput,
   FoodIdInput,
   GetFoodsInput,
   MembershipInput,
@@ -35,7 +37,7 @@ import { ExternalRefRecord, InheritanceChoiceRecord, MembershipRecord } from "./
 import { AncestorWire, BarcodeMatchWire, BarcodeWire, DensityViewWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.14.0";
+export const CATALOG_CONTRACT_VERSION = "0.15.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -169,6 +171,10 @@ export const catalogContract = {
     .route({ method: "POST", path: "/products/same", tags, summary: "The product that saving these values would be refused for, or null (B15)." })
     .input(FindSameProductInput)
     .output(FoodViewWire.nullable()),
+  likeProducts: procedure
+    .route({ method: "POST", path: "/products/like", tags, summary: "The products a new one is like, to suggest its shelf life (C2a). A read, sent as POST because the lists can be long." })
+    .input(LikeProductsInput)
+    .output(LikeProducts),
   findDuplicates: procedure
     .route({ method: "GET", path: "/duplicates", tags, summary: "Foods whose name has the same words, ignoring case, accents and word order (B15)." })
     .input(FindDuplicatesInput)

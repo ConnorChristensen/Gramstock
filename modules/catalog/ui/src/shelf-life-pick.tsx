@@ -23,6 +23,8 @@ export function ShelfLifePick(props: {
   draft: PickDraft;
   /** Undefined while they load. */
   shelfLives: readonly ShelfLifeListItem[] | undefined;
+  /** C2a: where a suggested pick is from, or null. */
+  note?: string | null;
   onChange: (draft: PickDraft) => void;
 }) {
   const { t, draft } = props;
@@ -34,6 +36,7 @@ export function ShelfLifePick(props: {
         {t("life_legend")}
         <RequiredMark />
       </legend>
+      {props.note == null ? null : <p role="status" className="text-muted-foreground">{props.note}</p>}
       {(["ask", "type", "own"] as const).map((mode) => (
         <label key={mode} className="flex min-h-11 items-center gap-2 font-medium">
           <input type="radio" name="shelf-life-mode" className="size-5" checked={draft.mode === mode} onChange={() => { set({ mode }); }} />
