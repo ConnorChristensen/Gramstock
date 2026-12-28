@@ -88,7 +88,8 @@ export const recipesTemplatePart = sqliteTable(
     position: integer("position", { mode: "number" }).notNull(),
     name: text("name"),
     min_count: integer("min_count", { mode: "number" }).notNull().default(1),
-    max_count: integer("max_count", { mode: "number" }).notNull().default(1),
+    /** Null: no maximum. */
+    max_count: integer("max_foods", { mode: "number" }),
     instructions: text("instructions"),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),

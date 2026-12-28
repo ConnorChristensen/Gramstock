@@ -35,7 +35,7 @@ const keyOf = (part: BowlPartWire, place: number): string => `${part.id}/${Strin
 export function placesOf(filled: FilledTemplateWire, swaps: Swaps): FilledBowlPart[] {
   return filled.parts.map((part) => {
     const allowed = new Map(part.choices.map((choice) => [choice.food_id, choice]));
-    const count = Math.min(part.max_count, part.choices.length);
+    const count = Math.min(part.max_count ?? part.choices.length, part.choices.length);
     const floor = Math.min(part.min_count, count);
     const swapped = new Map<number, FoodId>();
     const used = new Set<FoodId>();

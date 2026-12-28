@@ -136,7 +136,7 @@ export const TemplatePartRecord = z.object({
   /** The fewest of its foods a bowl must have; 0 makes the part optional. */
   min_count: z.int().min(0),
   /** The most one bowl takes, of what is in the house. It may be more than the part allows. */
-  max_count: z.int().min(1),
+  max_count: z.int().min(1).nullable(),
   /** What to do with it. It becomes a step of the meal's recipe (F14), so it has a step's limit. */
   instructions: StepText.nullable(),
   created_at: Timestamp,

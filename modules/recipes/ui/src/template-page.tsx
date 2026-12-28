@@ -339,16 +339,25 @@ function Multiplier(props: { t: RecipesMessages; locale: string; times: number; 
 
 /** How many foods a part takes, as its heading says it: "choose 2", "choose 1 to 3" or "up to 3, optional". */
 function headingRule(t: RecipesMessages, { min_count: min, max_count: max }: Part): string {
+  if (max === null) {
+    return min === 0 ? t("rule_any") : t("rule_at_least", { min });
+  }
   return min === 0 ? t("rule_up_to", { count: max }) : min === max ? t("rule_choose", { count: max }) : t("rule_between", { min, max });
 }
 
 /** The same after a category's name in a step. */
 function stepRule(t: RecipesMessages, { min_count: min, max_count: max }: Part): string {
+  if (max === null) {
+    return min === 0 ? t("step_any") : t("step_at_least", { min });
+  }
   return min === 0 ? t("step_up_to", { count: max }) : min === max ? t("step_choose", { count: max }) : t("step_between", { min, max });
 }
 
 /** The same above the foods of a group whose amounts differ. */
 function theseRule(t: RecipesMessages, { min_count: min, max_count: max }: Part): string {
+  if (max === null) {
+    return min === 0 ? t("step_any_these") : t("step_at_least_these", { min });
+  }
   return min === 0 ? t("step_up_to_these", { count: max }) : min === max ? t("step_choose_these", { count: max }) : t("step_between_these", { min, max });
 }
 

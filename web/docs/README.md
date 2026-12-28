@@ -83,6 +83,9 @@ The requirement wins:
 - A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).
 - A template's line under "Where the range comes from" is named by its part, and its subtitle says when a part's range covers foods that aren't in stock.
 
+### A part without a maximum, on a template's page
+The editor's design has it; the page's designs don't. The page says "choose at least 2", or "any number, optional" with no minimum either, in the place of "choose 1 to 3".
+
 ### Skipping a meal and meal shares, built without a design
 - **Settings** (F3a): "How you spread your day", a card under the targets with a percentage box per meal slot and their total.
 - **The add panel** (F2a): "Skip", with who skips. It is offered from a slot's "+", not from "Add to plan".

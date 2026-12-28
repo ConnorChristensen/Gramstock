@@ -11,7 +11,7 @@ import { sum } from "./sum.ts";
 
 export interface BowlPart {
   readonly min_count: number;
-  readonly max_count: number;
+  readonly max_count: number | null;
   /** The foods to take first, each with how much of it goes in one bowl: those in the house, or all it allows without stock. */
   readonly stocked: readonly FiguredLine[];
   /** The other foods it allows, which fill what is short of the minimum. */
@@ -44,7 +44,7 @@ function poolValue(foods: readonly FiguredLine[], taken: number, code: NutrientC
 
 /** The foods a part's bowl is worked out over, and how many of each lot it takes. */
 export function poolsOf(part: BowlPart): { foods: readonly FiguredLine[]; taken: number }[] {
-  const first = Math.min(part.max_count, part.stocked.length);
+  const first = Math.min(part.max_count ?? part.stocked.length, part.stocked.length);
   const short = Math.min(Math.max(0, part.min_count - first), part.others.length);
   return [{ foods: part.stocked, taken: first }, { foods: part.others, taken: short }].filter((pool) => pool.taken > 0);
 }

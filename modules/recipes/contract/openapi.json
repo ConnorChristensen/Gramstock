@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.20.0"
+    "version": "0.21.0"
   },
   "servers": [
     {
@@ -7308,12 +7308,21 @@
                         "min_count": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 200
+                          "maximum": 200,
+                          "default": 0
                         },
                         "max_count": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 200
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 200
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
                         },
                         "rows": {
                           "type": "array",
@@ -7351,8 +7360,6 @@
                       "required": [
                         "id",
                         "name",
-                        "min_count",
-                        "max_count",
                         "rows"
                       ],
                       "additionalProperties": false
@@ -7470,9 +7477,16 @@
                             "maximum": 9007199254740991
                           },
                           "max_count": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 9007199254740991
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "instructions": {
                             "anyOf": [
@@ -8035,9 +8049,16 @@
                               "maximum": 9007199254740991
                             },
                             "max_count": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "instructions": {
                               "anyOf": [
@@ -8561,12 +8582,21 @@
                         "min_count": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 200
+                          "maximum": 200,
+                          "default": 0
                         },
                         "max_count": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 200
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 200
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
                         },
                         "rows": {
                           "type": "array",
@@ -8604,8 +8634,6 @@
                       "required": [
                         "id",
                         "name",
-                        "min_count",
-                        "max_count",
                         "rows"
                       ],
                       "additionalProperties": false
@@ -8723,9 +8751,16 @@
                             "maximum": 9007199254740991
                           },
                           "max_count": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 9007199254740991
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "instructions": {
                             "anyOf": [
@@ -9297,9 +9332,16 @@
                             "maximum": 9007199254740991
                           },
                           "max_count": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 9007199254740991
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "instructions": {
                             "anyOf": [
@@ -9873,9 +9915,16 @@
                             "maximum": 9007199254740991
                           },
                           "max_count": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 9007199254740991
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "instructions": {
                             "anyOf": [

@@ -97,9 +97,9 @@ export interface Row {
 export interface Part {
   readonly id: RecipeTemplatePartId;
   readonly name: string;
-  /** How many go in one bowl, as typed: the fewest and the most. */
+  /** How many go in one bowl, as typed: the fewest, empty for 0, and the most, null when it has no maximum. */
   readonly min: string;
-  readonly max: string;
+  readonly max: string | null;
   readonly instructions: string;
   readonly rows: readonly Row[];
   /** A new group nothing has been put in or named: it isn't called wrong yet. */
@@ -114,7 +114,7 @@ export interface TemplateDraft {
 }
 
 export function newPart(): Part {
-  return { id: newId(RecipeTemplatePartId), name: "", min: "1", max: "1", instructions: "", rows: [], fresh: true };
+  return { id: newId(RecipeTemplatePartId), name: "", min: "0", max: null, instructions: "", rows: [], fresh: true };
 }
 
 export function newTemplate(): TemplateDraft {
@@ -156,7 +156,7 @@ export function draftOfTemplate(view: TemplateView, pantry: Pantry): TemplateDra
       id: part.id,
       name: part.name ?? shortName(part.rows.slice(0, 1).map((row) => pantry.foods.get(row.food_id)?.name ?? "").join("")),
       min: String(part.min_count),
-      max: String(part.max_count),
+      max: part.max_count === null ? null : String(part.max_count),
       instructions: part.instructions ?? "",
       rows: part.rows.map((row) => ({ foodId: row.food_id, amount: String(row.amount_each), ticked: row.ticked.length > 0 ? row.ticked : (treeOf(pantry, row.food_id)?.all ?? []) })),
       fresh: false,
@@ -330,6 +330,7 @@ function amountOf(text: string): number | null {
 export interface Counts {
   /** Null when the box holds no whole number in range. */
   readonly min: number | null;
+  /** Infinity when there is no maximum. */
   readonly max: number | null;
   readonly problem: "min_invalid" | "max_invalid" | "min_above_max" | null;
 }
@@ -342,8 +343,8 @@ function countOf(text: string, least: number): number | null {
 
 /** A group's minimum and maximum, and what is wrong with them by themselves. */
 export function countsOf(part: Pick<Part, "min" | "max">): Counts {
-  const min = countOf(part.min, 0);
-  const max = countOf(part.max, 1);
+  const min = part.min.trim() === "" ? 0 : countOf(part.min, 0);
+  const max = part.max === null || part.max.trim() === "" ? Infinity : countOf(part.max, 1);
   const problem = min === null ? "min_invalid" : max === null ? "max_invalid" : min > max ? "min_above_max" : null;
   return { min, max, problem };
 }
@@ -432,7 +433,7 @@ export function readTemplate(draft: TemplateDraft, pantry: Pantry): ReadTemplate
       id: part.id,
       name: clean(part.name),
       min_count: min,
-      max_count: max,
+      max_count: max === Infinity ? null : max,
       instructions: instructions === "" ? null : instructions,
       rows: part.rows.map((row) => ({ food_id: row.foodId, amount_each: amountOf(row.amount) ?? 0, ticked: isFoldable(pantry, row) ? [...row.ticked] : [] })),
     });

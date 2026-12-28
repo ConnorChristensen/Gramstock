@@ -74,6 +74,11 @@ test("what can't be saved is refused, and nothing is made", async () => {
   expect(await refused([{ ...rice, max_count: 0 }])).toMatchObject({ code: "invalid_input", field: "parts.0.max_count" });
   expect(await refused([{ ...garnish, min_count: 2, max_count: 1 }])).toEqual({ code: "invalid_input", field: "parts.0.max_count", reason: "below_minimum" });
   expect(await refused([{ ...rice, min_count: 3, max_count: 3 }])).toEqual({ code: "too_few_choices", part_id: rice.id, min_count: 3, choices: 2 });
+  // Both can be left out: a minimum of 0 and no maximum.
+  const { min_count: _min, max_count: _max, ...bare } = rice;
+  const made = await fixture.recipes.createTemplate(fixture.home, { ...input, parts: [bare] });
+  expect(made.parts).toMatchObject([{ min_count: 0, max_count: null }]);
+  await fixture.recipes.archiveTemplate(fixture.home, { id: made.template.id });
   // A minimum of 0 still needs something to pick from.
   expect(await refused([{ ...garnish, rows: [] }])).toEqual({ code: "too_few_choices", part_id: garnish.id, min_count: 0, choices: 0 });
   for (const amount_each of [0, -5, 2.5]) {

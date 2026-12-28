@@ -173,6 +173,10 @@ test("adding names the group, ticks everything and asks for the amount; ticks, r
   expect(screen.getByText("Nothing matches. Add it under Foods or Recipes first.")).toBeTruthy();
   await user.clear(search("Test Vegetables"));
 
+  // A new group has no maximum until one is added, and its boxes step from there.
+  await user.click(button("Minimum for Test Vegetables, one more"));
+  await user.click(button("Add a maximum for Test Vegetables"));
+  await user.click(button("Maximum for Test Vegetables, one more"));
   await user.click(button("Maximum for Test Vegetables, one more"));
   await user.type(textbox("What to do with Test Vegetables"), "Chop.");
   await user.click(button("Save"));
@@ -215,12 +219,13 @@ test("a stored template opens as saved, its groups move and go, and a second gro
   expect(button("Save").disabled).toBe(true);
   await add(user, "the new group", "Test Carrot", "Test Carrot");
   await user.type(textbox("Grams of Test Carrot"), "60");
+  expect(button("Add a maximum for Test Carrot")).toBeTruthy();
   await user.click(button("Move Test Carrot up"));
   await user.click(button("Remove Test Rice"));
   await user.click(button("Save"));
 
   await waitFor(() => { expect(done).toEqual([BOWL]); });
-  expect(host.writes()).toMatchObject([{ path: "updateTemplate", input: { id: BOWL, expected_updated_at: VERSION, parts: [{ name: "Test Carrot", rows: [{ food_id: CARROT, amount_each: 60 }] }] } }]);
+  expect(host.writes()).toMatchObject([{ path: "updateTemplate", input: { id: BOWL, expected_updated_at: VERSION, parts: [{ name: "Test Carrot", min_count: 0, max_count: null, rows: [{ food_id: CARROT, amount_each: 60 }] }] } }]);
 });
 
 test("a food deleted since is named at once and has to be taken out", async () => {

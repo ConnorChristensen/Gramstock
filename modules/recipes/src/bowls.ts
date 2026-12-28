@@ -221,7 +221,7 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
         const index = input.parts.findIndex((row) => row.part_id === part.id);
         const picks = (input.parts[index]?.food_ids ?? []).map((food_id) => offers.find((offer) => offer.food_id === food_id) ?? refuse(index, "not_allowed"));
         // The minimum gives way when too few of the part's foods are left in the food list.
-        if (picks.length > part.max_count || picks.length < Math.min(part.min_count, offers.length)) {
+        if ((part.max_count !== null && picks.length > part.max_count) || picks.length < Math.min(part.min_count, offers.length)) {
           refuse(index, "wrong_count");
         }
         if (picks.length === 0) {

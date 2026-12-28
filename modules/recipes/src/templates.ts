@@ -62,7 +62,7 @@ function checkParts(parts: readonly TemplatePartCommand[]): void {
       }
       foods.add(food_id);
     }
-    if (part.max_count < part.min_count) {
+    if (part.max_count !== null && part.max_count < part.min_count) {
       fail({ code: "invalid_input", field: `parts.${String(index)}.max_count`, reason: "below_minimum" });
     }
     if (foods.size < Math.max(1, part.min_count)) {

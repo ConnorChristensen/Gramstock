@@ -1,0 +1,1 @@
+ALTER TABLE `recipes_template_part` ADD `max_foods` integer;

@@ -425,8 +425,9 @@ export const TemplatePartInput = z.strictObject({
   ...partFields,
   name: TemplatePartName,
   /** The fewest foods a bowl must have, and the most it takes, which is no less. */
-  min_count: z.int().min(0).max(200),
-  max_count: z.int().min(1).max(200),
+  min_count: z.int().min(0).max(200).default(0),
+  /** Null: no maximum. */
+  max_count: z.int().min(1).max(200).nullable().default(null),
   rows: z.array(TemplateRowInput).max(200),
 });
 export type TemplatePartInput = z.input<typeof TemplatePartInput>;
@@ -546,7 +547,7 @@ export type BowlChoice = z.infer<typeof BowlChoice>;
 export const BowlPartView = TemplatePartRecord.pick({ id: true, name: true, min_count: true, max_count: true }).extend({
   /** The first row's food, which names a part that has no name. */
   first_food_id: FoodId,
-  /** The foods it was filled with, best first: from `min_count` to `max_count`, and fewer only when too few of its foods are left in the food list. */
+  /** The foods it was filled with, best first: at least `min_count` and at most `max_count`, and fewer only when too few of its foods are left in the food list. */
   picks: z.array(FoodId),
   /** Everything it may use, best first. */
   choices: z.array(BowlChoice),

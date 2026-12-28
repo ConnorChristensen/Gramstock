@@ -17,7 +17,8 @@ import type { Choice, PartToFill } from "./cookable-template.ts";
 
 /** `picks` is the minimum: the places a bowl can't do without. */
 export interface BowlPart extends PartToFill {
-  readonly max: number;
+  /** Null: no maximum, so as many as it allows. */
+  readonly max: number | null;
 }
 
 /** What a choice has to rely on to cover everyone: frozen packages, or ones past their date. */
@@ -171,7 +172,7 @@ export function fillBowl(parts: readonly BowlPart[], dishes: ReadonlyMap<FoodId,
       for (const part of group) {
         const has = places.get(part.id) ?? 0;
         // As many of its places as can be filled together with what the others have so far.
-        for (let count = Math.min(limits.get(part.id)?.[limit] ?? 0, part.choices.length); count > has; count -= 1) {
+        for (let count = Math.min(limits.get(part.id)?.[limit] ?? part.choices.length, part.choices.length); count > has; count -= 1) {
           const wanted = group.flatMap((other) => {
             const picks = other.id === part.id ? count : (places.get(other.id) ?? 0);
             return picks === 0 ? [] : [{ ...other, picks }];

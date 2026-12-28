@@ -1,0 +1,1 @@
+ALTER TABLE `recipes_template_part` DROP COLUMN `max_count`;

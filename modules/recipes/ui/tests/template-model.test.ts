@@ -128,8 +128,14 @@ test("amounts are whole numbers above 0, one for each row", () => {
   }
 });
 
+test("a minimum and a maximum can be left out: no minimum is 0, no maximum is no limit", () => {
+  for (const [min, max, saved] of [["", null, [0, null]], ["1", "", [1, null]], [" ", "1", [0, 1]]] as const) {
+    expect(readTemplate(draft(changed(group(RICE), { min, max })), PANTRY).value?.parts).toMatchObject([{ min_count: saved[0], max_count: saved[1] }]);
+  }
+});
+
 test("a minimum is 0 or more and at most the foods allowed, a maximum 1 or more and no less", () => {
-  for (const [min, max, code] of [["", "1", "min_invalid"], ["1.5", "2", "min_invalid"], ["0", "0", "max_invalid"], ["0", "201", "max_invalid"], ["2", "1", "min_above_max"], ["2", "2", "too_few_choices"]] as const) {
+  for (const [min, max, code] of [["-1", "1", "min_invalid"], ["1.5", "2", "min_invalid"], ["0", "0", "max_invalid"], ["0", "201", "max_invalid"], ["2", "1", "min_above_max"], ["2", "2", "too_few_choices"]] as const) {
     expect({ min, max, codes: codes(draft(changed(group(RICE), { min, max }))) }).toEqual({ min, max, codes: [code] });
   }
   // The maximum may be more than the foods allowed.

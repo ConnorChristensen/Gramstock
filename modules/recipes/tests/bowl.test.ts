@@ -166,6 +166,14 @@ test("a part short of its minimum takes a food to buy, and nothing to buy beyond
   expect(kitchen.picks([upTo(part(0, [corn, 80]), 2)])).toEqual([[]]);
 });
 
+test("a part without a maximum takes all that covers everyone, after every minimum", () => {
+  const kitchen = new Kitchen();
+  const [peas, corn, kale] = [kitchen.product([100]), kitchen.product(), kitchen.product([500])];
+  const any: BowlPart = { ...optional(part(1, [peas, 80], [corn, 80], [kale, 80])), max: null };
+  expect(kitchen.picks([any])[0]).toEqual([peas, kale]);
+  expect(kitchen.picks([any, part(1, [peas, 80])])).toEqual([[kale], [peas]]);
+});
+
 test("an optional part never takes what another part needs, wherever it stands", () => {
   const kitchen = new Kitchen();
   const egg = kitchen.product([100]);
