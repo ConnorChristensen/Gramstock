@@ -9,8 +9,13 @@ test("a shelf life made on its page can be picked on a product's form (C2)", asy
 
   await page.goto("/foods");
   await page.getByRole("link", { name: t("life_list"), exact: true }).click();
-  await page.getByRole("button", { name: t("life_add") }).first().click();
-  await page.getByRole("textbox", { name: new RegExp(`^${t("name_label").replace(/[[\]().*+?^$|\\{}]/gu, "\\$&")}`, "u") }).fill(cans);
+  const name = page.getByRole("textbox", { name: new RegExp(`^${t("name_label").replace(/[[\]().*+?^$|\\{}]/gu, "\\$&")}`, "u") });
+  // The button is there before the page answers to it.
+  await expect(async () => {
+    await page.getByRole("button", { name: t("life_add") }).first().click();
+    await expect(name).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await name.fill(cans);
   // A sealed length no other test or language uses, as no two shelf lives may be the same.
   await page.getByRole("textbox", { name: t("life_field_sealed") }).fill(String(Math.floor(Math.random() * 9000) + 1));
   await page.getByRole("group", { name: t("unit_group", { name: t("life_field_sealed") }) }).getByRole("button", { name: t("life_units_day"), exact: true }).click();
