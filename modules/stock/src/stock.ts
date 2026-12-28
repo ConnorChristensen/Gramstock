@@ -10,12 +10,14 @@ import { timestampFromMillis } from "@gramstock/shared/dates";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
+import type { RequestContext } from "@gramstock/shared/request-context";
 import { addOperations } from "./add-packages.ts";
 import { availabilityOperations } from "./availability.ts";
 import { correctOperations } from "./correct-package.ts";
 import { cookingOperations } from "./cooking.ts";
 import { eventOf } from "./events.ts";
 import { expiryOperations } from "./expiry.ts";
+import { followOperations } from "./follow-catalog.ts";
 import { stateOperations } from "./change-state.ts";
 import { readOperations } from "./read-packages.ts";
 import { recentScanOperations } from "./recent-scans.ts";
@@ -36,10 +38,12 @@ function systemNow(): Timestamp {
   return timestampFromMillis(Date.now());
 }
 
-/** Stock, plus what only the host calls: the retention of events (ERD section 12, rule 7). */
+/** Stock, plus what only the host calls: following the catalog's events and the retention of its own (ERD section 12). */
 export interface StockModule extends Stock {
   /** Deletes the events older than 30 days; returns how many. */
   pruneEvents(): Promise<number>;
+  /** Handles the catalog's events since the last one handled. */
+  followCatalog(context: RequestContext): Promise<void>;
 }
 
 export function createStock(options: StockOptions): StockModule {
@@ -57,6 +61,7 @@ export function createStock(options: StockOptions): StockModule {
     ...availabilityOperations(deps),
     ...cookingOperations(deps),
     ...expiryOperations(deps),
+    ...followOperations(deps),
 
     async listEvents(context, raw) {
       requirePermission(context, "stock:read");

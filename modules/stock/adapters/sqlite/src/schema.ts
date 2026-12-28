@@ -35,7 +35,7 @@ export const stockMovement = sqliteTable(
   {
     id: text("id").notNull(),
     package_id: text("package_id").notNull(),
-    kind: text("kind", { enum: ["add", "deduct", "open", "freeze", "thaw", "set_amount", "set_date", "remove", "undo"] }).notNull(),
+    kind: text("kind", { enum: ["add", "deduct", "open", "freeze", "thaw", "set_amount", "set_size", "set_date", "remove", "undo"] }).notNull(),
     reverses_id: text("reverses_id"),
     amount: integer("amount", { mode: "number" }),
     cook_id: text("cook_id"),
@@ -160,3 +160,9 @@ export const stockEvent = sqliteTable(
   },
   (table) => [index("stock_event_by_time").on(table.occurred_at)],
 );
+
+/** How far stock has got in another module's events (ERD section 12, rule 2). */
+export const stockSubscription = sqliteTable("stock_subscription", {
+  source_module: text("source_module").primaryKey(),
+  last_event_id: text("last_event_id").notNull(),
+});

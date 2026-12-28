@@ -69,6 +69,8 @@ export async function createHost(
   // The plan starts with slots and a week that fit the household as it is now.
   const household = await identity.getHousehold(await contextOf());
   await planner.setUp({ locale: household.locale, country: household.country });
+  // What the catalog changed while stock wasn't listening (ERD section 12).
+  await stock.followCatalog(await contextOf());
   const workflows = createWorkflows({ db, serialize, recipes, stock, planner, checkpoint });
   const app = createApp({ db, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, contextOf });
   return { app, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, db, contextOf };
@@ -83,11 +85,14 @@ const previousRun = (globalThis.__gramstockRun ??= {});
 if (import.meta.main) {
   try {
     const config = loadConfig(Bun.env);
-    const { app, identity, catalog, stock, recipes, nutrition, planner, workflows, db } = await createHost(config);
+    const { app, identity, catalog, stock, recipes, nutrition, planner, workflows, db, contextOf } = await createHost(config);
     // Runs cut short by the last stop are finished before anything is served (ERD section 12); one that fails
     // again is retried once a minute, backing off.
     await workflows.resume("all");
-    const resumeTimer = setInterval(() => void workflows.resume("due").catch(console.error), 60_000);
+    const resumeTimer = setInterval(() => {
+      void workflows.resume("due").catch(console.error);
+      void contextOf().then((context) => stock.followCatalog(context)).catch(console.error);
+    }, 60_000);
     resumeTimer.unref();
     // Events older than 30 days are deleted (ERD section 12): at start, then once a day.
     const prune = async () => {

@@ -22,9 +22,10 @@ import {
 import { StorageConflict, StorageNotFound } from "@gramstock/stock-contract/storage";
 import type { StockStorage, StockTransaction } from "@gramstock/stock-contract/storage";
 import { EventData, EventRecord } from "@gramstock/shared/events";
+import { EventId } from "@gramstock/shared/ids";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { stockEvent, stockFoodShelfLife, stockHouseholdSettings, stockMovement, stockPackage, stockShelfLife, stockShortfall, stockUnknownScan, stockUntrackedFood } from "./schema.ts";
+import { stockEvent, stockFoodShelfLife, stockHouseholdSettings, stockMovement, stockPackage, stockShelfLife, stockShortfall, stockSubscription, stockUnknownScan, stockUntrackedFood } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -301,6 +302,15 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         if (made.length === 0) {
           throw new StorageConflict("stock_event");
         }
+      }),
+    getLastHandled: (source) =>
+      run(() => {
+        const row = first(db.select().from(stockSubscription).where(eq(stockSubscription.source_module, source)).all());
+        return row === null ? null : EventId.parse(row.last_event_id);
+      }),
+    putLastHandled: (source, id) =>
+      run(() => {
+        db.insert(stockSubscription).values({ source_module: source, last_event_id: id }).onConflictDoUpdate({ target: stockSubscription.source_module, set: { last_event_id: id } }).run();
       }),
     listEvents: (after, limit) =>
       run(() =>

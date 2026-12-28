@@ -15,7 +15,7 @@ import { StorageConflict, StorageNotFound } from "@gramstock/stock-contract/stor
 import type { StockStorage, StockTransaction } from "@gramstock/stock-contract/storage";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
+import type { EventId, FoodId, MovementId, PackageId } from "@gramstock/shared/ids";
 
 /** Every table, each a Map from the row's key to the row. Rows are flat, so `{ ...row }` copies one fully. */
 interface Tables {
@@ -29,10 +29,12 @@ interface Tables {
   settings: HouseholdSettingsRecord | null;
   untracked: Map<string, UntrackedFoodRecord>;
   events: Map<string, EventRecord>;
+  /** The last event handled, by the module that sent it. */
+  handled: Map<string, EventId>;
 }
 
 function emptyTables(): Tables {
-  return { packages: new Map(), movements: new Map(), unknownScans: new Map(), shortfalls: new Map(), shelfLives: new Map(), named: new Map(), settings: null, untracked: new Map(), events: new Map() };
+  return { packages: new Map(), movements: new Map(), unknownScans: new Map(), shortfalls: new Map(), shelfLives: new Map(), named: new Map(), settings: null, untracked: new Map(), events: new Map(), handled: new Map() };
 }
 
 function copyTable<Row extends object>(table: Map<string, Row>): Map<string, Row> {
@@ -55,6 +57,7 @@ function copyTables(tables: Tables): Tables {
     settings: tables.settings === null ? null : { ...tables.settings },
     untracked: copyTable(tables.untracked),
     events: new Map(Array.from(tables.events, ([key, row]) => [key, copyEvent(row)])),
+    handled: new Map(tables.handled),
   };
 }
 
@@ -228,6 +231,11 @@ function transactionOver(tables: Tables): StockTransaction {
         }
         tables.events.set(row.id, copyEvent(row));
       }),
+    getLastHandled: (source) => Promise.resolve(tables.handled.get(source) ?? null),
+    putLastHandled: (source, id) => {
+      tables.handled.set(source, id);
+      return Promise.resolve();
+    },
     listEvents: (after, limit) =>
       Promise.resolve(
         Array.from(tables.events.values())

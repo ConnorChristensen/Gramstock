@@ -2,6 +2,7 @@
 // (`CatalogForStock`). Stock may import only the catalog's contract, never its code (ERD section 10), so
 // its tests wire this instead of the real module; the host's tests run both together.
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
+import { CatalogEvent } from "@gramstock/catalog-contract/events";
 import type { DensityView, FoodView } from "@gramstock/catalog-contract/inputs";
 import { BarcodeRecord, FoodRecord, ProductRecord } from "@gramstock/catalog-contract/records";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
@@ -10,7 +11,7 @@ import { gram } from "@gramstock/shared/amounts/gram";
 import { millilitre } from "@gramstock/shared/amounts/millilitre";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { Timestamp } from "@gramstock/shared/dates";
-import { FoodId, newId } from "@gramstock/shared/ids";
+import { EventId, FoodId, newId } from "@gramstock/shared/ids";
 import { resolveInherited } from "@gramstock/shared/inheritance";
 import type { Ancestor } from "@gramstock/shared/inheritance";
 import { hasPermission } from "@gramstock/shared/request-context";
@@ -33,6 +34,7 @@ export class FakeCatalog implements CatalogForStock {
   private readonly edges: { category: FoodId; member: FoodId }[] = [];
   private readonly barcodes = new Map<string, BarcodeRecord>();
   private readonly densityOf = new Map<FoodId, Density>();
+  private readonly events: CatalogEvent[] = [];
 
   private view(context: RequestContext, id: FoodId): FoodView {
     if (!hasPermission(context, "catalog:read")) {
@@ -86,8 +88,13 @@ export class FakeCatalog implements CatalogForStock {
     if (found.kind !== "product") {
       throw new CatalogFailure({ code: "food_not_found", food_id: id });
     }
+    const previous = found.product.package_size;
     this.foods.set(id, { ...found, product: { ...found.product, package_size: (found.food.measure === "g" ? gram : millilitre).of(size) } });
+    this.events.push(CatalogEvent.parse({ specversion: "1.0", id: newId(EventId), source: "catalog", type: "catalog.food.changed", subject: id, time: STAMP, data: previous === null ? {} : { previous_package_size: String(previous) } }));
   }
+
+  listEvents: CatalogForStock["listEvents"] = (context, input) =>
+    Promise.resolve(this.events.filter((event) => input.after === null || input.after === undefined || event.id > input.after).slice(0, input.limit));
 
   setDensity(food: FoodId, gramsPerMl: number): void {
     this.densityOf.set(food, Density.parse(Math.round(gramsPerMl * 1000)));

@@ -7,6 +7,7 @@
 // rows returned are copies, so changing one changes nothing stored; lists come back ordered by ID, which
 // is creation order for UUIDv7.
 import type { Timestamp } from "@gramstock/shared/dates";
+import type { ModuleName } from "@gramstock/shared/request-context";
 import type { EventRecord } from "@gramstock/shared/events";
 import type { CookId, EventId, FoodId, MovementId, PackageId, ShelfLifeId, UnknownScanId } from "@gramstock/shared/ids";
 import type {
@@ -109,6 +110,10 @@ export interface StockTransaction {
   insertUntrackedFood(row: UntrackedFoodRecord): Promise<void>;
   /** Removes the row; false if there was none. */
   deleteUntrackedFood(foodId: FoodId): Promise<boolean>;
+
+  /** The last event of `source`'s that stock handled; null if none yet (ERD section 12). */
+  getLastHandled(source: ModuleName): Promise<EventId | null>;
+  putLastHandled(source: ModuleName, id: EventId): Promise<void>;
 
   /** Saves an event with the change that caused it (ERD section 12). */
   insertEvent(row: EventRecord): Promise<void>;

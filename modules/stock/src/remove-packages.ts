@@ -72,7 +72,8 @@ export function removeOperations({ storage, catalog, now }: RemoveDeps): RemoveO
           return fail({ code: "package_removed", package_id: row.id });
         }
         const [added, ...since] = await tx.listMovements(row.id);
-        if (added === undefined || since.length > 0) {
+        // A corrected product size isn't a change anyone made to the package.
+        if (added === undefined || since.some((movement) => movement.kind !== "set_size")) {
           return fail({ code: "package_changed_since_added", package_id: row.id });
         }
         const stamp = now();

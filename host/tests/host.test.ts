@@ -48,6 +48,16 @@ async function createMilk(app: Awaited<ReturnType<typeof createHost>>["app"]) {
   return id;
 }
 
+test("D18: saving a corrected package size changes the sealed packages at once", async () => {
+  const { app } = await createHost(configFor());
+  const milk = await createMilk(app);
+  const id = newId(PackageId);
+  expect((await call(app, "POST", "/stock/packages", { ids: [id], product_id: milk, date: "2027-01-15" })).status).toBe(200);
+  const food = z.object({ food: z.object({ updated_at: z.string() }) }).parse((await call(app, "GET", `/catalog/foods/${milk}`)).json);
+  expect((await call(app, "PATCH", `/catalog/foods/${milk}`, { expected_updated_at: food.food.updated_at, package_size: 1500 })).status).toBe(200);
+  expect(Available.parse((await call(app, "GET", `/stock/foods/${milk}/available`)).json)).toMatchObject({ amount: 1500, packages: 1 });
+});
+
 test("a household's whole flow: create a food, add, open, freeze, scan out", async () => {
   const { app } = await createHost(configFor());
   const milk = await createMilk(app);
@@ -148,7 +158,7 @@ test("the registry lists the modules, at the contract version and migrations the
     { module: "nutrition", contract_version: "0.7.0", schema_version: 2 },
     { module: "planner", contract_version: "0.9.0", schema_version: 3 },
     { module: "recipes", contract_version: "0.17.0", schema_version: 5 },
-    { module: "stock", contract_version: "0.14.0", schema_version: 8 },
+    { module: "stock", contract_version: "0.15.0", schema_version: 9 },
   ]);
 });
 

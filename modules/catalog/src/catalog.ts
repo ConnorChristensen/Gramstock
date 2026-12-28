@@ -409,7 +409,10 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         if (product !== null) {
           await tx.updateProduct({ ...product, brand, package_size: size, loose, updated_at: stamp });
         }
-        await publish(tx, stamp, { type: "catalog.food.changed", subject: food.id, data: {} });
+        // A corrected size is followed by packages of the old one (D18), so the event says which that was.
+        const resized = product !== null && product.package_size !== null && size !== null && size !== product.package_size;
+        const data: Record<string, string> = resized ? { previous_package_size: String(product.package_size) } : {};
+        await publish(tx, stamp, { type: "catalog.food.changed", subject: food.id, data });
         return viewOf(tx, updated);
       });
     },

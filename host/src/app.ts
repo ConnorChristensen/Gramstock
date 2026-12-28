@@ -174,7 +174,15 @@ export function createApp(deps: AppDependencies): Hono {
   }
 
   app.all("/identity/*", (c) => serve(c, identityHandler, "/identity"));
-  app.all("/catalog/*", (c) => serve(c, catalogHandler, "/catalog"));
+  // ERD section 12: stock reacts to a catalog change before the save is answered. A failure doesn't undo the save: the events stay
+  // and are handled after the next change or by the host's retry.
+  app.all("/catalog/*", async (c) => {
+    const response = await serve(c, catalogHandler, "/catalog");
+    if (c.req.method !== "GET" && response.ok) {
+      await stock.followCatalog(await contextOf(c.req.raw)).catch(console.error);
+    }
+    return response;
+  });
   app.all("/stock/*", (c) => serve(c, stockHandler, "/stock"));
   app.all("/recipes/*", (c) => serve(c, recipesHandler, "/recipes"));
   app.all("/nutrition/*", (c) => serve(c, nutritionHandler, "/nutrition"));

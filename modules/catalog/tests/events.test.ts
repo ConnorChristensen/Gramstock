@@ -19,6 +19,21 @@ async function published(fixture: Fixture, work: () => Promise<unknown>): Promis
   return (await allEvents(fixture)).slice(before).map((event) => event.type);
 }
 
+test("D18: a changed package size says what it was; another change, or a size that had none before, doesn't", async () => {
+  const fixture = newFixture();
+  const id = newId(FoodId);
+  await fixture.catalog.createFood(fixture.home, { kind: "product", id, name: "Test Chocolate", measure: "g", package_size: 30 });
+  const dataOf = async (change: { name?: string; package_size?: number; loose?: boolean }) => {
+    const view = await fixture.catalog.getFood(fixture.home, { id });
+    fixture.advance(1);
+    await fixture.catalog.updateFood(fixture.home, { id, expected_updated_at: view.food.updated_at, ...change });
+    return (await allEvents(fixture)).at(-1)?.data;
+  };
+  expect(await dataOf({ package_size: 300 })).toEqual({ previous_package_size: "30000" });
+  expect(await dataOf({ name: "Test Dark Chocolate" })).toEqual({});
+  expect(await dataOf({ loose: true })).toEqual({});
+});
+
 test("creating a product publishes one event; repeating the request publishes none", async () => {
   const fixture = newFixture();
   const id = newId(FoodId);

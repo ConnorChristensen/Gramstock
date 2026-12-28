@@ -319,6 +319,25 @@ export function storageTests(create: () => StockStorage): StorageTest[] {
     expectData(await storage.transaction((tx) => tx.listEvents(events[2]?.id ?? null, 10)), [], "events after the last");
   });
 
+  add("the last event handled is kept for each module, and not by a failed transaction", async (storage) => {
+    const [first, second] = [newId(EventId), newId(EventId)];
+    check((await storage.transaction((tx) => tx.getLastHandled("catalog"))) === null, "nothing handled yet");
+    await storage.transaction((tx) => tx.putLastHandled("catalog", first));
+    await expectThrows(
+      () =>
+        storage.transaction(async (tx) => {
+          await tx.putLastHandled("catalog", second);
+          throw new SuiteFailure("the transaction");
+        }),
+      SuiteFailure,
+      "the transaction",
+    );
+    check((await storage.transaction((tx) => tx.getLastHandled("catalog"))) === first, "the one kept");
+    await storage.transaction((tx) => tx.putLastHandled("catalog", second));
+    check((await storage.transaction((tx) => tx.getLastHandled("catalog"))) === second, "replaced");
+    check((await storage.transaction((tx) => tx.getLastHandled("recipes"))) === null, "another module's");
+  });
+
   add("an event ID can be saved once", async (storage) => {
     const event = eventOf(T1);
     await storage.transaction((tx) => tx.insertEvent(event));

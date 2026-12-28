@@ -9,7 +9,7 @@ import { Barcode, SettingKey } from "./records.ts";
 export const CatalogEvent = z.discriminatedUnion("type", [
   /** A food was made. Categories made in place (B16) each have their own. */
   eventSchema("catalog", "catalog.food.created", FoodId, EventData),
-  /** A food's name, brand, package size or loose flag changed. */
+  /** A food's name, brand, package size or loose flag changed. `previous_package_size`, in thousandths of the food's measure, is there when one package size replaced another (D18). */
   eventSchema("catalog", "catalog.food.changed", FoodId, EventData),
   /** A food was archived (ERD rule 6.3): receivers stop offering it. */
   eventSchema("catalog", "catalog.food.archived", FoodId, EventData),

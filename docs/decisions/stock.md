@@ -77,6 +77,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 - **Given up:** of two categories that aren't inside each other, a product can't be given the longer shelf life except by setting it on a category inside both.
 - **Affects:** C1, C2, D1, D5, D6.
 
+## 2026-12-28: Sealed packages follow a corrected package size
+- **Decision:** when a product's package size is changed, its sealed, full packages of the old size take the new one. Opened packages keep theirs until their amount is corrected, which can go up to the new size (D18). A loose product made packaged changes no package.
+- **Alternatives:** every package keeps the size it was added with and is corrected one by one; opened packages change too.
+- **Why:** [another size is another product](foods.md#2026-12-27-a-product-has-one-package-size-and-its-barcodes-have-no-amount), so a changed size is a mistake being put right, and an untouched package holds what the product says. Typed wrong once, it shouldn't have to be fixed on every package.
+- **Given up:** what is left in an opened package can't be worked out from a wrong size. A product whose size is changed because the shop's pack changed, instead of making another product, changes the old packages too.
+- **Affects:** D18, B3; `stock_movement` kind `set_size`; `stock_subscription`, the first module to follow another's events (ERD section 12).
+
 ## 2026-12-27: A package's amount and date can be corrected by hand
 - **Decision:** the package's card has Change amount and Change date (D18), [as designed](<../../web/docs/design/Desktop/Stock, changing an amount.png>). A hand amount that is below a full sealed package opens it, with the opened shelf life, as any other taking out does (D5). Undoing a cook adds nothing back on top of an amount typed since.
 - **Alternatives:** only scanning out fixes amounts, and a wrong date needs the package undone and added again.
