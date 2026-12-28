@@ -118,7 +118,6 @@ test("the recipe list names the missing part, and calls the template cookable on
 
   await page.goto("/recipes");
   const row = page.getByRole("row", { name: new RegExp(name) });
-  await expect(row).toContainText(t("per_person"));
   // The product may be followed by its size, so only the name is looked for.
   await expect(row).toContainText(tofuName);
   await expect(row).not.toContainText(riceName);

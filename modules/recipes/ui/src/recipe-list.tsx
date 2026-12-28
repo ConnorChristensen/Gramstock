@@ -1,7 +1,6 @@
 "use client";
-// The recipe list: the recipes and templates by name, search by recipe or ingredient, each recipe's finished weight, and with
-// stock what can be cooked now (E8). A template is marked as one (E12): it weighs what each person needs, and names the parts
-// that can't be filled, not foods.
+// The recipe list: the recipes and templates by name, search by recipe or ingredient, and with stock what can be cooked now
+// (E8). A template is marked as one (E12), and names the parts that can't be filled, not foods.
 import { useQuery } from "@tanstack/react-query";
 import { Check, CircleAlert, ClipboardPaste, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -18,7 +17,7 @@ import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { partName, useFoodName } from "./foods.ts";
-import { amountText, namesText } from "./format.ts";
+import { namesText } from "./format.ts";
 import { lastCookedCell } from "./last-cooked.ts";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
 import { RECIPE_TYPES, TYPE_LABELS } from "./type-field.tsx";
@@ -171,7 +170,6 @@ export function RecipeList(props: { locale: Locale }) {
                 <tr>
                   <th scope="col" className="border-b px-2 py-2.5 text-start font-medium sm:px-4">{t("column_recipe")}</th>
                   <th scope="col" className="hidden border-b px-2 py-2.5 text-start font-medium sm:table-cell sm:px-4">{t("column_type")}</th>
-                  <th scope="col" className="border-b px-2 py-2.5 text-end font-medium sm:px-4">{t("column_weight")}</th>
                   <th scope="col" className="hidden border-b px-2 py-2.5 text-start font-medium sm:table-cell sm:px-4">{t("column_last_cooked")}</th>
                   {stockColumn ? <th scope="col" className="border-b px-2 py-2.5 text-start font-medium sm:px-4">{t("column_stock")}</th> : null}
                 </tr>
@@ -222,7 +220,6 @@ function TemplateRow(props: { t: RecipesMessages; locale: Locale; view: Template
         <TypeUnderName t={props.t} type={props.view.template.type} />
       </td>
       <TypeCell t={props.t} type={props.view.template.type} />
-      <td className="border-b px-2 py-1 text-end sm:px-4">{props.t("per_person")}</td>
       <td className="hidden border-b px-2 py-1 whitespace-nowrap text-muted-foreground sm:table-cell sm:px-4">{lastCookedCell(props.t, props.view.last_cooked_at, props.locale)}</td>
       {props.stock === null ? null : (
         <td className="border-b px-2 py-1 sm:px-4">
@@ -269,7 +266,6 @@ function Cookability(props: { t: RecipesMessages; locale: Locale; missing: reado
 
 function Row(props: { t: RecipesMessages; locale: Locale; summary: RecipeSummaryWire; stock: { readonly missing: readonly FoodId[] | null } | null; names: ReadonlyMap<FoodId, string> }) {
   const { t, summary } = props;
-  const weight = summary.finished.weight_g;
   return (
     <tr>
       <td className="border-b px-2 py-1 sm:px-4">
@@ -288,10 +284,6 @@ function Row(props: { t: RecipesMessages; locale: Locale; summary: RecipeSummary
         <TypeUnderName t={t} type={summary.recipe.type} />
       </td>
       <TypeCell t={t} type={summary.recipe.type} />
-      <td className="border-b px-2 py-1 text-end whitespace-nowrap sm:px-4">
-        {weight === null ? <span className="text-muted-foreground">{t("no_weight")}</span> : amountText(weight, "g", props.locale)}
-        {summary.finished.estimated ? <span className="block text-xs text-muted-foreground">{t("estimated")}</span> : null}
-      </td>
       <td className="hidden border-b px-2 py-1 whitespace-nowrap text-muted-foreground sm:table-cell sm:px-4">{lastCookedCell(t, summary.last_cook?.cooked_at ?? null, props.locale)}</td>
       {props.stock === null ? null : (
         <td className="border-b px-2 py-1 sm:px-4">

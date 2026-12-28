@@ -177,12 +177,12 @@ function show(api: RecipesApi, screenOf: ReactNode) {
 
 const editor = (recipeId?: string, saved: string[] = []) => <RecipeEditor locale="en" recipeId={recipeId} onSaved={(id) => { saved.push(id); }} onDeleted={() => { saved.push("deleted"); }} />;
 
-test("the list shows each finished weight, marks an estimate, and searches by recipe or ingredient", async () => {
+test("the list shows no finished weight, and searches by recipe or ingredient", async () => {
   const user = userEvent.setup();
   show(fakeHost().api, <RecipeList locale="en" />);
   expect(await screen.findByRole("link", { name: "Test Chili" })).toBeTruthy();
-  expect(screen.getByRole("row", { name: /Test Chili.*500 g.*estimated/u })).toBeTruthy();
-  expect(screen.getByRole("row", { name: /Test Sauce.*1,500 g ?Never$/u })).toBeTruthy();
+  expect(screen.queryByRole("columnheader", { name: "Finished weight" })).toBeNull();
+  expect(screen.getByRole("row", { name: /Test Sauce.*Never$/u }).textContent).not.toContain("1,500 g");
 
   await user.type(screen.getByRole("searchbox"), "beans");
   await waitFor(() => { expect(screen.queryByRole("link", { name: "Test Chili" })).toBeNull(); });
@@ -233,7 +233,6 @@ test("E12: templates are listed with the recipes by name, marked, and open their
   expect(screen.getAllByRole("row").slice(1).map((row) => within(row).getByRole("link").textContent)).toEqual(["Test BowlTemplate", "Test Chili", "Test Sauce"]);
   expect(screen.getByRole("link", { name: "New template" }).getAttribute("href")).toBe("/recipes/templates/new");
   const row = screen.getByRole("row", { name: /Test Bowl/u });
-  expect(within(row).getByText("per person")).toBeTruthy();
   expect(within(row).getByText("Never")).toBeTruthy();
   expect(await within(row).findByText("Missing 2: Test Beans, Garnish")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /^Cookable now ?1$/u }));
