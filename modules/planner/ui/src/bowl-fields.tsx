@@ -24,7 +24,7 @@ export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: re
   const api = usePlannerApi();
   const names = useNames(locale);
   const id = useId();
-  const ids = [...new Set(bowl.flatMap(({ part }) => [...(part.category_id === null ? [] : [part.category_id]), ...part.choices.flatMap((choice) => [choice.food_id, ...choice.missing])]))];
+  const ids = [...new Set(bowl.flatMap(({ part }) => [part.first_food_id, ...part.choices.flatMap((choice) => [choice.food_id, ...choice.missing])]))];
   // The foods stay on screen while a bowl filled again asks for a different set.
   const foods = useQuery(api.catalog.getFoods.queryOptions({ input: { ids }, placeholderData: (previous) => previous }));
   if (foods.data === undefined) {
@@ -39,9 +39,8 @@ export function BowlFields(props: { t: PlannerMessages; locale: string; bowl: re
   const list = (words: readonly string[]) => new Intl.ListFormat(locale, { type: "conjunction" }).format(words);
 
   const partName = (part: BowlPartWire): string => {
-    const food = part.category_id ?? part.choices[0]?.food_id;
     // Its size and brand are in the box beside it.
-    return part.name ?? (food === undefined ? "…" : (views.get(food)?.food.name ?? "…"));
+    return part.name ?? views.get(part.first_food_id)?.food.name ?? "…";
   };
   /** A food with how much there is of it for this meal, or what keeps it from being made. */
   const optionText = (choice: BowlChoiceWire): string => {

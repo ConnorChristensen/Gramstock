@@ -102,21 +102,20 @@ export async function seedRecipe(name: string, food: FoodId): Promise<RecipeId> 
   return id;
 }
 
-/** A template of one part per food, 80 g or ml of each for one person. */
+/** A group of these foods, one of them in a bowl. Without a name of its own it takes its first food's. */
+async function groupOf(foods: readonly FoodId[], amount_each: number, name?: string) {
+  const views = await catalog.getFoods({ ids: foods.slice(0, 1) });
+  return { id: newId(RecipeTemplatePartId), name: name ?? views[0]?.food.name ?? "", min_count: 1, max_count: 1, rows: foods.map((food_id) => ({ food_id, amount_each })) };
+}
+
+/** A template of one group per food, 80 g or ml of each for one person. */
 export async function seedTemplate(name: string, foods: readonly FoodId[]): Promise<void> {
-  await recipes.createTemplate({ id: newId(RecipeTemplateId), name, parts: foods.map((food_id) => ({ kind: "one_food", id: newId(RecipeTemplatePartId), food_id, amount_each: 80 })) });
+  await recipes.createTemplate({ id: newId(RecipeTemplateId), name, parts: await Promise.all(foods.map((food) => groupOf([food], 80))) });
 }
 
 /** A template with rice, 90 g each, and a "Protein" of one of these foods, 100 g each. */
 export async function seedBowlTemplate(name: string, rice: FoodId, proteins: readonly FoodId[]): Promise<void> {
-  await recipes.createTemplate({
-    id: newId(RecipeTemplateId),
-    name,
-    parts: [
-      { kind: "one_food", id: newId(RecipeTemplatePartId), food_id: rice, amount_each: 90 },
-      { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Protein", min_count: 1, max_count: 1, choices: proteins.map((food_id) => ({ food_id, amount_each: 100 })) },
-    ],
-  });
+  await recipes.createTemplate({ id: newId(RecipeTemplateId), name, parts: [await groupOf([rice], 90), await groupOf(proteins, 100, "Protein")] });
 }
 
 /** Someone without a login in the household, and how to remove them again. */

@@ -1,4 +1,4 @@
-// A part's minimum and maximum (E12), each a box with a step down and up, and the sentence saying what a bowl then gets.
+// A group's minimum and maximum (E12), each a box with a step down and up, and the sentence saying what a bowl then gets.
 import { Minus, Plus } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@gramstock/ui/components/button";
@@ -13,10 +13,8 @@ export interface PartCountsProps {
   readonly name: string;
   readonly min: string;
   readonly max: string;
-  /** How many foods the part allows. */
+  /** How many foods the group allows. */
   readonly foods: number;
-  /** A part of one food can't take more than it. */
-  readonly oneFood: boolean;
   readonly onChange: (patch: { min?: string; max?: string }) => void;
 }
 
@@ -46,10 +44,9 @@ export function PartCounts(props: PartCountsProps) {
   const said = sentence(t, counts, foods);
   const id = useId();
   // The buttons never step to numbers that can't be saved.
-  const most = Math.max(1, props.oneFood ? 1 : foods);
+  const most = Math.max(1, foods);
   return (
-    <div className="flex flex-col gap-2 text-sm">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <Count
           label={t("min_label")}
           name={t("min_for", { name })}
@@ -68,14 +65,12 @@ export function PartCounts(props: PartCountsProps) {
           lessName={t("max_less", { name })}
           moreName={t("max_more", { name })}
           value={props.max}
-          readOnly={props.oneFood}
           invalid={max === null || (min !== null && min > max)}
           describedBy={id}
           less={max === null || max <= Math.max(1, min ?? 0) ? null : max - 1}
           more={max === null || max >= most ? null : max + 1}
           onChange={(value) => { props.onChange({ max: value }); }}
         />
-      </div>
       <div id={id}>{said.wrong ? <FieldError text={said.text} /> : <p className="text-muted-foreground">{said.text}</p>}</div>
     </div>
   );
@@ -87,7 +82,6 @@ function Count(props: {
   lessName: string;
   moreName: string;
   value: string;
-  readOnly?: boolean;
   invalid: boolean;
   describedBy: string;
   /** What a step down or up gives; null when there is no such step. */
@@ -110,7 +104,7 @@ function Count(props: {
         <Required />
       </span>
       {step(props.less, props.lessName, Minus)}
-      <Input className="h-11 w-14 text-center" inputMode="numeric" autoComplete="off" aria-label={props.name} aria-required="true" aria-invalid={props.invalid} aria-describedby={props.describedBy} readOnly={props.readOnly} value={props.value} onChange={(event) => { props.onChange(event.target.value); }} />
+      <Input className="h-11 w-14 text-center" inputMode="numeric" autoComplete="off" aria-label={props.name} aria-required="true" aria-invalid={props.invalid} aria-describedby={props.describedBy} value={props.value} onChange={(event) => { props.onChange(event.target.value); }} />
       {step(props.more, props.moreName, Plus)}
     </div>
   );

@@ -1,10 +1,10 @@
 // E8: cookable now. What is in stock against what a batch needs, over every line and level.
 import { expect, test } from "bun:test";
-import type { RecipeView, StockCheck, TemplatePartInput } from "@gramstock/recipes-contract/inputs";
+import type { RecipeView, StockCheck } from "@gramstock/recipes-contract/inputs";
 import { newId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
 import { createRecipes } from "../src/recipes.ts";
-import { contextFor, inputOf, make, newFixture, refusal } from "./support.ts";
+import { contextFor, group, inputOf, make, newFixture, refusal } from "./support.ts";
 import type { Fixture } from "./support.ts";
 
 async function missingOf(fixture: Fixture, recipe: RecipeView): Promise<readonly string[] | null | undefined> {
@@ -211,7 +211,7 @@ test("E8: an expired package doesn't make a recipe cookable, an overdue one does
 
 /** A template of parts of one food each, and which of those foods it is missing. */
 async function template(fixture: Fixture, ...parts: (readonly [FoodId, number, { optional: boolean }?])[]) {
-  const sent = parts.map(([food_id, amount_each, options]): TemplatePartInput & { id: RecipeTemplatePartId } => ({ kind: "one_food", id: newId(RecipeTemplatePartId), food_id, amount_each, min_count: options?.optional === true ? 0 : 1 }));
+  const sent = parts.map(([food_id, amount_each, options]) => group([[food_id, amount_each]], { min_count: options?.optional === true ? 0 : 1 }));
   const id = newId(RecipeTemplateId);
   await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", parts: sent });
   return async (): Promise<string[] | null> => {
@@ -243,10 +243,10 @@ test("E12: a template is cookable when stock has one person's amount for each pa
 test("E12: 2 to 2 with one in the house is missing, 0 to 2 with none is not", async () => {
   const fixture = newFixture();
   const [kale, peas] = [fixture.catalog.product("Test Kale"), fixture.catalog.product("Test Peas")];
-  const choices = [{ food_id: kale, amount_each: 80 }, { food_id: peas, amount_each: 80 }];
+  const greens = [[kale, 80], [peas, 80]] as const;
   const [both, extra] = [newId(RecipeTemplatePartId), newId(RecipeTemplatePartId)];
-  await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Two", parts: [{ kind: "several_foods", id: both, name: "Greens", min_count: 2, max_count: 2, choices }] });
-  await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Any", parts: [{ kind: "several_foods", id: extra, name: "Greens", min_count: 0, max_count: 2, choices }] });
+  await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Two", parts: [group(greens, { id: both, min_count: 2, max_count: 2 })] });
+  await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Any", parts: [group(greens, { id: extra, min_count: 0, max_count: 2 })] });
   const missing = async () => (await fixture.recipes.cookableNow(fixture.home))?.templates.map((row) => row.missing);
   expect(await missing()).toEqual([[both], []]);
   fixture.stock.put(kale, 80);
@@ -270,7 +270,7 @@ test("E12: a part of several foods uses each food's own amount", async () => {
   const [seeds, kimchi] = [fixture.catalog.product("Test Seeds"), fixture.catalog.product("Test Kimchi")];
   fixture.stock.put(seeds, 10);
   fixture.stock.put(kimchi, 10);
-  const part = { kind: "several_foods" as const, id: newId(RecipeTemplatePartId), name: "Garnish", choices: [{ food_id: seeds, amount_each: 5 }, { food_id: kimchi, amount_each: 40 }] };
+  const part = group([[seeds, 5], [kimchi, 40]], { name: "Garnish" });
   const id = newId(RecipeTemplateId);
   const made = await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", parts: [{ ...part, min_count: 1, max_count: 1 }] });
   expect((await fixture.recipes.cookableNow(fixture.home))?.templates).toEqual([{ template_id: id, missing: [] }]);

@@ -46,12 +46,12 @@ const BOWL = uuid(30);
 const BOWL_RICE = uuid(31);
 const BOWL_FOODS = [["Test Rice", 31], ["Test Tofu", 32], ["Test Fish", 33], ["Test Sauce", 34], ["Test Oil", 35], ["Test Egg", 36], ["Test Beans", 37]].map(([name, id]) => ({ kind: "category", food: { id: uuid(Number(id)), name, measure: "g" } }));
 const bowlChoice = (id: number, each: number, changes: object) => ({ food_id: uuid(id), each, need: each * 2, in_stock: 1700, left: 1700, relies_on: "fresh", date: null, date_origin: null, missing: [], ...changes });
-const bowlPart = (id: number, picks: number[], choices: object[], changes: object = {}) => ({ id: uuid(id), kind: "several_foods", category_id: null, name: null, min_count: 1, max_count: 1, picks: picks.map(uuid), choices, ...changes });
+const bowlPart = (id: number, picks: number[], choices: object[], changes: object = {}) => ({ id: uuid(id), first_food_id: uuid(picks[0] ?? 36), name: null, min_count: 1, max_count: 1, picks: picks.map(uuid), choices, ...changes });
 /** Rice; tofu, or fish past its date, or beans used up before; a sauce that lacks oil; and no egg in the house. */
 const filledBowl = {
   template: { id: BOWL, name: "Test Bowl", archived_at: null, created_at: VERSION, updated_at: VERSION },
   parts: [
-    bowlPart(41, [31], [bowlChoice(31, 90, {})], { kind: "one_food" }),
+    bowlPart(41, [31], [bowlChoice(31, 90, {})], {}),
     bowlPart(42, [32], [bowlChoice(32, 100, { date: "2026-03-07" }), bowlChoice(33, 80, { left: 300, relies_on: "past_date", date: "2026-03-01" }), bowlChoice(37, 70, { left: 0, relies_on: null, missing: [uuid(37)] })], { name: "Test Protein" }),
     bowlPart(43, [34], [bowlChoice(34, 30, { in_stock: 0, left: 0, relies_on: null, missing: [uuid(35)] })], { name: "Test Sauces" }),
     bowlPart(44, [], [bowlChoice(36, 50, { in_stock: 0, left: 0, relies_on: null, missing: [uuid(36)] })], { min_count: 0, name: "Test Eggs" }),

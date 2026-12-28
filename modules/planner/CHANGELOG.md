@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.11.0, breaking: a filled template's part carries `first_food_id` in place of `kind` and `category_id`, as recipes' `BowlPartView` does.
 - Contract version 0.10.0, breaking: a filled template's part carries `min_count` and `max_count` in place of `pick_count` and `optional`. Screens: a place in a bowl can be left out while the part keeps its minimum, and a meal can have more of a part than was in the house (F14).
 - Screens: the add panel's recipe and food boxes list exactly what is typed first.
 - Screens: skipping a meal from a slot's "+" or a planned meal, a "Skipped" line with undo, "How you spread your day" in settings, and a week's breakdown that says how many skipped meals aren't counted (F2a, F3a, F6a).

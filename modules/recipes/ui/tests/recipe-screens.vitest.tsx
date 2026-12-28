@@ -71,11 +71,11 @@ const COOKABLE = [
 ];
 
 /** A template of two parts: beans, called after the food, and a garnish of onions or a deleted food. */
-const PART = { template_id: uuid(50), category_id: null, min_count: 1, max_count: 1, amount_each: null, instructions: null, created_at: VERSION, updated_at: VERSION };
-const choice = (part: string, foodId: string, amount: number | null) => ({ part_id: part, food_id: foodId, amount_each: amount, created_at: VERSION, updated_at: VERSION });
+const PART = { template_id: uuid(50), min_count: 1, max_count: 1, instructions: null, created_at: VERSION, updated_at: VERSION };
+const row = (part: string, position: number, foodId: string, amount: number) => ({ part_id: part, food_id: foodId, position, amount_each: amount, ticked: [], created_at: VERSION, updated_at: VERSION });
 const BOWL_PARTS = [
-  { ...PART, id: uuid(51), position: 0, kind: "one_food", name: null, amount_each: 60, choices: [choice(uuid(51), BEANS, null)] },
-  { ...PART, id: uuid(52), position: 1, kind: "several_foods", name: "Garnish", choices: [choice(uuid(52), ONIONS, 5), choice(uuid(52), GONE, 5)] },
+  { ...PART, id: uuid(51), position: 0, name: null, rows: [row(uuid(51), 0, BEANS, 60)] },
+  { ...PART, id: uuid(52), position: 1, name: "Garnish", rows: [row(uuid(52), 0, ONIONS, 5), row(uuid(52), 1, GONE, 5)] },
 ];
 
 /** Cooking the chili: a sealed bag of onions, 300 g of which 200 go, no beans, and a dish that freezes for 90 days. */
@@ -136,7 +136,7 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
         case "getRecipe":
           return Promise.resolve(structuredClone(options.open === "sauce" ? { ...chili, recipe: recipe(SAUCE, SAUCE_DISH, "Test Sauce"), steps: [], ingredients: [] } : chili));
         case "listTemplates":
-          return Promise.resolve(options.templates === true ? [{ template: { id: uuid(50), name: "Test Bowl", archived_at: null, created_at: VERSION, updated_at: VERSION }, parts: BOWL_PARTS, deleted_food_ids: [], last_cooked_at: options.cooked ?? null }] : []);
+          return Promise.resolve(options.templates === true ? [{ template: { id: uuid(50), name: "Test Bowl", archived_at: null, created_at: VERSION, updated_at: VERSION }, parts: BOWL_PARTS, deleted_food_ids: [], moved_foods: [], last_cooked_at: options.cooked ?? null }] : []);
         case "listRecipes":
           return Promise.resolve([
             { recipe: chili.recipe, finished: chili.finished, loop: null, food_ids: [ONIONS, SAUCE_DISH], last_cook: null },

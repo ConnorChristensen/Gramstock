@@ -6,6 +6,7 @@ import { GetTemplateNutritionInput } from "@gramstock/nutrition-contract/inputs"
 import type { PartShare, TemplateNutrition } from "@gramstock/nutrition-contract/inputs";
 import type { NutrientValue, ValueRange } from "@gramstock/nutrition-contract/values";
 import type { TemplateStock, TemplateView } from "@gramstock/recipes-contract/inputs";
+import { allowedFoods } from "@gramstock/recipes-contract/records";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { FoodId } from "@gramstock/shared/ids";
 import { eachNutrient, rounded, roundedAll, roundedNumber } from "./calc/figures.ts";
@@ -53,14 +54,14 @@ export function templateNutritionOperations(deps: TreeDependencies): Pick<Nutrit
       const view = await viaRecipes(() => recipes.getTemplate(context, { id: template_id }));
       const house: TemplateStock | null = stock === null ? null : await viaRecipes(() => recipes.checkTemplateStock(context, { id: template_id, times }));
       const tree = openTree(deps, context);
-      await tree.load(view.parts.flatMap((part) => part.choices.map((choice) => choice.food_id)));
+      await tree.load(view.parts.flatMap((part) => allowedFoods(part.rows).map((food) => food.food_id)));
 
       const filled = view.parts.map((part): Filled => {
-        const allowed = part.choices.filter((choice) => tree.view(choice.food_id)?.food.archived_at === null);
+        const allowed = allowedFoods(part.rows).filter((choice) => tree.view(choice.food_id)?.food.archived_at === null);
         // In the house: what stock has enough of, or what can be made for it (E8).
         const there = new Set(house?.parts.find((other) => other.id === part.id)?.foods.flatMap((food) => (food.relies_on === null ? [] : [food.food_id])) ?? []);
         const stocked = allowed.filter((choice) => there.has(choice.food_id));
-        const linesOf = (choices: typeof allowed) => choices.map((choice) => ({ amount: (part.amount_each ?? choice.amount_each ?? 0) * times, figures: tree.figures(choice.food_id) }));
+        const linesOf = (choices: typeof allowed) => choices.map((choice) => ({ amount: choice.amount_each * times, figures: tree.figures(choice.food_id) }));
         const first = house === null ? allowed : stocked;
         const others = allowed.filter((choice) => !first.includes(choice));
         const bowlPart: BowlPart = {
@@ -68,7 +69,7 @@ export function templateNutritionOperations(deps: TreeDependencies): Pick<Nutrit
           max_count: part.max_count,
           stocked: linesOf(first),
           others: linesOf(others),
-          stands_for: part.category_id ?? part.choices[0]?.food_id ?? fail({ code: "invalid_input", field: "parts", reason: "no_choices" }),
+          stands_for: part.rows[0]?.food_id ?? fail({ code: "invalid_input", field: "parts", reason: "no_rows" }),
         };
         const used = poolsOf(bowlPart).map((pool) => pool.foods);
         const taken = [...(used.includes(bowlPart.stocked) ? first : []), ...(used.includes(bowlPart.others) ? others : [])];

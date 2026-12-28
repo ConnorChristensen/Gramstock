@@ -149,6 +149,8 @@ export function errorMessage(t: RecipesMessages, error: unknown, names: Names): 
     case "too_few_choices":
     case "food_twice_in_part":
     case "not_a_category":
+    case "not_in_category":
+    case "nothing_ticked":
       // The editor's own checks stop these before they are sent.
       return t("refused_other");
   }

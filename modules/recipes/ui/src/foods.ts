@@ -30,9 +30,9 @@ export function isDish(view: FoodViewWire): boolean {
   return view.kind === "product" && view.product.prepared;
 }
 
-/** What a template's part is called: its own name, or its category's or its one food's. Empty until the foods have been read. */
+/** What a part is called: its own name, or for one saved before every part had a name, its first food's. */
 export function partName(part: TemplateView["parts"][number], names: ReadonlyMap<FoodId, string>): string {
-  const food = part.category_id ?? part.choices[0]?.food_id;
+  const food = part.rows[0]?.food_id;
   return part.name ?? (food === undefined ? "" : (names.get(food) ?? ""));
 }
 

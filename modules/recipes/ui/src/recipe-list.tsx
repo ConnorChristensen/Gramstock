@@ -23,6 +23,9 @@ import { recipesMessages, type Locale, type RecipesMessages } from "./messages.t
 
 const PAGE = "mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:p-6";
 
+/** The categories, products and recipes a part names, and the foods ticked in them. */
+const foodsOf = (part: TemplateView["parts"][number]): readonly FoodId[] => part.rows.flatMap((row) => [row.food_id, ...row.ticked]);
+
 export function RecipeList(props: { locale: Locale }) {
   const t = useMemo(() => recipesMessages(props.locale), [props.locale]);
   const api = useRecipesApi();
@@ -38,7 +41,7 @@ export function RecipeList(props: { locale: Locale }) {
         ...new Set([
           ...(recipes.data ?? []).flatMap((summary) => summary.food_ids),
           ...(cookable.data?.recipes ?? []).flatMap((row) => row.missing ?? []),
-          ...(templates.data ?? []).flatMap((view) => view.parts.flatMap((part) => [...(part.category_id === null ? [] : [part.category_id]), ...part.choices.map((choice) => choice.food_id)])),
+          ...(templates.data ?? []).flatMap((view) => view.parts.flatMap(foodsOf)),
         ]),
       ].sort(),
     [recipes.data, cookable.data, templates.data],
@@ -61,7 +64,7 @@ export function RecipeList(props: { locale: Locale }) {
       .filter((summary) => (!filtering || isCookable(summary.recipe.id)) && found([summary.recipe.name, ...summary.food_ids.map((id) => names.get(id) ?? "")]))
       .map((summary): Entry => ({ kind: "recipe", name: summary.recipe.name, summary })),
     ...(templates.data ?? [])
-      .filter((view) => (!filtering || isFillable(view.template.id)) && found([view.template.name, ...view.parts.flatMap((part) => [partName(part, names), ...part.choices.map((choice) => names.get(choice.food_id) ?? "")])]))
+      .filter((view) => (!filtering || isFillable(view.template.id)) && found([view.template.name, ...view.parts.flatMap((part) => [partName(part, names), ...foodsOf(part).map((food) => names.get(food) ?? "")])]))
       .map((view): Entry => ({ kind: "template", name: view.template.name, view })),
   ].sort((a, b) => byName.compare(a.name, b.name));
   const clear = () => {

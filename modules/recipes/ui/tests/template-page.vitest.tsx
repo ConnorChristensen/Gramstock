@@ -42,15 +42,16 @@ const FOODS = [
   food(FROZEN, "Test Peas"),
 ];
 
-const part = (id: number, kind: string, more: object, foods: readonly (readonly [string | undefined, number | null])[]) => ({
-  id: uuid(id), template_id: BOWL, position: id - 20, kind, category_id: null, name: null, min_count: 1, max_count: 1, amount_each: null, instructions: null, ...made, ...more,
-  choices: foods.map(([food_id, amount_each]) => ({ part_id: uuid(id), food_id, amount_each, ...made })),
+type Listed = readonly (readonly [string | undefined, number, (string | undefined)[]?])[];
+const part = (id: number, more: object, foods: Listed) => ({
+  id: uuid(id), template_id: BOWL, position: id - 20, name: null, min_count: 1, max_count: 1, instructions: null, ...made, ...more,
+  rows: foods.map(([food_id, amount_each, ticked = []], position) => ({ part_id: uuid(id), food_id, position, amount_each, ticked, ...made })),
 });
 const PARTS = [
-  part(20, "category", { category_id: RICE, amount_each: 80, instructions: "Cook the rice." }, [[BASMATI, null], [BROWN, null], [OLD, null], [GONE, null]]),
-  part(21, "several_foods", { name: "Test Extras", min_count: 0, max_count: 3 }, [[WATER, 200], [SAUCE, 30], [SEEDS, 5], [FROZEN, 80], [SOY, 7]]),
-  part(22, "one_food", { amount_each: 60, min_count: 0 }, [[EGGS, null]]),
-  part(23, "several_foods", { name: "Test Garnish" }, [[SOY, 7]]),
+  part(20, { instructions: "Cook the rice." }, [[RICE, 80, [BASMATI, BROWN, OLD, GONE]]]),
+  part(21, { name: "Test Extras", min_count: 0, max_count: 3 }, [[WATER, 200], [SAUCE, 30], [SEEDS, 5], [FROZEN, 80], [SOY, 7]]),
+  part(22, { min_count: 0 }, [[EGGS, 60]]),
+  part(23, { name: "Test Garnish" }, [[SOY, 7]]),
 ];
 
 const EACH = new Map([[BASMATI, 80], [BROWN, 80], [OLD, 80], [WATER, 200], [SAUCE, 30], [SEEDS, 5], [FROZEN, 80], [SOY, 7], [EGGS, 60]]);
@@ -82,7 +83,7 @@ function open(options: { stock?: "none" | "fails"; archived?: boolean; missing?:
         case "getTemplate":
           return options.missing === true
             ? Promise.reject(new ORPCError("NOT_FOUND", { defined: true, status: 404, data: { code: "template_not_found", template_id: BOWL } }))
-            : Promise.resolve({ template: { id: BOWL, name: "Test Bowl", archived_at: options.archived === true ? VERSION : null, ...made }, parts: PARTS, deleted_food_ids: [GONE], last_cooked_at: null });
+            : Promise.resolve({ template: { id: BOWL, name: "Test Bowl", archived_at: options.archived === true ? VERSION : null, ...made }, parts: PARTS, deleted_food_ids: [GONE], moved_foods: [], last_cooked_at: null });
         case "getFoods": {
           const ids = Array.isArray(body["ids"]) ? body["ids"] : [];
           return Promise.resolve(FOODS.filter((view) => ids.includes(view.food.id)));

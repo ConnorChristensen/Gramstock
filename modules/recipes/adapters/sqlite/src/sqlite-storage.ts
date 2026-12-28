@@ -6,14 +6,14 @@
 import { asc, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { CookRecord, IngredientRecord, RecipeRecord, StepRecord, TemplateChoiceRecord, TemplatePartRecord, TemplateRecord } from "@gramstock/recipes-contract/records";
+import { CookRecord, IngredientRecord, RecipeRecord, StepRecord, TemplateChoiceRecord, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "@gramstock/recipes-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/recipes-contract/storage";
 import type { RecipesStorage, RecipesTransaction } from "@gramstock/recipes-contract/storage";
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { RecipeTemplateId } from "@gramstock/shared/ids";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { recipesCook, recipesEvent, recipesIngredient, recipesRecipe, recipesStep, recipesTemplate, recipesTemplateChoice, recipesTemplatePart } from "./schema.ts";
+import { recipesCook, recipesEvent, recipesIngredient, recipesRecipe, recipesStep, recipesTemplate, recipesTemplateChoice, recipesTemplatePart, recipesTemplateRow } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -155,13 +155,27 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
           .all()
           .map((row) => TemplateChoiceRecord.parse(row)),
       ),
-    replaceTemplateParts: (templateId, parts, choices) =>
+    listTemplateRows: (templateId) =>
+      run(() =>
+        db
+          .select()
+          .from(recipesTemplateRow)
+          .where(templateId === null ? undefined : inArray(recipesTemplateRow.part_id, partIdsOf(templateId)))
+          .orderBy(asc(recipesTemplateRow.position))
+          .all()
+          .map((row) => TemplateRowRecord.parse(row)),
+      ),
+    replaceTemplateParts: (templateId, parts, rows, choices) =>
       run(() => {
-        // Choices first: they refer to the parts.
+        // Choices first: they refer to the rows, and the rows to the parts.
         db.delete(recipesTemplateChoice).where(inArray(recipesTemplateChoice.part_id, partIdsOf(templateId))).run();
+        db.delete(recipesTemplateRow).where(inArray(recipesTemplateRow.part_id, partIdsOf(templateId))).run();
         db.delete(recipesTemplatePart).where(eq(recipesTemplatePart.template_id, templateId)).run();
         for (const row of parts) {
           db.insert(recipesTemplatePart).values(row).run();
+        }
+        for (const row of rows) {
+          db.insert(recipesTemplateRow).values(row).run();
         }
         for (const row of choices) {
           db.insert(recipesTemplateChoice).values(row).run();

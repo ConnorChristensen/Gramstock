@@ -31,7 +31,7 @@ import { leftAfter } from "./meals.ts";
 import { giveLeftovers, viaStock } from "./stock-access.ts";
 import { fail, parseInput, positiveAmount, positiveGrams, requirePermission } from "./support.ts";
 import { notExpired, stockForParts } from "./template-stock.ts";
-import { choicesByPart, partsToFill, requireIn, timesEach, withoutDeleted } from "./templates.ts";
+import { allowedIn, foodsIn, partsToFill, requireIn, rowsOfPart, timesEach } from "./templates.ts";
 import type { Contents } from "./templates.ts";
 
 export interface BowlsOptions {
@@ -65,22 +65,19 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
     if (contents.template.archived_at !== null) {
       fail({ code: "template_archived", template_id: id });
     }
-    const found = await foodsById(catalog, context, contents.choices.map((choice) => choice.food_id));
+    const found = await foodsById(catalog, context, foodsIn(contents));
     return { contents, foods: new Map([...found].filter(([, view]) => view.food.archived_at === null)) };
   }
 
   /** Each part with the foods it may use and one person's amount of each, by name. */
   function offersOf(context: RequestContext, contents: Contents, foods: ReadonlyMap<FoodId, FoodView>) {
     const byName = new Intl.Collator(context.locale);
-    const byPart = choicesByPart(contents.choices);
     return contents.parts.map((part) => ({
       part,
-      offers: (byPart.get(part.id) ?? [])
-        .flatMap((choice) => {
-          const view = foods.get(choice.food_id);
-          // A part of several foods has an amount on each, the others one for the part.
-          const each = choice.amount_each ?? part.amount_each;
-          return view === undefined || each === null ? [] : [{ food_id: choice.food_id, view, each }];
+      offers: allowedIn(contents, part.id)
+        .flatMap(({ food_id, amount_each }) => {
+          const view = foods.get(food_id);
+          return view === undefined ? [] : [{ food_id, view, each: amount_each }];
         })
         .sort((a, b) => byName.compare(a.view.food.name, b.view.food.name) || (a.food_id < b.food_id ? -1 : 1)),
     }));
@@ -126,7 +123,7 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
       return {
         template_id: id,
         today,
-        missing: unfilledParts(partsToFill(withoutDeleted(contents, foods), times), makeable, stockOf(there.foods, notExpired(there.lots))),
+        missing: unfilledParts(partsToFill(contents, times, (food) => foods.has(food)), makeable, stockOf(there.foods, notExpired(there.lots))),
         parts: stockForParts(parts, makeable, there),
       };
     },
@@ -173,9 +170,8 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
           const found = filled.find((row) => row.id === part.id);
           return {
             id: part.id,
-            kind: part.kind,
-            category_id: part.category_id,
             name: part.name,
+            first_food_id: rowsOfPart(contents, part.id)[0]?.food_id ?? fail({ code: "invalid_input", field: "parts", reason: "no_rows" }),
             min_count: part.min_count,
             max_count: part.max_count,
             picks: [...(found?.picks ?? [])],

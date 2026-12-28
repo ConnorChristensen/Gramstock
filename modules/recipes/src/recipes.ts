@@ -49,7 +49,7 @@ import { eventOf, publish } from "./events.ts";
 import { loopFrom, loopThrough, usesOf } from "./loops.ts";
 import type { Uses } from "./loops.ts";
 import { giveLeftovers, viaStock } from "./stock-access.ts";
-import { createTemplates, partsToFill, standingTemplates, withoutDeleted } from "./templates.ts";
+import { createTemplates, allowedIn, partsToFill, standingTemplates } from "./templates.ts";
 import { fail, nextVersion, parseInput, positiveAmount, positiveGrams, requirePermission } from "./support.ts";
 import { isUsable, usableLines } from "./usable.ts";
 import type { UsableRow } from "./usable.ts";
@@ -562,9 +562,10 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       const uses = await graph(context);
       const saved = await standingTemplates(storage);
       // A deleted food isn't offered when a meal is planned, so what is left of it doesn't count.
-      const offered = await foodsOf(context, saved.flatMap(({ choices }) => choices.map((choice) => choice.food_id)));
-      const templates = saved.map((contents) => withoutDeleted(contents, offered));
-      const { dishes, stock: views } = await kitchen(context, stock, stored, COOKABLE, templates.flatMap(({ choices }) => choices.map((choice) => choice.food_id)));
+      const allowed = saved.flatMap((contents) => contents.parts.flatMap((part) => allowedIn(contents, part.id).map((food) => food.food_id)));
+      const found = await foodsOf(context, allowed);
+      const offered = (food: FoodId) => found.get(food)?.food.archived_at === null;
+      const { dishes, stock: views } = await kitchen(context, stock, stored, COOKABLE, allowed.filter(offered));
       const looped = new Set(stored.filter(({ recipe }) => loopFrom(uses, recipe.id) !== null).map(({ recipe }) => recipe.output_food_id));
       // A dish that can't be made counts for a template through its own stock only.
       const makeable = new Map([...dishes].filter(([dish]) => !looped.has(dish)));
@@ -573,7 +574,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           recipe_id: recipe.id,
           missing: ingredients.length === 0 || looped.has(recipe.output_food_id) ? null : [...checkBatch(ingredients, dishes, views).missing],
         })),
-        templates: templates.map((contents) => ({ template_id: contents.template.id, missing: unfilledParts(partsToFill(contents), makeable, views) })),
+        templates: saved.map((contents) => ({ template_id: contents.template.id, missing: unfilledParts(partsToFill(contents, 1, offered), makeable, views) })),
       };
     },
 

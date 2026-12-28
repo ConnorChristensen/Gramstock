@@ -1,11 +1,12 @@
 "use client";
-// One template to read (E12): each part with the foods in the house it can be made of, and the steps, at a multiplier of one
+// One template to read (E12): each group with the foods in the house it can be made of, and the steps, at a multiplier of one
 // person's bowl. The amounts are worked out here; what there is, and whether it is enough, is asked of the module.
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Minus, Pencil, Plus, TriangleAlert } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { TemplateView } from "@gramstock/recipes-contract/inputs";
+import { allowedFoods } from "@gramstock/recipes-contract/records";
 import type { TemplateStockWire } from "@gramstock/recipes-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { addDays, compareDates, type LocalDate } from "@gramstock/shared/dates";
@@ -49,7 +50,7 @@ function Loader(props: { t: RecipesMessages; locale: Locale; id: RecipeTemplateI
   const { t } = props;
   const api = useRecipesApi();
   const template = useQuery(api.recipes.getTemplate.queryOptions({ input: { id: props.id } }));
-  const ids = [...new Set((template.data?.parts ?? []).flatMap((part) => [...(part.category_id === null ? [] : [part.category_id]), ...part.choices.map((choice) => choice.food_id)]))].sort();
+  const ids = [...new Set((template.data?.parts ?? []).flatMap((part) => part.rows.flatMap((row) => [row.food_id, ...row.ticked])))].sort();
   // What was read stays while an edited template's foods are read again.
   const foods = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids } }), enabled: ids.length > 0, placeholderData: keepPreviousData });
   // A failed refetch must not take the template away from someone reading it: only a read that never succeeded is a failure.
@@ -90,6 +91,20 @@ interface Row {
   readonly gone: boolean;
 }
 
+/** A group as the page shows it. */
+interface BowlPart {
+  readonly part: Part;
+  readonly name: string;
+  readonly rows: readonly Row[];
+  /** The group's one food, when it is shown as that food. */
+  readonly solo: FoodId | null;
+  /** The amount the step says once: the one food's, or that of each of several that all have the same. */
+  readonly each: number | null;
+  readonly measures: ReadonlySet<Measure>;
+  /** Every food it allows was deleted from the food list. */
+  readonly deleted: boolean;
+}
+
 /** Whether anything can be said of a food: it is there, it never runs out, it can be made, or it has expired. */
 const isListed = (found: FoodStock): boolean => found.relies_on !== null || (found.in_stock ?? 0) > 0 || found.expired !== null;
 
@@ -113,28 +128,46 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
   const foods = new Map(props.foods.map((food) => [food.food.id, food]));
   const names = new Map(props.foods.map((food) => [food.food.id, nameOf(food)]));
   const measureOf = (id: FoodId): Measure => foods.get(id)?.food.measure ?? "g";
-  const eachOf = (part: Part, id: FoodId): number => part.amount_each ?? part.choices.find((choice) => choice.food_id === id)?.amount_each ?? 0;
-  const rowsOf = (part: Part): Row[] => {
+  const isDeleted = (id: FoodId) => typeof foods.get(id)?.food.archived_at === "string";
+  const bowlPart = (part: Part): BowlPart => {
+    const allowed = allowedFoods(part.rows);
+    const amounts = new Map(allowed.map((food) => [food.food_id, food.amount_each]));
+    const [first] = allowed;
+    const name = partName(part, names);
+    const own: string | null = part.name;
+    // A group of one food that goes by its name has nothing to choose, and is shown as that food.
+    const solo = allowed.length === 1 && first !== undefined && (own === null || own === foods.get(first.food_id)?.food.name) ? first.food_id : null;
     const rowOf = (id: FoodId, found: FoodStock | null): Row => ({
       id,
       name: names.get(id) ?? "…",
       measure: measureOf(id),
-      need: timesAmount(eachOf(part, id), times),
+      need: timesAmount(amounts.get(id) ?? 0, times),
       found,
       gone: found !== null && found.relies_on === null && found.in_stock === 0 && found.expired !== null,
     });
-    // A part of one food is that food's row, whatever there is of it: nothing else would say "none" in its place.
-    if (part.kind === "one_food") {
-      const found = stock?.parts.find((other) => other.id === part.id)?.foods;
-      return part.choices.map((choice) => rowOf(choice.food_id, found?.find((each) => each.food_id === choice.food_id) ?? null));
-    }
-    if (stock) {
-      const allowed = new Set(part.choices.map((choice) => choice.food_id));
-      return (stock.parts.find((other) => other.id === part.id)?.foods ?? []).filter((found) => allowed.has(found.food_id) && isListed(found)).map((found) => rowOf(found.food_id, found));
-    }
-    return part.choices.filter((choice) => foods.get(choice.food_id)?.food.archived_at === null).map((choice) => rowOf(choice.food_id, null));
+    const found = stock?.parts.find((other) => other.id === part.id)?.foods;
+    const rows = (): Row[] => {
+      // The one food's row is there whatever there is of it: nothing else would say "none" in its place.
+      if (solo !== null) {
+        return [rowOf(solo, found?.find((each) => each.food_id === solo) ?? null)];
+      }
+      if (stock) {
+        return (found ?? []).filter((each) => amounts.has(each.food_id) && isListed(each)).map((each) => rowOf(each.food_id, each));
+      }
+      return allowed.filter((food) => !isDeleted(food.food_id)).map((food) => rowOf(food.food_id, null));
+    };
+    return {
+      part,
+      name: solo === null ? name : (names.get(solo) ?? name),
+      rows: rows(),
+      solo,
+      // One amount for all of them is said once, after the group's name.
+      each: (solo !== null || allowed.length > 1) && new Set(amounts.values()).size === 1 ? (first?.amount_each ?? null) : null,
+      measures: new Set(allowed.map((food) => measureOf(food.food_id))),
+      deleted: allowed.every((food) => isDeleted(food.food_id)),
+    };
   };
-  const parts = view.parts.map((part) => ({ part, name: partName(part, names), rows: rowsOf(part) }));
+  const parts = view.parts.map(bowlPart);
 
   const chosenName = useOpenedFoodName(locale, chosen, props.foods);
 
@@ -177,10 +210,10 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
                   <th scope="col" className="border-y py-2 ps-2 pe-4 text-end font-medium">{t(stock === null || check.isError ? "column_amount" : "column_amount_stock")}</th>
                 </tr>
               </thead>
-              {parts.map(({ part, name, rows }) => (
+              {parts.map(({ part, name, rows, solo }) => (
                 <tbody key={part.id}>
-                  {part.kind === "one_food" ? (
-                    rows.map((row) => <SoloPart key={row.id} t={t} locale={locale} part={part} row={row} today={stock ? stock.today : null} missing={stock?.missing} reading={reading} deleted={typeof foods.get(row.id)?.food.archived_at === "string"} chosen={chosen} onChoose={choose} />)
+                  {solo !== null ? (
+                    rows.map((row) => <SoloPart key={row.id} t={t} locale={locale} part={part} row={row} today={stock ? stock.today : null} missing={stock?.missing} reading={reading} deleted={isDeleted(row.id)} chosen={chosen} onChoose={choose} />)
                   ) : (
                     <>
                       <PartHeading t={t} part={part} name={name} rows={rows} missing={stock ? stock.missing : undefined} known={Boolean(stock)} />
@@ -215,28 +248,26 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
           <div className={`${CARD} p-4`}>
             <h2 className="mb-2 font-medium">{t("steps")}</h2>
             <ol className="flex flex-col divide-y">
-              {parts.map(({ part, name, rows }, index) => (
+              {parts.map(({ part, name, rows, solo, each, measures, deleted }, index) => (
                 <li key={part.id} className="flex gap-3 py-3">
                   <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium tabular-nums">{index + 1}</span>
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <ul aria-label={t("step_ingredients", { number: index + 1 })} className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2">
-                      {part.kind === "several_foods" ? (
-                        reading ? (
-                          <li><Skeleton className="h-5 w-full" /></li>
-                        ) : rows.every((row) => row.gone) ? (
-                          <li className="text-muted-foreground">{t("part_none")}</li>
-                        ) : (
-                          <>
-                            <li className="text-muted-foreground">{theseRule(t, part)}</li>
-                            {rows.filter((row) => !row.gone).map((row) => (
-                              <Use key={row.id} amount={scaledText(row.need, row.measure, locale)}>
-                                <FoodButton id={row.id} name={row.name} chosen={chosen} onChoose={choose} className="max-w-full [overflow-wrap:anywhere]" />
-                              </Use>
-                            ))}
-                          </>
-                        )
+                      {each !== null ? (
+                        <OneAmount t={t} locale={locale} part={part} name={name} need={timesAmount(each, times)} measures={measures} food={solo} deleted={deleted} chosen={chosen} onChoose={choose} />
+                      ) : reading ? (
+                        <li><Skeleton className="h-5 w-full" /></li>
+                      ) : rows.every((row) => row.gone) ? (
+                        <li className="text-muted-foreground">{t("part_none")}</li>
                       ) : (
-                        <OneAmount t={t} locale={locale} part={part} name={name} times={times} measures={new Set(part.choices.map((choice) => measureOf(choice.food_id)))} deleted={part.choices.every((choice) => typeof foods.get(choice.food_id)?.food.archived_at === "string")} chosen={chosen} onChoose={choose} />
+                        <>
+                          <li className="text-muted-foreground">{theseRule(t, part)}</li>
+                          {rows.filter((row) => !row.gone).map((row) => (
+                            <Use key={row.id} amount={scaledText(row.need, row.measure, locale)}>
+                              <FoodButton id={row.id} name={row.name} chosen={chosen} onChoose={choose} className="max-w-full [overflow-wrap:anywhere]" />
+                            </Use>
+                          ))}
+                        </>
                       )}
                     </ul>
                     {part.instructions === null ? null : <p className="leading-relaxed break-words whitespace-pre-line">{part.instructions}</p>}
@@ -316,7 +347,7 @@ function stepRule(t: RecipesMessages, { min_count: min, max_count: max }: Part):
   return min === 0 ? t("step_up_to", { count: max }) : min === max ? t("step_choose", { count: max }) : t("step_between", { min, max });
 }
 
-/** The same above the foods of a part of several. */
+/** The same above the foods of a group whose amounts differ. */
 function theseRule(t: RecipesMessages, { min_count: min, max_count: max }: Part): string {
   return min === 0 ? t("step_up_to_these", { count: max }) : min === max ? t("step_choose_these", { count: max }) : t("step_between_these", { min, max });
 }
@@ -352,7 +383,7 @@ function PartHeading(props: { t: RecipesMessages; part: Part; name: string; rows
   );
 }
 
-/** A part of one food: its heading is the food's own row, as there is nothing to choose. */
+/** A group of one food: its heading is the food's own row, as there is nothing to choose. */
 function SoloPart(props: { t: RecipesMessages; locale: string; part: Part; row: Row; today: LocalDate | null; missing: readonly string[] | null | undefined; reading: boolean; deleted: boolean; chosen: FoodId | null; onChoose: (id: FoodId, button: HTMLButtonElement) => void }) {
   const { t, locale, part, row, today } = props;
   return (
@@ -434,19 +465,17 @@ function Use(props: { amount: string; children: ReactNode }) {
   );
 }
 
-/** What goes in from a part with one amount for all its foods: the food itself, or any of a category. */
-function OneAmount(props: { t: RecipesMessages; locale: string; part: Part; name: string; times: number; measures: ReadonlySet<Measure>; deleted: boolean; chosen: FoodId | null; onChoose: (id: FoodId, button: HTMLButtonElement) => void }) {
-  const { t, locale, part, measures } = props;
-  const need = timesAmount(part.amount_each ?? 0, props.times);
+/** What goes in from a group with one amount for all its foods: the food itself, or any of the group. */
+function OneAmount(props: { t: RecipesMessages; locale: string; part: Part; name: string; need: number; measures: ReadonlySet<Measure>; food: FoodId | null; deleted: boolean; chosen: FoodId | null; onChoose: (id: FoodId, button: HTMLButtonElement) => void }) {
+  const { t, locale, part, need, measures, food } = props;
   const [measure = "g"] = measures;
-  // A category can hold foods in grams and foods in millilitres.
+  // A group can hold foods in grams and foods in millilitres.
   const amount = measures.size > 1 ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: need >= 10 ? 0 : 1 }).format(need)} ${t("unit_either")}` : scaledText(need, measure, locale);
-  const food = part.kind === "one_food" ? part.choices[0]?.food_id : undefined;
   return (
     <Use amount={amount}>
-      {food === undefined ? <span className="font-medium">{props.name}</span> : <FoodButton id={food} name={props.name} chosen={props.chosen} onChoose={props.onChoose} className="max-w-full font-medium [overflow-wrap:anywhere]" />}
-      <span className="text-muted-foreground">{food !== undefined ? (part.min_count === 0 ? t("step_optional") : "") : stepRule(t, part)}</span>
-      {props.deleted && food !== undefined ? <span className="block text-muted-foreground">{t("food_deleted")}</span> : null}
+      {food === null ? <span className="font-medium">{props.name}</span> : <FoodButton id={food} name={props.name} chosen={props.chosen} onChoose={props.onChoose} className="max-w-full font-medium [overflow-wrap:anywhere]" />}
+      <span className="text-muted-foreground">{food !== null ? (part.min_count === 0 ? t("step_optional") : "") : stepRule(t, part)}</span>
+      {props.deleted ? <span className="block text-muted-foreground">{t("food_deleted")}</span> : null}
     </Use>
   );
 }

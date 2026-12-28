@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- A template's bowl reads a part's rows and ticks, as recipes 0.19.0 stores them (E12).
 - A template's bowl counts the foods in the house up to each part's maximum, and any other the part allows for what is short of its minimum (E12).
 - Contract version 0.7.0: meal shares and skipped meals (F2a, F3a). A day of `autoPortions` and of `totals` takes `skipped_share`, which lowers every target; a meal to size takes its `share` of the day. A day of `totals` takes `skipped_meals`, and a week says how many there were.
 - Screens: a template's nutrition card says its figures are of the bowl before it is adjusted to each person (E12, F14).

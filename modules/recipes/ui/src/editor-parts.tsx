@@ -105,7 +105,7 @@ export function ProblemList(props: { t: RecipesMessages; problems: readonly stri
 }
 
 /** Stays above the phone's navigation bar, which is 3.5rem high and also stays at the bottom. */
-export function SaveBar(props: { t: RecipesMessages; back: string; problems: number; saving: boolean; saved: boolean; note?: string }) {
+export function SaveBar(props: { t: RecipesMessages; back: string; problems: number; saving: boolean; saved: boolean; note?: string; blocked?: boolean }) {
   const { t } = props;
   return (
     <div className="sticky bottom-14 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background px-4 py-3 md:bottom-0 md:px-6">
@@ -115,7 +115,7 @@ export function SaveBar(props: { t: RecipesMessages; back: string; problems: num
         <Button asChild variant="outline" className="h-11 px-4">
           <a href={props.back}>{t("cancel")}</a>
         </Button>
-        <Button type="submit" className="h-11 px-5" disabled={props.problems > 0 || props.saving || props.saved}>
+        <Button type="submit" className="h-11 px-5" disabled={props.problems > 0 || props.blocked === true || props.saving || props.saved}>
           {props.saving ? t("saving") : t("save")}
         </Button>
       </div>

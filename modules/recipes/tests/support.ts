@@ -8,11 +8,12 @@ import type { RecipesStorage } from "@gramstock/recipes-contract/storage";
 import { createMemoryStorage } from "@gramstock/recipes-memory/memory-storage";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import { timestampFromMillis } from "@gramstock/shared/dates";
-import { FoodId, newId, PersonId, RecipeId, RecipeIngredientId, RecipeStepId, UserId } from "@gramstock/shared/ids";
+import { FoodId, newId, PersonId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplatePartId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { createRecipes } from "../src/recipes.ts";
 import { usableLines } from "../src/usable.ts";
 import type { RecipesModule } from "../src/recipes.ts";
+import type { TemplatePartInput } from "@gramstock/recipes-contract/inputs";
 import { FakeCatalog } from "./fake-catalog.ts";
 import { FakeStock } from "./fake-stock.ts";
 
@@ -87,4 +88,10 @@ export async function refusal(work: () => Promise<unknown>): Promise<RecipesErro
     throw error;
   }
   return expect.unreachable("the call was not refused");
+}
+
+/** A part as sent, of foods allowed by themselves, each a row with its amount; 1 and 1 unless said otherwise. */
+export function group(foods: readonly (readonly [FoodId, number])[], options: Partial<TemplatePartInput> = {}): TemplatePartInput & { id: RecipeTemplatePartId } {
+  const rows = foods.map(([food_id, amount_each]) => ({ food_id, amount_each }));
+  return { name: "Test Part", min_count: 1, max_count: 1, rows, ...options, id: RecipeTemplatePartId.parse(options.id ?? newId(RecipeTemplatePartId)) };
 }

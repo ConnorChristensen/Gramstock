@@ -94,13 +94,13 @@ export class World {
         parts: parts.map((part, position) => {
           const part_id = newId(RecipeTemplatePartId);
           return {
-            id: part_id, template_id: id, position, kind: part.name === undefined ? "one_food" : "several_foods", category_id: null,
-            name: part.name ?? null, min_count: part.optional === true ? 0 : part.pick, max_count: part.pick, amount_each: part.name === undefined ? part.amount : null,
+            id: part_id, template_id: id, position, name: part.name ?? null, min_count: part.optional === true ? 0 : part.pick, max_count: part.pick,
             instructions: null, ...times,
-            choices: part.foods.map((food_id) => ({ part_id, food_id, amount_each: part.name === undefined ? null : part.amount, ...times })),
+            rows: part.foods.map((food_id, at) => ({ part_id, food_id, position: at, amount_each: part.amount, ticked: [], ...times })),
           };
         }),
         deleted_food_ids: [],
+        moved_foods: [],
         last_cooked_at: null,
       }),
     );
@@ -131,7 +131,7 @@ export class World {
           missing: [],
           parts: view.parts.map((part) => ({
             id: part.id,
-            foods: part.choices.map((choice) => {
+            foods: part.rows.map((choice) => {
               const there = this.stocked.has(choice.food_id);
               return { food_id: choice.food_id, need: 0, in_stock: there ? 1_000_000 : 0, frozen: 0, relies_on: there ? "fresh" : null, date: null, date_origin: null, past: null, missing: [], expired: null };
             }),

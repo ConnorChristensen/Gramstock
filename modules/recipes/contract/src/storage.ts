@@ -6,7 +6,7 @@
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 import type { CookId, EventId, FoodId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
-import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord, TemplateChoiceRecord, TemplatePartRecord, TemplateRecord } from "./records.ts";
+import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord, TemplateChoiceRecord, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "./records.ts";
 
 /** An insert would duplicate a key. */
 export class StorageConflict extends Error {
@@ -55,10 +55,12 @@ export interface RecipesTransaction {
   getTemplatePart(id: RecipeTemplatePartId): Promise<TemplatePartRecord | null>;
   /** The parts of one template, or of all for null, by position. */
   listTemplateParts(templateId: RecipeTemplateId | null): Promise<TemplatePartRecord[]>;
+  /** The rows of one template's parts, or of all for null, by position within each part. */
+  listTemplateRows(templateId: RecipeTemplateId | null): Promise<TemplateRowRecord[]>;
   /** The choices of one template's parts, or of all for null, in no particular order. */
   listTemplateChoices(templateId: RecipeTemplateId | null): Promise<TemplateChoiceRecord[]>;
-  /** Replaces all of a template's parts and their choices with these. */
-  replaceTemplateParts(templateId: RecipeTemplateId, parts: readonly TemplatePartRecord[], choices: readonly TemplateChoiceRecord[]): Promise<void>;
+  /** Replaces all of a template's parts, their rows and their choices with these. */
+  replaceTemplateParts(templateId: RecipeTemplateId, parts: readonly TemplatePartRecord[], rows: readonly TemplateRowRecord[], choices: readonly TemplateChoiceRecord[]): Promise<void>;
 
   getCook(id: CookId): Promise<CookRecord | null>;
   /** Cooks, undone ones included, of one recipe or of all for null, in no particular order. */

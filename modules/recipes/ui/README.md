@@ -4,7 +4,7 @@ The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the pas
 
 | File | What it holds |
 |---|---|
-| `src/recipe-list.tsx` | Every recipe with its finished weight, and every template, searched by recipe or ingredient, a template by its parts and foods too; with stock, the foods or parts each is missing and a "Cookable now" filter |
+| `src/recipe-list.tsx` | Every recipe with its finished weight, and every template, searched by recipe or ingredient, a template by its groups and foods too; with stock, the foods or parts each is missing and a "Cookable now" filter |
 | `src/recipe-page.tsx` | Ingredients in step order, the steps beside them, and "Make about" (E7), which asks the module to scale; with stock, what there is of each ingredient (E8); an ingredient opens its food (E1); for a pasted recipe, "Show original amounts" (E9a) |
 | `src/import-page.tsx` | E9a: a name and two boxes pasted whole; what they would become is asked of the module shortly after typing stops |
 | `src/paste-preview.tsx` | The recipe a paste would become, under the boxes, before it is imported |
@@ -18,10 +18,10 @@ The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the pas
 | `src/undo-cook.tsx`, `src/last-cooked.ts` | When a recipe was last cooked, with undo or why it can't be (F8a) |
 | `src/recipe-editor.tsx` | The editor: saved whole, with a category made in place just before (B16), moving by buttons and by dragging, delete. For a pasted recipe, each original line, what is still unfinished, and the likely foods first (E9a) |
 | `src/editor-model.ts` | What is typed and what can be done to it, as pure functions |
-| `src/template-page.tsx`, `src/times.ts` | E12: a template to read: each part with the foods in the house for it, and the steps, at a multiplier; reading and stepping the multiplier in `times.ts` |
-| `src/template-editor.tsx`, `src/template-model.ts` | E12: a template's name and parts, saved whole; the state and its checks in the model |
+| `src/template-page.tsx`, `src/times.ts` | E12: a template to read: each group with the foods in the house for it, and the steps, at a multiplier; reading and stepping the multiplier in `times.ts` |
+| `src/template-editor.tsx`, `src/group-row.tsx`, `src/group-search.tsx`, `src/part-counts.tsx`, `src/template-model.ts` | E12: a template's name and groups, saved whole: each group's counts, rows with their ticks and search; the state, the ticking and the checks in the model |
 | `src/editor-parts.tsx` | What both editors share: the stale notice, the list of problems, the bar with Save and the delete confirmation |
-| `src/food-picker.tsx` | The box that chooses a food, for an ingredient or a template's part |
+| `src/food-picker.tsx` | The box that chooses a food, for an ingredient |
 | `src/recipe-of-food-link.tsx` | "Open the recipe", which a shell puts on a dish's food form, since the catalog knows nothing of recipes |
 | `messages/` | English and Dutch |
 

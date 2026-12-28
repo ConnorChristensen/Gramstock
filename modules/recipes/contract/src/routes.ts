@@ -11,7 +11,7 @@ import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow,
 import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire, TemplateStockWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.18.0";
+export const RECIPES_CONTRACT_VERSION = "0.19.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -59,6 +59,8 @@ export function refusalNameOf(error: RecipesError): keyof typeof recipesRefusals
     case "too_few_choices":
     case "food_twice_in_part":
     case "not_a_category":
+    case "not_in_category":
+    case "nothing_ticked":
       return "REFUSED";
     case "stock_refused":
       return stockRefusalNameOf(error.refusal);

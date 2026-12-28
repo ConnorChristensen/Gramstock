@@ -84,10 +84,7 @@ export const recipesTemplatePart = sqliteTable(
     id: text("id").notNull(),
     template_id: text("template_id").notNull(),
     position: integer("position", { mode: "number" }).notNull(),
-    kind: text("kind").notNull(),
-    category_id: text("category_id"),
     name: text("name"),
-    amount_each: integer("amount_each", { mode: "number" }),
     min_count: integer("min_count", { mode: "number" }).notNull().default(1),
     max_count: integer("max_count", { mode: "number" }).notNull().default(1),
     instructions: text("instructions"),
@@ -101,16 +98,29 @@ export const recipesTemplatePart = sqliteTable(
   ],
 );
 
+export const recipesTemplateRow = sqliteTable(
+  "recipes_template_row",
+  {
+    part_id: text("part_id").notNull(),
+    food_id: text("food_id").notNull(),
+    position: integer("position", { mode: "number" }).notNull(),
+    amount_each: integer("amount_each", { mode: "number" }).notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.part_id, table.food_id] }), foreignKey({ columns: [table.part_id], foreignColumns: [recipesTemplatePart.id] })],
+);
+
 export const recipesTemplateChoice = sqliteTable(
   "recipes_template_choice",
   {
     part_id: text("part_id").notNull(),
     food_id: text("food_id").notNull(),
-    amount_each: integer("amount_each", { mode: "number" }),
+    row_food_id: text("row_food_id").notNull(),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.part_id, table.food_id] }), foreignKey({ columns: [table.part_id], foreignColumns: [recipesTemplatePart.id] })],
+  (table) => [primaryKey({ columns: [table.part_id, table.food_id] }), foreignKey({ columns: [table.part_id, table.row_food_id], foreignColumns: [recipesTemplateRow.part_id, recipesTemplateRow.food_id] })],
 );
 
 export const recipesCook = sqliteTable(

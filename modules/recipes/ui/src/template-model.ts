@@ -1,39 +1,108 @@
-// The template editor's state and what can be done to it, as pure functions (E12). As in the recipe editor, what is typed is kept
-// as text, `readTemplate` turns it into what the API takes or into the list of what has to be put right, and nothing is guessed,
-// clamped or silently dropped.
+// The template editor's state and what can be done to it, as pure functions (E12): groups (a template's parts), their rows of
+// categories, products and recipes, the ticks inside a category, what a search offers and what is still to be put right. As in
+// the recipe editor, what is typed is kept as text, and nothing is guessed, clamped or silently dropped.
 import { MAX_AMOUNT, type Measure } from "@gramstock/shared/amounts/shared";
 import { newId, RecipeTemplatePartId, type FoodId } from "@gramstock/shared/ids";
-import { normalizeText } from "@gramstock/shared/text";
+import { exactFirst, foldText, normalizeText } from "@gramstock/shared/text";
 import type { TemplatePartInput, TemplateView } from "@gramstock/recipes-contract/inputs";
 
 export const MAX_NAME = 200;
 export const MAX_PART_NAME = 100;
 export const MAX_INSTRUCTIONS = 4000;
 export const MAX_PARTS = 50;
+/** The most rows, and the most allowed foods, of one group. */
 export const MAX_CHOICES = 200;
+/** The most search results listed at once: past it, the person types more. */
+export const MOST_HITS = 7;
 
-export type PartKind = "category" | "one_food" | "several_foods";
+export interface PantryFood {
+  readonly id: FoodId;
+  /** A recipe's dish is a product; the editor says it is a recipe. */
+  readonly kind: "product" | "category" | "recipe";
+  readonly name: string;
+  /** As shown, in the person's pattern. */
+  readonly label: string;
+  readonly measure: Measure;
+  readonly archived: boolean;
+}
 
-/** A food a part may use. Only a part of several foods has an amount on each. */
-export interface Choice {
+/** The foods the editor knows, and what is directly inside each category. */
+export interface Pantry {
+  readonly foods: ReadonlyMap<FoodId, PantryFood>;
+  readonly members: ReadonlyMap<FoodId, readonly FoodId[]>;
+}
+
+/** Members are ordered by label, as every list of them is shown. */
+export function pantryOf(foods: readonly PantryFood[], memberships: readonly { category_id: FoodId; member_id: FoodId }[], locale: string): Pantry {
+  const byId = new Map(foods.map((food) => [food.id, food]));
+  const byName = new Intl.Collator(locale);
+  const members = new Map<FoodId, FoodId[]>();
+  for (const { category_id, member_id } of memberships) {
+    const member = byId.get(member_id);
+    if (member !== undefined && !member.archived) {
+      members.set(category_id, [...(members.get(category_id) ?? []), member_id]);
+    }
+  }
+  for (const list of members.values()) {
+    list.sort((a, b) => byName.compare(byId.get(a)?.label ?? "", byId.get(b)?.label ?? ""));
+  }
+  return { foods: byId, members };
+}
+
+/** Everything inside a category, at any depth. */
+export function insideOf(pantry: Pantry, category: FoodId): ReadonlySet<FoodId> {
+  const found = new Set<FoodId>();
+  const visit = (id: FoodId): void => {
+    for (const member of pantry.members.get(id) ?? []) {
+      if (!found.has(member)) {
+        found.add(member);
+        visit(member);
+      }
+    }
+  };
+  visit(category);
+  return found;
+}
+
+export interface Tree {
+  /** The categories inside that hold categories themselves: each heads what is directly inside it. */
+  readonly headings: readonly { id: FoodId; members: readonly FoodId[] }[];
+  /** What is directly inside and heads nothing. */
+  readonly loose: readonly FoodId[];
+  /** Every food that can be ticked, each once. */
+  readonly all: readonly FoodId[];
+}
+
+/** What can be ticked in a food, or null for one without ticks: a product, or a category holding nothing but products. */
+export function treeOf(pantry: Pantry, food: FoodId): Tree | null {
+  const holdsCategories = (id: FoodId) => (pantry.members.get(id) ?? []).some((member) => pantry.foods.get(member)?.kind === "category");
+  if (!holdsCategories(food)) {
+    return null;
+  }
+  const members = pantry.members.get(food) ?? [];
+  const headings = members.filter(holdsCategories).map((id) => ({ id, members: pantry.members.get(id) ?? [] }));
+  const loose = members.filter((id) => !holdsCategories(id));
+  return { headings, loose, all: [...new Set([...headings.flatMap((heading) => heading.members), ...loose])] };
+}
+
+/** A category, product or recipe in a group. */
+export interface Row {
   readonly foodId: FoodId;
   readonly amount: string;
+  /** The foods ticked inside it; none for a row without ticks. */
+  readonly ticked: readonly FoodId[];
 }
 
 export interface Part {
   readonly id: RecipeTemplatePartId;
-  readonly kind: PartKind;
-  /** The category the foods are ticked from; null for the other kinds, and until one is chosen. */
-  readonly categoryId: FoodId | null;
-  /** Typed for a part of several foods only; the others are called what their category or food is. */
   readonly name: string;
-  /** How many go in one bowl, as typed: the fewest and the most. A part of one food has 1 as its maximum. */
+  /** How many go in one bowl, as typed: the fewest and the most. */
   readonly min: string;
   readonly max: string;
-  readonly amount: string;
   readonly instructions: string;
-  /** For a category, the ticked foods and those added to them; for one food, that food. */
-  readonly choices: readonly Choice[];
+  readonly rows: readonly Row[];
+  /** A new group nothing has been put in or named: it isn't called wrong yet. */
+  readonly fresh: boolean;
 }
 
 export interface TemplateDraft {
@@ -41,29 +110,52 @@ export interface TemplateDraft {
   readonly parts: readonly Part[];
 }
 
-export function emptyTemplate(): TemplateDraft {
-  return { name: "", parts: [] };
+export function newPart(): Part {
+  return { id: newId(RecipeTemplatePartId), name: "", min: "1", max: "1", instructions: "", rows: [], fresh: true };
 }
 
-export function newPart(kind: PartKind): Part {
-  return { id: newId(RecipeTemplatePartId), kind, categoryId: null, name: "", min: "1", max: "1", amount: "", instructions: "", choices: [] };
+export function newTemplate(): TemplateDraft {
+  return { name: "", parts: [newPart()] };
 }
 
-const amountText = (amount: number | null): string => (amount === null ? "" : String(amount));
+/** Whether a row has ticks to show: a category with categories inside, or one still holding ticks from when it had. */
+export function isFoldable(pantry: Pantry, row: Row): boolean {
+  return row.ticked.length > 0 || treeOf(pantry, row.foodId) !== null;
+}
 
-export function draftOfTemplate(view: TemplateView): TemplateDraft {
+/** The foods a row allows: its ticks, or its own food where it has none to tick. */
+export function allowedOf(pantry: Pantry, row: Row): readonly FoodId[] {
+  return isFoldable(pantry, row) ? row.ticked : [row.foodId];
+}
+
+export function allowedIn(pantry: Pantry, part: Part): readonly FoodId[] {
+  return [...new Set(part.rows.flatMap((row) => allowedOf(pantry, row)))];
+}
+
+/** A food's name as a group's, cut between characters where it is too long. */
+function shortName(text: string): string {
+  let name = "";
+  for (const character of text) {
+    if (name.length + character.length > MAX_PART_NAME) {
+      break;
+    }
+    name += character;
+  }
+  return name.trim();
+}
+
+/** A part saved before every part had a name takes its first food's; a category saved without ticks has all of them. */
+export function draftOfTemplate(view: TemplateView, pantry: Pantry): TemplateDraft {
   return {
     name: view.template.name,
     parts: view.parts.map((part) => ({
       id: part.id,
-      kind: part.kind,
-      categoryId: part.category_id,
-      name: part.name ?? "",
+      name: part.name ?? shortName(part.rows.slice(0, 1).map((row) => pantry.foods.get(row.food_id)?.name ?? "").join("")),
       min: String(part.min_count),
       max: String(part.max_count),
-      amount: amountText(part.amount_each),
       instructions: part.instructions ?? "",
-      choices: part.choices.map((choice) => ({ foodId: choice.food_id, amount: amountText(choice.amount_each) })),
+      rows: part.rows.map((row) => ({ foodId: row.food_id, amount: String(row.amount_each), ticked: row.ticked.length > 0 ? row.ticked : (treeOf(pantry, row.food_id)?.all ?? []) })),
+      fresh: false,
     })),
   };
 }
@@ -86,51 +178,102 @@ export function movePart(draft: TemplateDraft, id: RecipeTemplatePartId, index: 
   return { ...draft, parts: rest.toSpliced(Math.max(0, Math.min(index, rest.length)), 0, moved) };
 }
 
-export function setPart(draft: TemplateDraft, id: RecipeTemplatePartId, patch: Partial<Omit<Part, "id" | "kind">>): TemplateDraft {
-  return { ...draft, parts: draft.parts.map((part) => (part.id === id ? { ...part, ...patch } : part)) };
-}
-
 function changePart(draft: TemplateDraft, id: RecipeTemplatePartId, change: (part: Part) => Part): TemplateDraft {
   return { ...draft, parts: draft.parts.map((part) => (part.id === id ? change(part) : part)) };
 }
 
-/** Allows a food in a part, once. In a part of one food it takes the place of the food there. */
-export function addChoice(draft: TemplateDraft, id: RecipeTemplatePartId, foodId: FoodId): TemplateDraft {
+export function setPart(draft: TemplateDraft, id: RecipeTemplatePartId, patch: Partial<Pick<Part, "name" | "min" | "max" | "instructions">>): TemplateDraft {
+  return changePart(draft, id, (part) => ({ ...part, ...patch, fresh: part.fresh && patch.name === undefined }));
+}
+
+/**
+ * Adds a row, with everything inside it ticked and the amount of the row above it. The first one names a group that has
+ * no name.
+ */
+export function addRow(draft: TemplateDraft, id: RecipeTemplatePartId, pantry: Pantry, foodId: FoodId): TemplateDraft {
   return changePart(draft, id, (part) => {
-    if (part.choices.some((choice) => choice.foodId === foodId)) {
+    if (part.rows.some((row) => row.foodId === foodId)) {
       return part;
     }
-    const added = { foodId, amount: "" };
-    return { ...part, choices: part.kind === "one_food" ? [added] : [...part.choices, added] };
+    const row = { foodId, amount: part.rows.at(-1)?.amount ?? "", ticked: treeOf(pantry, foodId)?.all ?? [] };
+    return { ...part, name: part.name.trim() === "" ? shortName(pantry.foods.get(foodId)?.name ?? "") : part.name, rows: [...part.rows, row], fresh: false };
   });
 }
 
-export function removeChoice(draft: TemplateDraft, id: RecipeTemplatePartId, foodId: FoodId): TemplateDraft {
-  return changePart(draft, id, (part) => ({ ...part, choices: part.choices.filter((choice) => choice.foodId !== foodId) }));
+export function removeRow(draft: TemplateDraft, id: RecipeTemplatePartId, foodId: FoodId): TemplateDraft {
+  return changePart(draft, id, (part) => ({ ...part, rows: part.rows.filter((row) => row.foodId !== foodId) }));
 }
 
-export function toggleChoice(draft: TemplateDraft, id: RecipeTemplatePartId, foodId: FoodId): TemplateDraft {
-  const ticked = draft.parts.some((part) => part.id === id && part.choices.some((choice) => choice.foodId === foodId));
-  return ticked ? removeChoice(draft, id, foodId) : addChoice(draft, id, foodId);
+function changeRow(draft: TemplateDraft, id: RecipeTemplatePartId, foodId: FoodId, change: (row: Row) => Row): TemplateDraft {
+  return changePart(draft, id, (part) => ({ ...part, rows: part.rows.map((row) => (row.foodId === foodId ? change(row) : row)) }));
 }
 
-export function setChoiceAmount(draft: TemplateDraft, id: RecipeTemplatePartId, foodId: FoodId, amount: string): TemplateDraft {
-  return changePart(draft, id, (part) => ({ ...part, choices: part.choices.map((choice) => (choice.foodId === foodId ? { ...choice, amount } : choice)) }));
+export function setRowAmount(draft: TemplateDraft, id: RecipeTemplatePartId, foodId: FoodId, amount: string): TemplateDraft {
+  return changeRow(draft, id, foodId, (row) => ({ ...row, amount }));
 }
 
-export function allTicked(part: Part, members: readonly FoodId[]): boolean {
-  return members.length > 0 && members.every((member) => part.choices.some((choice) => choice.foodId === member));
-}
-
-/** Ticks every food of the part's category, or unticks them all if they all are. Foods added to them stay. */
-export function tickAll(draft: TemplateDraft, id: RecipeTemplatePartId, members: readonly FoodId[]): TemplateDraft {
-  return changePart(draft, id, (part) => {
-    const added = part.choices.filter((choice) => !members.includes(choice.foodId));
-    return { ...part, choices: allTicked(part, members) ? added : [...added, ...members.map((foodId) => ({ foodId, amount: "" }))] };
+/** Ticks or unticks these foods of a row. */
+export function setTicks(draft: TemplateDraft, id: RecipeTemplatePartId, rowId: FoodId, foods: readonly FoodId[], on: boolean): TemplateDraft {
+  return changeRow(draft, id, rowId, (row) => {
+    const rest = row.ticked.filter((food) => !foods.includes(food));
+    return { ...row, ticked: on ? [...rest, ...foods] : rest };
   });
 }
 
-/** The units of what a part allows, which its amount is labelled with: one, or both. */
+/** What picking a search result would do. */
+export type HitAction =
+  /** `foods` is how many can be ticked in it, or null for one without ticks. */
+  | { readonly kind: "add"; readonly foods: number | null }
+  | { readonly kind: "added" }
+  /** Already allowed through this row. */
+  | { readonly kind: "in"; readonly row: FoodId }
+  | { readonly kind: "tick"; readonly row: FoodId; readonly foods: readonly FoodId[] };
+
+export interface Hit {
+  readonly food: PantryFood;
+  readonly action: HitAction;
+}
+
+function actionFor(pantry: Pantry, part: Part, food: PantryFood): HitAction {
+  if (part.rows.some((row) => row.foodId === food.id)) {
+    return { kind: "added" };
+  }
+  const allowing = part.rows.find((row) => allowedOf(pantry, row).includes(food.id));
+  if (allowing !== undefined) {
+    return { kind: "in", row: allowing.foodId };
+  }
+  for (const row of part.rows) {
+    const tree = treeOf(pantry, row.foodId);
+    const heading = tree?.headings.find((other) => other.id === food.id);
+    const offered = heading?.members ?? (tree?.all.includes(food.id) === true ? [food.id] : null);
+    if (offered !== null) {
+      const unticked = offered.filter((id) => !row.ticked.includes(id));
+      return unticked.length === 0 ? { kind: "in", row: row.foodId } : { kind: "tick", row: row.foodId, foods: unticked };
+    }
+  }
+  // A product can't be allowed twice: it may already come in through a category.
+  const around = food.kind === "category" ? undefined : part.rows.find((row) => allowedOf(pantry, row).some((id) => insideOf(pantry, id).has(food.id)));
+  return around === undefined ? { kind: "add", foods: treeOf(pantry, food.id)?.all.length ?? null } : { kind: "in", row: around.foodId };
+}
+
+/** What a group's search finds: exact matches first, then categories with more to tick, then by name. */
+export function search(pantry: Pantry, part: Part, text: string, locale: string): Hit[] {
+  const name = normalizeText(text).trim();
+  const wanted = foldText(name);
+  if (wanted === "") {
+    return [];
+  }
+  const byName = new Intl.Collator(locale);
+  const size = (food: PantryFood) => treeOf(pantry, food.id)?.all.length ?? 0;
+  const matches = [...pantry.foods.values()]
+    .filter((food) => !food.archived && foldText(food.label).includes(wanted))
+    .sort((a, b) => size(b) - size(a) || byName.compare(a.label, b.label));
+  return exactFirst(matches, name, (food) => [food.label, food.name])
+    .slice(0, MOST_HITS)
+    .map((food) => ({ food, action: actionFor(pantry, part, food) }));
+}
+
+/** The units of what is allowed, which an amount is labelled with: one, or both. */
 export function unitsOf(measures: readonly Measure[]): "g" | "ml" | "mixed" {
   const ml = measures.includes("ml");
   if (ml && measures.includes("g")) {
@@ -139,16 +282,33 @@ export function unitsOf(measures: readonly Measure[]): "g" | "ml" | "mixed" {
   return ml ? "ml" : "g";
 }
 
+/** The units of a row. One with nothing allowed goes by its own food's. */
+export function rowUnits(pantry: Pantry, row: Row): "g" | "ml" | "mixed" {
+  const measures = allowedOf(pantry, row).flatMap((id) => pantry.foods.get(id)?.measure ?? []);
+  return unitsOf(measures.length > 0 ? measures : [pantry.foods.get(row.foodId)?.measure ?? "g"]);
+}
+
+type PartProblem =
+  | { readonly code: "no_rows" | "part_name_required" | "part_name_too_long" | "min_invalid" | "max_invalid" | "min_above_max" | "too_many_choices" | "instructions_too_long" }
+  | { readonly code: "nothing_ticked" | "food_archived" | "food_twice" | "amount_invalid"; readonly foodId: FoodId }
+  | { readonly code: "food_moved"; readonly foodId: FoodId; readonly categoryId: FoodId }
+  | { readonly code: "too_few_choices"; readonly min: number; readonly count: number };
+
 export type TemplateProblem =
   | { readonly at: "name"; readonly code: "name_required" | "name_too_long" }
   | { readonly at: "template"; readonly code: "no_parts" }
-  | { readonly at: "part"; readonly partId: RecipeTemplatePartId; readonly number: number; readonly code: "category_required" | "category_archived" | "food_required" | "part_name_required" | "part_name_too_long" | "min_invalid" | "max_invalid" | "min_above_max" | "amount_invalid" | "instructions_too_long" | "too_many_choices" }
-  | { readonly at: "part"; readonly partId: RecipeTemplatePartId; readonly number: number; readonly code: "too_few_choices"; readonly count: number }
-  | { readonly at: "part"; readonly partId: RecipeTemplatePartId; readonly number: number; readonly code: "choice_amount_invalid" | "food_archived"; readonly foodId: FoodId };
+  | ({ readonly at: "part"; readonly partId: RecipeTemplatePartId } & PartProblem);
 
 export type TemplateContents = { readonly name: string; readonly parts: TemplatePartInput[] };
 
-export type ReadTemplate = { readonly ok: true; readonly value: TemplateContents } | { readonly ok: false; readonly problems: readonly TemplateProblem[] };
+export interface ReadTemplate {
+  /** What the API takes, or null while there are problems or a new group. */
+  readonly value: TemplateContents | null;
+  /** One for each group that has something to put right, and the template's own. */
+  readonly problems: readonly TemplateProblem[];
+  /** A new group is still empty. */
+  readonly waiting: boolean;
+}
 
 const clean = (text: string): string => normalizeText(text).trim();
 
@@ -175,7 +335,7 @@ function countOf(text: string, least: number): number | null {
   return value !== null && value >= least && value <= MAX_CHOICES ? value : null;
 }
 
-/** A part's minimum and maximum, and what is wrong with them by themselves. */
+/** A group's minimum and maximum, and what is wrong with them by themselves. */
 export function countsOf(part: Pick<Part, "min" | "max">): Counts {
   const min = countOf(part.min, 0);
   const max = countOf(part.max, 1);
@@ -183,81 +343,91 @@ export function countsOf(part: Pick<Part, "min" | "max">): Counts {
   return { min, max, problem };
 }
 
-/** `archived` are the foods that were deleted from the food list. */
-export function readTemplate(draft: TemplateDraft, archived: ReadonlySet<FoodId>): ReadTemplate {
+/** The first food allowed twice: by two rows, or as a product inside an allowed category. */
+function twiceIn(pantry: Pantry, part: Part): FoodId | undefined {
+  const allowed = part.rows.flatMap((row) => allowedOf(pantry, row));
+  const covered = new Set(allowed.flatMap((id) => [...insideOf(pantry, id)]));
+  return allowed.find((id, at) => allowed.indexOf(id) !== at || (pantry.foods.get(id)?.kind !== "category" && covered.has(id)));
+}
+
+/** The first thing to put right in a group, in the order a person would. */
+function problemIn(pantry: Pantry, part: Part): PartProblem | null {
+  if (part.rows.length === 0) {
+    return { code: "no_rows" };
+  }
+  const name = clean(part.name);
+  if (name === "" || name.length > MAX_PART_NAME) {
+    return { code: name === "" ? "part_name_required" : "part_name_too_long" };
+  }
+  const isArchived = (id: FoodId) => pantry.foods.get(id)?.archived === true;
+  for (const row of part.rows) {
+    const deleted = [row.foodId, ...row.ticked].find(isArchived);
+    if (deleted !== undefined) {
+      return { code: "food_archived", foodId: deleted };
+    }
+    const inside = insideOf(pantry, row.foodId);
+    const moved = row.ticked.find((id) => !inside.has(id));
+    if (moved !== undefined) {
+      return { code: "food_moved", foodId: moved, categoryId: row.foodId };
+    }
+    if (allowedOf(pantry, row).length === 0) {
+      return { code: "nothing_ticked", foodId: row.foodId };
+    }
+  }
+  const twice = twiceIn(pantry, part);
+  if (twice !== undefined) {
+    return { code: "food_twice", foodId: twice };
+  }
+  const odd = part.rows.find((row) => amountOf(row.amount) === null);
+  if (odd !== undefined) {
+    return { code: "amount_invalid", foodId: odd.foodId };
+  }
+  const { min, problem } = countsOf(part);
+  if (problem !== null) {
+    return { code: problem };
+  }
+  const count = allowedIn(pantry, part).length;
+  if (min !== null && min > count) {
+    return { code: "too_few_choices", min, count };
+  }
+  if (part.rows.length > MAX_CHOICES || count > MAX_CHOICES) {
+    return { code: "too_many_choices" };
+  }
+  return clean(part.instructions).length > MAX_INSTRUCTIONS ? { code: "instructions_too_long" } : null;
+}
+
+export function readTemplate(draft: TemplateDraft, pantry: Pantry): ReadTemplate {
   const problems: TemplateProblem[] = [];
+  const waiting = draft.parts.some((part) => part.fresh);
   const name = clean(draft.name);
-  if (name === "") {
-    problems.push({ at: "name", code: "name_required" });
-  } else if (name.length > MAX_NAME) {
+  if (name.length > MAX_NAME) {
     problems.push({ at: "name", code: "name_too_long" });
+  } else if (name === "" && !waiting) {
+    // A new template isn't asked for its name while its first group is still being made.
+    problems.push({ at: "name", code: "name_required" });
   }
   if (draft.parts.length === 0) {
     problems.push({ at: "template", code: "no_parts" });
   }
   const parts: TemplatePartInput[] = [];
-  for (const [index, part] of draft.parts.entries()) {
-    const where = { at: "part", partId: part.id, number: index + 1 } as const;
-    const before = problems.length;
-    const partName = clean(part.name);
-    if (part.kind === "several_foods" && partName === "") {
-      problems.push({ ...where, code: "part_name_required" });
-    } else if (part.kind === "several_foods" && partName.length > MAX_PART_NAME) {
-      problems.push({ ...where, code: "part_name_too_long" });
+  for (const part of draft.parts) {
+    const problem = part.fresh ? null : problemIn(pantry, part);
+    if (problem !== null) {
+      problems.push({ at: "part", partId: part.id, ...problem });
     }
-    const counts = countsOf(part);
-    if (counts.problem !== null) {
-      problems.push({ ...where, code: counts.problem });
-    }
-    if (part.kind === "category" && part.categoryId === null) {
-      problems.push({ ...where, code: "category_required" });
-    } else if (part.kind === "category" && part.categoryId !== null && archived.has(part.categoryId)) {
-      problems.push({ ...where, code: "category_archived" });
-    } else if (part.kind === "one_food" && part.choices.length === 0) {
-      problems.push({ ...where, code: "food_required" });
-    } else if (part.kind !== "one_food" && part.choices.length < Math.max(1, counts.min ?? 0)) {
-      problems.push({ ...where, code: "too_few_choices", count: Math.max(1, counts.min ?? 0) });
-    }
-    if (part.choices.length > MAX_CHOICES) {
-      problems.push({ ...where, code: "too_many_choices" });
-    }
-    for (const { foodId } of part.choices) {
-      if (archived.has(foodId)) {
-        problems.push({ ...where, code: "food_archived", foodId });
-      }
-    }
-    const amount = part.kind === "several_foods" ? null : amountOf(part.amount);
-    if (part.kind !== "several_foods" && amount === null) {
-      problems.push({ ...where, code: "amount_invalid" });
-    }
-    const amounts: { food_id: FoodId; amount_each: number }[] = [];
-    if (part.kind === "several_foods") {
-      for (const choice of part.choices) {
-        const own = amountOf(choice.amount);
-        if (own === null) {
-          problems.push({ ...where, code: "choice_amount_invalid", foodId: choice.foodId });
-        } else {
-          amounts.push({ food_id: choice.foodId, amount_each: own });
-        }
-      }
-    }
-    const instructions = clean(part.instructions);
-    if (instructions.length > MAX_INSTRUCTIONS) {
-      problems.push({ ...where, code: "instructions_too_long" });
-    }
-    const { min, max } = counts;
-    if (problems.length > before || min === null || max === null) {
+    const { min, max } = countsOf(part);
+    if (problem !== null || min === null || max === null) {
       continue;
     }
-    const shared = { id: part.id, instructions: instructions === "" ? null : instructions };
-    const [first] = part.choices;
-    if (part.kind === "category" && part.categoryId !== null && amount !== null) {
-      parts.push({ ...shared, kind: "category", category_id: part.categoryId, min_count: min, max_count: max, amount_each: amount, choices: part.choices.map((choice) => ({ food_id: choice.foodId })) });
-    } else if (part.kind === "one_food" && first !== undefined && amount !== null) {
-      parts.push({ ...shared, kind: "one_food", food_id: first.foodId, amount_each: amount, min_count: min === 0 ? 0 : 1 });
-    } else if (part.kind === "several_foods") {
-      parts.push({ ...shared, kind: "several_foods", name: partName, min_count: min, max_count: max, choices: amounts });
-    }
+    const instructions = clean(part.instructions);
+    parts.push({
+      id: part.id,
+      name: clean(part.name),
+      min_count: min,
+      max_count: max,
+      instructions: instructions === "" ? null : instructions,
+      rows: part.rows.map((row) => ({ food_id: row.foodId, amount_each: amountOf(row.amount) ?? 0, ticked: isFoldable(pantry, row) ? [...row.ticked] : [] })),
+    });
   }
-  return problems.length > 0 ? { ok: false, problems } : { ok: true, value: { name, parts } };
+  return { value: problems.length > 0 || waiting ? null : { name, parts }, problems, waiting };
 }

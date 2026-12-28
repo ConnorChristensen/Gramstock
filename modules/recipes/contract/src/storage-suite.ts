@@ -7,7 +7,7 @@ import { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 import { CookId, EventId, FoodId, newId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { AmountEach, IngredientNote, RecipeName, StepText, TemplateName, TemplatePartName } from "./records.ts";
-import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord, TemplateChoiceRecord, TemplatePartRecord, TemplateRecord } from "./records.ts";
+import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord, TemplateChoiceRecord, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "./records.ts";
 import { StorageConflict, StorageNotFound } from "./storage.ts";
 import type { RecipesStorage } from "./storage.ts";
 
@@ -84,24 +84,15 @@ function template(name: string): TemplateRecord {
 }
 
 function part(of: TemplateRecord, position: number): TemplatePartRecord {
-  return {
-    id: newId(RecipeTemplatePartId),
-    template_id: of.id,
-    position,
-    kind: "category",
-    category_id: newId(FoodId),
-    name: null,
-    min_count: 1,
-    max_count: 1,
-    amount_each: AmountEach.parse(80),
-    instructions: null,
-    created_at: T1,
-    updated_at: T1,
-  };
+  return { id: newId(RecipeTemplatePartId), template_id: of.id, position, name: null, min_count: 1, max_count: 1, instructions: null, created_at: T1, updated_at: T1 };
 }
 
-function choice(of: TemplatePartRecord): TemplateChoiceRecord {
-  return { part_id: of.id, food_id: newId(FoodId), amount_each: null, created_at: T1, updated_at: T1 };
+function templateRow(of: TemplatePartRecord, position: number): TemplateRowRecord {
+  return { part_id: of.id, food_id: newId(FoodId), position, amount_each: AmountEach.parse(80), created_at: T1, updated_at: T1 };
+}
+
+function tick(of: TemplateRowRecord): TemplateChoiceRecord {
+  return { part_id: of.part_id, food_id: newId(FoodId), row_food_id: of.food_id, created_at: T1, updated_at: T1 };
 }
 
 function eventOf(at: Timestamp): EventRecord {
@@ -216,47 +207,43 @@ export function storageTests(create: () => RecipesStorage): StorageTest[] {
     expectData(await storage.transaction((tx) => tx.listTemplates()), [changed], "listTemplates after update");
   });
 
-  add("a template's parts and choices are replaced whole, one template at a time", async (storage) => {
+  add("a template's parts, rows and ticks are replaced whole, one template at a time", async (storage) => {
     const [bowl, salad] = [template("Test Rice Bowl"), template("Test Salad")];
-    const garnish: TemplatePartRecord = {
-      ...part(bowl, 1),
-      kind: "several_foods",
-      category_id: null,
-      name: TemplatePartName.parse("Garnish"),
-      min_count: 1,
-      max_count: 2,
-      amount_each: null,
-      instructions: StepText.parse("Sprinkle over"),
-    };
+    const garnish: TemplatePartRecord = { ...part(bowl, 1), name: TemplatePartName.parse("Garnish"), max_count: 2, instructions: StepText.parse("Sprinkle over") };
     const [rice, leaves] = [part(bowl, 0), part(salad, 0)];
     // The same food may be in several parts.
-    const riceChoice = choice(rice);
-    const garnishChoices = [{ ...choice(garnish), amount_each: AmountEach.parse(5) }, { ...choice(garnish), food_id: riceChoice.food_id, amount_each: AmountEach.parse(40) }];
-    const leavesChoice = choice(leaves);
-    const byKey = (rows: readonly TemplateChoiceRecord[]) => [...rows].sort((a, b) => (`${a.part_id}${a.food_id}` < `${b.part_id}${b.food_id}` ? -1 : 1));
+    const riceRow = templateRow(rice, 0);
+    const garnishRows = [templateRow(garnish, 0), { ...templateRow(garnish, 1), food_id: riceRow.food_id, amount_each: AmountEach.parse(5) }];
+    const leavesRow = templateRow(leaves, 0);
+    const riceTick = tick(riceRow);
+    const leavesTick = tick(leavesRow);
+    const byKey = <Row extends { part_id: string; food_id: string }>(rows: readonly Row[]) => [...rows].sort((a, b) => (`${a.part_id}${a.food_id}` < `${b.part_id}${b.food_id}` ? -1 : 1));
     await storage.transaction(async (tx) => {
       await tx.insertTemplate(bowl);
       await tx.insertTemplate(salad);
-      await tx.replaceTemplateParts(bowl.id, [garnish, rice], [...garnishChoices, riceChoice]);
-      await tx.replaceTemplateParts(salad.id, [leaves], [leavesChoice]);
+      await tx.replaceTemplateParts(bowl.id, [garnish, rice], [...garnishRows.toReversed(), riceRow], [riceTick]);
+      await tx.replaceTemplateParts(salad.id, [leaves], [leavesRow], [leavesTick]);
     });
     await storage.transaction(async (tx) => {
       expectData(await tx.listTemplateParts(bowl.id), [rice, garnish], "parts by position");
-      expectData(byKey(await tx.listTemplateChoices(bowl.id)), byKey([riceChoice, ...garnishChoices]), "choices");
+      expectData((await tx.listTemplateRows(bowl.id)).filter((row) => row.part_id === garnish.id), garnishRows, "rows by position");
+      expectData(byKey(await tx.listTemplateChoices(bowl.id)), [riceTick], "ticks");
       expectData(await tx.getTemplatePart(garnish.id), garnish, "getTemplatePart");
       check((await tx.listTemplateParts(null)).length === 3, "all parts");
-      check((await tx.listTemplateChoices(null)).length === 4, "all choices");
+      check((await tx.listTemplateRows(null)).length === 4, "all rows");
+      check((await tx.listTemplateChoices(null)).length === 2, "all ticks");
     });
     const only = part(bowl, 0);
-    await storage.transaction((tx) => tx.replaceTemplateParts(bowl.id, [only], [choice(only)]));
+    await storage.transaction((tx) => tx.replaceTemplateParts(bowl.id, [only], [templateRow(only, 0)], []));
     await storage.transaction(async (tx) => {
       expectData(await tx.listTemplateParts(bowl.id), [only], "replaced parts");
-      check((await tx.listTemplateChoices(bowl.id)).length === 1, "replaced choices");
+      check((await tx.listTemplateRows(bowl.id)).length === 1, "replaced rows");
+      check((await tx.listTemplateChoices(bowl.id)).length === 0, "replaced ticks");
       expectData(await tx.getTemplatePart(garnish.id), null, "a removed part is gone");
-      expectData(await tx.listTemplateChoices(salad.id), [leavesChoice], "the other template is untouched");
+      expectData(await tx.listTemplateChoices(salad.id), [leavesTick], "the other template is untouched");
     });
-    await expectThrows(() => storage.transaction((tx) => tx.replaceTemplateParts(salad.id, [], [leavesChoice, leavesChoice])), Error, "a food twice in a part");
-    expectData(await storage.transaction((tx) => tx.listTemplateChoices(salad.id)), [leavesChoice], "a failed replacement changes nothing");
+    await expectThrows(() => storage.transaction((tx) => tx.replaceTemplateParts(salad.id, [leaves], [leavesRow], [leavesTick, leavesTick])), Error, "a food ticked twice in a part");
+    expectData(await storage.transaction((tx) => tx.listTemplateChoices(salad.id)), [leavesTick], "a failed replacement changes nothing");
   });
 
   add("cooks are read by ID and by recipe, and updated", async (storage) => {

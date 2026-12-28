@@ -99,10 +99,6 @@ export type TemplateName = FoodName;
 export const TemplatePartName = typedText(100).brand<"TemplatePartName">();
 export type TemplatePartName = z.infer<typeof TemplatePartName>;
 
-/** How a part's foods are chosen: ticked from a category, one food, or several searched one by one. */
-export const TemplatePartKind = z.enum(["category", "one_food", "several_foods"]);
-export type TemplatePartKind = z.infer<typeof TemplatePartKind>;
-
 /**
  * Where one person's portion of a food starts, in the unit of whichever food is picked: 30 is 30 g of one and
  * 30 ml of another. So it is a plain whole number, not `Grams` or `Millilitres` in thousandths.
@@ -121,23 +117,18 @@ export const TemplateRecord = z.object({
 });
 export type TemplateRecord = z.infer<typeof TemplateRecord>;
 
-/** recipes_template_part */
+/** recipes_template_part: what the screens call a group. */
 export const TemplatePartRecord = z.object({
   id: RecipeTemplatePartId,
   template_id: RecipeTemplateId,
   /** From 0, within the template. */
   position: z.int().min(0),
-  kind: TemplatePartKind,
-  /** The category its foods are ticked from; set for `category` only. */
-  category_id: FoodId.nullable(),
-  /** Set for `several_foods` only: the others are called what their category or food is called now. */
+  /** Required on a save; null only on a part saved before every part had a name, which shows its first row's food. */
   name: TemplatePartName.nullable(),
-  /** The fewest of its choices a bowl must have; 0 makes the part optional. */
+  /** The fewest of its foods a bowl must have; 0 makes the part optional. */
   min_count: z.int().min(0),
-  /** The most one bowl takes, of what is in the house; always 1 for `one_food`. It may be more than the part has choices. */
+  /** The most one bowl takes, of what is in the house. It may be more than the part allows. */
   max_count: z.int().min(1),
-  /** Null for `several_foods`, whose choices each have their own. */
-  amount_each: AmountEach.nullable(),
   /** What to do with it. It becomes a step of the meal's recipe (F14), so it has a step's limit. */
   instructions: StepText.nullable(),
   created_at: Timestamp,
@@ -145,17 +136,35 @@ export const TemplatePartRecord = z.object({
 });
 export type TemplatePartRecord = z.infer<typeof TemplatePartRecord>;
 
-/** recipes_template_choice: a food a part may use, once per part. */
-export const TemplateChoiceRecord = z.object({
+/** recipes_template_row: a category, product or recipe in a part, once per part. */
+export const TemplateRowRecord = z.object({
   part_id: RecipeTemplatePartId,
   /** A product, a category, or a recipe's dish (E5). */
   food_id: FoodId,
-  /** Set for a choice of a `several_foods` part only. */
-  amount_each: AmountEach.nullable(),
+  /** From 0, within the part. */
+  position: z.int().min(0),
+  /** Of each food the row allows. */
+  amount_each: AmountEach,
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type TemplateRowRecord = z.infer<typeof TemplateRowRecord>;
+
+/** recipes_template_choice: a food ticked in a category's row, once per part. */
+export const TemplateChoiceRecord = z.object({
+  part_id: RecipeTemplatePartId,
+  food_id: FoodId,
+  /** The food of the row it is ticked in. */
+  row_food_id: FoodId,
   created_at: Timestamp,
   updated_at: Timestamp,
 });
 export type TemplateChoiceRecord = z.infer<typeof TemplateChoiceRecord>;
+
+/** What a part's rows allow: each row's ticks, or the row's own food where it has none, with the row's amount. */
+export function allowedFoods(rows: readonly { food_id: FoodId; amount_each: AmountEach; ticked: readonly FoodId[] }[]): { food_id: FoodId; amount_each: AmountEach }[] {
+  return rows.flatMap(({ food_id, amount_each, ticked }) => (ticked.length === 0 ? [food_id] : ticked).map((id) => ({ food_id: id, amount_each })));
+}
 
 /** recipes_cook: a batch made. What it took from stock and its leftovers are stock's, marked with its ID. */
 export const CookRecord = z.object({

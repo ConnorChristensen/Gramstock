@@ -15,8 +15,7 @@ const filled = (picks: number[], options: { count?: number; min?: number; max?: 
     parts: [
       {
         id: uuid(2),
-        kind: "several_foods",
-        category_id: null,
+        first_food_id: food(1),
         name: "Test Vegetables",
         min_count: options.min ?? options.count ?? 2,
         max_count: options.max ?? options.count ?? 2,

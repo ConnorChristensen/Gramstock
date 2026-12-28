@@ -6,13 +6,14 @@ import type { Recipes } from "@gramstock/recipes-contract/api";
 import type { CatalogForRecipes } from "@gramstock/recipes-contract/catalog-port";
 import { CreateTemplateInput, TemplateIdInput, UpdateTemplateInput } from "@gramstock/recipes-contract/inputs";
 import type { TemplatePartCommand, TemplateView } from "@gramstock/recipes-contract/inputs";
-import type { TemplateChoiceRecord, TemplatePartRecord, TemplateRecord } from "@gramstock/recipes-contract/records";
+import { allowedFoods } from "@gramstock/recipes-contract/records";
+import type { TemplateChoiceRecord, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "@gramstock/recipes-contract/records";
 import type { RecipesStorage, RecipesTransaction } from "@gramstock/recipes-contract/storage";
 import type { Grams } from "@gramstock/shared/amounts/gram";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
-import { foodsById } from "./catalog-access.ts";
+import { foodsById, viaCatalog } from "./catalog-access.ts";
 import type { PartToFill } from "./cookable-template.ts";
 import { publish } from "./events.ts";
 import { fail, nextVersion, parseInput, positiveGrams, requirePermission } from "./support.ts";
@@ -25,23 +26,16 @@ export interface TemplatesOptions {
   readonly now: () => Timestamp;
 }
 
-/** A template with its parts by position and all their choices. */
+/** A template with its parts by position, their rows by position and all their ticks. */
 export interface Contents {
   readonly template: TemplateRecord;
   readonly parts: readonly TemplatePartRecord[];
+  readonly rows: readonly TemplateRowRecord[];
   readonly choices: readonly TemplateChoiceRecord[];
 }
 
-function choicesOf(part: TemplatePartCommand): { food_id: FoodId; amount_each: TemplateChoiceRecord["amount_each"] }[] {
-  switch (part.kind) {
-    case "category":
-      return part.choices.map(({ food_id }) => ({ food_id, amount_each: null }));
-    case "one_food":
-      return [{ food_id: part.food_id, amount_each: null }];
-    case "several_foods":
-      return part.choices;
-  }
-}
+/** The most foods one part may allow. */
+const MAX_ALLOWED = 200;
 
 /** The rules on a save that need no other module. */
 function checkParts(parts: readonly TemplatePartCommand[]): void {
@@ -54,58 +48,98 @@ function checkParts(parts: readonly TemplatePartCommand[]): void {
       fail({ code: "invalid_input", field: `parts.${String(index)}.id`, reason: "duplicate_id" });
     }
     ids.add(part.id);
+    const rows = new Set<FoodId>();
     const foods = new Set<FoodId>();
-    for (const { food_id } of choicesOf(part)) {
+    for (const row of part.rows) {
+      if (rows.has(row.food_id)) {
+        fail({ code: "food_twice_in_part", part_id: part.id, food_id: row.food_id });
+      }
+      rows.add(row.food_id);
+    }
+    for (const { food_id } of allowedFoods(part.rows)) {
       if (foods.has(food_id)) {
         fail({ code: "food_twice_in_part", part_id: part.id, food_id });
       }
       foods.add(food_id);
     }
-    if (part.kind !== "one_food") {
-      if (part.max_count < part.min_count) {
-        fail({ code: "invalid_input", field: `parts.${String(index)}.max_count`, reason: "below_minimum" });
-      }
-      if (foods.size < Math.max(1, part.min_count)) {
-        fail({ code: "too_few_choices", part_id: part.id, min_count: part.min_count, choices: foods.size });
-      }
+    if (part.max_count < part.min_count) {
+      fail({ code: "invalid_input", field: `parts.${String(index)}.max_count`, reason: "below_minimum" });
+    }
+    if (foods.size < Math.max(1, part.min_count)) {
+      fail({ code: "too_few_choices", part_id: part.id, min_count: part.min_count, choices: foods.size });
+    }
+    if (foods.size > MAX_ALLOWED) {
+      fail({ code: "invalid_input", field: `parts.${String(index)}.rows`, reason: "too_many_foods" });
     }
   }
 }
 
-/** Every food and category must exist and be in the food list, and foods are ticked from a category. */
-function checkFoods(parts: readonly TemplatePartCommand[], foods: ReadonlyMap<FoodId, FoodView>): void {
+/** What is inside each of these categories, at any depth. */
+async function insideOf(catalog: CatalogForRecipes, context: RequestContext, categories: Iterable<FoodId>): Promise<Map<FoodId, readonly FoodView[]>> {
+  const inside = new Map<FoodId, readonly FoodView[]>();
+  for (const id of new Set(categories)) {
+    inside.set(id, await viaCatalog(() => catalog.descendants(context, { id })));
+  }
+  return inside;
+}
+
+/**
+ * Every food must exist and be in the food list. Ticks are inside a category, a category that holds categories has at
+ * least one, and no part allows a product both by itself and through a category.
+ */
+async function checkFoods(catalog: CatalogForRecipes, context: RequestContext, parts: readonly TemplatePartCommand[]): Promise<void> {
+  const foods = await foodsById(catalog, context, parts.flatMap((part) => part.rows.flatMap((row) => [row.food_id, ...row.ticked])));
   const require = (id: FoodId): FoodView => {
     const view = foods.get(id) ?? fail({ code: "food_not_found", food_id: id });
     return view.food.archived_at === null ? view : fail({ code: "food_archived", food_id: id });
   };
   for (const part of parts) {
-    if (part.kind === "category" && require(part.category_id).kind !== "category") {
-      fail({ code: "not_a_category", food_id: part.category_id });
+    for (const row of part.rows) {
+      if (require(row.food_id).kind !== "category" && row.ticked.length > 0) {
+        fail({ code: "not_a_category", food_id: row.food_id });
+      }
+      row.ticked.forEach(require);
     }
-    for (const { food_id } of choicesOf(part)) {
-      require(food_id);
+  }
+  const categories = parts.flatMap((part) => [...part.rows.map((row) => row.food_id), ...allowedFoods(part.rows).map((food) => food.food_id)]).filter((id) => foods.get(id)?.kind === "category");
+  const inside = await insideOf(catalog, context, categories);
+  const within = (category: FoodId) => new Set((inside.get(category) ?? []).map((view) => view.food.id));
+  for (const part of parts) {
+    for (const row of part.rows) {
+      const own = within(row.food_id);
+      const outside = row.ticked.find((id) => !own.has(id));
+      if (outside !== undefined) {
+        fail({ code: "not_in_category", part_id: part.id, food_id: outside, category_id: row.food_id });
+      }
+      if (row.ticked.length === 0 && (inside.get(row.food_id) ?? []).some((view) => view.kind === "category" && view.food.archived_at === null)) {
+        fail({ code: "nothing_ticked", part_id: part.id, category_id: row.food_id });
+      }
+    }
+    const allowed = allowedFoods(part.rows).map((food) => food.food_id);
+    const covered = new Set(allowed.flatMap((id) => [...within(id)]));
+    const twice = allowed.find((id) => foods.get(id)?.kind === "product" && covered.has(id));
+    if (twice !== undefined) {
+      fail({ code: "food_twice_in_part", part_id: part.id, food_id: twice });
     }
   }
 }
 
-/** The rows a save asks for. */
-function rowsFor(id: RecipeTemplateId, sent: readonly TemplatePartCommand[], stamp: Timestamp): Pick<Contents, "parts" | "choices"> {
+/** The records a save asks for. */
+function rowsFor(id: RecipeTemplateId, sent: readonly TemplatePartCommand[], stamp: Timestamp): Pick<Contents, "parts" | "rows" | "choices"> {
   const times = { created_at: stamp, updated_at: stamp };
   return {
     parts: sent.map((part, position) => ({
       id: part.id,
       template_id: id,
       position,
-      kind: part.kind,
-      category_id: part.kind === "category" ? part.category_id : null,
-      name: part.kind === "several_foods" ? part.name : null,
+      name: part.name,
       min_count: part.min_count,
-      max_count: part.kind === "one_food" ? 1 : part.max_count,
-      amount_each: part.kind === "several_foods" ? null : part.amount_each,
+      max_count: part.max_count,
       instructions: part.instructions,
       ...times,
     })),
-    choices: sent.flatMap((part) => choicesOf(part).map((choice) => ({ part_id: part.id, ...choice, ...times }))),
+    rows: sent.flatMap((part) => part.rows.map((row, position) => ({ part_id: part.id, food_id: row.food_id, position, amount_each: row.amount_each, ...times }))),
+    choices: sent.flatMap((part) => part.rows.flatMap((row) => row.ticked.map((food_id) => ({ part_id: part.id, food_id, row_food_id: row.food_id, ...times })))),
   };
 }
 
@@ -123,48 +157,66 @@ function groupBy<Row, Key>(rows: readonly Row[], keyOf: (row: Row) => Key): Map<
   return groups;
 }
 
-export function choicesByPart(choices: readonly TemplateChoiceRecord[]): ReadonlyMap<RecipeTemplatePartId, readonly TemplateChoiceRecord[]> {
-  return groupBy(choices, (choice) => choice.part_id);
+/** A part's rows by position, each with its ticks. */
+export function rowsOfPart({ rows, choices }: Pick<Contents, "rows" | "choices">, partId: RecipeTemplatePartId): (TemplateRowRecord & { ticked: FoodId[] })[] {
+  const ticks = groupBy(choices.filter((choice) => choice.part_id === partId), (choice) => choice.row_food_id);
+  return rows.filter((row) => row.part_id === partId).map((row) => ({ ...row, ticked: (ticks.get(row.food_id) ?? []).map((choice) => choice.food_id) }));
+}
+
+/** The foods a part allows, each with one person's amount. */
+export function allowedIn(contents: Pick<Contents, "rows" | "choices">, partId: RecipeTemplatePartId) {
+  return allowedFoods(rowsOfPart(contents, partId));
 }
 
 /** Every template that isn't deleted. */
 export function standingTemplates(storage: RecipesStorage): Promise<Contents[]> {
   return storage.transaction(async (tx) => {
     const parts = groupBy(await tx.listTemplateParts(null), (part) => part.template_id);
+    const rows = groupBy(await tx.listTemplateRows(null), (row) => row.part_id);
     const choices = groupBy(await tx.listTemplateChoices(null), (choice) => choice.part_id);
     return (await tx.listTemplates())
       .filter((template) => template.archived_at === null)
       .map((template): Contents => {
         const own = parts.get(template.id) ?? [];
-        return { template, parts: own, choices: own.flatMap((part) => choices.get(part.id) ?? []) };
+        return { template, parts: own, rows: own.flatMap((part) => rows.get(part.id) ?? []), choices: own.flatMap((part) => choices.get(part.id) ?? []) };
       });
   });
 }
 
-function choiceKey(choice: TemplateChoiceRecord): string {
-  return `${choice.part_id} ${choice.food_id}`;
+function choiceKey(row: { part_id: RecipeTemplatePartId; food_id: FoodId }): string {
+  return `${row.part_id} ${row.food_id}`;
 }
 
-/** What the person typed, as text, to tell whether a repeated or unchanged save would change anything. Choices have no order. */
-function typed({ template, parts, choices }: Contents): string {
+/** What the person typed, as text, to tell whether a repeated or unchanged save would change anything. Ticks have no order. */
+function typed({ template, parts, rows, choices }: Contents): string {
   return JSON.stringify([
     template.name,
-    parts.map((part) => [part.id, part.kind, part.category_id, part.name, part.min_count, part.max_count, part.amount_each, part.instructions]),
-    choices.map((choice) => [choiceKey(choice), choice.amount_each]).sort(([a], [b]) => (String(a) < String(b) ? -1 : 1)),
+    parts.map((part) => [part.id, part.name, part.min_count, part.max_count, part.instructions]),
+    parts.map((part) => rows.filter((row) => row.part_id === part.id).map((row) => [row.food_id, row.amount_each])),
+    choices.map((choice) => `${choiceKey(choice)} ${choice.row_food_id}`).sort(),
   ]);
 }
 
-function foodsIn({ parts, choices }: Pick<Contents, "parts" | "choices">): FoodId[] {
-  return [...new Set([...parts.flatMap((part) => part.category_id ?? []), ...choices.map((choice) => choice.food_id)])];
+/** Every food a template names: its rows and its ticks. */
+export function foodsIn({ rows, choices }: Pick<Contents, "rows" | "choices">): FoodId[] {
+  return [...new Set([...rows.map((row) => row.food_id), ...choices.map((choice) => choice.food_id)])];
 }
 
-function viewOf(contents: Contents, foods: ReadonlyMap<FoodId, FoodView>, cooked: ReadonlyMap<RecipeTemplateId, Timestamp>): TemplateView {
-  return {
+/** The templates as read, with what has become of their foods since they were saved. */
+async function viewsOf(catalog: CatalogForRecipes, context: RequestContext, stored: readonly Contents[], cooked: ReadonlyMap<RecipeTemplateId, Timestamp>): Promise<TemplateView[]> {
+  const foods = await foodsById(catalog, context, stored.flatMap(foodsIn));
+  const standing = (id: FoodId) => foods.get(id)?.food.archived_at === null;
+  const inside = await insideOf(catalog, context, stored.flatMap(({ choices }) => choices.map((choice) => choice.row_food_id)).filter(standing));
+  const held = new Map([...inside].map(([category, views]) => [category, new Set(views.map((view) => view.food.id))]));
+  return stored.map((contents) => ({
     template: contents.template,
-    parts: contents.parts.map((part) => ({ ...part, choices: contents.choices.filter((choice) => choice.part_id === part.id) })),
-    deleted_food_ids: foodsIn(contents).filter((id) => foods.get(id)?.food.archived_at !== null),
+    parts: contents.parts.map((part) => ({ ...part, rows: rowsOfPart(contents, part.id) })),
+    deleted_food_ids: foodsIn(contents).filter((id) => !standing(id)),
+    moved_foods: contents.choices
+      .filter((choice) => standing(choice.food_id) && held.get(choice.row_food_id)?.has(choice.food_id) === false)
+      .map(({ part_id, food_id }) => ({ part_id, food_id })),
     last_cooked_at: cooked.get(contents.template.id) ?? null,
-  };
+  }));
 }
 
 /** F14: when a meal made from each template was last cooked, those undone left out. */
@@ -183,7 +235,7 @@ async function lastCookedIn(tx: RecipesTransaction): Promise<Map<RecipeTemplateI
 
 async function contentsIn(tx: RecipesTransaction, id: RecipeTemplateId): Promise<Contents | null> {
   const template = await tx.getTemplate(id);
-  return template === null ? null : { template, parts: await tx.listTemplateParts(id), choices: await tx.listTemplateChoices(id) };
+  return template === null ? null : { template, parts: await tx.listTemplateParts(id), rows: await tx.listTemplateRows(id), choices: await tx.listTemplateChoices(id) };
 }
 
 export async function requireIn(tx: RecipesTransaction, id: RecipeTemplateId): Promise<Contents> {
@@ -200,44 +252,37 @@ async function requireFreeIds(tx: RecipesTransaction, { template, parts }: Conte
   }
 }
 
-/** The template with only those of its foods still in the food list. */
-export function withoutDeleted(contents: Contents, foods: ReadonlyMap<FoodId, FoodView>): Contents {
-  return { ...contents, choices: contents.choices.filter((choice) => foods.get(choice.food_id)?.food.archived_at === null) };
-}
-
 /** One person's amount this many times, which has to be one that can be held. */
 export function timesEach(each: number, times: number): Grams {
   // A whole number times one with 3 decimals has no more than 3 itself, but the multiplication can leave a trace.
   return positiveGrams(Number((each * times).toFixed(3)), "times");
 }
 
-/** E8: the parts a bowl can't do without, each to its minimum, with one person's amount of each food, or that many times it. */
-export function partsToFill({ parts, choices }: Contents, times = 1): PartToFill[] {
-  const byPart = choicesByPart(choices);
-  return parts
+/**
+ * E8: the parts a bowl can't do without, each to its minimum, with one person's amount of each food, or that many times
+ * it. `keep` leaves out the foods that aren't offered.
+ */
+export function partsToFill(contents: Contents, times = 1, keep: (food: FoodId) => boolean = () => true): PartToFill[] {
+  return contents.parts
     .filter((part) => part.min_count > 0)
     .map((part) => ({
       id: part.id,
       picks: part.min_count,
-      choices: (byPart.get(part.id) ?? []).flatMap((choice) => {
-        // A part of several foods has an amount on each, the others one for the part.
-        const each = choice.amount_each ?? part.amount_each;
-        return each === null ? [] : [{ food: choice.food_id, amount: timesEach(each, times) }];
-      }),
+      choices: allowedIn(contents, part.id).flatMap(({ food_id, amount_each }) => (keep(food_id) ? [{ food: food_id, amount: timesEach(amount_each, times) }] : [])),
     }));
 }
 
 export function createTemplates({ storage, catalog, now }: TemplatesOptions): Templates {
   async function read(context: RequestContext, id: RecipeTemplateId): Promise<TemplateView> {
     const { contents, cooked } = await storage.transaction(async (tx) => ({ contents: await requireIn(tx, id), cooked: await lastCookedIn(tx) }));
-    return viewOf(contents, await foodsById(catalog, context, foodsIn(contents)), cooked);
+    const [view] = await viewsOf(catalog, context, [contents], cooked);
+    return view ?? fail({ code: "template_not_found", template_id: id });
   }
 
   /** Refuses parts that can't be saved, by themselves or because of their foods. */
   async function check(context: RequestContext, parts: readonly TemplatePartCommand[]): Promise<void> {
     checkParts(parts);
-    const ids = parts.flatMap((part) => [...(part.kind === "category" ? [part.category_id] : []), ...choicesOf(part).map((choice) => choice.food_id)]);
-    checkFoods(parts, await foodsById(catalog, context, ids));
+    await checkFoods(catalog, context, parts);
   }
 
   return {
@@ -259,7 +304,7 @@ export function createTemplates({ storage, catalog, now }: TemplatesOptions): Te
         }
         await requireFreeIds(tx, contents);
         await tx.insertTemplate(template);
-        await tx.replaceTemplateParts(template.id, contents.parts, contents.choices);
+        await tx.replaceTemplateParts(template.id, contents.parts, contents.rows, contents.choices);
         await publish(tx, stamp, { type: "recipes.template.changed", subject: template.id, data: {} });
       });
       return read(context, input.id);
@@ -287,11 +332,13 @@ export function createTemplates({ storage, catalog, now }: TemplatesOptions): Te
         await requireFreeIds(tx, contents);
         // A row that stays keeps the time it was made.
         const partMade = new Map(existing.parts.map((row) => [row.id, row.created_at]));
+        const rowMade = new Map(existing.rows.map((row) => [choiceKey(row), row.created_at]));
         const choiceMade = new Map(existing.choices.map((row) => [choiceKey(row), row.created_at]));
         await tx.updateTemplate(contents.template);
         await tx.replaceTemplateParts(
           input.id,
           contents.parts.map((row) => ({ ...row, created_at: partMade.get(row.id) ?? stamp })),
+          contents.rows.map((row) => ({ ...row, created_at: rowMade.get(choiceKey(row)) ?? stamp })),
           contents.choices.map((row) => ({ ...row, created_at: choiceMade.get(choiceKey(row)) ?? stamp })),
         );
         await publish(tx, stamp, { type: "recipes.template.changed", subject: input.id, data: {} });
@@ -322,12 +369,10 @@ export function createTemplates({ storage, catalog, now }: TemplatesOptions): Te
     async listTemplates(context) {
       requirePermission(context, "recipes:read");
       const stored = await standingTemplates(storage);
-      const foods = await foodsById(catalog, context, stored.flatMap(foodsIn));
       const cooked = await storage.transaction(lastCookedIn);
       const byName = new Intl.Collator(context.locale);
-      return stored
-        .sort((a, b) => byName.compare(a.template.name, b.template.name) || (a.template.id < b.template.id ? -1 : 1))
-        .map((contents) => viewOf(contents, foods, cooked));
+      const sorted = stored.toSorted((a, b) => byName.compare(a.template.name, b.template.name) || (a.template.id < b.template.id ? -1 : 1));
+      return viewsOf(catalog, context, sorted, cooked);
     },
   };
 }

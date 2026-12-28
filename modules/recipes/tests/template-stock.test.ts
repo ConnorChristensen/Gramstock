@@ -9,14 +9,14 @@ import { LocalDate } from "@gramstock/shared/dates";
 import { FoodId, newId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { earliestOf } from "../src/bowl.ts";
 import { createRecipes } from "../src/recipes.ts";
-import { contextFor, draft, inputOf, make, newFixture, refusal } from "./support.ts";
+import { contextFor, draft, group, inputOf, make, newFixture, refusal } from "./support.ts";
 import type { Fixture } from "./support.ts";
 
 type Allowed = readonly (readonly [FoodId, number])[];
 
 /** A part of several foods, each with its own amount. */
-function part(allowed: Allowed, options: { min_count?: number; max_count?: number } = {}): TemplatePartInput & { id: RecipeTemplatePartId } {
-  return { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Test Part", min_count: 1, max_count: 1, choices: allowed.map(([food_id, amount_each]) => ({ food_id, amount_each })), ...options };
+function part(allowed: Allowed, options: { min_count?: number; max_count?: number } = {}) {
+  return group(allowed, options);
 }
 
 async function template(fixture: Fixture, ...parts: (TemplatePartInput & { id: RecipeTemplatePartId })[]) {
@@ -114,10 +114,12 @@ test("two parts can each count a food that is enough for one of them, but one is
 test("a category and a product in it don't fill two places of one part", async () => {
   const fixture = newFixture();
   const spinach = fixture.catalog.product("Test Spinach");
-  const greens = fixture.catalog.category("Test Greens", [spinach]);
+  const greens = fixture.catalog.category("Test Greens");
   fixture.stock.put(spinach, 500);
   const both = part([[spinach, 80], [greens, 80]], { min_count: 2, max_count: 2 });
   const { check, listed } = await template(fixture, both);
+  // A save refuses the two together, so the product goes into the category afterwards.
+  fixture.catalog.link(greens, spinach);
   expect((await check()).missing).toEqual([both.id]);
   expect(await listed()).toEqual([both.id]);
 });

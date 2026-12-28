@@ -156,8 +156,8 @@ test("the registry lists the modules, at the contract version and migrations the
     { module: "catalog", contract_version: "0.15.0", schema_version: 10 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "nutrition", contract_version: "0.7.0", schema_version: 2 },
-    { module: "planner", contract_version: "0.10.0", schema_version: 3 },
-    { module: "recipes", contract_version: "0.18.0", schema_version: 8 },
+    { module: "planner", contract_version: "0.11.0", schema_version: 3 },
+    { module: "recipes", contract_version: "0.19.0", schema_version: 11 },
     { module: "stock", contract_version: "0.15.0", schema_version: 9 },
   ]);
 });
@@ -232,15 +232,16 @@ test("a template over HTTP, on the real catalog: made, saved, a food of it delet
   await call(app, "POST", "/catalog/foods", { kind: "category", id: basmati, name: "Test Basmati", measure: "g" });
   await call(app, "POST", "/catalog/foods", { kind: "product", id: soy, name: "Test Soy Sauce", measure: "ml", package_size: 150 });
   await call(app, "POST", "/catalog/foods", { kind: "product", id: eggs, name: "Test Eggs", measure: "g", package_size: 360 });
+  await call(app, "PUT", `/catalog/categories/${rices}/members/${basmati}`);
   const id = newId(RecipeTemplateId);
-  const rice = { kind: "category", id: newId(RecipeTemplatePartId), category_id: rices, min_count: 1, max_count: 1, amount_each: 80, choices: [{ food_id: basmati }] };
-  const garnish = { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Garnish", min_count: 0, max_count: 1, choices: [{ food_id: soy, amount_each: 5 }, { food_id: eggs, amount_each: 60 }] };
+  const rice = { id: newId(RecipeTemplatePartId), name: "Rice", min_count: 1, max_count: 1, rows: [{ food_id: rices, amount_each: 80, ticked: [basmati] }] };
+  const garnish = { id: newId(RecipeTemplatePartId), name: "Garnish", min_count: 0, max_count: 1, rows: [{ food_id: soy, amount_each: 5 }, { food_id: eggs, amount_each: 60 }] };
   const input = { id, name: "Test Rice Bowl", parts: [rice, garnish] };
   const Template = z.object({ template: z.object({ updated_at: z.string() }) });
 
   const made = await call(app, "POST", "/recipes/templates", input);
   expect(made.status).toBe(200);
-  expect(made.json).toMatchObject({ template: { name: "Test Rice Bowl" }, parts: [{ amount_each: 80, choices: [{ food_id: basmati, amount_each: null }] }, { name: "Garnish", amount_each: null }], deleted_food_ids: [] });
+  expect(made.json).toMatchObject({ template: { name: "Test Rice Bowl" }, parts: [{ name: "Rice", rows: [{ food_id: rices, amount_each: 80, ticked: [basmati] }] }, { name: "Garnish" }], deleted_food_ids: [] });
   expect((await call(app, "GET", `/recipes/templates/${id}`)).json).toEqual(made.json);
   expect((await call(app, "GET", "/recipes/templates")).json).toEqual([made.json]);
   expect((await call(app, "GET", "/recipes")).json).toEqual([]);
@@ -251,8 +252,8 @@ test("a template over HTTP, on the real catalog: made, saved, a food of it delet
   expect(Code.parse(stale.json)).toMatchObject({ status: 409, data: { code: "template_changed_since_read" } });
   const none = await call(app, "POST", "/recipes/templates", { ...input, id: newId(RecipeTemplateId), parts: [] });
   expect(Code.parse(none.json)).toMatchObject({ status: 422, data: { code: "no_parts" } });
-  const wrongKind = await call(app, "POST", "/recipes/templates", { ...input, id: newId(RecipeTemplateId), parts: [{ ...garnish, amount_each: 5 }] });
-  expect(Code.parse(wrongKind.json)).toMatchObject({ status: 400, data: { code: "invalid_input" } });
+  const unknownField = await call(app, "POST", "/recipes/templates", { ...input, id: newId(RecipeTemplateId), parts: [{ ...garnish, amount_each: 5 }] });
+  expect(Code.parse(unknownField.json)).toMatchObject({ status: 400, data: { code: "invalid_input" } });
   expect((await call(app, "GET", `/recipes/templates/${newId(RecipeTemplateId)}`)).status).toBe(404);
 
   expect((await call(app, "POST", `/catalog/foods/${eggs}/archive`)).status).toBe(200);
@@ -321,7 +322,7 @@ test("what stock has for a template, over HTTP: the multiplier is read from the 
   for (const date of ["2020-01-15", "2099-01-15"]) {
     expect((await call(app, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: rice, date })).status).toBe(200);
   }
-  expect((await call(app, "POST", "/recipes/templates", { id, name: "Test Bowl", parts: [{ kind: "one_food", id: part, food_id: rice, amount_each: 80 }] })).status).toBe(200);
+  expect((await call(app, "POST", "/recipes/templates", { id, name: "Test Bowl", parts: [{ id: part, name: "Rice", min_count: 1, max_count: 1, rows: [{ food_id: rice, amount_each: 80 }] }] })).status).toBe(200);
 
   const once = await call(app, "GET", `/recipes/templates/${id}/stock`);
   const food = { food_id: rice, need: 80, in_stock: 100, frozen: 0, relies_on: "fresh", date: "2099-01-15", past: null, missing: [], expired: { amount: 100, date: "2020-01-15" } };

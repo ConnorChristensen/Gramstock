@@ -79,11 +79,11 @@ A template (E12), over HTTP only so far: a bowl of 80 g of rice, and up to one g
 ```sh
 TEMPLATE=$(id); SOY=$(id)
 c -H "$H" -X POST $B/catalog/foods -d "{\"kind\":\"product\",\"id\":\"$SOY\",\"name\":\"Test Soy Sauce\",\"measure\":\"ml\",\"package_size\":150}"
-c -H "$H" -X POST $B/recipes/templates -d "{\"id\":\"$TEMPLATE\",\"name\":\"Test Rice Bowl\",\"parts\":[{\"kind\":\"one_food\",\"id\":\"$(id)\",\"food_id\":\"$RICE\",\"amount_each\":80,\"instructions\":\"Cook the rice.\"},{\"kind\":\"several_foods\",\"id\":\"$(id)\",\"name\":\"Garnish\",\"min_count\":0,\"max_count\":1,\"choices\":[{\"food_id\":\"$SOY\",\"amount_each\":5}]}]}"
+c -H "$H" -X POST $B/recipes/templates -d "{\"id\":\"$TEMPLATE\",\"name\":\"Test Rice Bowl\",\"parts\":[{\"id\":\"$(id)\",\"name\":\"Rice\",\"min_count\":1,\"max_count\":1,\"instructions\":\"Cook the rice.\",\"rows\":[{\"food_id\":\"$RICE\",\"amount_each\":80}]},{\"id\":\"$(id)\",\"name\":\"Garnish\",\"min_count\":0,\"max_count\":1,\"rows\":[{\"food_id\":\"$SOY\",\"amount_each\":5}]}]}"
 c $B/recipes/templates/$TEMPLATE
 c $B/recipes/templates
 ```
-The third kind of part, `"kind":"category"`, has a `category_id`, one `amount_each` and `choices` with only a `food_id`. `PUT $B/recipes/templates/$TEMPLATE` saves it whole with `expected_updated_at`, and `POST $B/recipes/templates/$TEMPLATE/archive` deletes it.
+A row can be a category, a product or a recipe's dish. For a category that holds categories, the row also has `ticked`: the foods inside it that are allowed. `PUT $B/recipes/templates/$TEMPLATE` saves it whole with `expected_updated_at`, and `POST $B/recipes/templates/$TEMPLATE/archive` deletes it.
 
 Stop and start the host: the data is still there. Every route, with its inputs and refusals, is in each module's generated `contract/openapi.json`.
 

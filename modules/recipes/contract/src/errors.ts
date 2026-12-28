@@ -67,6 +67,10 @@ export const RecipesError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("food_twice_in_part"), part_id: RecipeTemplatePartId, food_id: FoodId }),
   /** E12: a part's foods are ticked from a food that is a product. */
   z.object({ code: z.literal("not_a_category"), food_id: FoodId }),
+  /** E12: a tick that isn't inside its row's category. */
+  z.object({ code: z.literal("not_in_category"), part_id: RecipeTemplatePartId, food_id: FoodId, category_id: FoodId }),
+  /** E12: a category that holds categories needs at least one tick. */
+  z.object({ code: z.literal("nothing_ticked"), part_id: RecipeTemplatePartId, category_id: FoodId }),
   /** Rule 6.12, for a template. */
   z.object({ code: z.literal("template_changed_since_read"), template_id: RecipeTemplateId, current_updated_at: Timestamp }),
 ]);

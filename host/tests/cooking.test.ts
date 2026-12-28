@@ -399,8 +399,8 @@ async function templated(host: Host) {
     id: template,
     name: "Test Bowl",
     parts: [
-      { kind: "several_foods", id: newId(RecipeTemplatePartId), name: "Main", min_count: 1, max_count: 1, choices: [{ food_id: made.beans, amount_each: 200 }, { food_id: made.rice, amount_each: 200 }] },
-      { kind: "one_food", id: newId(RecipeTemplatePartId), food_id: made.rice, amount_each: 100 },
+      { id: newId(RecipeTemplatePartId), name: "Main", min_count: 1, max_count: 1, rows: [{ food_id: made.beans, amount_each: 200 }, { food_id: made.rice, amount_each: 200 }] },
+      { id: newId(RecipeTemplatePartId), name: "Rice", min_count: 1, max_count: 1, rows: [{ food_id: made.rice, amount_each: 100 }] },
     ],
   });
   const { slots } = z.object({ slots: z.array(z.object({ id: z.string() })) }).parse(await ok(host, "GET", "/planner/slots"));

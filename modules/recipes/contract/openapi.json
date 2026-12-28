@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.18.0"
+    "version": "0.19.0"
   },
   "servers": [
     {
@@ -1325,6 +1325,53 @@
             "required": [
               "code",
               "food_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "not_in_category"
+              },
+              "part_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "food_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "category_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "part_id",
+              "food_id",
+              "category_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "nothing_ticked"
+              },
+              "part_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "category_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "part_id",
+              "category_id"
             ]
           },
           {
@@ -7158,195 +7205,77 @@
                     "type": "array",
                     "maxItems": 50,
                     "items": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "category"
-                            },
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "instructions": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ],
-                              "default": null
-                            },
-                            "category_id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "min_count": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 200
-                            },
-                            "max_count": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 200
-                            },
-                            "amount_each": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 1000000000
-                            },
-                            "choices": {
-                              "type": "array",
-                              "maxItems": 200,
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "food_id": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  }
-                                },
-                                "required": [
-                                  "food_id"
-                                ],
-                                "additionalProperties": false
-                              }
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "id",
-                            "category_id",
-                            "min_count",
-                            "max_count",
-                            "amount_each",
-                            "choices"
-                          ],
-                          "additionalProperties": false
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "one_food"
-                            },
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "instructions": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ],
-                              "default": null
-                            },
-                            "food_id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "amount_each": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 1000000000
-                            },
-                            "min_count": {
-                              "anyOf": [
-                                {
-                                  "const": 0
-                                },
-                                {
-                                  "const": 1
-                                }
-                              ],
-                              "default": 1
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "id",
-                            "food_id",
-                            "amount_each"
-                          ],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "several_foods"
-                            },
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "instructions": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ],
-                              "default": null
-                            },
-                            "name": {
+                        "instructions": {
+                          "anyOf": [
+                            {
                               "type": "string"
                             },
-                            "min_count": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 200
-                            },
-                            "max_count": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 200
-                            },
-                            "choices": {
-                              "type": "array",
-                              "maxItems": 200,
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "food_id": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  },
-                                  "amount_each": {
-                                    "type": "integer",
-                                    "minimum": 1,
-                                    "maximum": 1000000000
-                                  }
-                                },
-                                "required": [
-                                  "food_id",
-                                  "amount_each"
-                                ],
-                                "additionalProperties": false
-                              }
+                            {
+                              "type": "null"
                             }
-                          },
-                          "required": [
-                            "kind",
-                            "id",
-                            "name",
-                            "min_count",
-                            "max_count",
-                            "choices"
                           ],
-                          "additionalProperties": false
+                          "default": null
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "min_count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 200
+                        },
+                        "max_count": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 200
+                        },
+                        "rows": {
+                          "type": "array",
+                          "maxItems": 200,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "food_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "amount_each": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000000000
+                              },
+                              "ticked": {
+                                "type": "array",
+                                "maxItems": 200,
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "default": []
+                              }
+                            },
+                            "required": [
+                              "food_id",
+                              "amount_each"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
-                      ]
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "min_count",
+                        "max_count",
+                        "rows"
+                      ],
+                      "additionalProperties": false
                     }
                   }
                 },
@@ -7425,25 +7354,6 @@
                             "minimum": 0,
                             "maximum": 9007199254740991
                           },
-                          "kind": {
-                            "enum": [
-                              "category",
-                              "one_food",
-                              "several_foods"
-                            ],
-                            "type": "string"
-                          },
-                          "category_id": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "name": {
                             "anyOf": [
                               {
@@ -7466,18 +7376,6 @@
                             "minimum": 1,
                             "maximum": 9007199254740991
                           },
-                          "amount_each": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 1000000000
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "instructions": {
                             "anyOf": [
                               {
@@ -7498,7 +7396,7 @@
                             "type": "string",
                             "format": "date-time"
                           },
-                          "choices": {
+                          "rows": {
                             "type": "array",
                             "items": {
                               "type": "object",
@@ -7511,17 +7409,15 @@
                                   "type": "string",
                                   "format": "uuid"
                                 },
+                                "position": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
                                 "amount_each": {
-                                  "anyOf": [
-                                    {
-                                      "type": "integer",
-                                      "minimum": 1,
-                                      "maximum": 1000000000
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000000000
                                 },
                                 "created_at": {
                                   "type": "string",
@@ -7530,14 +7426,23 @@
                                 "updated_at": {
                                   "type": "string",
                                   "format": "date-time"
+                                },
+                                "ticked": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
                                 }
                               },
                               "required": [
                                 "part_id",
                                 "food_id",
+                                "position",
                                 "amount_each",
                                 "created_at",
-                                "updated_at"
+                                "updated_at",
+                                "ticked"
                               ]
                             }
                           }
@@ -7546,16 +7451,13 @@
                           "id",
                           "template_id",
                           "position",
-                          "kind",
-                          "category_id",
                           "name",
                           "min_count",
                           "max_count",
-                          "amount_each",
                           "instructions",
                           "created_at",
                           "updated_at",
-                          "choices"
+                          "rows"
                         ]
                       }
                     },
@@ -7564,6 +7466,26 @@
                       "items": {
                         "type": "string",
                         "format": "uuid"
+                      }
+                    },
+                    "moved_foods": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "food_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "part_id",
+                          "food_id"
+                        ]
                       }
                     },
                     "last_cooked_at": {
@@ -7582,6 +7504,7 @@
                     "template",
                     "parts",
                     "deleted_food_ids",
+                    "moved_foods",
                     "last_cooked_at"
                   ]
                 }
@@ -7979,25 +7902,6 @@
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
-                            "kind": {
-                              "enum": [
-                                "category",
-                                "one_food",
-                                "several_foods"
-                              ],
-                              "type": "string"
-                            },
-                            "category_id": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "name": {
                               "anyOf": [
                                 {
@@ -8020,18 +7924,6 @@
                               "minimum": 1,
                               "maximum": 9007199254740991
                             },
-                            "amount_each": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 1,
-                                  "maximum": 1000000000
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
                             "instructions": {
                               "anyOf": [
                                 {
@@ -8052,7 +7944,7 @@
                               "type": "string",
                               "format": "date-time"
                             },
-                            "choices": {
+                            "rows": {
                               "type": "array",
                               "items": {
                                 "type": "object",
@@ -8065,17 +7957,15 @@
                                     "type": "string",
                                     "format": "uuid"
                                   },
+                                  "position": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
                                   "amount_each": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 1,
-                                        "maximum": 1000000000
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1000000000
                                   },
                                   "created_at": {
                                     "type": "string",
@@ -8084,14 +7974,23 @@
                                   "updated_at": {
                                     "type": "string",
                                     "format": "date-time"
+                                  },
+                                  "ticked": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    }
                                   }
                                 },
                                 "required": [
                                   "part_id",
                                   "food_id",
+                                  "position",
                                   "amount_each",
                                   "created_at",
-                                  "updated_at"
+                                  "updated_at",
+                                  "ticked"
                                 ]
                               }
                             }
@@ -8100,16 +7999,13 @@
                             "id",
                             "template_id",
                             "position",
-                            "kind",
-                            "category_id",
                             "name",
                             "min_count",
                             "max_count",
-                            "amount_each",
                             "instructions",
                             "created_at",
                             "updated_at",
-                            "choices"
+                            "rows"
                           ]
                         }
                       },
@@ -8118,6 +8014,26 @@
                         "items": {
                           "type": "string",
                           "format": "uuid"
+                        }
+                      },
+                      "moved_foods": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "part_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "food_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "part_id",
+                            "food_id"
+                          ]
                         }
                       },
                       "last_cooked_at": {
@@ -8136,6 +8052,7 @@
                       "template",
                       "parts",
                       "deleted_food_ids",
+                      "moved_foods",
                       "last_cooked_at"
                     ]
                   }
@@ -8497,195 +8414,77 @@
                     "type": "array",
                     "maxItems": 50,
                     "items": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "category"
-                            },
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "instructions": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ],
-                              "default": null
-                            },
-                            "category_id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "min_count": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 200
-                            },
-                            "max_count": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 200
-                            },
-                            "amount_each": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 1000000000
-                            },
-                            "choices": {
-                              "type": "array",
-                              "maxItems": 200,
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "food_id": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  }
-                                },
-                                "required": [
-                                  "food_id"
-                                ],
-                                "additionalProperties": false
-                              }
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "id",
-                            "category_id",
-                            "min_count",
-                            "max_count",
-                            "amount_each",
-                            "choices"
-                          ],
-                          "additionalProperties": false
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "one_food"
-                            },
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "instructions": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ],
-                              "default": null
-                            },
-                            "food_id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "amount_each": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 1000000000
-                            },
-                            "min_count": {
-                              "anyOf": [
-                                {
-                                  "const": 0
-                                },
-                                {
-                                  "const": 1
-                                }
-                              ],
-                              "default": 1
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "id",
-                            "food_id",
-                            "amount_each"
-                          ],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "several_foods"
-                            },
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "instructions": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ],
-                              "default": null
-                            },
-                            "name": {
+                        "instructions": {
+                          "anyOf": [
+                            {
                               "type": "string"
                             },
-                            "min_count": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 200
-                            },
-                            "max_count": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 200
-                            },
-                            "choices": {
-                              "type": "array",
-                              "maxItems": 200,
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "food_id": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  },
-                                  "amount_each": {
-                                    "type": "integer",
-                                    "minimum": 1,
-                                    "maximum": 1000000000
-                                  }
-                                },
-                                "required": [
-                                  "food_id",
-                                  "amount_each"
-                                ],
-                                "additionalProperties": false
-                              }
+                            {
+                              "type": "null"
                             }
-                          },
-                          "required": [
-                            "kind",
-                            "id",
-                            "name",
-                            "min_count",
-                            "max_count",
-                            "choices"
                           ],
-                          "additionalProperties": false
+                          "default": null
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "min_count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 200
+                        },
+                        "max_count": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 200
+                        },
+                        "rows": {
+                          "type": "array",
+                          "maxItems": 200,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "food_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "amount_each": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000000000
+                              },
+                              "ticked": {
+                                "type": "array",
+                                "maxItems": 200,
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "default": []
+                              }
+                            },
+                            "required": [
+                              "food_id",
+                              "amount_each"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
-                      ]
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "min_count",
+                        "max_count",
+                        "rows"
+                      ],
+                      "additionalProperties": false
                     }
                   }
                 },
@@ -8764,25 +8563,6 @@
                             "minimum": 0,
                             "maximum": 9007199254740991
                           },
-                          "kind": {
-                            "enum": [
-                              "category",
-                              "one_food",
-                              "several_foods"
-                            ],
-                            "type": "string"
-                          },
-                          "category_id": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "name": {
                             "anyOf": [
                               {
@@ -8805,18 +8585,6 @@
                             "minimum": 1,
                             "maximum": 9007199254740991
                           },
-                          "amount_each": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 1000000000
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "instructions": {
                             "anyOf": [
                               {
@@ -8837,7 +8605,7 @@
                             "type": "string",
                             "format": "date-time"
                           },
-                          "choices": {
+                          "rows": {
                             "type": "array",
                             "items": {
                               "type": "object",
@@ -8850,17 +8618,15 @@
                                   "type": "string",
                                   "format": "uuid"
                                 },
+                                "position": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
                                 "amount_each": {
-                                  "anyOf": [
-                                    {
-                                      "type": "integer",
-                                      "minimum": 1,
-                                      "maximum": 1000000000
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000000000
                                 },
                                 "created_at": {
                                   "type": "string",
@@ -8869,14 +8635,23 @@
                                 "updated_at": {
                                   "type": "string",
                                   "format": "date-time"
+                                },
+                                "ticked": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
                                 }
                               },
                               "required": [
                                 "part_id",
                                 "food_id",
+                                "position",
                                 "amount_each",
                                 "created_at",
-                                "updated_at"
+                                "updated_at",
+                                "ticked"
                               ]
                             }
                           }
@@ -8885,16 +8660,13 @@
                           "id",
                           "template_id",
                           "position",
-                          "kind",
-                          "category_id",
                           "name",
                           "min_count",
                           "max_count",
-                          "amount_each",
                           "instructions",
                           "created_at",
                           "updated_at",
-                          "choices"
+                          "rows"
                         ]
                       }
                     },
@@ -8903,6 +8675,26 @@
                       "items": {
                         "type": "string",
                         "format": "uuid"
+                      }
+                    },
+                    "moved_foods": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "food_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "part_id",
+                          "food_id"
+                        ]
                       }
                     },
                     "last_cooked_at": {
@@ -8921,6 +8713,7 @@
                     "template",
                     "parts",
                     "deleted_food_ids",
+                    "moved_foods",
                     "last_cooked_at"
                   ]
                 }
@@ -9327,25 +9120,6 @@
                             "minimum": 0,
                             "maximum": 9007199254740991
                           },
-                          "kind": {
-                            "enum": [
-                              "category",
-                              "one_food",
-                              "several_foods"
-                            ],
-                            "type": "string"
-                          },
-                          "category_id": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "name": {
                             "anyOf": [
                               {
@@ -9368,18 +9142,6 @@
                             "minimum": 1,
                             "maximum": 9007199254740991
                           },
-                          "amount_each": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 1000000000
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "instructions": {
                             "anyOf": [
                               {
@@ -9400,7 +9162,7 @@
                             "type": "string",
                             "format": "date-time"
                           },
-                          "choices": {
+                          "rows": {
                             "type": "array",
                             "items": {
                               "type": "object",
@@ -9413,17 +9175,15 @@
                                   "type": "string",
                                   "format": "uuid"
                                 },
+                                "position": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
                                 "amount_each": {
-                                  "anyOf": [
-                                    {
-                                      "type": "integer",
-                                      "minimum": 1,
-                                      "maximum": 1000000000
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000000000
                                 },
                                 "created_at": {
                                   "type": "string",
@@ -9432,14 +9192,23 @@
                                 "updated_at": {
                                   "type": "string",
                                   "format": "date-time"
+                                },
+                                "ticked": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
                                 }
                               },
                               "required": [
                                 "part_id",
                                 "food_id",
+                                "position",
                                 "amount_each",
                                 "created_at",
-                                "updated_at"
+                                "updated_at",
+                                "ticked"
                               ]
                             }
                           }
@@ -9448,16 +9217,13 @@
                           "id",
                           "template_id",
                           "position",
-                          "kind",
-                          "category_id",
                           "name",
                           "min_count",
                           "max_count",
-                          "amount_each",
                           "instructions",
                           "created_at",
                           "updated_at",
-                          "choices"
+                          "rows"
                         ]
                       }
                     },
@@ -9466,6 +9232,26 @@
                       "items": {
                         "type": "string",
                         "format": "uuid"
+                      }
+                    },
+                    "moved_foods": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "food_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "part_id",
+                          "food_id"
+                        ]
                       }
                     },
                     "last_cooked_at": {
@@ -9484,6 +9270,7 @@
                     "template",
                     "parts",
                     "deleted_food_ids",
+                    "moved_foods",
                     "last_cooked_at"
                   ]
                 }
@@ -9892,25 +9679,6 @@
                             "minimum": 0,
                             "maximum": 9007199254740991
                           },
-                          "kind": {
-                            "enum": [
-                              "category",
-                              "one_food",
-                              "several_foods"
-                            ],
-                            "type": "string"
-                          },
-                          "category_id": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "name": {
                             "anyOf": [
                               {
@@ -9933,18 +9701,6 @@
                             "minimum": 1,
                             "maximum": 9007199254740991
                           },
-                          "amount_each": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 1000000000
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "instructions": {
                             "anyOf": [
                               {
@@ -9965,7 +9721,7 @@
                             "type": "string",
                             "format": "date-time"
                           },
-                          "choices": {
+                          "rows": {
                             "type": "array",
                             "items": {
                               "type": "object",
@@ -9978,17 +9734,15 @@
                                   "type": "string",
                                   "format": "uuid"
                                 },
+                                "position": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
                                 "amount_each": {
-                                  "anyOf": [
-                                    {
-                                      "type": "integer",
-                                      "minimum": 1,
-                                      "maximum": 1000000000
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000000000
                                 },
                                 "created_at": {
                                   "type": "string",
@@ -9997,14 +9751,23 @@
                                 "updated_at": {
                                   "type": "string",
                                   "format": "date-time"
+                                },
+                                "ticked": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
                                 }
                               },
                               "required": [
                                 "part_id",
                                 "food_id",
+                                "position",
                                 "amount_each",
                                 "created_at",
-                                "updated_at"
+                                "updated_at",
+                                "ticked"
                               ]
                             }
                           }
@@ -10013,16 +9776,13 @@
                           "id",
                           "template_id",
                           "position",
-                          "kind",
-                          "category_id",
                           "name",
                           "min_count",
                           "max_count",
-                          "amount_each",
                           "instructions",
                           "created_at",
                           "updated_at",
-                          "choices"
+                          "rows"
                         ]
                       }
                     },
@@ -10031,6 +9791,26 @@
                       "items": {
                         "type": "string",
                         "format": "uuid"
+                      }
+                    },
+                    "moved_foods": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "food_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "part_id",
+                          "food_id"
+                        ]
                       }
                     },
                     "last_cooked_at": {
@@ -10049,6 +9829,7 @@
                     "template",
                     "parts",
                     "deleted_food_ids",
+                    "moved_foods",
                     "last_cooked_at"
                   ]
                 }

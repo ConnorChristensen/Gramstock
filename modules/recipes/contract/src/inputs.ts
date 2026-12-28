@@ -11,7 +11,7 @@ import { StockError } from "@gramstock/stock-contract/errors";
 import { PastDate } from "@gramstock/stock-contract/inputs";
 import { DateOrigin, DateType, PackageRecord, ShelfLifeDays } from "@gramstock/stock-contract/records";
 import { FoodName } from "@gramstock/catalog-contract/records";
-import { AmountEach, CookRecord, IngredientNote, IngredientRecord, RecipeName, RecipeRecord, StepRecord, StepText, TemplateChoiceRecord, TemplateName, TemplatePartName, TemplatePartRecord, TemplateRecord } from "./records.ts";
+import { AmountEach, CookRecord, IngredientNote, IngredientRecord, RecipeName, RecipeRecord, StepRecord, StepText, TemplateName, TemplatePartName, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "./records.ts";
 
 /** One step as sent. Its position is its place in the list. */
 export const StepInput = z.object({ id: RecipeStepId, text: StepText });
@@ -409,36 +409,25 @@ const partFields = {
   /** What to do with it ("Fry it and lay it on top"). */
   instructions: StepText.nullable().default(null),
 };
-/** The fewest foods a bowl must have, and the most it takes, which is no less (E12). */
-const counts = { min_count: z.int().min(0).max(200), max_count: z.int().min(1).max(200) };
-const choicesOf = <Choice extends z.ZodType>(choice: Choice) => z.array(choice).max(200);
+/** A category, product or recipe in a part, with the amount of each food it allows. */
+export const TemplateRowInput = z.strictObject({
+  food_id: FoodId,
+  /** A whole number in the unit of whichever food is picked. */
+  amount_each: AmountEach,
+  /** The foods ticked inside a category; none for a food that is allowed itself. */
+  ticked: z.array(FoodId).max(200).default([]),
+});
+export type TemplateRowInput = z.input<typeof TemplateRowInput>;
 
-/**
- * E12: one part as sent. Its position is its place in the list. Each kind has its own fields, and a field of another
- * kind is refused, not dropped: only several foods have a name, and an amount on each food instead of on the part.
- * An amount is a whole number in the unit of whichever food is picked.
- */
-export const TemplatePartInput = z.discriminatedUnion("kind", [
-  z.strictObject({
-    kind: z.literal("category"),
-    ...partFields,
-    /** The category the foods are ticked from. */
-    category_id: FoodId,
-    ...counts,
-    amount_each: AmountEach,
-    /** The ticked foods, and any added to them: products, categories or recipes' dishes. */
-    choices: choicesOf(z.strictObject({ food_id: FoodId })),
-  }),
-  /** Its maximum is always 1, so only the minimum is sent: 0 makes it optional. */
-  z.strictObject({ kind: z.literal("one_food"), ...partFields, food_id: FoodId, amount_each: AmountEach, min_count: z.union([z.literal(0), z.literal(1)]).default(1) }),
-  z.strictObject({
-    kind: z.literal("several_foods"),
-    ...partFields,
-    name: TemplatePartName,
-    ...counts,
-    choices: choicesOf(z.strictObject({ food_id: FoodId, amount_each: AmountEach })),
-  }),
-]);
+/** E12: one part as sent. Its position is its place in the list, and each row's likewise. */
+export const TemplatePartInput = z.strictObject({
+  ...partFields,
+  name: TemplatePartName,
+  /** The fewest foods a bowl must have, and the most it takes, which is no less. */
+  min_count: z.int().min(0).max(200),
+  max_count: z.int().min(1).max(200),
+  rows: z.array(TemplateRowInput).max(200),
+});
 export type TemplatePartInput = z.input<typeof TemplatePartInput>;
 export type TemplatePartCommand = z.output<typeof TemplatePartInput>;
 
@@ -463,10 +452,12 @@ export type TemplateIdInput = z.input<typeof TemplateIdInput>;
 /** One template in full. */
 export const TemplateView = z.object({
   template: TemplateRecord,
-  /** By position, each with the foods it may use, in no particular order. */
-  parts: z.array(TemplatePartRecord.extend({ choices: z.array(TemplateChoiceRecord) })),
+  /** By position, each with its rows by position, and each row with its ticks in no particular order. */
+  parts: z.array(TemplatePartRecord.extend({ rows: z.array(TemplateRowRecord.extend({ ticked: z.array(FoodId) })) })),
   /** Its foods and categories deleted from the food list since it was saved: it can't be saved again with them. */
   deleted_food_ids: z.array(FoodId),
+  /** Ticks whose food is no longer inside its row's category: still allowed, but the template can't be saved again with them. */
+  moved_foods: z.array(z.object({ part_id: RecipeTemplatePartId, food_id: FoodId })),
   /** The newest cook of a meal made from it that hasn't been undone, or null if there is none (F14). */
   last_cooked_at: Timestamp.nullable(),
 });
@@ -551,7 +542,9 @@ export const BowlChoice = z.object({
 });
 export type BowlChoice = z.infer<typeof BowlChoice>;
 
-export const BowlPartView = TemplatePartRecord.pick({ id: true, kind: true, category_id: true, name: true, min_count: true, max_count: true }).extend({
+export const BowlPartView = TemplatePartRecord.pick({ id: true, name: true, min_count: true, max_count: true }).extend({
+  /** The first row's food, which names a part that has no name. */
+  first_food_id: FoodId,
   /** The foods it was filled with, best first: from `min_count` to `max_count`, and fewer only when too few of its foods are left in the food list. */
   picks: z.array(FoodId),
   /** Everything it may use, best first. */
