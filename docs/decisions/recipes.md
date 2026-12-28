@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-28: A part says how many as a minimum and a maximum
+- **Decision:** a template's part has a minimum and a maximum number of foods, and no "optional" mark. The minimum is what a bowl must have: "cookable now" asks for it, and only what is short of it goes on the shopping list. From there up to the maximum only what is in the house is added, and the minimum of every part is filled before any part gets more. A minimum of 0 is an optional part. The maximum may be more than the foods the part allows; the minimum may not. A template stored with one number and an "optional" mark keeps its exact meaning: an optional part is 0 to its number, any other its number to its number.
+- **Alternatives:** one number and an "Optional" tick; refusing a maximum above the allowed foods; lowering every stored minimum to 1.
+- **Why:** "one vegetable at least, three if we have them" can't be said with one number and a tick, which only offers all or nothing. A maximum is a wish, not a need: unticking a food shouldn't stop a template saving, so the bowl takes what there is and the editor says how many are allowed now. A minimum is a need, so it has to be one that can be met. Lowering stored minimums would change what counts as cookable without anyone asking.
+- **Given up:** two numbers to set where most parts want one; a maximum can say 3 where no bowl will ever hold 3.
+- **Affects:** E8, E12, F14, `recipes_template_part`. In the decisions about templates below, "optional" is a minimum of 0 and "how many" is the minimum.
+
 ## 2026-12-28: A new dish gets the "Leftovers" shelf life
 - **Decision:** each new dish, a template meal's too, starts with a [shelf life](stock.md#2026-12-28-a-product-picks-one-named-shelf-life) named "Leftovers", which the app makes the first time as "use by" with no days. It is an ordinary shelf life otherwise, and a dish can be given another. The app puts dishes in no category.
 - **Alternatives:** a "Leftovers" category that gives every dish its dates; asking for the date at every cook.
