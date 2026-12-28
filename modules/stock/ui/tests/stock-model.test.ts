@@ -23,7 +23,7 @@ const memberships = [
 ];
 
 function pack(productId: FoodId, over: Partial<PackageRow> = {}): PackageRow {
-  return { id: newId(PackageId), product_id: productId, size: 1000, remaining: 1000, opened_at: null, frozen: false, date: null, ...over };
+  return { id: newId(PackageId), product_id: productId, size: 1000, remaining: 1000, opened_at: null, frozen: false, date: null, date_origin: "printed", ...over };
 }
 
 const none = new Map<PackageId, Status | null>();
@@ -70,7 +70,14 @@ test("a row sums what is left, counts open packages, and takes the earliest date
   const empty = pack(dark, { remaining: 0, date: "2026-01-01" });
   const statuses = new Map<PackageId, Status | null>([[opened.id, "expiring_soon"], [empty.id, "expired"]]);
   const [row] = buildRows(itemsOf([sealed, opened, empty]), 0, tree, statuses).rows;
-  expect(row?.facts).toEqual({ amounts: [{ measure: "g", amount: 1300 }], counted: 2, packages: 3, opened: 1, frozen: true, nextDate: "2026-12-25", status: "expiring_soon", statusCount: 1 });
+  expect(row?.facts).toEqual({ amounts: [{ measure: "g", amount: 1300 }], counted: 2, packages: 3, opened: 1, frozen: true, nextDate: "2026-12-25", nextDateEstimated: false, status: "expiring_soon", statusCount: 1 });
+});
+
+test("C11: the next date counts as estimated only when every package with it was worked out", () => {
+  const facts = (...packs: PackageRow[]) => buildRows(itemsOf(packs), 0, tree, none).rows[0]?.facts;
+  const worked = pack(dark, { date: "2026-12-25", date_origin: "default" });
+  expect(facts(worked, pack(dark, { date: "2027-02-01" }))?.nextDateEstimated).toBe(true);
+  expect(facts(worked, pack(dark, { date: "2026-12-25" }))?.nextDateEstimated).toBe(false);
 });
 
 test("a food the catalog did not answer for is left out, and a food of only empty packages has no amount", () => {

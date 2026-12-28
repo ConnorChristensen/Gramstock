@@ -71,7 +71,7 @@ The requirement wins:
 The requirement wins:
 
 31. **Shelf life values from the barcode:** a new product's form says "Values were found for this product". No source has them, so nothing is filled in ([C5](../../docs/features/c-expiry-defaults/prd.md#c5-no-built-in-values)). The line says where the suggested shelf life is from instead ([C2a](../../docs/features/c-expiry-defaults/prd.md#c2a-a-new-products-shelf-life-is-suggested)), and "Food form, shelf life values that match nothing yet" only shows what a product's own values look like.
-32. **Estimated dates** (C11): the designs have no "estimated" mark, also not beside the date worked out on "Put away ticked", and no notice in the editor or the settings ([proposed layout](patterns.md#estimated-dates)).
+32. **Estimated dates** (C11): the designs have no "estimated" mark, also not beside the date worked out on "Put away ticked", and no notice in the editor or the settings ([agreed layout](patterns.md#estimated-dates)).
 
 ### Built on the nutrition cards without a design
 - A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).

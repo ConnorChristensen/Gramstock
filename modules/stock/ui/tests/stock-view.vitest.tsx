@@ -236,6 +236,16 @@ test("choosing a food shows its packages over the list on a small screen, with w
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+test("C11: a worked-out date says it is estimated, in the table and on the package", async () => {
+  screenWidth(false);
+  const { api } = fakeHost(packs().map((pack) => (pack.id === MILK_FROZEN || pack.id === MILK_FRESH ? { ...pack, date_origin: "default" as const } : pack)));
+  show(api, "en");
+  await row(/Show details of Test Milk/);
+  expect(screen.getByText("in 25 days, est.")).toBeTruthy();
+  await userEvent.click(await row(/Show details of Test Milk/));
+  expect(await screen.findByText("Best before Mar 21, 2027, estimated")).toBeTruthy();
+});
+
 test("on a wide screen the details sit in a panel beside the list, and the list stays", async () => {
   screenWidth(true);
   const { api } = fakeHost(packs());

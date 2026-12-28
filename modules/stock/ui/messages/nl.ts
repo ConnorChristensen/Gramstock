@@ -31,6 +31,8 @@ export default {
   package_remaining: "{remaining} van {size}",
   date_best_before: "Ten minste houdbaar tot {date}",
   date_use_by: "Uiterste gebruiksdatum {date}",
+  date_estimated: "{date}, geschat",
+  date_estimated_short: "{date}, gesch.",
   date_unknown_type: "Datum {date}",
   no_date: "Geen datum",
   badge_overdue: "Over datum",

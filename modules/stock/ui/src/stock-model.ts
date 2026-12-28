@@ -14,6 +14,7 @@ export interface PackageRow {
   readonly opened_at: string | null;
   readonly frozen: boolean;
   readonly date: string | null;
+  readonly date_origin: "default" | "printed";
 }
 
 export type Status = "expired" | "overdue" | "expiring_soon";
@@ -56,6 +57,8 @@ export interface Facts {
   readonly frozen: boolean;
   /** The earliest date among the packages that are not probably empty. */
   readonly nextDate: string | null;
+  /** C11: whether that date was worked out. False if any package with it has it printed. */
+  readonly nextDateEstimated: boolean;
   /** The worst status among them, and how many packages have it. */
   readonly status: Status | null;
   readonly statusCount: number;
@@ -107,13 +110,15 @@ export function factsOf(items: readonly Item[], statuses: ReadonlyMap<PackageId,
       statusCount += 1;
     }
   }
+  const nextDate = counted.flatMap(({ pack }) => (pack.date === null ? [] : [pack.date])).sort()[0] ?? null;
   return {
     amounts,
     counted: counted.length,
     packages: all.length,
     opened: counted.filter(({ pack }) => pack.opened_at !== null).length,
     frozen: all.some(({ pack }) => pack.frozen),
-    nextDate: counted.flatMap(({ pack }) => (pack.date === null ? [] : [pack.date])).sort()[0] ?? null,
+    nextDate,
+    nextDateEstimated: nextDate !== null && counted.every(({ pack }) => pack.date !== nextDate || pack.date_origin === "default"),
     status,
     statusCount,
   };

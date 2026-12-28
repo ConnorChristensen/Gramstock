@@ -35,7 +35,7 @@ A box for the digits as printed, in the household's order, with separators allow
 The editor is a panel beside the list, and a modal on a phone, as other [details](#details-beside-or-over-the-list). The same boxes stand on a product's form for values of its own.
 
 ## Estimated dates
-**Proposed** ([C11](../../docs/features/c-expiry-defaults/prd.md#c11-an-estimated-date-is-never-a-promise-that-food-is-safe)). It has no design yet.
+**Agreed; built on the stock screens** ([C11](../../docs/features/c-expiry-defaults/prd.md#c11-an-estimated-date-is-never-a-promise-that-food-is-safe)). It has no design. The cook, recipe and plan screens don't mark dates yet, and the notice isn't built.
 
 A worked-out date has the word "estimated" with it ("12 March, estimated"), read out by a screen reader too, never only a colour or a symbol. In a narrow table column "est." will do. No badge or colour says that food in date is good: only overdue and expired have one.
 

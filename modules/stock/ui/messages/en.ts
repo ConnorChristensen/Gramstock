@@ -31,6 +31,8 @@ export default {
   package_remaining: "{remaining} of {size}",
   date_best_before: "Best before {date}",
   date_use_by: "Use by {date}",
+  date_estimated: "{date}, estimated",
+  date_estimated_short: "{date}, est.",
   date_unknown_type: "Date {date}",
   no_date: "No date",
   badge_overdue: "Overdue",

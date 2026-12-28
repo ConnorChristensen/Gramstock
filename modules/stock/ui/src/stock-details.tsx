@@ -192,6 +192,10 @@ function PackageCard(props: DetailsProps & { item: Item; pack: PackageRow; dateT
     day = formatDay(pack.date, today, locale);
     date = props.dateType === "best_before" ? t("date_best_before", { date: day }) : props.dateType === "use_by" ? t("date_use_by", { date: day }) : t("date_unknown_type", { date: day });
     relative = today === null ? null : formatRelative(daysBetween(today, pack.date), locale);
+    // C11: a date worked out from a shelf life says so.
+    if (pack.date_origin === "default") {
+      date = t("date_estimated", { date });
+    }
   }
   const dated = props.dateType === "best_before" || props.dateType === "use_by";
   const part = pack.remaining < pack.size;

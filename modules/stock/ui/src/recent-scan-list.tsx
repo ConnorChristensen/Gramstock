@@ -29,10 +29,9 @@ function dateLine(t: StockMessages, scan: PackageScan, locale: Locale): string |
     return scan.date_type === "none" ? t("never_expires") : null;
   }
   const date = formatDate(scan.package.date, locale);
-  if (scan.date_type === "use_by") {
-    return t("date_use_by", { date });
-  }
-  return scan.date_type === "best_before" ? t("date_best_before", { date }) : date;
+  const line = scan.date_type === "use_by" ? t("date_use_by", { date }) : scan.date_type === "best_before" ? t("date_best_before", { date }) : date;
+  // C11: a date worked out from a shelf life says so.
+  return scan.package.date_origin === "default" ? t("date_estimated", { date: line }) : line;
 }
 
 export function RecentScanList(props: { readonly t: StockMessages; readonly locale: Locale; readonly onAddFood: (barcode: string) => void }) {

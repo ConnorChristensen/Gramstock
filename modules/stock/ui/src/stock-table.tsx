@@ -71,8 +71,9 @@ function FoodRow(props: TableProps & { row: Row }) {
   const selected = props.selected === row.key;
   const status = statusCountText(t, facts);
   const meta = byProduct && product !== undefined ? productMeta(product, locale) : "";
+  const relative = facts.nextDate === null || props.today === null ? "" : formatRelative(daysBetween(props.today, facts.nextDate), locale);
   const date =
-    facts.nextDate !== null ? (props.today === null ? "" : formatRelative(daysBetween(props.today, facts.nextDate), locale)) : facts.counted > 0 ? t("never_expires") : "";
+    facts.nextDate !== null ? (facts.nextDateEstimated && relative !== "" ? t("date_estimated_short", { date: relative }) : relative) : facts.counted > 0 ? t("never_expires") : "";
   const cell = "border-b px-2 whitespace-nowrap";
   return (
     <tr
