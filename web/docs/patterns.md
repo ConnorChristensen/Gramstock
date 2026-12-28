@@ -30,17 +30,9 @@ A number box with the unit named in its label ("Package size in grams"), `inputM
 A box for the digits as printed, in the household's order, with separators allowed. Its hint names the format with an example; a fixed-height line under it says how the digits were read ("Read as 15 March 2027"), says nothing while digits are missing, and explains an impossible date, which blocks the button. Empty means the food's default shelf life; where there is none, the date is marked as required. A food that doesn't expire has no box. The line has a fixed height so the screen doesn't jump while typing.
 
 ## Shelf life
-**Proposed** ([C2 to C2b](../../docs/features/c-expiry-defaults/prd.md#c2-a-product-picks-its-shelf-life)). It has no design yet.
+**Designed, with open questions** ([C2 to C2b](../../docs/features/c-expiry-defaults/prd.md#c2-a-product-picks-its-shelf-life)): the [list and its editor](<design/Desktop/Shelf lives, with the editor.png>), [deleting one](<design/Desktop/Delete a shelf life that products use.png>) and the [field on a product's form](<design/Desktop/Food form, product from an unknown barcode.png>). Where they disagree with the requirements: [disagreement 31](README.md#where-the-food-forms-designs-disagree-with-the-requirements).
 
-One field on a product's form, "Shelf life", with four choices:
-- **"Ask for the date each time"**, with "The date means" best before or use by under it.
-- **"Doesn't expire".**
-- **"Use a shelf life"**: a searchable list, each with its values under its name ("Best before · 2 years sealed · 3 days opened"), and "Create the shelf life ‘…’" last. Once picked, the field shows the values, how many products use it, and Edit.
-- **"Custom, only for this product"**: the boxes of the editor, with "Save as a shelf life", which asks for a name.
-
-A suggested pick says where it is from ("Most of Yoghurt uses this") until it is changed or saved.
-
-**The editor** opens over the form, so nothing typed is lost, and saves by itself. The settings have a "Shelf lives" list, with how many products use each, that opens the same one. Editing one that products use says how many above Save, with "Save as a new shelf life" beside it. **Delete** asks what its products should use instead.
+The editor is a panel beside the list, and a modal on a phone, as other [details](#details-beside-or-over-the-list). The same boxes stand on a product's form for values of its own.
 
 ## Estimated dates
 **Proposed** ([C11](../../docs/features/c-expiry-defaults/prd.md#c11-an-estimated-date-is-never-a-promise-that-food-is-safe)). It has no design yet.
