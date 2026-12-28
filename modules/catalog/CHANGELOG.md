@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: the family tree's search lists a food of exactly the name typed first (B16).
 - Screens: the shelf life picker is searched by typing a name (C2).
 - Contract version 0.15.0: `likeProducts`, `POST /catalog/products/like`, says which products a new one is like (C2a). The storage port gains `listAllExternalRefs`. Screens: a new product's form starts with a suggested shelf life and says where it is from.
 - Screens: the shelf-life editor says what estimated dates are (C11).

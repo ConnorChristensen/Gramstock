@@ -1,7 +1,7 @@
 // Tests of text handling (L12, L13): NFC storage, case- and accent-blind folding, the scripts where
 // marks must be kept, the known gap (ø), and splitting a name into folded words.
 import { expect, test } from "bun:test";
-import { foldedWords, foldText, normalizeText } from "../src/text.ts";
+import { exactFirst, foldedWords, foldText, normalizeText } from "../src/text.ts";
 
 test("text is normalised to NFC and otherwise left as typed", () => {
   const decomposed = "e\u0301"; // e + combining acute
@@ -60,4 +60,11 @@ test("the same words in another order give the same set of words", () => {
 
 test("numbers are words, also ones a word starts with", () => {
   expect(foldedWords("Tipo 00 flour, 5cl (1.5%)")).toEqual(["tipo", "00", "flour", "5cl", "1.5"]);
+});
+
+test("search results that are exactly what was typed come first, the rest in the order given", () => {
+  const found = exactFirst(["Apple sauce", "Fish sauce", "Sauce"], " SAUCE ", (name) => [name]);
+  expect(found).toEqual(["Sauce", "Apple sauce", "Fish sauce"]);
+  expect(exactFirst(["Creme fraiche", "Crème"], "creme", (name) => [name])).toEqual(["Crème", "Creme fraiche"]);
+  expect(exactFirst(["b", "a"], "", (name) => [name])).toEqual(["b", "a"]);
 });

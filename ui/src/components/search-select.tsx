@@ -2,13 +2,15 @@
 // shadcn's.
 import { ChevronsUpDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { foldText, normalizeText } from "@gramstock/shared/text";
+import { exactFirst, foldText, normalizeText } from "@gramstock/shared/text";
 import { Badge } from "@gramstock/ui/components/badge";
 import { Input } from "@gramstock/ui/components/input";
 
 export interface Choice {
   readonly value: string;
   readonly label: string;
+  /** Its name alone, where the label holds more. Typed exactly, it comes first, as the whole label does. */
+  readonly name?: string;
   /** More about it, under its name in the list and under the box. Not searched. */
   readonly detail?: string;
   /** What kind of thing it is, where the list mixes them. */
@@ -28,7 +30,7 @@ export function SearchSelect(props: { label: string; placeholder: string; empty:
   const detail = text === null ? picked?.detail : undefined;
   const describedBy = [badge === undefined ? null : `${id}-badge`, detail === undefined ? null : `${id}-detail`].filter((each) => each !== null).join(" ");
   const wanted = foldText(normalizeText(text ?? "").trim());
-  const matches = props.choices.filter((choice) => foldText(choice.label).includes(wanted));
+  const matches = exactFirst(props.choices.filter((choice) => foldText(choice.label).includes(wanted)), wanted, (choice) => [choice.label, choice.name ?? choice.label]);
   const current = Math.min(active, matches.length - 1);
   const optionId = (index: number) => `${id}-option-${String(index)}`;
   useEffect(() => {

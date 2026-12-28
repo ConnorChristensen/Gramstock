@@ -129,7 +129,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   // The recipe the panel was opened for, if it is one that can't be planned yet.
   const refused = recipes.data?.find((summary) => summary.recipe.id === recipe && !plannable.includes(summary));
   const unconverted = kind === "recipe" && plannable.some((summary) => summary.recipe.id === recipe && summary.recipe.unconverted);
-  const foodChoices: Choice[] = (foods.data ?? []).map((view) => ({ value: view.food.id, label: names.food(view) }));
+  const foodChoices: Choice[] = (foods.data ?? []).map((view) => ({ value: view.food.id, label: names.food(view), name: view.food.name }));
   const batchChoices = (batches.data ?? []).map((option) => ({ value: option.dish_id, label: t("batch_option", { name: names.meal(option.label), day: longDay(option.date, locale) }), left: t("batch_left", { amount: amountText(Math.round(option.left_g), "g", locale) }) }));
   const chosen = kind === "recipe" ? recipeChoices.find((row) => row.value === recipe) : kind === "food" ? foodChoices.find((row) => row.value === food) : kind === "leftovers" ? batchChoices.find((row) => row.value === batch) : undefined;
   const measure = kind === "food" ? (foods.data?.find((view) => view.food.id === food)?.food.measure ?? "g") : "g";

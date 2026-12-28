@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: the food picker lists a food of exactly the name typed first (B16).
 - Contract version 0.17.0: the dates of `checkTemplateStock` and `fillTemplate` carry `date_origin`. Screens: a worked-out date says "estimated" on the template page, in the cook confirmation and in the question about food past its date (C11).
 - Contract version 0.16.0, breaking: a new dish is given the "Leftovers" shelf life through the stock port's `setLeftoversShelfLife` (E5a), so a filled template no longer carries `dates_from`. The port's `effectiveShelfLife` answers with a product's pick, and a cook refuses no dish for its date type, so a leftover plan's `date_type` is never null. Screens: the cook confirmation no longer sends you to a dish's page to set one.
 - Screens: a template's page lists a part of one food as one row, shaded as a heading is, and indents the foods of the other parts (E12).

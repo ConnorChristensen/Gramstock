@@ -25,6 +25,16 @@ export function foldText(text: string): string {
   return withoutAccents.toUpperCase().toLowerCase();
 }
 
+/**
+ * Search results with those that are exactly what was typed first, ignoring case and accents: a list cut short, or a long one,
+ * never hides the thing named. Otherwise in the order given.
+ */
+export function exactFirst<T>(matches: readonly T[], typed: string, namesOf: (match: T) => readonly string[]): T[] {
+  const wanted = foldText(typed.trim());
+  const rank = (match: T) => (namesOf(match).some((name) => foldText(name) === wanted) ? 0 : 1);
+  return matches.toSorted((a, b) => rank(a) - rank(b));
+}
+
 const wordSegmenter = new Intl.Segmenter("und", { granularity: "word" });
 
 /** A word has a letter or a digit. Not the segmenter's `isWordLike`: under Bun it is false for "00" and "5cl". */

@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: the add panel's recipe and food boxes list exactly what is typed first.
 - Screens: skipping a meal from a slot's "+" or a planned meal, a "Skipped" line with undo, "How you spread your day" in settings, and a week's breakdown that says how many skipped meals aren't counted (F2a, F3a, F6a).
 - Contract version 0.9.0: skipped meals and meal shares (F2a, F3a). `skipMeal` and `undoSkip`, refused with `has_meal` for someone with a meal in the slot; planning a meal ends a skip. A week has its `skips`. `getSlotShares` and `setSlotShares`, your own, with nutrition on. Storage gains `listSlotShares`, `setSlotShares`, `listSkips`, `insertSkip` and `deleteSkip`, and the SQLite adapter a migration.
 - Screens: a portion says whether it is "Automatic", "Set by you" or the "Usual portion", and can be put back; a day that can't be balanced names the meal and the food. A template's panel has each person's grams, and each person's amount of each food follows them (F3, F14).

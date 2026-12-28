@@ -7,7 +7,7 @@ import { Search } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { FoodId, PackageId, newId } from "@gramstock/shared/ids";
-import { foldText } from "@gramstock/shared/text";
+import { exactFirst, foldText } from "@gramstock/shared/text";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
@@ -74,7 +74,7 @@ function ProductBox(props: AddPackagesProps & { product: Choice | null; onChoose
     return list;
   }, [foods.data]);
   const wanted = foldText(search.trim());
-  const matches = products.filter((product) => wanted === "" || foldText(`${product.name} ${product.brand ?? ""}`).includes(wanted));
+  const matches = exactFirst(products.filter((product) => wanted === "" || foldText(`${product.name} ${product.brand ?? ""}`).includes(wanted)), wanted, (product) => [product.name]);
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">

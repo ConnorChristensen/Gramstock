@@ -14,6 +14,8 @@ One search box that lists matching foods as the person types, case and accents i
 | A category card above a food | Categories only |
 | A card inside a category, a recipe ingredient, a plan entry, keep-stocked, a shopping entry | Products and categories |
 
+**Exact matches come first,** here and in every other box that is searched by typing: a result whose name, or whole label, is what was typed (case and accents ignored) is listed before those that only contain it, which keep their order. So typing "sauce" offers "Sauce" at the top, however many other names hold the word; the cut at 6 can't hide it.
+
 ### Create in place
 **Settled** ([B16](../../docs/features/b-foods/prd.md#b16-categories-are-quick-to-make)).
 

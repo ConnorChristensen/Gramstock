@@ -3,7 +3,7 @@
 // can also make a new category in place, saved with the recipe (B16, web/docs/patterns.md).
 import { Search } from "lucide-react";
 import { useId, useState } from "react";
-import { foldText, normalizeText } from "@gramstock/shared/text";
+import { exactFirst, foldText, normalizeText } from "@gramstock/shared/text";
 import { Badge } from "@gramstock/ui/components/badge";
 import { Input } from "@gramstock/ui/components/input";
 import type { LineFood } from "./editor-model.ts";
@@ -21,6 +21,8 @@ export interface FoodChoice {
   readonly kind: "product" | "category" | "recipe";
   /** As shown, in the person's pattern. */
   readonly label: string;
+  /** The food's name alone, which a product's label holds more than. */
+  readonly name: string;
 }
 
 export function FoodPicker(props: {
@@ -50,7 +52,7 @@ export function FoodPicker(props: {
   const [active, setActive] = useState(0);
   const name = normalizeText(text).trim();
   const wanted = foldText(name);
-  const matches = props.choices.filter((choice) => wanted === "" || foldText(choice.label).includes(wanted));
+  const matches = exactFirst(props.choices.filter((choice) => wanted === "" || foldText(choice.label).includes(wanted)), name, (choice) => [choice.label, choice.name]);
   const listed = matches.slice(0, MOST_LISTED);
   // A category may share a product's name, so only a category of that name stands in the way of making one.
   const creatable = props.onCreate !== undefined && name !== "" && name.length <= MAX_FOOD_NAME && !props.loading && !props.choices.some((choice) => choice.kind === "category" && foldText(choice.label) === wanted);

@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { FoodId } from "@gramstock/shared/ids";
-import { foldText } from "@gramstock/shared/text";
+import { exactFirst, foldText } from "@gramstock/shared/text";
 import { Badge } from "@gramstock/ui/components/badge";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
@@ -340,7 +340,7 @@ function FoodPicker(props: TreeProps & {
   const [text, setText] = useState("");
   const wanted = foldText(cleanText(text));
   const offered = (props.foods ?? []).filter((view) => !props.taken.has(view.food.id) && (!parent || view.kind === "category"));
-  const matches = wanted === "" ? [] : offered.filter((view) => foldText(view.food.name).includes(wanted));
+  const matches = wanted === "" ? [] : exactFirst(offered.filter((view) => foldText(view.food.name).includes(wanted)), wanted, (view) => [view.food.name]);
   // A name that already exists is picked, not made again. A category may share a product's name ("Nutella" holding the jars of
   // Nutella), so only categories stand in the way of making one.
   const named = [

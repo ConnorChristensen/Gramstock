@@ -50,6 +50,8 @@ interface Options {
   readonly like?: { readonly alike?: readonly string[]; readonly members?: readonly string[]; readonly picked: string };
   /** A category above "Test Dairy". */
   readonly aboveDairy?: string;
+  /** More categories in the food list, by name. */
+  readonly moreCategories?: readonly string[];
   /** The density "Test Dairy" gives the milk. */
   readonly inherited?: number;
   /** Nutrition is installed, with the person's switch like this and the milk's values as given. */
@@ -83,6 +85,7 @@ function fakeHost(options: Options = {}) {
           return Promise.resolve({ food_id: MILK, values: options.nutrition?.values ?? [], updated_at: options.nutrition?.values === undefined ? null : VERSION });
         case "listFoods":
           return Promise.resolve([
+            ...(options.moreCategories ?? []).map((category, index) => ({ kind: "category", food: { id: `01900000-0000-7000-8000-0000000001${String(index).padStart(2, "0")}`, name: category, measure: "ml" } })),
             { kind: "category", food: { id: DAIRY, name: "Test Dairy", measure: "ml" } },
             { kind: "category", food: { id: OTHER_MILK, name: "Test Milk drinks", measure: "ml" } },
             milk,
@@ -208,6 +211,18 @@ test("a category can be made with the name of a product, such as the one it is m
   await pressSave(user, "Save changes");
   await waitFor(() => { expect(calls.some((call) => call.path === "addMembership")).toBe(true); });
   expect(calls.find((call) => call.path === "createFood")?.input).toMatchObject({ kind: "category", name: "test milk 1 l" });
+});
+
+test("a food of exactly the name typed is listed first, however many others hold it", async () => {
+  const user = userEvent.setup();
+  const others = ["Apple", "Chilli", "Fish", "Oyster", "Pasta", "Plum", "Soy"].map((kind) => `Test ${kind} sauce`);
+  const { api } = fakeHost({ moreCategories: [...others, "Sauce"] });
+  show(api, "en", MILK);
+  await user.click(await screen.findByRole("button", { name: "Add a category above Test Milk 1 L" }));
+  await user.type(screen.getByLabelText("Add to a category"), "sauce");
+  const results = within(await screen.findByRole("list")).getAllByRole("button");
+  expect(results[0]?.textContent).toBe("Sauce");
+  expect(results[1]?.textContent).toBe("Test Apple sauce");
 });
 
 test("a category's plus underneath adds a food inside it: an existing one, or a new product with its size", async () => {

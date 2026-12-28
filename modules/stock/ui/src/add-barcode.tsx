@@ -8,7 +8,7 @@ import { useId, useMemo, useState } from "react";
 import { CatalogError } from "@gramstock/catalog-contract/errors";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { FoodId } from "@gramstock/shared/ids";
-import { foldText } from "@gramstock/shared/text";
+import { exactFirst, foldText } from "@gramstock/shared/text";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@gramstock/ui/components/dialog";
@@ -81,7 +81,7 @@ export function AddBarcodeDialog(props: AddBarcodeProps) {
   const attach = useMutation(api.catalog.setBarcode.mutationOptions({ onSuccess: async () => { await queryClient.invalidateQueries(); props.onAttached(); } }));
   // The box shows the chosen product's label: that is not something to search for, so the whole list is offered again.
   const wanted = chosen === null ? foldText(text.trim()) : "";
-  const matches = products.filter((product) => product.search.includes(wanted));
+  const matches = exactFirst(products.filter((product) => product.search.includes(wanted)), wanted, (product) => [product.name, product.label]);
   const current = Math.min(active, matches.length - 1);
   const optionId = (index: number) => `${id}-option-${String(index)}`;
   const choose = (product: Choice) => {

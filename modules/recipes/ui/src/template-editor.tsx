@@ -192,7 +192,7 @@ function Editor(props: TemplateEditorProps & { t: RecipesMessages; original: Tem
 
   const byName = new Intl.Collator(locale);
   const choices = (listed.data ?? [])
-    .map((view): FoodChoice => ({ food: { kind: "existing", id: view.food.id }, kind: isDish(view) ? "recipe" : view.kind, label: labelOf(view) }))
+    .map((view): FoodChoice => ({ food: { kind: "existing", id: view.food.id }, kind: isDish(view) ? "recipe" : view.kind, label: labelOf(view), name: view.food.name }))
     .sort((a, b) => byName.compare(a.label, b.label));
 
   const read = readTemplate(draft, archived);

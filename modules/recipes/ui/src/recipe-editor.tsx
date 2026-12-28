@@ -148,10 +148,10 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
 
   const choices: FoodChoice[] = [
     // A category typed for one line can be chosen on the next.
-    ...newFoods(draft).filter((food) => !views.has(food.id)).map((food): FoodChoice => ({ food, kind: "category", label: food.name })),
+    ...newFoods(draft).filter((food) => !views.has(food.id)).map((food): FoodChoice => ({ food, kind: "category", label: food.name, name: food.name })),
     ...(listed.data ?? [])
       .filter((view) => view.food.id !== dishId)
-      .map((view): FoodChoice => ({ food: { kind: "existing", id: view.food.id }, kind: view.kind, label: labelOf(view) })),
+      .map((view): FoodChoice => ({ food: { kind: "existing", id: view.food.id }, kind: view.kind, label: labelOf(view), name: view.food.name })),
   ];
 
   // E9a: pasted lines can wait for their food and amount.
