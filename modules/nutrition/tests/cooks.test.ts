@@ -95,3 +95,11 @@ test("a batch cooked while nobody has nutrition on keeps its values too", async 
   const { id } = fixture.world.recipe("Test chili", [[fixture.world.food("Test beans"), 500]]);
   await fixture.nutrition.saveCook(fixture.home, { cook_id: newId(CookId), nutrition: await fixture.nutrition.prepareCook(fixture.home, { recipe_id: id }) });
 });
+
+test("a dish used in another recipe counts with its recipe's live values, whatever its batches kept", async () => {
+  const { fixture, beans, id, dish } = await kitchen();
+  await fixture.nutrition.saveCook(fixture.home, { cook_id: newId(CookId), nutrition: await fixture.nutrition.prepareCook(fixture.home, { recipe_id: id }) });
+  const outer = fixture.world.recipe("Test wrap", [[dish, 100]]);
+  await values(fixture, beans, { energy_kcal: 300 });
+  expect((await fixture.nutrition.getRecipeNutrition(fixture.home, { recipe_id: outer.id })).values.energy_kcal).toMatchObject({ range: { avg: 300 } });
+});
