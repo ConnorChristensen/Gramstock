@@ -4,6 +4,15 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-28: Each person spreads their day over the meals, and a meal can be skipped
+- **Decision:** a person may set a share of their day for each meal slot, and automatic portions follow it. Skipping a meal means eating it without logging it: the meal takes its share of every target of that day, in the portions, the day's marks and the week. A slot merely left empty holds nothing back. With no shares set, portions are worked out as without them, and a skip counts as an equal part of the day.
+- **Alternatives:** (1) no skipping: leave the slot empty. (2) Guess or ask what the skipped meal held. (3) Hold back the share of every empty slot. (4) Follow the shares exactly. (5) One set of shares for the household.
+- **Why:** someone who eats out would otherwise be told to eat the whole day in their other meals. What a takeaway holds is unknown, and unknown is never guessed. An empty slot may well mean nothing is eaten then, so only the person can say it is eaten elsewhere. Fixed shares would leave little room to balance protein, carbs and fat, which are what the day is judged on. People in one household spread their days differently.
+- **Given up:** shares are the same every day of the week. A day with a skipped meal is judged on less than the whole day, and the guideline's flags leave it out. A half-planned day has bigger portions until it is filled in or skipped.
+- **Affects:** F2a, F3, F3a, F6, F6a, F7, F10, I1; `planner_slot_share`, `planner_skip`, `nutrition_snapshot_person`. Supersedes, in [how automatic portions are worked out](#2026-12-26-how-automatic-portions-are-worked-out-its-turning-down-shares-per-slot-is-superseded-by-meal-shares), the turning down of shares per slot.
+
+---
+
 ## 2026-12-28: Choices made while building automatic portions on screen, not yet confirmed
 - **A portion that can't be automatic** (no nutrition, no energy target, a single food) starts as the usual portion, under that name. A meal already holding an automatic portion that can't be worked out any more keeps its grams, with no label.
 - **"Set by you"** shows only where there is something to go back to: "Back to automatic", or "Back to usual" for a person with a usual portion.
@@ -80,7 +89,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Given up:** someone who wants a day's exact figures can't see them in the app, nor why a day is marked off beyond its direction. Anyone can still work out a meal's energy from its grams and the recipe's nutrition per 100 g: this is a nudge, not a lock.
 - **Affects:** PRD sections 3 and 4; F6, F6a, F7, F10, F11, H1. Where earlier decisions speak of what a day's total or flag shows, the week shows it.
 
-## 2026-12-26: How automatic portions are worked out
+## 2026-12-26: How automatic portions are worked out (its turning down shares per slot is superseded by meal shares)
 - **Decision:** for one person and one day, the portions of the recipe meals still to be cooked, and of leftovers from a batch still to be cooked, are chosen together so that the day comes as close as it can to their targets for kcal, protein, carbs and fat. Closeness is the sum of the squared relative misses, kcal counting four times; only targets count, so no minimum or limit changes a portion. A small pull towards an equal share of the energy settles what the targets leave open. The result is rounded to 10 g, and is 10 g when the fixed meals already reach the energy target. It needs an energy target. A single food, leftovers of a cooked batch, and anything cooked, eaten or typed count as fixed.
 - **Alternatives:** (1) one factor for all meals, aimed at the energy target alone. (2) A share of the day per meal slot, set by the household. (3) Sizing single foods too.
 - **Why:** one factor ignores protein, carbs and fat, which F3 names. Shares per slot are a setting nobody asked for. People choose the size of an apple by the apple, and what is left of a cooked batch is what it is. With one meal planned it gives the one huge portion F3 wants.

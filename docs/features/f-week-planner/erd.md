@@ -7,6 +7,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Three kinds of entry:** cook a recipe (a new batch), eat from an earlier planned batch (F5), or eat a food (a product, a category, or leftovers already in stock). A batch's size is computed: its portions, plus the extra or the portions of the later entries that eat from it, whichever is more (F4).
 - **A meal's dishes are rows of their own.** Each dish has its recipe and its cook, and each portion says which dish it is of. A cook entry holds one dish for now: people who eat different bowls have separate meals ([decision](../../decisions/nutrition-and-planning.md#2026-12-24-people-who-eat-different-bowls-have-separate-meals)). The rows leave room for one meal of several.
 - **Portions remember where they came from:** typed by hand (locked), automatic, or the person's default (members without nutrition). Automatic portions are worked out when the plan is read, so they follow the recipes, the stock and the targets; the stored grams are what they last were when the meal was saved, used when the day can't be balanced or nutrition isn't installed ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-automatic-portions-are-worked-out-when-the-plan-is-read)). Cooking, eating and the end of the day store the grams of that moment. Locked portions never change.
+- **Skips and meal shares are the planner's,** since meal slots are. Nutrition knows nothing of slots: the planner turns them into the share of the day each person skips, the number of meals skipped, and each meal's share of the day ([F3a](prd.md#f3a-meal-shares)).
 - **Snapshots belong to nutrition.** When a household's day ends (in its time zone), the planner sends each of that day's entries with who ate how many grams, and nutrition saves **each dish's nutrition per 100 g** plus the grams of **each person with nutrition on**. Past days are read from snapshots, never recalculated.
 - **Exact daily values stay in the backend's answers.** A person's day follows exactly from the snapshot (grams × values per 100 g), and `totals` returns it per day. The UI shows a day's marks only and the figures per week (F6), so showing them later needs no change to storage or contract ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-a-day-shows-rough-marks-the-week-shows-the-numbers)).
 - **Weights only.** Everything the plan and its snapshots store is a weight in grams (or ml for a liquid food). There are no portion counts anywhere.
@@ -24,6 +25,11 @@ erDiagram
   recipes_cook |o..o| planner_dish : "cooked as"
   identity_person ||..o{ planner_portion : "for"
   identity_person ||..o| planner_person_settings : "settings"
+  planner_slot ||--o{ planner_slot_share : "share of"
+  identity_person ||..o{ planner_slot_share : "sets"
+  planner_slot ||--o{ planner_skip : "skipped in"
+  identity_person ||..o{ planner_skip : "skips"
+  nutrition_snapshot_day ||--o{ nutrition_snapshot_person : "skipped"
   identity_household ||..o| planner_household_settings : "settings"
   identity_household ||..o| nutrition_household_settings : "settings"
   planner_entry ||..o| nutrition_snapshot_dish : "frozen as"
@@ -94,6 +100,24 @@ A `cook` entry has dishes; a `from_batch` entry has `batch_dish_id` and a `food`
 
 Automatic portions are rounded to 10 g for everyone (F3), so the step isn't a setting.
 
+### planner_slot_share
+F3a: what share of their day a person gives each slot. A person's rows are saved as a whole and add up to 100; none means no shares. A removed slot's row stays and doesn't count, so the others are scaled when read.
+| Field | Type | Notes |
+|---|---|---|
+| person_id | ref → identity.person | primary key with `slot_id` |
+| slot_id | id → planner_slot | |
+| percent | int | 0 to 100 |
+
+### planner_skip
+F2a: a meal a person eats but doesn't log.
+| Field | Type | Notes |
+|---|---|---|
+| date | date | primary key with `slot_id` and `person_id` |
+| slot_id | id → planner_slot | |
+| person_id | ref → identity.person | |
+
+A person with a portion in a slot of a day has no skip there. Every write that adds a portion deletes the skip in the same transaction.
+
 ## nutrition tables
 Saved when a household's day ends (F10). Per dish: its nutrition per 100 g (per 100 ml for a food in ml). Per person: grams eaten. A person's day = Σ grams ÷ 100 × the dish's values.
 
@@ -111,6 +135,15 @@ The first day saved is the earliest `tracking_since` in the household ([I](../i-
 | date | date | primary key; makes the day-end workflow repeat-safe |
 | guideline_version | text | the built-in guideline's version in force that day, so past flags stay as they were (F7, F10) |
 | saved_at | timestamp | |
+
+### nutrition_snapshot_person
+What a person skipped of a saved day (F2a, F10).
+| Field | Type | Notes |
+|---|---|---|
+| date | date | → `nutrition_snapshot_day`; primary key with `person_id` |
+| person_id | ref → identity.person | |
+| skipped_share | decimal | 0 to 1, as their shares were that day |
+| skipped_meals | int | |
 
 ### nutrition_snapshot_dish
 One row per plan entry of the day.
@@ -159,9 +192,9 @@ Only people with nutrition on when the day is saved (A4).
 ## Calls between planner and nutrition
 | Call | Notes |
 |---|---|
-| `nutrition.auto_portions(days: person, date, meals to size, what is fixed)` → grams per meal, or why the day can't be balanced | F3: averages for ranges, no limits, rounded to 10 g; the planner asks when it reads the plan, and for a meal being added or changed (`preview_portions`), and never on its own |
-| `nutrition.totals(days: person, date, entries with grams)` → per day: each nutrient's exact min/avg/max, or "at least" with the entries missing it, and the target marks; for the week: totals, target checks, guideline flags, accuracy notes | F6, F6a, F7, F11; computed live for today and the future; a day's figures are in the answer but not on screen |
-| `nutrition.snapshot(date, entries with who ate how many grams)` | F10; run by the host's day-end workflow once the household's day has ended. Repeat-safe: a day already in `nutrition_snapshot_day` is left as it is |
+| `nutrition.auto_portions(days: person, date, skipped share, meals to size with their share, what is fixed)` → grams per meal, or why the day can't be balanced | F3: averages for ranges, no limits, rounded to 10 g; the planner asks when it reads the plan, and for a meal being added or changed (`preview_portions`), and never on its own |
+| `nutrition.totals(days: person, date, skipped share and meals, entries with grams)` → per day: each nutrient's exact min/avg/max, or "at least" with the entries missing it, and the target marks; for the week: totals, target checks, guideline flags, accuracy notes | F6, F6a, F7, F11; computed live for today and the future; a day's figures are in the answer but not on screen |
+| `nutrition.snapshot(date, entries with who ate how many grams, and what each person skipped)` | F10; run by the host's day-end workflow once the household's day has ended. Repeat-safe: a day already in `nutrition_snapshot_day` is left as it is |
 | `nutrition.correct_snapshot(date, entries)` | F10a, and F10's forgotten meals; the host's workflow sends corrected grams, eaters, and added or removed entries. Added entries are valued at that moment; existing dishes' values never change |
 
 For past days, totals read the snapshots. For a week that spans past and future, the planner asks for both and answers with one week, so a screen makes one call.
@@ -172,5 +205,5 @@ For past days, totals read the snapshots. For a week that spans past and future,
 - **Week stock check** (F9): walk the week's entries in date and slot order, subtracting each one's needs from stock's `available` amounts. It is a read of the recipes module (`check_meals`), which already knows how a batch expands into foods, sub-recipes included (E5, E8).
 
 ## Events
-- `planner.day.changed` (subject: the date): an entry of the day was added, changed or removed.
-- `planner.settings.changed`: meal slots, week start or a usual portion.
+- `planner.day.changed` (subject: the date): an entry of the day was added, changed or removed, or a meal skipped or unskipped.
+- `planner.settings.changed`: meal slots, week start, a usual portion or someone's meal shares.
