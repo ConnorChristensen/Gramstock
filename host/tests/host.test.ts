@@ -156,8 +156,8 @@ test("the registry lists the modules, at the contract version and migrations the
     { module: "catalog", contract_version: "0.15.0", schema_version: 10 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "nutrition", contract_version: "0.7.0", schema_version: 2 },
-    { module: "planner", contract_version: "0.11.0", schema_version: 3 },
-    { module: "recipes", contract_version: "0.19.0", schema_version: 11 },
+    { module: "planner", contract_version: "0.12.0", schema_version: 3 },
+    { module: "recipes", contract_version: "0.20.0", schema_version: 12 },
     { module: "stock", contract_version: "0.15.0", schema_version: 9 },
   ]);
 });
@@ -192,6 +192,7 @@ test("a recipe over HTTP: its dish is in the food list and only the recipe renam
     id,
     output_food_id: dish,
     name: "Test Chili",
+    type: "main",
     steps: [{ id: step, text: "Simmer" }],
     ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: rice, amount: 400.5 }],
   };
@@ -236,7 +237,7 @@ test("a template over HTTP, on the real catalog: made, saved, a food of it delet
   const id = newId(RecipeTemplateId);
   const rice = { id: newId(RecipeTemplatePartId), name: "Rice", min_count: 1, max_count: 1, rows: [{ food_id: rices, amount_each: 80, ticked: [basmati] }] };
   const garnish = { id: newId(RecipeTemplatePartId), name: "Garnish", min_count: 0, max_count: 1, rows: [{ food_id: soy, amount_each: 5 }, { food_id: eggs, amount_each: 60 }] };
-  const input = { id, name: "Test Rice Bowl", parts: [rice, garnish] };
+  const input = { id, name: "Test Rice Bowl", type: "main", parts: [rice, garnish] };
   const Template = z.object({ template: z.object({ updated_at: z.string() }) });
 
   const made = await call(app, "POST", "/recipes/templates", input);
@@ -268,7 +269,7 @@ test("a loop made by a later change to a category is named over HTTP", async () 
   const sauces = newId(FoodId);
   await call(app, "POST", "/catalog/foods", { kind: "category", id: sauces, name: "Test Sauces", measure: "g" });
   const [id, dish, step] = [newId(RecipeId), newId(FoodId), newId(RecipeStepId)];
-  const made = await call(app, "POST", "/recipes", { id, output_food_id: dish, name: "Test Sauce", steps: [{ id: step, text: "Stir" }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: sauces, amount: 100 }] });
+  const made = await call(app, "POST", "/recipes", { id, output_food_id: dish, name: "Test Sauce", type: "main", steps: [{ id: step, text: "Stir" }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: sauces, amount: 100 }] });
   expect(made.json).toMatchObject({ loop: null });
   expect((await call(app, "PUT", `/catalog/categories/${sauces}/members/${dish}`)).status).toBe(200);
   expect((await call(app, "GET", `/recipes/${id}`)).json).toMatchObject({ loop: [{ recipe_id: id, food_id: sauces }] });
@@ -298,7 +299,7 @@ test("E8: what is in stock decides what can be cooked, over HTTP", async () => {
   await call(app, "PUT", `/catalog/categories/${beans}/members/${kidney}`);
   const [id, step] = [newId(RecipeId), newId(RecipeStepId)];
   const line = (food: FoodId, amount: number) => ({ id: newId(RecipeIngredientId), step_id: step, food_id: food, amount });
-  await call(app, "POST", "/recipes", { id, output_food_id: newId(FoodId), name: "Test Bowl", steps: [{ id: step, text: "Mix" }], ingredients: [line(rice, 200), line(beans, 300)] });
+  await call(app, "POST", "/recipes", { id, output_food_id: newId(FoodId), name: "Test Bowl", type: "main", steps: [{ id: step, text: "Mix" }], ingredients: [line(rice, 200), line(beans, 300)] });
   await call(app, "PUT", `/stock/foods/${kidney}/shelf-life`, { expected_updated_at: null, pick: { kind: "ask", date_type: "best_before" } });
   expect((await call(app, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: kidney, date: "2030-01-01" })).status).toBe(200);
 
@@ -322,7 +323,7 @@ test("what stock has for a template, over HTTP: the multiplier is read from the 
   for (const date of ["2020-01-15", "2099-01-15"]) {
     expect((await call(app, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: rice, date })).status).toBe(200);
   }
-  expect((await call(app, "POST", "/recipes/templates", { id, name: "Test Bowl", parts: [{ id: part, name: "Rice", min_count: 1, max_count: 1, rows: [{ food_id: rice, amount_each: 80 }] }] })).status).toBe(200);
+  expect((await call(app, "POST", "/recipes/templates", { id, name: "Test Bowl", type: "main", parts: [{ id: part, name: "Rice", min_count: 1, max_count: 1, rows: [{ food_id: rice, amount_each: 80 }] }] })).status).toBe(200);
 
   const once = await call(app, "GET", `/recipes/templates/${id}/stock`);
   const food = { food_id: rice, need: 80, in_stock: 100, frozen: 0, relies_on: "fresh", date: "2099-01-15", past: null, missing: [], expired: { amount: 100, date: "2020-01-15" } };

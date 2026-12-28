@@ -320,6 +320,7 @@ function recordOf(bowl: { recipe_id: RecipeId; output_food_id: FoodId; template_
     output_food_id: bowl.output_food_id,
     from_template_id: bowl.template_id,
     name: bowl.name,
+    type: null,
     no_cooking: true,
     finished_weight_g: null,
     finished_weight_set_at: null,

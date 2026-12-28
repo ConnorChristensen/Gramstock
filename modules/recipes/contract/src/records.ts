@@ -31,6 +31,10 @@ export type StepText = z.infer<typeof StepText>;
 export const IngredientNote = typedText(200).brand<"IngredientNote">();
 export type IngredientNote = z.infer<typeof IngredientNote>;
 
+/** E1: what kind of dish a recipe or template is, which the list shows and filters by. */
+export const RecipeType = z.enum(["main", "side", "snack", "ingredient"]);
+export type RecipeType = z.infer<typeof RecipeType>;
+
 /** recipes_recipe */
 export const RecipeRecord = z.object({
   id: RecipeId,
@@ -39,6 +43,8 @@ export const RecipeRecord = z.object({
   /** F14: set on the recipe made for one meal from a template. It isn't listed, and is deleted with its meal. */
   from_template_id: RecipeTemplateId.nullable(),
   name: RecipeName,
+  /** Null until it is first saved with one: a pasted recipe, the recipe of a meal (F14), or one from before types. */
+  type: RecipeType.nullable(),
   /** E3: the finished weight is always the sum of the ingredients. */
   no_cooking: z.boolean(),
   /** E2: what the household weighed, or null while it is estimated from the ingredients. */
@@ -110,6 +116,8 @@ export type AmountEach = z.infer<typeof AmountEach>;
 export const TemplateRecord = z.object({
   id: RecipeTemplateId,
   name: TemplateName,
+  /** Null for one from before types, until its next save. */
+  type: RecipeType.nullable(),
   /** Set when deleted (ERD rule 6.3): the template stays readable but leaves the list. */
   archived_at: Timestamp.nullable(),
   created_at: Timestamp,

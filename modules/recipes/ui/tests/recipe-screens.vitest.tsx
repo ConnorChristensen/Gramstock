@@ -51,7 +51,7 @@ function food(id: string, name: string, options: { dish?: boolean; archived?: bo
 const FOODS = [food(ONIONS, "Test Onions"), food(BEANS, "Test Beans"), food(SAUCE_DISH, "Test Sauce", { dish: true }), food(CHILI_DISH, "Test Chili", { dish: true }), food(GONE, "Test Gone", { archived: true })];
 
 function recipe(id: string, dish: string, name: string) {
-  return { id, output_food_id: dish, from_template_id: null, name, no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, archived_at: null, created_at: VERSION, updated_at: VERSION };
+  return { id, output_food_id: dish, from_template_id: null, name, type: id === CHILI ? "main" : "ingredient", no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, archived_at: null, created_at: VERSION, updated_at: VERSION };
 }
 const step = (id: number, position: number, text: string) => ({ id: uuid(id), recipe_id: CHILI, position, text, created_at: VERSION, updated_at: VERSION });
 const line = (id: number, stepId: number, position: number, foodId: string, amount: number) => ({ id: uuid(id), recipe_id: CHILI, step_id: uuid(stepId), position, food_id: foodId, amount, optional: false, note: null, original_text: null, created_at: VERSION, updated_at: VERSION });
@@ -136,7 +136,7 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
         case "getRecipe":
           return Promise.resolve(structuredClone(options.open === "sauce" ? { ...chili, recipe: recipe(SAUCE, SAUCE_DISH, "Test Sauce"), steps: [], ingredients: [] } : chili));
         case "listTemplates":
-          return Promise.resolve(options.templates === true ? [{ template: { id: uuid(50), name: "Test Bowl", archived_at: null, created_at: VERSION, updated_at: VERSION }, parts: BOWL_PARTS, deleted_food_ids: [], moved_foods: [], last_cooked_at: options.cooked ?? null }] : []);
+          return Promise.resolve(options.templates === true ? [{ template: { id: uuid(50), name: "Test Bowl", type: null, archived_at: null, created_at: VERSION, updated_at: VERSION }, parts: BOWL_PARTS, deleted_food_ids: [], moved_foods: [], last_cooked_at: options.cooked ?? null }] : []);
         case "listRecipes":
           return Promise.resolve([
             { recipe: chili.recipe, finished: chili.finished, loop: null, food_ids: [ONIONS, SAUCE_DISH], last_cook: null },
@@ -203,6 +203,22 @@ test("E8: with stock the list says what is missing and filters to what is cookab
   expect(screen.queryByRole("link", { name: "Test Chili" })).toBeNull();
   await user.click(screen.getByRole("button", { name: /^All ?2$/u }));
   expect(screen.getByRole("link", { name: "Test Chili" })).toBeTruthy();
+});
+
+test("E1, E8: the list shows each type and filters by it, counted within the other filter", async () => {
+  const user = userEvent.setup();
+  show(fakeHost({ stock: true, templates: true }).api, <RecipeList locale="en" />);
+  const chili = await screen.findByRole("row", { name: /Test Chili/u });
+  expect(within(chili).getAllByText("Main").length).toBeGreaterThan(0);
+  // A template from before types says it has none, and only "All types" holds it.
+  expect(within(screen.getByRole("row", { name: /Test Bowl/u })).getAllByText("No type").length).toBeGreaterThan(0);
+  expect(screen.getByRole("button", { name: /^All types ?3$/u }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: /^Snack ?0$/u })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /^Ingredient ?1$/u }));
+  expect(screen.getAllByRole("row").slice(1).map((row) => within(row).getByRole("link").textContent)).toEqual([expect.stringContaining("Test Sauce")]);
+  expect(screen.getByRole("button", { name: /^All ?1$/u })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /^Cookable now ?1$/u }));
+  expect(screen.getByRole("button", { name: /^Main ?0$/u })).toBeTruthy();
 });
 
 test("E12: templates are listed with the recipes by name, marked, and open their editor", async () => {
@@ -409,12 +425,14 @@ test("a new recipe says what is missing only once Save is pressed, then saves a 
   const save = await screen.findByRole("button", { name: "Save" });
   expect(screen.queryByRole("alert")).toBeNull();
   await user.click(save);
-  expect(screen.getByRole("alert").textContent).toContain("2 things to put right before you can save");
+  expect(screen.getByRole("alert").textContent).toContain("3 things to put right before you can save");
+  expect(screen.getByRole("alert").textContent).toContain("Type: choose a type.");
   expect(screen.getByRole("alert").textContent).toContain("Step 1: write what to do.");
   expect(save).toHaveProperty("disabled", true);
-  expect(screen.getByText("Can't save yet: 2 things to put right.")).toBeTruthy();
+  expect(screen.getByText("Can't save yet: 3 things to put right.")).toBeTruthy();
 
   await user.type(screen.getByRole("textbox", { name: /^Name/u }), "Test Stew");
+  await user.click(screen.getByRole("button", { name: "Snack" }));
   await user.type(screen.getByRole("textbox", { name: "Instructions for step 1" }), "Boil.");
   await user.type(screen.getByRole("combobox", { name: "Food" }), "Test Lentils");
   await user.click(screen.getByRole("option", { name: "Create the category “Test Lentils”" }));
@@ -425,7 +443,7 @@ test("a new recipe says what is missing only once Save is pressed, then saves a 
   await waitFor(() => { expect(saved).toHaveLength(1); });
   const [category, made] = host.writes();
   expect(category).toMatchObject({ path: "createFood", input: { kind: "category", name: "Test Lentils", measure: "ml" } });
-  expect(made).toMatchObject({ path: "createRecipe", input: { name: "Test Stew", steps: [{ text: "Boil." }], ingredients: [{ food_id: category?.input["id"], amount: 250 }] } });
+  expect(made).toMatchObject({ path: "createRecipe", input: { name: "Test Stew", type: "snack", steps: [{ text: "Boil." }], ingredients: [{ food_id: category?.input["id"], amount: 250 }] } });
 });
 
 test("the picker offers foods and dishes, not the recipe's own, and buttons move steps and lines", async () => {

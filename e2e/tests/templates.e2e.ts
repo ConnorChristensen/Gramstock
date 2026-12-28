@@ -37,6 +37,7 @@ test("writes a template of groups, reloads it, changes it and deletes it", async
   await page.goto("/recipes");
   await page.getByRole("link", { name: t("new_template") }).click();
   await page.getByRole("textbox", { name: t("name_label") }).first().fill(name);
+  await page.getByRole("button", { name: t("type_snack"), exact: true }).click();
   const save = page.getByRole("button", { name: t("save"), exact: true });
   await expect(save).toBeDisabled();
   await expect(page.getByText(t("bar_new_group"))).toBeVisible();
@@ -73,6 +74,13 @@ test("writes a template of groups, reloads it, changes it and deletes it", async
   await expect(heading).toBeVisible();
   await expect(page).toHaveURL(/\/recipes\/templates\/[0-9a-f-]+$/u);
   await page.goto("/recipes");
+  // The list filters by type, each with how many it holds.
+  const type = (label: string) => page.getByRole("button", { name: new RegExp(`^${label.replace(/[[\]().*+?^$|\\{}]/gu, "\\$&")} ?[0-9]`, "u") });
+  await type(t("type_side")).click();
+  await expect(page.getByRole("link", { name: new RegExp(name) })).toHaveCount(0);
+  await type(t("type_snack")).click();
+  await expect(page.getByRole("link", { name: new RegExp(name) })).toBeVisible();
+  await fits(page);
   await page.getByRole("link", { name: new RegExp(name) }).click();
   await expect(heading).toBeVisible();
   const edit = page.getByRole("link", { name: t("edit"), exact: true });

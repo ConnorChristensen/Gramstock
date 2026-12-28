@@ -52,7 +52,7 @@ export class World {
 
   recipe(name: string): RecipeId {
     const id = newId(RecipeId);
-    this.recipes.set(id, RecipeRecord.parse({ id, output_food_id: newId(FoodId), from_template_id: null, name, no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, original_ingredients: null, original_steps: null, unconverted: false, archived_at: null, created_at: STAMP, updated_at: STAMP }));
+    this.recipes.set(id, RecipeRecord.parse({ id, output_food_id: newId(FoodId), from_template_id: null, name, type: null, no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, original_ingredients: null, original_steps: null, unconverted: false, archived_at: null, created_at: STAMP, updated_at: STAMP }));
     return id;
   }
 
@@ -91,7 +91,7 @@ export class World {
       if (this.refuse) {
         return Promise.reject(new RecipesFailure({ code: "template_archived", template_id: RecipeTemplateId.parse(input.template_id) }));
       }
-      return Promise.resolve({ template: TemplateRecord.parse({ id: input.template_id, name: "Test Bowl", archived_at: null, created_at: STAMP, updated_at: STAMP }), parts: [] });
+      return Promise.resolve({ template: TemplateRecord.parse({ id: input.template_id, name: "Test Bowl", type: null, archived_at: null, created_at: STAMP, updated_at: STAMP }), parts: [] });
     },
     prepareBowl: (_context, input) =>
       Promise.resolve({

@@ -7,6 +7,7 @@ import { Check, CircleAlert, ClipboardPaste, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { RecipeSummaryWire } from "@gramstock/recipes-contract/wire";
 import type { TemplateView } from "@gramstock/recipes-contract/inputs";
+import type { RecipeType } from "@gramstock/recipes-contract/records";
 import type { FoodId, RecipeId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { foldText } from "@gramstock/shared/text";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
@@ -20,6 +21,7 @@ import { partName, useFoodName } from "./foods.ts";
 import { amountText, namesText } from "./format.ts";
 import { lastCookedCell } from "./last-cooked.ts";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
+import { RECIPE_TYPES, TYPE_LABELS } from "./type-field.tsx";
 
 const PAGE = "mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:p-6";
 
@@ -52,24 +54,30 @@ export function RecipeList(props: { locale: Locale }) {
   const names = useMemo(() => new Map<FoodId, string>((foods.data ?? []).map((view) => [view.food.id, nameOf(view)])), [foods.data, nameOf]);
   const [search, setSearch] = useState("");
   const [onlyCookable, setOnlyCookable] = useState(false);
+  const [type, setType] = useState<RecipeType | null>(null);
   const wanted = foldText(search.trim());
   const isCookable = (id: RecipeId) => stock?.get(id)?.length === 0;
   const isFillable = (id: RecipeTemplateId) => bowls.get(id)?.length === 0;
   const filtering = onlyCookable && stock !== null;
   const found = (texts: readonly string[]) => wanted === "" || texts.some((text) => foldText(text).includes(wanted));
   const byName = new Intl.Collator(props.locale);
-  const total = (recipes.data?.length ?? 0) + (templates.data?.length ?? 0);
-  const shown: Entry[] = [
-    ...(recipes.data ?? [])
-      .filter((summary) => (!filtering || isCookable(summary.recipe.id)) && found([summary.recipe.name, ...summary.food_ids.map((id) => names.get(id) ?? "")]))
-      .map((summary): Entry => ({ kind: "recipe", name: summary.recipe.name, summary })),
-    ...(templates.data ?? [])
-      .filter((view) => (!filtering || isFillable(view.template.id)) && found([view.template.name, ...view.parts.flatMap((part) => [partName(part, names), ...foodsOf(part).map((food) => names.get(food) ?? "")])]))
-      .map((view): Entry => ({ kind: "template", name: view.template.name, view })),
-  ].sort((a, b) => byName.compare(a.name, b.name));
+  const entries: Entry[] = [
+    ...(recipes.data ?? []).map((summary): Entry => ({ kind: "recipe", name: summary.recipe.name, type: summary.recipe.type, summary })),
+    ...(templates.data ?? []).map((view): Entry => ({ kind: "template", name: view.template.name, type: view.template.type, view })),
+  ];
+  const canBeMade = (entry: Entry) => (entry.kind === "recipe" ? isCookable(entry.summary.recipe.id) : isFillable(entry.view.template.id));
+  const wordsOf = (entry: Entry): string[] =>
+    entry.kind === "recipe"
+      ? [entry.name, ...entry.summary.food_ids.map((id) => names.get(id) ?? "")]
+      : [entry.name, ...entry.view.parts.flatMap((part) => [partName(part, names), ...foodsOf(part).map((food) => names.get(food) ?? "")])];
+  // Each row of filters counts within what the other one shows; neither counts the search.
+  const ofType = type === null ? entries : entries.filter((entry) => entry.type === type);
+  const ofStock = filtering ? entries.filter(canBeMade) : entries;
+  const shown = ofStock.filter((entry) => (type === null || entry.type === type) && found(wordsOf(entry))).sort((a, b) => byName.compare(a.name, b.name));
   const clear = () => {
     setSearch("");
     setOnlyCookable(false);
+    setType(null);
   };
   return (
     <section className={PAGE}>
@@ -108,7 +116,7 @@ export function RecipeList(props: { locale: Locale }) {
           <span className="sr-only">{t("loading")}</span>
           {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-11 w-full" />)}
         </div>
-      ) : total === 0 ? (
+      ) : entries.length === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
@@ -120,17 +128,24 @@ export function RecipeList(props: { locale: Locale }) {
         </Empty>
       ) : (
         <>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
             <div className="relative w-full max-w-sm">
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input type="search" className="h-11 ps-9" aria-label={t("search_label")} placeholder={t("search_label")} value={search} onChange={(event) => { setSearch(event.target.value); }} />
             </div>
             {stock === null ? null : (
               <div role="group" aria-label={t("filter_label")} className="flex flex-wrap gap-2">
-                <Filter label={t("filter_all")} count={total} locale={props.locale} on={!onlyCookable} choose={() => { setOnlyCookable(false); }} />
-                <Filter label={t("filter_cookable")} count={recipes.data.filter((summary) => isCookable(summary.recipe.id)).length + templates.data.filter((view) => isFillable(view.template.id)).length} locale={props.locale} on={onlyCookable} choose={() => { setOnlyCookable(true); }} />
+                <Filter label={t("filter_all")} count={ofType.length} locale={props.locale} on={!onlyCookable} choose={() => { setOnlyCookable(false); }} />
+                <Filter label={t("filter_cookable")} count={ofType.filter(canBeMade).length} locale={props.locale} on={onlyCookable} choose={() => { setOnlyCookable(true); }} />
               </div>
             )}
+            {/* On a phone the types are one row that scrolls sideways. */}
+            <div role="group" aria-label={t("column_type")} className="flex max-w-full gap-2 overflow-x-auto p-0.5 *:shrink-0 sm:flex-wrap">
+              <Filter label={t("filter_all_types")} count={ofStock.length} locale={props.locale} on={type === null} choose={() => { setType(null); }} />
+              {RECIPE_TYPES.map((each) => (
+                <Filter key={each} label={t(TYPE_LABELS[each])} count={ofStock.filter((entry) => entry.type === each).length} locale={props.locale} on={type === each} choose={() => { setType(each); }} />
+              ))}
+            </div>
           </div>
           {cookable.isError && cookable.data === undefined ? (
             <div className="flex flex-col gap-2">
@@ -144,7 +159,7 @@ export function RecipeList(props: { locale: Locale }) {
             <Empty className="border border-dashed">
               <EmptyHeader>
                 <EmptyTitle>{t("nothing_matches")}</EmptyTitle>
-                <EmptyDescription>{t(stock === null ? "nothing_matches_body" : "nothing_matches_filtered_body")}</EmptyDescription>
+                <EmptyDescription>{t("nothing_matches_filtered_body")}</EmptyDescription>
               </EmptyHeader>
               <Button type="button" variant="outline" className="h-11 px-4" onClick={clear}>{t("clear_search")}</Button>
             </Empty>
@@ -153,6 +168,7 @@ export function RecipeList(props: { locale: Locale }) {
               <thead>
                 <tr>
                   <th scope="col" className="border-b px-2 py-2.5 text-start font-medium sm:px-4">{t("column_recipe")}</th>
+                  <th scope="col" className="hidden border-b px-2 py-2.5 text-start font-medium sm:table-cell sm:px-4">{t("column_type")}</th>
                   <th scope="col" className="border-b px-2 py-2.5 text-end font-medium sm:px-4">{t("column_weight")}</th>
                   <th scope="col" className="hidden border-b px-2 py-2.5 text-start font-medium sm:table-cell sm:px-4">{t("column_last_cooked")}</th>
                   {stock === null ? null : <th scope="col" className="border-b px-2 py-2.5 text-start font-medium sm:px-4">{t("column_stock")}</th>}
@@ -175,9 +191,20 @@ export function RecipeList(props: { locale: Locale }) {
   );
 }
 
-type Entry =
-  | { readonly kind: "recipe"; readonly name: string; readonly summary: RecipeSummaryWire }
-  | { readonly kind: "template"; readonly name: string; readonly view: TemplateView };
+type Entry = { readonly name: string; readonly type: RecipeType | null } & ({ readonly kind: "recipe"; readonly summary: RecipeSummaryWire } | { readonly kind: "template"; readonly view: TemplateView });
+
+function typeText(t: RecipesMessages, type: RecipeType | null): string {
+  return t(type === null ? "no_type" : TYPE_LABELS[type]);
+}
+
+/** On a phone the type is under the name; wider, it has a column. */
+function TypeUnderName(props: { t: RecipesMessages; type: RecipeType | null }) {
+  return <span className="block text-xs text-muted-foreground sm:hidden">{typeText(props.t, props.type)}</span>;
+}
+
+function TypeCell(props: { t: RecipesMessages; type: RecipeType | null }) {
+  return <td className="hidden border-b px-2 py-1 text-muted-foreground sm:table-cell sm:px-4">{typeText(props.t, props.type)}</td>;
+}
 
 /** A template was last cooked when a meal made from it was (F14). */
 function TemplateRow(props: { t: RecipesMessages; locale: Locale; view: TemplateView; stock: { readonly missing: readonly RecipeTemplatePartId[] | null } | null; names: ReadonlyMap<FoodId, string> }) {
@@ -190,7 +217,9 @@ function TemplateRow(props: { t: RecipesMessages; locale: Locale; view: Template
           <span className="break-words">{props.view.template.name}</span>
           <Badge variant="outline">{props.t("template_badge")}</Badge>
         </a>
+        <TypeUnderName t={props.t} type={props.view.template.type} />
       </td>
+      <TypeCell t={props.t} type={props.view.template.type} />
       <td className="border-b px-2 py-1 text-end sm:px-4">{props.t("per_person")}</td>
       <td className="hidden border-b px-2 py-1 whitespace-nowrap text-muted-foreground sm:table-cell sm:px-4">{lastCookedCell(props.t, props.view.last_cooked_at, props.locale)}</td>
       {props.stock === null ? null : (
@@ -254,7 +283,9 @@ function Row(props: { t: RecipesMessages; locale: Locale; summary: RecipeSummary
             </span>
           )}
         </a>
+        <TypeUnderName t={t} type={summary.recipe.type} />
       </td>
+      <TypeCell t={t} type={summary.recipe.type} />
       <td className="border-b px-2 py-1 text-end whitespace-nowrap sm:px-4">
         {weight === null ? <span className="text-muted-foreground">{t("no_weight")}</span> : amountText(weight, "g", props.locale)}
         {summary.finished.estimated ? <span className="block text-xs text-muted-foreground">{t("estimated")}</span> : null}

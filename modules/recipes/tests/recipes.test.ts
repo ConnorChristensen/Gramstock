@@ -16,6 +16,7 @@ test("a recipe is made with its dish, and read back with steps and ingredients i
     id: newId(RecipeId),
     output_food_id: newId(FoodId),
     name: "  Test Chili ",
+    type: "main" as const,
     steps: [{ id: fry, text: "Fry" }, { id: simmer, text: "Simmer" }],
     // Sent mixed up: a step's ingredients keep the order sent, and come back in step order.
     ingredients: [

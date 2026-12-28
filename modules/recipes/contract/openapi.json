@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.19.0"
+    "version": "0.20.0"
   },
   "servers": [
     {
@@ -1427,6 +1427,22 @@
                 "minLength": 1,
                 "maxLength": 200
               },
+              "type": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "main",
+                      "side",
+                      "snack",
+                      "ingredient"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "no_cooking": {
                 "type": "boolean"
               },
@@ -1501,6 +1517,7 @@
               "output_food_id",
               "from_template_id",
               "name",
+              "type",
               "no_cooking",
               "finished_weight_g",
               "finished_weight_set_at",
@@ -1846,6 +1863,15 @@
                   "name": {
                     "type": "string"
                   },
+                  "type": {
+                    "enum": [
+                      "main",
+                      "side",
+                      "snack",
+                      "ingredient"
+                    ],
+                    "type": "string"
+                  },
                   "no_cooking": {
                     "type": "boolean",
                     "default": false
@@ -1931,6 +1957,7 @@
                   "id",
                   "output_food_id",
                   "name",
+                  "type",
                   "steps",
                   "ingredients"
                 ]
@@ -2309,6 +2336,22 @@
                             "minLength": 1,
                             "maxLength": 200
                           },
+                          "type": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "main",
+                                  "side",
+                                  "snack",
+                                  "ingredient"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "no_cooking": {
                             "type": "boolean"
                           },
@@ -2383,6 +2426,7 @@
                           "output_food_id",
                           "from_template_id",
                           "name",
+                          "type",
                           "no_cooking",
                           "finished_weight_g",
                           "finished_weight_set_at",
@@ -3786,6 +3830,15 @@
                   "name": {
                     "type": "string"
                   },
+                  "type": {
+                    "enum": [
+                      "main",
+                      "side",
+                      "snack",
+                      "ingredient"
+                    ],
+                    "type": "string"
+                  },
                   "no_cooking": {
                     "type": "boolean",
                     "default": false
@@ -3884,6 +3937,7 @@
                 "required": [
                   "expected_updated_at",
                   "name",
+                  "type",
                   "steps",
                   "ingredients"
                 ]
@@ -6769,6 +6823,22 @@
                           "minLength": 1,
                           "maxLength": 200
                         },
+                        "type": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "main",
+                                "side",
+                                "snack",
+                                "ingredient"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "no_cooking": {
                           "type": "boolean"
                         },
@@ -6843,6 +6913,7 @@
                         "output_food_id",
                         "from_template_id",
                         "name",
+                        "type",
                         "no_cooking",
                         "finished_weight_g",
                         "finished_weight_set_at",
@@ -7201,6 +7272,15 @@
                   "name": {
                     "type": "string"
                   },
+                  "type": {
+                    "enum": [
+                      "main",
+                      "side",
+                      "snack",
+                      "ingredient"
+                    ],
+                    "type": "string"
+                  },
                   "parts": {
                     "type": "array",
                     "maxItems": 50,
@@ -7282,6 +7362,7 @@
                 "required": [
                   "id",
                   "name",
+                  "type",
                   "parts"
                 ]
               }
@@ -7308,6 +7389,22 @@
                           "minLength": 1,
                           "maxLength": 200
                         },
+                        "type": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "main",
+                                "side",
+                                "snack",
+                                "ingredient"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "archived_at": {
                           "anyOf": [
                             {
@@ -7331,6 +7428,7 @@
                       "required": [
                         "id",
                         "name",
+                        "type",
                         "archived_at",
                         "created_at",
                         "updated_at"
@@ -7856,6 +7954,22 @@
                             "minLength": 1,
                             "maxLength": 200
                           },
+                          "type": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "main",
+                                  "side",
+                                  "snack",
+                                  "ingredient"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "archived_at": {
                             "anyOf": [
                               {
@@ -7879,6 +7993,7 @@
                         "required": [
                           "id",
                           "name",
+                          "type",
                           "archived_at",
                           "created_at",
                           "updated_at"
@@ -8410,6 +8525,15 @@
                   "name": {
                     "type": "string"
                   },
+                  "type": {
+                    "enum": [
+                      "main",
+                      "side",
+                      "snack",
+                      "ingredient"
+                    ],
+                    "type": "string"
+                  },
                   "parts": {
                     "type": "array",
                     "maxItems": 50,
@@ -8491,6 +8615,7 @@
                 "required": [
                   "expected_updated_at",
                   "name",
+                  "type",
                   "parts"
                 ]
               }
@@ -8517,6 +8642,22 @@
                           "minLength": 1,
                           "maxLength": 200
                         },
+                        "type": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "main",
+                                "side",
+                                "snack",
+                                "ingredient"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "archived_at": {
                           "anyOf": [
                             {
@@ -8540,6 +8681,7 @@
                       "required": [
                         "id",
                         "name",
+                        "type",
                         "archived_at",
                         "created_at",
                         "updated_at"
@@ -9074,6 +9216,22 @@
                           "minLength": 1,
                           "maxLength": 200
                         },
+                        "type": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "main",
+                                "side",
+                                "snack",
+                                "ingredient"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "archived_at": {
                           "anyOf": [
                             {
@@ -9097,6 +9255,7 @@
                       "required": [
                         "id",
                         "name",
+                        "type",
                         "archived_at",
                         "created_at",
                         "updated_at"
@@ -9633,6 +9792,22 @@
                           "minLength": 1,
                           "maxLength": 200
                         },
+                        "type": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "main",
+                                "side",
+                                "snack",
+                                "ingredient"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "archived_at": {
                           "anyOf": [
                             {
@@ -9656,6 +9831,7 @@
                       "required": [
                         "id",
                         "name",
+                        "type",
                         "archived_at",
                         "created_at",
                         "updated_at"

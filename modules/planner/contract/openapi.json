@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock planner",
-    "version": "0.11.0"
+    "version": "0.12.0"
   },
   "servers": [
     {
@@ -9285,6 +9285,22 @@
                           "minLength": 1,
                           "maxLength": 200
                         },
+                        "type": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "main",
+                                "side",
+                                "snack",
+                                "ingredient"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "archived_at": {
                           "anyOf": [
                             {
@@ -9308,6 +9324,7 @@
                       "required": [
                         "id",
                         "name",
+                        "type",
                         "archived_at",
                         "created_at",
                         "updated_at"

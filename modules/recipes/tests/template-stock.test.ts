@@ -21,7 +21,7 @@ function part(allowed: Allowed, options: { min_count?: number; max_count?: numbe
 
 async function template(fixture: Fixture, ...parts: (TemplatePartInput & { id: RecipeTemplatePartId })[]) {
   const id = newId(RecipeTemplateId);
-  await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", parts });
+  await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", type: "main", parts });
   const check = async (times?: number) => (await fixture.recipes.checkTemplateStock(fixture.home, { id, times })) ?? expect.unreachable("there is stock");
   /** The same as the recipe list says, at 1x. */
   const listed = async () => (await fixture.recipes.cookableNow(fixture.home))?.templates.find((row) => row.template_id === id)?.missing;

@@ -11,7 +11,7 @@ const VERSION = "2026-03-01T09:00:00.000Z";
 /** One part of foods 1 to 4, of which 4 isn't in the house. */
 const filled = (picks: number[], options: { count?: number; min?: number; max?: number } = {}) =>
   FilledTemplateWire.parse({
-    template: { id: uuid(1), name: "Test Bowl", archived_at: null, created_at: VERSION, updated_at: VERSION },
+    template: { id: uuid(1), name: "Test Bowl", type: null, archived_at: null, created_at: VERSION, updated_at: VERSION },
     parts: [
       {
         id: uuid(2),

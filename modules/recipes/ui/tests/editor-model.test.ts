@@ -25,7 +25,7 @@ const existing = { kind: "existing", id: FOOD } as const;
 
 /** Two steps, the first with two lines and the second with one, all filled in. */
 function filled(): Draft {
-  let draft = addStep({ ...emptyDraft(), name: "Test Chili" });
+  let draft = addStep({ ...emptyDraft(), name: "Test Chili", type: "main" });
   const [first, second] = draft.steps;
   if (first === undefined || second === undefined) {
     throw new Error("two steps expected");
@@ -73,8 +73,8 @@ test("a filled draft reads into what the API takes, with either decimal separato
 });
 
 test("an empty draft names everything that is missing", () => {
-  expect(problemsOf(emptyDraft())).toEqual(["name_required", "text_required"]);
-  expect(problemsOf({ ...emptyDraft(), name: "Test", steps: [] })).toEqual(["no_steps"]);
+  expect(problemsOf(emptyDraft())).toEqual(["name_required", "type_required", "text_required"]);
+  expect(problemsOf({ ...emptyDraft(), name: "Test", type: "side", steps: [] })).toEqual(["no_steps"]);
 });
 
 test("a line with anything on it needs a food that still exists and an amount above zero", () => {

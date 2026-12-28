@@ -166,3 +166,16 @@ test("an unconverted recipe inside another is only what stock holds of its dish"
   const plan = await fixture.recipes.planCook(fixture.home, { id: outer.recipe.id });
   expect(plan.stock?.shortfalls.map((short) => short.food_id)).toEqual([inner.recipe.output_food_id]);
 });
+
+test("E1, E9a: a pasted recipe has no type until a save from the editor gives it one, which can change", async () => {
+  const fixture = newFixture();
+  pantry(fixture);
+  const imported = await fixture.recipes.importRecipe(fixture.home, paste());
+  expect(imported.recipe.type).toBeNull();
+  let view = imported;
+  for (const type of ["side", "ingredient"] as const) {
+    view = await fixture.recipes.updateRecipe(fixture.home, { ...inputOf(view), type, expected_updated_at: view.recipe.updated_at });
+    expect(view.recipe.type).toBe(type);
+    expect((await fixture.recipes.getRecipe(fixture.home, { id: view.recipe.id })).recipe.type).toBe(type);
+  }
+});

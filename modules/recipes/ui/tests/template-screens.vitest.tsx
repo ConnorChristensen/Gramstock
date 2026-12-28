@@ -51,7 +51,7 @@ const MEMBERS = [[VEGETABLES, BEANS], [VEGETABLES, CARROT], [BEANS, EDAMAME], [B
 
 const partId = uuid(20);
 const stored = (foodId: string | undefined) => ({
-  template: { id: BOWL, name: "Test Bowl", archived_at: null, ...made },
+  template: { id: BOWL, name: "Test Bowl", type: "main", archived_at: null, ...made },
   parts: [
     { id: partId, template_id: BOWL, position: 0, name: null, min_count: 1, max_count: 1, instructions: "Cook it.", ...made, rows: [{ part_id: partId, food_id: foodId, position: 0, amount_each: 80, ticked: [], ...made }] },
   ],
@@ -141,6 +141,8 @@ test("adding names the group, ticks everything and asks for the amount; ticks, r
   expect(vegetables.getByText("2 of 2")).toBeTruthy();
   expect(said()).toContain("Test Vegetables: type the amount for Test Vegetables as a whole number above 0.");
   await user.type(textbox("Grams of Test Vegetables"), "80");
+  expect(said()).toContain("Type: choose a type.");
+  await user.click(button("Side"));
   expect(screen.queryByRole("alert")).toBeNull();
 
   // Unticked under its heading, it is searched for again as something to tick.
@@ -181,6 +183,7 @@ test("adding names the group, ticks everything and asks for the amount; ticks, r
       path: "createTemplate",
       input: {
         name: "Test Bowl",
+        type: "side",
         parts: [
           {
             name: "Test Vegetables",

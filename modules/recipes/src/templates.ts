@@ -191,6 +191,7 @@ function choiceKey(row: { part_id: RecipeTemplatePartId; food_id: FoodId }): str
 function typed({ template, parts, rows, choices }: Contents): string {
   return JSON.stringify([
     template.name,
+    template.type,
     parts.map((part) => [part.id, part.name, part.min_count, part.max_count, part.instructions]),
     parts.map((part) => rows.filter((row) => row.part_id === part.id).map((row) => [row.food_id, row.amount_each])),
     choices.map((choice) => `${choiceKey(choice)} ${choice.row_food_id}`).sort(),
@@ -292,7 +293,7 @@ export function createTemplates({ storage, catalog, now }: TemplatesOptions): Te
       await check(context, input.parts);
       await storage.transaction(async (tx) => {
         const stamp = now();
-        const template: TemplateRecord = { id: input.id, name: input.name, archived_at: null, created_at: stamp, updated_at: stamp };
+        const template: TemplateRecord = { id: input.id, name: input.name, type: input.type, archived_at: null, created_at: stamp, updated_at: stamp };
         const contents: Contents = { template, ...rowsFor(input.id, input.parts, stamp) };
         const existing = await contentsIn(tx, input.id);
         if (existing !== null) {
@@ -321,7 +322,7 @@ export function createTemplates({ storage, catalog, now }: TemplatesOptions): Te
           fail({ code: "template_archived", template_id: input.id });
         }
         const stamp = nextVersion(now(), before.updated_at);
-        const contents: Contents = { template: { ...before, name: input.name, updated_at: stamp }, ...rowsFor(input.id, input.parts, stamp) };
+        const contents: Contents = { template: { ...before, name: input.name, type: input.type, updated_at: stamp }, ...rowsFor(input.id, input.parts, stamp) };
         // The same contents again (a retry of a save that went through) change nothing and need no version.
         if (typed(existing) === typed(contents)) {
           return;

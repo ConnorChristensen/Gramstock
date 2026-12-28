@@ -64,7 +64,7 @@ export class World {
       id,
       RecipeView.parse({
         recipe: {
-          id, output_food_id: dish, from_template_id: null, name, no_cooking: options.noCooking ?? false,
+          id, output_food_id: dish, from_template_id: null, name, type: null, no_cooking: options.noCooking ?? false,
           finished_weight_g: options.finished === undefined ? null : options.finished * 1000, finished_weight_set_at: null,
           original_ingredients: null, original_steps: null, unconverted: options.unconverted ?? false, archived_at: null, ...times,
         },
@@ -90,7 +90,7 @@ export class World {
     this.templates.set(
       id,
       TemplateView.parse({
-        template: { id, name: "Test bowl", archived_at: null, ...times },
+        template: { id, name: "Test bowl", type: null, archived_at: null, ...times },
         parts: parts.map((part, position) => {
           const part_id = newId(RecipeTemplatePartId);
           return {

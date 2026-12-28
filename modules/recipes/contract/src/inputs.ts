@@ -11,7 +11,7 @@ import { StockError } from "@gramstock/stock-contract/errors";
 import { PastDate } from "@gramstock/stock-contract/inputs";
 import { DateOrigin, DateType, PackageRecord, ShelfLifeDays } from "@gramstock/stock-contract/records";
 import { FoodName } from "@gramstock/catalog-contract/records";
-import { AmountEach, CookRecord, IngredientNote, IngredientRecord, RecipeName, RecipeRecord, StepRecord, StepText, TemplateName, TemplatePartName, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "./records.ts";
+import { AmountEach, CookRecord, IngredientNote, IngredientRecord, RecipeName, RecipeRecord, RecipeType, StepRecord, StepText, TemplateName, TemplatePartName, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "./records.ts";
 
 /** One step as sent. Its position is its place in the list. */
 export const StepInput = z.object({ id: RecipeStepId, text: StepText });
@@ -39,6 +39,7 @@ export type UpdateIngredientInput = z.input<typeof UpdateIngredientInput>;
 /** A recipe is saved whole, steps and ingredients included. */
 const contents = {
   name: RecipeName,
+  type: RecipeType,
   no_cooking: z.boolean().default(false),
   /** In grams, above 0; null to estimate it from the ingredients (E3). */
   finished_weight_g: z.number().nullable().default(null),
@@ -432,7 +433,7 @@ export type TemplatePartInput = z.input<typeof TemplatePartInput>;
 export type TemplatePartCommand = z.output<typeof TemplatePartInput>;
 
 /** A template is saved whole, parts and choices included. */
-const templateContents = { name: TemplateName, parts: z.array(TemplatePartInput).max(50) };
+const templateContents = { name: TemplateName, type: RecipeType, parts: z.array(TemplatePartInput).max(50) };
 
 /** E12. The caller chooses every ID, so sending the same request twice changes nothing (ERD rule 6.8). */
 export const CreateTemplateInput = z.object({ id: RecipeTemplateId, ...templateContents });

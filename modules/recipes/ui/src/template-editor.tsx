@@ -49,6 +49,7 @@ import {
   type TemplateDraft,
   type TemplateProblem,
 } from "./template-model.ts";
+import { TypeField } from "./type-field.tsx";
 
 export interface TemplateEditorProps {
   readonly locale: Locale;
@@ -138,6 +139,8 @@ function sayProblem(t: RecipesMessages, pantry: Pantry, part: Part | undefined, 
       return t("error_name_required");
     case "name_too_long":
       return t("error_name_too_long", { max: MAX_NAME });
+    case "type_required":
+      return t("error_type_required");
     case "no_parts":
       return t("error_no_parts");
     case "no_rows":
@@ -238,6 +241,8 @@ function Editor(props: TemplateEditorProps & { t: RecipesMessages; pantry: Pantr
     switch (problem.at) {
       case "name":
         return t("problem_in_name", { problem: sayProblem(t, pantry, undefined, problem) });
+      case "type":
+        return t("problem_in_type", { problem: sayProblem(t, pantry, undefined, problem) });
       case "template":
         return sayProblem(t, pantry, undefined, problem);
       case "part": {
@@ -251,6 +256,7 @@ function Editor(props: TemplateEditorProps & { t: RecipesMessages; pantry: Pantr
   };
   const back = original === null ? "/recipes" : `/recipes/templates/${original.template.id}`;
   const nameProblem = problems.find((problem) => problem.at === "name");
+  const typeProblem = problems.find((problem) => problem.at === "type");
   const add = () => {
     const part = newPart();
     change((current) => addPart(current, part));
@@ -287,7 +293,8 @@ function Editor(props: TemplateEditorProps & { t: RecipesMessages; pantry: Pantr
           </Alert>
         )}
 
-        <div className="flex max-w-xl flex-col gap-1.5 text-sm">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,36rem)_auto] lg:justify-start">
+        <div className="flex flex-col gap-1.5 text-sm">
           <label htmlFor={`${id}-name`} className="font-medium">
             {t("name_label")}
             <Required />
@@ -295,6 +302,8 @@ function Editor(props: TemplateEditorProps & { t: RecipesMessages; pantry: Pantr
           <Input id={`${id}-name`} className="h-11" autoFocus={original === null} aria-required="true" aria-invalid={nameProblem !== undefined} value={draft.name} onChange={(event) => { const name = event.target.value; change((current) => ({ ...current, name })); }} />
           <span className="text-muted-foreground">{t("template_name_hint")}</span>
           {nameProblem === undefined ? null : <FieldError text={sayProblem(t, pantry, undefined, nameProblem)} />}
+        </div>
+        <TypeField t={t} value={draft.type} problem={typeProblem === undefined ? undefined : sayProblem(t, pantry, undefined, typeProblem)} onChange={(type) => { change((current) => ({ ...current, type })); }} />
         </div>
 
         <div className="flex flex-col gap-3">

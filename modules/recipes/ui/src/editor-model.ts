@@ -6,6 +6,7 @@ import { FoodId, newId, RecipeIngredientId, RecipeStepId } from "@gramstock/shar
 import { foldedWords, normalizeText } from "@gramstock/shared/text";
 import type { RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { numberText } from "./format.ts";
+import type { RecipeType } from "@gramstock/recipes-contract/records";
 
 export const MAX_NAME = 200;
 export const MAX_STEP_TEXT = 4000;
@@ -40,6 +41,8 @@ export interface Step {
 
 export interface Draft {
   readonly name: string;
+  /** E1: null until one is chosen. */
+  readonly type: RecipeType | null;
   readonly noCooking: boolean;
   readonly weight: string;
   readonly steps: readonly Step[];
@@ -59,12 +62,13 @@ function startedStep(): Step {
 }
 
 export function emptyDraft(): Draft {
-  return { name: "", noCooking: false, weight: "", steps: [startedStep()] };
+  return { name: "", type: null, noCooking: false, weight: "", steps: [startedStep()] };
 }
 
 export function draftOf(view: RecipeViewWire, locale: string): Draft {
   return {
     name: view.recipe.name,
+    type: view.recipe.type,
     noCooking: view.recipe.no_cooking,
     weight: numberText(view.recipe.finished_weight_g, locale),
     steps: view.steps.map((step) => ({
@@ -196,6 +200,7 @@ export function setNewMeasure(draft: Draft, id: FoodId, measure: Measure): Draft
 export type ProblemCode =
   | "name_required"
   | "name_too_long"
+  | "type_required"
   | "weight_invalid"
   | "no_steps"
   | "too_many_steps"
@@ -209,12 +214,13 @@ export type ProblemCode =
   | "note_too_long";
 
 export type Problem =
-  | { readonly at: "name" | "weight" | "recipe"; readonly code: ProblemCode }
+  | { readonly at: "name" | "type" | "weight" | "recipe"; readonly code: ProblemCode }
   | { readonly at: "step"; readonly step: number; readonly stepId: RecipeStepId; readonly code: ProblemCode }
   | { readonly at: "line"; readonly step: number; readonly line: number; readonly lineId: RecipeIngredientId; readonly food: FoodId | null; readonly code: ProblemCode };
 
 export interface Contents {
   readonly name: string;
+  readonly type: RecipeType;
   readonly no_cooking: boolean;
   readonly finished_weight_g: number | null;
   readonly steps: { id: RecipeStepId; text: string }[];
@@ -250,6 +256,9 @@ export function readDraft(draft: Draft, archived: ReadonlySet<FoodId>, unconvert
     problems.push({ at: "name", code: "name_required" });
   } else if (name.length > MAX_NAME) {
     problems.push({ at: "name", code: "name_too_long" });
+  }
+  if (draft.type === null) {
+    problems.push({ at: "type", code: "type_required" });
   }
   // A "no cooking" recipe's weight is the sum of its ingredients, so what was typed is not sent (E3).
   const typedWeight = draft.noCooking || waiting ? "" : draft.weight.trim();
@@ -309,5 +318,5 @@ export function readDraft(draft: Draft, archived: ReadonlySet<FoodId>, unconvert
   if (lines > MAX_INGREDIENTS) {
     problems.push({ at: "recipe", code: "too_many_ingredients" });
   }
-  return problems.length > 0 ? { ok: false, problems } : { ok: true, value: { name, no_cooking: draft.noCooking, finished_weight_g: weight, steps, ingredients } };
+  return problems.length > 0 || draft.type === null ? { ok: false, problems } : { ok: true, value: { name, type: draft.type, no_cooking: draft.noCooking, finished_weight_g: weight, steps, ingredients } };
 }

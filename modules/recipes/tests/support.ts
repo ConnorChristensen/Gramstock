@@ -55,6 +55,7 @@ export function draft(name: string, ingredients: readonly (readonly [FoodId, num
     id: newId(RecipeId),
     output_food_id: newId(FoodId),
     name,
+    type: "main",
     steps: [{ id: step, text: "Test step" }],
     ingredients: ingredients.map(([food, amount]) => ({ id: newId(RecipeIngredientId), step_id: step, food_id: food, amount })),
   };
@@ -71,6 +72,7 @@ export function inputOf(view: RecipeView): UpdateRecipeInput {
     id: recipe.id,
     expected_updated_at: recipe.updated_at,
     name: recipe.name,
+    type: recipe.type ?? "main",
     no_cooking: recipe.no_cooking,
     finished_weight_g: recipe.finished_weight_g === null ? null : toNumber(recipe.finished_weight_g),
     steps: view.steps.map(({ id, text }) => ({ id, text })),

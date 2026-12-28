@@ -213,7 +213,7 @@ test("E8: an expired package doesn't make a recipe cookable, an overdue one does
 async function template(fixture: Fixture, ...parts: (readonly [FoodId, number, { optional: boolean }?])[]) {
   const sent = parts.map(([food_id, amount_each, options]) => group([[food_id, amount_each]], { min_count: options?.optional === true ? 0 : 1 }));
   const id = newId(RecipeTemplateId);
-  await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", parts: sent });
+  await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", type: "main", parts: sent });
   return async (): Promise<string[] | null> => {
     const all = await fixture.recipes.cookableNow(fixture.home);
     const row = all?.templates.find((found) => found.template_id === id) ?? expect.unreachable("the template isn't listed");
@@ -245,8 +245,8 @@ test("E12: 2 to 2 with one in the house is missing, 0 to 2 with none is not", as
   const [kale, peas] = [fixture.catalog.product("Test Kale"), fixture.catalog.product("Test Peas")];
   const greens = [[kale, 80], [peas, 80]] as const;
   const [both, extra] = [newId(RecipeTemplatePartId), newId(RecipeTemplatePartId)];
-  await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Two", parts: [group(greens, { id: both, min_count: 2, max_count: 2 })] });
-  await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Any", parts: [group(greens, { id: extra, min_count: 0, max_count: 2 })] });
+  await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Two", type: "main", parts: [group(greens, { id: both, min_count: 2, max_count: 2 })] });
+  await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Any", type: "main", parts: [group(greens, { id: extra, min_count: 0, max_count: 2 })] });
   const missing = async () => (await fixture.recipes.cookableNow(fixture.home))?.templates.map((row) => row.missing);
   expect(await missing()).toEqual([[both], []]);
   fixture.stock.put(kale, 80);
@@ -272,9 +272,9 @@ test("E12: a part of several foods uses each food's own amount", async () => {
   fixture.stock.put(kimchi, 10);
   const part = group([[seeds, 5], [kimchi, 40]], { name: "Garnish" });
   const id = newId(RecipeTemplateId);
-  const made = await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", parts: [{ ...part, min_count: 1, max_count: 1 }] });
+  const made = await fixture.recipes.createTemplate(fixture.home, { id, name: "Test Bowl", type: "main", parts: [{ ...part, min_count: 1, max_count: 1 }] });
   expect((await fixture.recipes.cookableNow(fixture.home))?.templates).toEqual([{ template_id: id, missing: [] }]);
-  await fixture.recipes.updateTemplate(fixture.home, { id, expected_updated_at: made.template.updated_at, name: "Test Bowl", parts: [{ ...part, min_count: 2, max_count: 2 }] });
+  await fixture.recipes.updateTemplate(fixture.home, { id, expected_updated_at: made.template.updated_at, name: "Test Bowl", type: "main", parts: [{ ...part, min_count: 2, max_count: 2 }] });
   expect((await fixture.recipes.cookableNow(fixture.home))?.templates).toEqual([{ template_id: id, missing: [part.id] }]);
   await fixture.recipes.archiveTemplate(fixture.home, { id });
   expect((await fixture.recipes.cookableNow(fixture.home))?.templates).toEqual([]);

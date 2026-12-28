@@ -49,6 +49,7 @@ import { useFoodName } from "./foods.ts";
 import { unitSymbol } from "./format.ts";
 import { FoodPicker, type FoodChoice } from "./food-picker.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
+import { TypeField } from "./type-field.tsx";
 
 export interface RecipeEditorProps {
   readonly locale: Locale;
@@ -232,6 +233,8 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
     switch (problem.at) {
       case "name":
         return t("problem_in_name", { problem: said });
+      case "type":
+        return t("problem_in_type", { problem: said });
       case "weight":
         return t("problem_in_weight", { problem: said });
       case "recipe":
@@ -247,6 +250,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
     }
   };
   const nameProblem = shown.find((problem) => problem.at === "name");
+  const typeProblem = shown.find((problem) => problem.at === "type");
   const weightProblem = shown.find((problem) => problem.at === "weight");
   const shared: Shared = { t, locale, unconverted, showOriginals, draft, change, problems: shown, refused, views, labelOf, choices, foodsLoading: listed.data === undefined, foodsFailed: listed.isError, made, dragged, onDrag: setDragged };
   const back = original === null ? "/recipes" : `/recipes/${recipeId}`;
@@ -281,7 +285,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
           </Alert>
         )}
 
-        <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
           <div className="flex flex-col gap-1.5 text-sm">
             <label htmlFor={`${id}-name`} className="font-medium">
               {t("name_label")}
@@ -291,6 +295,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
             <span className="text-muted-foreground">{t("name_hint")}</span>
             {nameProblem === undefined ? null : <FieldError text={sayProblem(t, nameProblem.code)} />}
           </div>
+          <TypeField t={t} value={draft.type} problem={typeProblem === undefined ? undefined : sayProblem(t, typeProblem.code)} onChange={(type) => { change((current) => ({ ...current, type })); }} />
           <div className="flex flex-col gap-1.5 text-sm">
             <label htmlFor={`${id}-weight`} className="font-medium">{t("weight_label")}</label>
             <div className="relative w-40">
@@ -359,6 +364,8 @@ function sayProblem(t: RecipesMessages, code: ProblemCode): string {
       return t("error_name_required");
     case "name_too_long":
       return t("error_name_too_long", { max: MAX_NAME });
+    case "type_required":
+      return t("error_type_required");
     case "weight_invalid":
       return t("error_weight_invalid");
     case "no_steps":

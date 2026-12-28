@@ -45,14 +45,14 @@ const PANTRY = pantryOf(FOODS, [...inside(VEGETABLES, BEANS, CARROT), ...inside(
 
 /** A group with these added to it, each 80 g. */
 function group(...foods: PantryFood[]): Part {
-  let draft: TemplateDraft = { name: "Test Bowl", parts: [newPart()] };
+  let draft: TemplateDraft = { name: "Test Bowl", type: "main", parts: [newPart()] };
   const id = draft.parts[0]?.id ?? newPart().id;
   for (const added of foods) {
     draft = setRowAmount(addRow(draft, id, PANTRY, added.id), id, added.id, "80");
   }
   return draft.parts[0] ?? newPart();
 }
-const draft = (...parts: Part[]): TemplateDraft => ({ name: "Test Bowl", parts });
+const draft = (...parts: Part[]): TemplateDraft => ({ name: "Test Bowl", type: "main", parts });
 const codes = (of: TemplateDraft): TemplateProblem["code"][] => readTemplate(of, PANTRY).problems.map((problem) => problem.code);
 const changed = (part: Part, patch: Partial<Part>): Part => ({ ...part, ...patch });
 
@@ -76,12 +76,13 @@ test("the first thing added names the group, and a new row starts with the amoun
 
 test("a group sends its rows with their ticks, in the order shown", () => {
   const part = changed(group(VEGETABLES, RICE, SAUCE), { name: " Test Group ", min: "0", max: "3", instructions: "  Cook it. " });
-  const read: unknown = readTemplate({ name: "  Test Bowl ", parts: [part] }, PANTRY);
+  const read: unknown = readTemplate({ name: "  Test Bowl ", type: "main", parts: [part] }, PANTRY);
   expect(read).toEqual({
     problems: [],
     waiting: false,
     value: {
       name: "Test Bowl",
+      type: "main",
       parts: [
         {
           id: part.id,
@@ -107,8 +108,8 @@ test("a new, untouched group is not called wrong, but nothing can be saved yet",
 });
 
 test("a template needs a name and at least one group, and each group a row and a name", () => {
-  expect(codes({ name: "", parts: [] })).toEqual(["name_required", "no_parts"]);
-  expect(codes({ name: "x".repeat(201), parts: [group(RICE)] })).toEqual(["name_too_long"]);
+  expect(codes({ name: "", type: "main", parts: [] })).toEqual(["name_required", "no_parts"]);
+  expect(codes({ name: "x".repeat(201), type: "main", parts: [group(RICE)] })).toEqual(["name_too_long"]);
   const emptied = group(RICE);
   expect(codes(removeRow(draft(emptied), emptied.id, RICE.id))).toEqual(["no_rows"]);
   expect(codes(draft(changed(group(RICE), { name: " " })))).toEqual(["part_name_required"]);
@@ -189,7 +190,7 @@ test("a stored template opens as it was saved, named and ticked where it wasn't"
   const id = newId(RecipeTemplateId);
   const part = newPart();
   const view = TemplateView.parse({
-    template: { id, name: "Test Bowl", archived_at: null, ...made },
+    template: { id, name: "Test Bowl", type: "snack", archived_at: null, ...made },
     parts: [
       {
         id: part.id, template_id: id, position: 0, name: null, min_count: 0, max_count: 3, instructions: "Chop.", ...made,
@@ -202,6 +203,7 @@ test("a stored template opens as it was saved, named and ticked where it wasn't"
   });
   expect(draftOfTemplate(view, PANTRY)).toEqual({
     name: "Test Bowl",
+    type: "snack",
     parts: [{ id: part.id, name: "Vegetables", min: "0", max: "3", instructions: "Chop.", fresh: false, rows: [{ foodId: VEGETABLES.id, amount: "5", ticked: [EDAMAME.id, GREEN.id, CARROT.id] }] }],
   });
 });

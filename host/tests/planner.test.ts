@@ -31,7 +31,7 @@ test("a planned recipe is in its week, short of what stock doesn't have", async 
   await send("POST", "/catalog/foods", { kind: "product", id: rice, name: "Test Rice", measure: "g", loose: true });
   const recipe = newId(RecipeId);
   const step = newId(RecipeStepId);
-  await send("POST", "/recipes", { id: recipe, output_food_id: newId(FoodId), name: "Test Rice Bowl", steps: [{ id: step, text: "Cook" }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: rice, amount: 200 }] });
+  await send("POST", "/recipes", { id: recipe, output_food_id: newId(FoodId), name: "Test Rice Bowl", type: "main", steps: [{ id: step, text: "Cook" }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: rice, amount: 200 }] });
 
   const slots = Slots.parse(await send("GET", "/planner/slots")).slots;
   expect(slots.map((slot) => slot.name)).toEqual(["Ontbijt", "Lunch", "Avondeten", "Snacks"]);

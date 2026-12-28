@@ -49,7 +49,7 @@ const bowlChoice = (id: number, each: number, changes: object) => ({ food_id: uu
 const bowlPart = (id: number, picks: number[], choices: object[], changes: object = {}) => ({ id: uuid(id), first_food_id: uuid(picks[0] ?? 36), name: null, min_count: 1, max_count: 1, picks: picks.map(uuid), choices, ...changes });
 /** Rice; tofu, or fish past its date, or beans used up before; a sauce that lacks oil; and no egg in the house. */
 const filledBowl = {
-  template: { id: BOWL, name: "Test Bowl", archived_at: null, created_at: VERSION, updated_at: VERSION },
+  template: { id: BOWL, name: "Test Bowl", type: null, archived_at: null, created_at: VERSION, updated_at: VERSION },
   parts: [
     bowlPart(41, [31], [bowlChoice(31, 90, {})], {}),
     bowlPart(42, [32], [bowlChoice(32, 100, { date: "2026-03-07" }), bowlChoice(33, 80, { left: 300, relies_on: "past_date", date: "2026-03-01" }), bowlChoice(37, 70, { left: 0, relies_on: null, missing: [uuid(37)] })], { name: "Test Protein" }),

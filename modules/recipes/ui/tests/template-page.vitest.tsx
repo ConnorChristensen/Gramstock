@@ -83,7 +83,7 @@ function open(options: { stock?: "none" | "fails"; archived?: boolean; missing?:
         case "getTemplate":
           return options.missing === true
             ? Promise.reject(new ORPCError("NOT_FOUND", { defined: true, status: 404, data: { code: "template_not_found", template_id: BOWL } }))
-            : Promise.resolve({ template: { id: BOWL, name: "Test Bowl", archived_at: options.archived === true ? VERSION : null, ...made }, parts: PARTS, deleted_food_ids: [GONE], moved_foods: [], last_cooked_at: null });
+            : Promise.resolve({ template: { id: BOWL, name: "Test Bowl", type: "main", archived_at: options.archived === true ? VERSION : null, ...made }, parts: PARTS, deleted_food_ids: [GONE], moved_foods: [], last_cooked_at: null });
         case "getFoods": {
           const ids = Array.isArray(body["ids"]) ? body["ids"] : [];
           return Promise.resolve(FOODS.filter((view) => ids.includes(view.food.id)));

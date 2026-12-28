@@ -23,7 +23,7 @@ async function bowl(fixture: Fixture) {
   const rice = group([], { name: "Rice", instructions: " Cook the rice. ", rows: [{ food_id: foods.rices, amount_each: 80, ticked: [foods.basmati, foods.sushi] }] });
   const egg = group([[foods.eggs, 60]], { name: "Eggs", min_count: 0 });
   const garnish = group([[foods.soy, 5], [foods.sauce, 30]], { name: "Garnish", min_count: 0, max_count: 2 });
-  const input: CreateTemplateInput & { id: RecipeTemplateId } = { id: newId(RecipeTemplateId), name: "Test Rice Bowl", parts: [rice, egg, garnish] };
+  const input: CreateTemplateInput & { id: RecipeTemplateId } = { id: newId(RecipeTemplateId), name: "Test Rice Bowl", type: "main", parts: [rice, egg, garnish] };
   return { foods, rice, egg, garnish, input };
 }
 
@@ -101,7 +101,7 @@ test("a category of products has no ticks, and is any of them", async () => {
   const fixture = newFixture();
   const { catalog, recipes, home } = fixture;
   const tofu = catalog.category("Test Tofu", [catalog.product("Test Firm Tofu")]);
-  const view = await recipes.createTemplate(home, { id: newId(RecipeTemplateId), name: "Test Bowl", parts: [group([[tofu, 130]])] });
+  const view = await recipes.createTemplate(home, { id: newId(RecipeTemplateId), name: "Test Bowl", type: "main", parts: [group([[tofu, 130]])] });
   expect(view.parts[0]?.rows).toMatchObject([{ food_id: tofu, ticked: [] }]);
 });
 
@@ -144,7 +144,7 @@ test("a save replaces the template and is checked against what was read", async 
   const { foods, rice, egg, garnish, input } = await bowl(fixture);
   const first = await fixture.recipes.createTemplate(fixture.home, input);
   fixture.advance(1000);
-  const change = saveOf({ ...input, name: "Test Bowl", parts: [garnish, { ...rice, rows: [{ food_id: foods.rices, amount_each: 80, ticked: [foods.sushi, foods.risotto] }] }] }, first);
+  const change = saveOf({ ...input, name: "Test Bowl", type: "main", parts: [garnish, { ...rice, rows: [{ food_id: foods.rices, amount_each: 80, ticked: [foods.sushi, foods.risotto] }] }] }, first);
   const second = await fixture.recipes.updateTemplate(fixture.home, change);
   expect<string>(second.template.name).toBe("Test Bowl");
   expect(second.parts.map((part) => [part.id, part.position])).toEqual([[garnish.id, 0], [rice.id, 1]]);
@@ -178,7 +178,7 @@ test("a deleted template leaves the list, can be read but not saved, and deletin
   const fixture = newFixture();
   const { egg, input } = await bowl(fixture);
   await fixture.recipes.createTemplate(fixture.home, input);
-  const other = await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Another Bowl", parts: [{ ...egg, id: newId(RecipeTemplatePartId) }] });
+  const other = await fixture.recipes.createTemplate(fixture.home, { id: newId(RecipeTemplateId), name: "Test Another Bowl", type: "main", parts: [{ ...egg, id: newId(RecipeTemplatePartId) }] });
   expect((await fixture.recipes.listTemplates(fixture.home)).map((view) => String(view.template.name))).toEqual(["Test Another Bowl", "Test Rice Bowl"]);
   const deleted = await fixture.recipes.archiveTemplate(fixture.home, { id: input.id });
   expect(deleted.template.archived_at).not.toBeNull();

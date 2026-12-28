@@ -183,7 +183,7 @@ test("shows a recipe's and a template's nutrition as ranges, naming what has no 
   const step = newId(RecipeStepId);
   const line = (food_id: FoodId) => ({ id: newId(RecipeIngredientId), step_id: step, food_id, amount: 100, optional: false, note: null });
   // "No cooking" (E3): 100 g of each, so 200 g finished, and 450 to 500 kcal in every 100 g of it.
-  await recipes.createRecipe({ id: recipe_id, output_food_id: newId(FoodId), name: uniqueName("Muesli"), no_cooking: true, steps: [{ id: step, text: "Mix." }], ingredients: [line(oats), line(category)] });
+  await recipes.createRecipe({ id: recipe_id, output_food_id: newId(FoodId), name: uniqueName("Muesli"), type: "main", no_cooking: true, steps: [{ id: step, text: "Mix." }], ingredients: [line(oats), line(category)] });
 
   const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const card = page.getByRole("region", { name: t("nutrition_card") });
@@ -203,6 +203,7 @@ test("shows a recipe's and a template's nutrition as ranges, naming what has no 
   await recipes.createTemplate({
     id: template_id,
     name: uniqueName("Bowl"),
+    type: "main",
     parts: [{ id: newId(RecipeTemplatePartId), name: "Test Part", min_count: 1, max_count: 1, rows: [{ food_id: category, amount_each: 50 }], instructions: null }],
   });
   await page.goto(`/recipes/templates/${template_id}`);
@@ -298,7 +299,7 @@ test("sizes dinners to the day's targets, and fits the others around a typed one
   const name = uniqueName("Stew");
   const step = newId(RecipeStepId);
   const recipe = newId(RecipeId);
-  await recipes.createRecipe({ id: recipe, output_food_id: newId(FoodId), name, no_cooking: true, steps: [{ id: step, text: "Mix." }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: food, amount: 100, optional: false, note: null }] });
+  await recipes.createRecipe({ id: recipe, output_food_id: newId(FoodId), name, type: "main", no_cooking: true, steps: [{ id: step, text: "Mix." }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: food, amount: 100, optional: false, note: null }] });
   // Another day of the project's own week than the test before this one planned on.
   const ahead = ["en", "nl", "en-XA", "en-XB", "phone"].indexOf(testInfo.project.name.replace("nutrition-", "")) + 1;
   const [{ start }, { slots }, people] = await Promise.all([planner.getWeek({}), planner.getSlots(), identity.listPeople({})]);
@@ -354,7 +355,7 @@ test("spreads the day over the meals, and skipping dinner leaves the other porti
   await nutrition.setFoodValues({ food_id: food, values: values.map(([code, per_100]) => ({ code, per_100, source: "label" as const })), expected_updated_at: null });
   const step = newId(RecipeStepId);
   const recipe = newId(RecipeId);
-  await recipes.createRecipe({ id: recipe, output_food_id: newId(FoodId), name: uniqueName("Hotpot"), no_cooking: true, steps: [{ id: step, text: "Mix." }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: food, amount: 100, optional: false, note: null }] });
+  await recipes.createRecipe({ id: recipe, output_food_id: newId(FoodId), name: uniqueName("Hotpot"), type: "main", no_cooking: true, steps: [{ id: step, text: "Mix." }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: food, amount: 100, optional: false, note: null }] });
 
   await page.goto("/settings?tab=personal");
   const card = page.getByRole("form", { name: t("shares_title") });

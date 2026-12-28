@@ -101,6 +101,7 @@ function typed(contents: Contents): string {
   const { recipe, steps, ingredients } = contents;
   return JSON.stringify([
     recipe.name,
+    recipe.type,
     recipe.no_cooking,
     recipe.finished_weight_g,
     steps.map((step) => [step.id, step.text, step.original_text]),
@@ -405,6 +406,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           output_food_id: input.output_food_id,
           from_template_id: null,
           name: input.name,
+          type: input.type,
           no_cooking: input.no_cooking,
           finished_weight_g: weight,
           finished_weight_set_at: weight === null ? null : stamp,
@@ -466,6 +468,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           ...before,
           unconverted,
           name: input.name,
+          type: input.type,
           no_cooking: input.no_cooking,
           finished_weight_g: weight,
           finished_weight_set_at: weight === before.finished_weight_g ? before.finished_weight_set_at : weight === null ? null : stamp,

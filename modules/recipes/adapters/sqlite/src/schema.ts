@@ -12,6 +12,7 @@ export const recipesRecipe = sqliteTable(
     /** F14. The template is archived, never deleted, so the row it names stays. */
     from_template_id: text("from_template_id").references(() => recipesTemplate.id),
     name: text("name").notNull(),
+    type: text("type", { enum: ["main", "side", "snack", "ingredient"] }),
     no_cooking: integer("no_cooking", { mode: "boolean" }).notNull(),
     finished_weight_g: integer("finished_weight_g", { mode: "number" }),
     finished_weight_set_at: text("finished_weight_set_at"),
@@ -71,6 +72,7 @@ export const recipesTemplate = sqliteTable(
   {
     id: text("id").notNull(),
     name: text("name").notNull(),
+    type: text("type", { enum: ["main", "side", "snack", "ingredient"] }),
     archived_at: text("archived_at"),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),

@@ -5,6 +5,7 @@ import { MAX_AMOUNT, type Measure } from "@gramstock/shared/amounts/shared";
 import { newId, RecipeTemplatePartId, type FoodId } from "@gramstock/shared/ids";
 import { exactFirst, foldText, normalizeText } from "@gramstock/shared/text";
 import type { TemplatePartInput, TemplateView } from "@gramstock/recipes-contract/inputs";
+import type { RecipeType } from "@gramstock/recipes-contract/records";
 
 export const MAX_NAME = 200;
 export const MAX_PART_NAME = 100;
@@ -107,6 +108,8 @@ export interface Part {
 
 export interface TemplateDraft {
   readonly name: string;
+  /** E1: null until one is chosen. */
+  readonly type: RecipeType | null;
   readonly parts: readonly Part[];
 }
 
@@ -115,7 +118,7 @@ export function newPart(): Part {
 }
 
 export function newTemplate(): TemplateDraft {
-  return { name: "", parts: [newPart()] };
+  return { name: "", type: null, parts: [newPart()] };
 }
 
 /** Whether a row has ticks to show: a category with categories inside, or one still holding ticks from when it had. */
@@ -148,6 +151,7 @@ function shortName(text: string): string {
 export function draftOfTemplate(view: TemplateView, pantry: Pantry): TemplateDraft {
   return {
     name: view.template.name,
+    type: view.template.type,
     parts: view.parts.map((part) => ({
       id: part.id,
       name: part.name ?? shortName(part.rows.slice(0, 1).map((row) => pantry.foods.get(row.food_id)?.name ?? "").join("")),
@@ -296,10 +300,11 @@ type PartProblem =
 
 export type TemplateProblem =
   | { readonly at: "name"; readonly code: "name_required" | "name_too_long" }
+  | { readonly at: "type"; readonly code: "type_required" }
   | { readonly at: "template"; readonly code: "no_parts" }
   | ({ readonly at: "part"; readonly partId: RecipeTemplatePartId } & PartProblem);
 
-export type TemplateContents = { readonly name: string; readonly parts: TemplatePartInput[] };
+export type TemplateContents = { readonly name: string; readonly type: RecipeType; readonly parts: TemplatePartInput[] };
 
 export interface ReadTemplate {
   /** What the API takes, or null while there are problems or a new group. */
@@ -406,6 +411,9 @@ export function readTemplate(draft: TemplateDraft, pantry: Pantry): ReadTemplate
     // A new template isn't asked for its name while its first group is still being made.
     problems.push({ at: "name", code: "name_required" });
   }
+  if (draft.type === null && !waiting) {
+    problems.push({ at: "type", code: "type_required" });
+  }
   if (draft.parts.length === 0) {
     problems.push({ at: "template", code: "no_parts" });
   }
@@ -429,5 +437,5 @@ export function readTemplate(draft: TemplateDraft, pantry: Pantry): ReadTemplate
       rows: part.rows.map((row) => ({ food_id: row.foodId, amount_each: amountOf(row.amount) ?? 0, ticked: isFoldable(pantry, row) ? [...row.ticked] : [] })),
     });
   }
-  return { value: problems.length > 0 || waiting ? null : { name, parts }, problems, waiting };
+  return { value: problems.length > 0 || waiting || draft.type === null ? null : { name, type: draft.type, parts }, problems, waiting };
 }

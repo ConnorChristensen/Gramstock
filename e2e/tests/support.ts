@@ -93,6 +93,7 @@ export async function seedRecipe(name: string, food: FoodId): Promise<RecipeId> 
     id,
     output_food_id: newId(FoodId),
     name,
+    type: "main",
     steps: [
       { id: first, text: "Chop." },
       { id: newId(RecipeStepId), text: "Simmer." },
@@ -110,12 +111,12 @@ async function groupOf(foods: readonly FoodId[], amount_each: number, name?: str
 
 /** A template of one group per food, 80 g or ml of each for one person. */
 export async function seedTemplate(name: string, foods: readonly FoodId[]): Promise<void> {
-  await recipes.createTemplate({ id: newId(RecipeTemplateId), name, parts: await Promise.all(foods.map((food) => groupOf([food], 80))) });
+  await recipes.createTemplate({ id: newId(RecipeTemplateId), name, type: "main", parts: await Promise.all(foods.map((food) => groupOf([food], 80))) });
 }
 
 /** A template with rice, 90 g each, and a "Protein" of one of these foods, 100 g each. */
 export async function seedBowlTemplate(name: string, rice: FoodId, proteins: readonly FoodId[]): Promise<void> {
-  await recipes.createTemplate({ id: newId(RecipeTemplateId), name, parts: [await groupOf([rice], 90), await groupOf(proteins, 100, "Protein")] });
+  await recipes.createTemplate({ id: newId(RecipeTemplateId), name, type: "main", parts: [await groupOf([rice], 90), await groupOf(proteins, 100, "Protein")] });
 }
 
 /** Someone without a login in the household, and how to remove them again. */

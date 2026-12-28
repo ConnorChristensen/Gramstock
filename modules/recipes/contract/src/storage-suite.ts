@@ -58,6 +58,7 @@ function recipe(name: string): RecipeRecord {
     id: newId(RecipeId),
     output_food_id: newId(FoodId),
     from_template_id: null,
+    type: null,
     name: RecipeName.parse(name),
     no_cooking: false,
     finished_weight_g: null,
@@ -80,7 +81,7 @@ function ingredient(of: StepRecord, position: number): IngredientRecord {
 }
 
 function template(name: string): TemplateRecord {
-  return { id: newId(RecipeTemplateId), name: TemplateName.parse(name), archived_at: null, created_at: T1, updated_at: T1 };
+  return { id: newId(RecipeTemplateId), name: TemplateName.parse(name), type: null, archived_at: null, created_at: T1, updated_at: T1 };
 }
 
 function part(of: TemplateRecord, position: number): TemplatePartRecord {

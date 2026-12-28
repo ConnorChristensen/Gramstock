@@ -75,6 +75,7 @@ async function kitchen(host: Host) {
     id: recipe,
     output_food_id: dish,
     name: "Test Chili",
+    type: "main",
     steps: [{ id: step, text: "Simmer." }],
     ingredients: [
       { id: newId(RecipeIngredientId), step_id: step, food_id: beans, amount: 400 },
@@ -398,6 +399,7 @@ async function templated(host: Host) {
   await ok(host, "POST", "/recipes/templates", {
     id: template,
     name: "Test Bowl",
+    type: "main",
     parts: [
       { id: newId(RecipeTemplatePartId), name: "Main", min_count: 1, max_count: 1, rows: [{ food_id: made.beans, amount_each: 200 }, { food_id: made.rice, amount_each: 200 }] },
       { id: newId(RecipeTemplatePartId), name: "Rice", min_count: 1, max_count: 1, rows: [{ food_id: made.rice, amount_each: 100 }] },

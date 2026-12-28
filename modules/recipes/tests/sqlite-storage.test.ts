@@ -30,7 +30,7 @@ test("a database from before templates migrates with its recipes intact, and can
   const old = createSqliteStorage(db);
   const stamp = Timestamp.parse("2026-01-01T10:00:00.000Z");
   const times = { created_at: stamp, updated_at: stamp };
-  const recipe = { id: newId(RecipeId), output_food_id: newId(FoodId), from_template_id: null, name: RecipeName.parse("Test Chili"), no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, original_ingredients: null, original_steps: null, unconverted: false, archived_at: null, ...times };
+  const recipe = { id: newId(RecipeId), output_food_id: newId(FoodId), from_template_id: null, name: RecipeName.parse("Test Chili"), type: null, no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, original_ingredients: null, original_steps: null, unconverted: false, archived_at: null, ...times };
   const step = { id: newId(RecipeStepId), recipe_id: recipe.id, position: 0, text: StepText.parse("Test"), original_text: null, ...times };
   // In SQL, as the adapter writes columns this database doesn't have yet.
   db.run(sql`INSERT INTO recipes_recipe (id, output_food_id, name, no_cooking, created_at, updated_at) VALUES (${recipe.id}, ${recipe.output_food_id}, ${recipe.name}, 0, ${stamp}, ${stamp})`);

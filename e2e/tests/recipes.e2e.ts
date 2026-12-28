@@ -28,6 +28,7 @@ test("types a recipe with a category made in place, scales it, finds it by ingre
   await page.getByRole("link", { name: t("new_recipe") }).first().click();
   await ready;
   await page.getByRole("textbox", { name: t("name_label") }).first().fill(name);
+  await page.getByRole("button", { name: t("type_main"), exact: true }).click();
   await page.getByRole("textbox", { name: t("step_text_label", { number: 1 }) }).fill("Fry.");
 
   await page.getByRole("combobox", { name: t("food_label") }).fill(onions);
@@ -306,6 +307,8 @@ test("converts a pasted recipe from its page, part by part, until it can be cook
   const amounts = page.getByRole("list", { name: t("step_ingredients", { number: 1 }) }).locator("input[inputmode=decimal]");
   const save = page.getByRole("button", { name: t("save"), exact: true });
 
+  // A pasted recipe has no type until one is chosen here.
+  await page.getByRole("button", { name: t("type_side"), exact: true }).click();
   // One line done: it saves, and stays unconverted.
   await amounts.nth(0).fill("120");
   await save.click();
@@ -352,6 +355,7 @@ test("converts a planned recipe from its meal's Cook button, goes back to the me
   await meal.click();
   await panel.getByRole("link", { name: plan("start_cooking") }).click();
   await page.getByRole("list", { name: t("step_ingredients", { number: 1 }) }).locator("input[inputmode=decimal]").fill("120");
+  await page.getByRole("button", { name: t("type_snack"), exact: true }).click();
   await page.getByRole("button", { name: t("save"), exact: true }).click();
 
   // Back on the plan with the meal open, which can now be cooked.

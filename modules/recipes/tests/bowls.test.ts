@@ -21,6 +21,7 @@ async function bowl(fixture: Fixture, name = "Test Rice Bowl") {
   const view = await recipes.createTemplate(home, {
     id: newId(RecipeTemplateId),
     name,
+    type: "main",
     parts: [
       group([[foods.salmon, 150], [foods.tofu, 120]], { id: parts.protein, name: "Protein" }),
       group([[foods.rice, 80]], { id: parts.rice, instructions: "Cook the rice." }),
@@ -98,7 +99,7 @@ test("a recipe's dish fills a part when its ingredients are there, and says what
   const [soy, sesame] = [catalog.product("Test Soy"), catalog.product("Test Sesame Oil")];
   const sauce = (await make(fixture, "Test Sauce", [[soy, 50], [sesame, 50]])).recipe.output_food_id;
   const template = newId(RecipeTemplateId);
-  await recipes.createTemplate(home, { id: template, name: "Test Bowl", parts: [group([[sauce, 30]])] });
+  await recipes.createTemplate(home, { id: template, name: "Test Bowl", type: "main", parts: [group([[sauce, 30]])] });
   const choice = async () => (await recipes.fillTemplate(home, { template_id: template, on, people: 2, before: [] })).parts[0]?.choices[0];
   stock.put(soy, 100);
   expect(await choice()).toMatchObject({ relies_on: null, missing: [sesame] });
@@ -155,6 +156,7 @@ test("E12: a part of 1 to 2 takes what the house has, and never less than 1", as
   const view = await recipes.createTemplate(home, {
     id: template,
     name: "Test Bowl",
+    type: "main",
     parts: [group([[kale, 80], [peas, 80]], { id: greens, max_count: 2 })],
   });
   const missing = async () => (await recipes.cookableNow(home))?.templates[0]?.missing;
@@ -188,7 +190,7 @@ test("what can't be a bowl is refused", async () => {
   expect(await refused([protein, rice, rice])).toEqual(field(2, "unknown_part"));
 
   fixture.advance(1000);
-  const changed = await recipes.updateTemplate(home, { id: view.template.id, expected_updated_at: view.template.updated_at, name: "Test Other Bowl", parts: [group([[foods.soy, 10]], { id: parts.soy, min_count: 0 })] });
+  const changed = await recipes.updateTemplate(home, { id: view.template.id, expected_updated_at: view.template.updated_at, name: "Test Other Bowl", type: "main", parts: [group([[foods.soy, 10]], { id: parts.soy, min_count: 0 })] });
   expect(await refused([protein, rice])).toEqual({ code: "template_changed_since_read", template_id: view.template.id, current_updated_at: changed.template.updated_at });
   // Every minimum 0 and everything left out: there is nothing to eat.
   expect(await refusal(() => recipes.prepareBowl(home, input({ template_updated_at: changed.template.updated_at, parts: [] })))).toEqual({ code: "invalid_input", field: "parts", reason: "empty" });
@@ -220,7 +222,7 @@ test("changing or deleting the template leaves a planned bowl as it is", async (
   const made = await plan();
   const before = await recipes.getRecipe(home, { id: made.recipe_id });
   fixture.advance(1000);
-  await recipes.updateTemplate(home, { id: view.template.id, expected_updated_at: view.template.updated_at, name: "Test Renamed", parts: [group([[foods.rice, 999]], { id: parts.rice })] });
+  await recipes.updateTemplate(home, { id: view.template.id, expected_updated_at: view.template.updated_at, name: "Test Renamed", type: "main", parts: [group([[foods.rice, 999]], { id: parts.rice })] });
   await recipes.archiveTemplate(home, { id: view.template.id });
   expect(await recipes.getRecipe(home, { id: made.recipe_id })).toEqual(before);
 });
