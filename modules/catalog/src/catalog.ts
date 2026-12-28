@@ -11,6 +11,7 @@ import {
   ClearInheritanceInput,
   CreateFoodInput,
   FindDuplicatesInput,
+  FindSameProductInput,
   FoodIdInput,
   GetFoodsInput,
   MembershipInput,
@@ -45,7 +46,8 @@ import { ExternalRefId, newId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
 import { resolveInherited } from "@gramstock/shared/inheritance";
 import { DEFAULT_PRODUCT_NAME_FORMAT } from "@gramstock/shared/product-name";
-import { duplicateKey } from "./duplicates.ts";
+import { duplicateKey, productKey } from "./duplicates.ts";
+import type { ProductIdentity } from "./duplicates.ts";
 import { eventOf, publish } from "./events.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 import { ancestorsOf, byName, descendantsOf } from "./tree.ts";
@@ -155,6 +157,29 @@ async function requireProduct(tx: CatalogTransaction, id: FoodId): Promise<{ foo
     return fail({ code: "not_a_product", food_id: id });
   }
   return { food, product };
+}
+
+/** B15: another product that is the same one. Deleted products and recipes' dishes don't count. */
+async function sameProduct(tx: CatalogTransaction, identity: ProductIdentity, except: FoodId): Promise<FoodRecord | null> {
+  const key = productKey(identity);
+  for (const food of await tx.listFoods()) {
+    if (food.id === except || food.kind !== "product" || food.archived_at !== null) {
+      continue;
+    }
+    const product = await tx.getProduct(food.id);
+    if (product !== null && !product.prepared && productKey({ ...product, name: food.name, measure: food.measure }) === key) {
+      return food;
+    }
+  }
+  return null;
+}
+
+/** Refuses to make a product into one there already is (B15). */
+async function requireNewProduct(tx: CatalogTransaction, identity: ProductIdentity, id: FoodId): Promise<void> {
+  const same = await sameProduct(tx, identity, id);
+  if (same !== null) {
+    fail({ code: "product_exists", product_id: same.id });
+  }
 }
 
 async function viewOf(tx: CatalogTransaction, food: FoodRecord): Promise<FoodView> {
@@ -284,6 +309,9 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
 
         const existing = await tx.getFood(input.id);
         if (existing === null) {
+          if (wantedProduct !== null) {
+            await requireNewProduct(tx, { ...wantedProduct, name: input.name, measure: input.measure }, input.id);
+          }
           await tx.insertFood(wanted);
           if (wantedProduct !== null) {
             await tx.insertProduct(wantedProduct);
@@ -359,6 +387,13 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         const productChanged = product !== null && (brand !== product.brand || size !== product.package_size || loose !== product.loose);
         if (!foodChanged && !productChanged) {
           return viewOf(tx, food);
+        }
+        // Only an edit of what tells products apart is refused, so two that are the same already can still be edited.
+        if (product !== null && !product.prepared) {
+          const identity = { name, measure: food.measure, brand, package_size: size, loose };
+          if (productKey(identity) !== productKey({ ...product, name: food.name, measure: food.measure })) {
+            await requireNewProduct(tx, identity, food.id);
+          }
         }
         const stamp = nextVersion(now(), food.updated_at);
         const source = densityChanged ? (density === null ? null : "manual") : food.density_source;
@@ -691,6 +726,21 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
     async listAllBarcodes(context) {
       requirePermission(context, "catalog:read");
       return storage.transaction(async (tx) => (await tx.listAllBarcodes()).sort(addedFirst));
+    },
+
+    async findSameProduct(context, raw) {
+      requirePermission(context, "catalog:read");
+      const input = parseInput(FindSameProductInput, raw);
+      const identity = { ...input, package_size: packageSizeOf(input.measure, input.package_size) };
+      return storage.transaction(async (tx) => {
+        const food = await tx.getFood(input.id);
+        const product = food === null ? null : await tx.getProduct(input.id);
+        if (food !== null && product !== null && productKey({ ...product, name: food.name, measure: food.measure }) === productKey(identity)) {
+          return null;
+        }
+        const same = await sameProduct(tx, identity, input.id);
+        return same === null ? null : viewOf(tx, same);
+      });
     },
 
     async findDuplicates(context, raw) {

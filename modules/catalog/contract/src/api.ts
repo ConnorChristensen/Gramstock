@@ -15,6 +15,7 @@ import type {
   CreateFoodInput,
   DensityView,
   FindDuplicatesInput,
+  FindSameProductInput,
   FoodIdInput,
   FoodView,
   GetFoodsInput,
@@ -87,6 +88,11 @@ export interface Catalog {
   /** Where these foods were filled in from, in the order of the foods asked. */
   externalRefs(context: RequestContext, input: GetFoodsInput): Promise<ExternalRefRecord[]>;
 
+  /**
+   * B15: the other product that creating or changing `id` to these values would be refused for (`product_exists`), or null:
+   * also when an edit leaves name, brand, size and measure as they are.
+   */
+  findSameProduct(context: RequestContext, input: FindSameProductInput): Promise<FoodView | null>;
   /** B15: the foods whose name has the same words as `name`, ignoring case, accents and word order. */
   findDuplicates(context: RequestContext, input: FindDuplicatesInput): Promise<FoodView[]>;
 

@@ -19,6 +19,7 @@ import {
   ClearInheritanceInput,
   CreateFoodInput,
   FindDuplicatesInput,
+  FindSameProductInput,
   FoodIdInput,
   GetFoodsInput,
   MembershipInput,
@@ -34,7 +35,7 @@ import { ExternalRefRecord, InheritanceChoiceRecord, MembershipRecord } from "./
 import { AncestorWire, BarcodeMatchWire, BarcodeWire, DensityViewWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.13.0";
+export const CATALOG_CONTRACT_VERSION = "0.14.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -57,6 +58,7 @@ export function refusalNameOf(error: CatalogError): keyof typeof catalogRefusals
       return "NOT_FOUND";
     case "id_in_use":
     case "barcode_taken":
+    case "product_exists":
     case "changed_since_read":
     case "food_archived":
     case "settings_changed_since_read":
@@ -163,6 +165,10 @@ export const catalogContract = {
     .input(GetFoodsInput)
     .output(z.array(ExternalRefRecord)),
 
+  findSameProduct: procedure
+    .route({ method: "POST", path: "/products/same", tags, summary: "The product that saving these values would be refused for, or null (B15)." })
+    .input(FindSameProductInput)
+    .output(FoodViewWire.nullable()),
   findDuplicates: procedure
     .route({ method: "GET", path: "/duplicates", tags, summary: "Foods whose name has the same words, ignoring case, accents and word order (B15)." })
     .input(FindDuplicatesInput)

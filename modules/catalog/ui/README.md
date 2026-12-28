@@ -16,6 +16,7 @@ The food form ([B17](../../../docs/features/b-foods/prd.md)): one screen that cr
 | `src/required-mark.tsx` | The * on a required box; a box with no star is optional, and nothing says "optional" |
 | `src/food-graph.ts` | The tree's state as pure functions: cards, lines, the lines read from the server, and what a save has to write |
 | `src/food-form-model.ts` | What is typed, read into values, as pure functions with a code for each failure |
+| `src/same-product.ts` | Asks the catalog whether what is typed, on the form or a card, is a product there is already (B15), and leaves packaged products of another brand or size out of the look-alike warning |
 | `src/food-save.ts` | The writes of a save, in order: the food, the foods made in place, renames, the lines, then the barcode and where a looked-up food came from, then stock's shelf life and "not stocked", then nutrition's values; only what changed in an edit; and `changedSinceOpened`, whether the food, its barcodes or stock settings changed since the form opened (J8) |
 | `src/errors.ts` | A refusal's code as a message. An exhaustive `switch` over the catalog's codes |
 | `src/api.tsx` | The provider and hook that carry the API utilities; `stock` and `nutrition` are null when the module is not installed |

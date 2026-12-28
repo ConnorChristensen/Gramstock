@@ -47,6 +47,7 @@ import { changedSinceOpened, newProgress, saveFood, type Origin, type Original }
 import type { BarcodeLookup } from "@gramstock/shared/barcode-lookup";
 import { catalogMessages, type CatalogMessages, type Locale } from "./messages.ts";
 import { useFoodName } from "./product-name.ts";
+import { isOtherPackage, useSameProducts, type Wanted } from "./same-product.ts";
 
 const PAGE = "mx-auto flex w-full max-w-xl flex-col gap-5 p-2 sm:p-4";
 /** The form's page is wider than one card, so cards side by side in the tree have room. */
@@ -384,6 +385,8 @@ function FoodFormBody(props: BodyProps) {
     return error === "name_required" || error === "size_required" ? null : error;
   };
 
+  const foodsQuery = useQuery(api.catalog.listFoods.queryOptions());
+
   // B15: a new name is checked against the foods there already are, after a short pause in typing.
   const typed = cleanText(form.name);
   const [checked, setChecked] = useState("");
@@ -400,7 +403,42 @@ function FoodFormBody(props: BodyProps) {
   // B15: a category with a new product's name is no duplicate of it. It is offered as the product's category instead, and saving
   // waits for a yes or a no. Yes is the line in the tree, so putting the card there or taking it off by hand answers too.
   const namesakes: readonly FoodViewWire[] = form.kind === "product" ? matches.filter((match) => match.kind === "category") : [];
-  const lookAlikes = matches.filter((match) => !namesakes.includes(match));
+  // B15: what saving would be refused for, asked for the food itself and for the products on the cards. A card has no brand
+  // box, so a renamed product is asked with what it has.
+  const dishFood = original?.view.kind === "product" && original.view.product.prepared;
+  const sizeTyped = parseSize(form.packageSize);
+  const typedSize = sizeTyped.ok ? sizeTyped.value : null;
+  const wanted: Wanted[] = [];
+  if (form.kind === "product" && !dishFood && typed !== "" && typed.length <= MAX_NAME && cleanText(form.brand).length <= MAX_NAME && (form.loose || typedSize !== null)) {
+    const brand = cleanText(form.brand);
+    wanted.push({ id, name: typed, measure: form.measure, loose: form.loose, brand: form.loose || brand === "" ? null : brand, package_size: form.loose ? null : typedSize });
+  }
+  const changes = changesOf(graph);
+  for (const node of [...changes.created, ...changes.renamed]) {
+    const name = cleanText(node.name);
+    if (node.kind !== "product" || node.dish || name === "" || name.length > MAX_NAME) {
+      continue;
+    }
+    if (node.existing) {
+      const view = foodsQuery.data?.find((food) => food.food.id === node.key);
+      if (view?.kind === "product") {
+        const { brand, package_size, loose } = view.product;
+        wanted.push({ id: node.key, name, measure: view.food.measure, brand, package_size, loose });
+      }
+    } else {
+      const size = parseSize(node.packageSize);
+      if (size.ok && size.value !== null) {
+        wanted.push({ id: node.key, name, measure: node.measure, brand: null, package_size: size.value, loose: false });
+      }
+    }
+  }
+  const same = useSameProducts(api, wanted);
+  const sameAsMain = same.found.get(id);
+  const sameOnCards = new Map([...same.found].filter(([key]) => key !== id));
+  // The same product is said by its own box, and another size or brand is no look-alike.
+  const lookAlikes = matches.filter(
+    (match) => !namesakes.includes(match) && match.food.id !== sameAsMain?.food.id && !(form.kind === "product" && !form.loose && isOtherPackage(match, form.brand, typedSize, form.measure)),
+  );
   const [declined, setDeclined] = useState<ReadonlySet<FoodId>>(new Set());
   const joined = (categoryId: FoodId) => graph.links.some((link) => link.category === categoryId && link.member === id);
   const unanswered = namesakes.some((match) => !joined(match.food.id) && !declined.has(match.food.id));
@@ -411,7 +449,6 @@ function FoodFormBody(props: BodyProps) {
   };
   const blockedByMatches = unanswered || (lookAlikes.length > 0 && different !== typed);
 
-  const foodsQuery = useQuery(api.catalog.listFoods.queryOptions());
   // B3: whose the barcode typed is, asked as soon as it could be saved.
   const code = form.kind === "product" ? barcodeDigits(form.barcode) : "";
   const savableCode = isSavableBarcode(code);
@@ -441,7 +478,7 @@ function FoodFormBody(props: BodyProps) {
       }
       await saveFood(
         api,
-        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes: changesOf(graph), nutrition: nutrients.write, origin: originOf(props.lookup, form.kind, read.value, locale), original },
+        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes, nutrition: nutrients.write, origin: originOf(props.lookup, form.kind, read.value, locale), original },
         progress.current,
       );
     },
@@ -459,6 +496,8 @@ function FoodFormBody(props: BodyProps) {
       }
     },
     onError: (error) => {
+      // A refusal can be news (another screen made the same product just now): ask again, so the form can say it.
+      void queryClient.invalidateQueries({ queryKey: api.catalog.findSameProduct.key() });
       setStarted(progress.current.foodSaved);
       setFailure(errorMessage(t, error));
     },
@@ -532,7 +571,9 @@ function FoodFormBody(props: BodyProps) {
       ? t("missing_name")
       : errors["brand"] !== undefined
         ? t("missing_brand")
-        : errors["size"] !== undefined
+        : sameAsMain !== undefined || sameOnCards.size > 0
+          ? t("missing_same")
+          : errors["size"] !== undefined
           ? t("missing_size")
           : errors["barcode"] !== undefined || owner !== null
             ? t("missing_barcode")
@@ -548,7 +589,7 @@ function FoodFormBody(props: BodyProps) {
                       ? t("missing_answer")
                       : null;
   const bar = missing ?? (editing ? null : t("not_saved_yet"));
-  const blocked = missing !== null || checking || findingOwner;
+  const blocked = missing !== null || checking || findingOwner || same.checking;
   const send = () => {
     setFailure(null);
     if (!blocked) {
@@ -556,7 +597,6 @@ function FoodFormBody(props: BodyProps) {
     }
   };
   // B3: what a scan of the barcode typed does, or what is wrong with it.
-  const sizeTyped = parseSize(form.packageSize);
   const barcodeWrong = owner !== null ? t("barcode_owned", { name: nameOf(owner) }) : code !== "" && !savableCode ? t("error_barcode_invalid") : null;
   const barcodeSays =
     barcodeWrong ??
@@ -687,6 +727,17 @@ function FoodFormBody(props: BodyProps) {
               </Field>
             </>
           ) : null}
+          {sameAsMain === undefined ? null : (
+            <Alert variant="destructive" className="border-destructive">
+              <AlertTitle>{t("same_title")}</AlertTitle>
+              <AlertDescription>
+                <div className="flex flex-col gap-1 text-foreground">
+                  <p>{t(form.loose ? "same_body_loose" : "same_body")}</p>
+                  <a href={`/foods/${sameAsMain.food.id}`} className="font-medium underline">{t("same_open", { name: nameOf(sameAsMain) })}</a>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
           <div className="flex flex-col gap-1 text-sm font-medium">
             <label htmlFor={barcodeId}>{t("barcode_label")}</label>
             <Input id={barcodeId} inputMode="numeric" autoComplete="off" value={form.barcode} aria-invalid={barcodeWrong !== null} aria-describedby={`${barcodeId}-says`} onChange={(event) => { change({ barcode: event.target.value }); }} />
@@ -769,7 +820,7 @@ function FoodFormBody(props: BodyProps) {
       )}
       <p className="text-sm text-muted-foreground">{t("required_note")}</p>
       {alerts}
-      <FoodTree t={t} locale={locale} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={graphErrors} />
+      <FoodTree t={t} locale={locale} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={graphErrors} same={sameOnCards} />
       {editing && !dish ? (
         confirmingDelete ? (
           <div role="alertdialog" aria-labelledby="delete-title" className="flex flex-col gap-2 rounded-md border border-destructive p-3">

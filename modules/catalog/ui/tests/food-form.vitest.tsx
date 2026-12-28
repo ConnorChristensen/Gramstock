@@ -40,6 +40,10 @@ interface Options {
   readonly dish?: boolean;
   /** The food opened is a category, not a product. */
   readonly category?: boolean;
+  /** The name the catalog has a product under already (B15): asked with it, it answers with the milk. */
+  readonly have?: string;
+  /** Packaged products that `findDuplicates` answers with. */
+  readonly similar?: readonly { readonly name: string; readonly package_size: number }[];
   /** A category above "Test Dairy". */
   readonly aboveDairy?: string;
   /** The density "Test Dairy" gives the milk. */
@@ -83,6 +87,7 @@ function fakeHost(options: Options = {}) {
           return Promise.resolve(options.inherited === undefined ? [] : [{ kind: "inherited", food_id: MILK, density: options.inherited, from: DAIRY }]);
         case "findDuplicates":
           return Promise.resolve([
+            ...(options.similar ?? []).map((match) => ({ kind: "product", food: { id: OTHER_MILK, name: match.name, measure: "g" }, product: { brand: null, package_size: match.package_size, loose: false } })),
             ...(options.duplicates ?? []).map((duplicate) => ({ kind: "product", food: { id: MILK, name: duplicate, measure: "ml" }, product: { brand: null, package_size: null } })),
             ...(options.sameNameCategory === undefined ? [] : [{ kind: "category", food: { id: DAIRY, name: options.sameNameCategory, measure: "ml", updated_at: VERSION } }]),
           ]);
@@ -102,6 +107,8 @@ function fakeHost(options: Options = {}) {
           return Promise.resolve([]);
         case "listBarcodes":
           return Promise.resolve([{ barcode: "40000001", product_id: MILK }, { barcode: "40000002", product_id: MILK }]);
+        case "findSameProduct":
+          return Promise.resolve(body["name"] === options.have ? milk : null);
         case "findByBarcode":
           return Promise.resolve(body["barcode"] === "40000009" ? { barcode: { barcode: "40000009", product_id: MILK }, product: milk } : null);
         case "getFoodShelfLife":
@@ -123,7 +130,7 @@ function fakeHost(options: Options = {}) {
     milk.food.name = "Test Milk 1 L Organic";
     milk.food.updated_at = "2026-12-21T10:00:00.000Z";
   };
-  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "getFoodShelfLife", "available", "densities", "getSettings", "getFoodValues"].includes(path)) };
+  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "getFoodShelfLife", "available", "densities", "getSettings", "getFoodValues"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string, queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
@@ -275,6 +282,46 @@ test("Save is off while something is missing or wrong, and nothing is sent", asy
   await user.clear(screen.getByLabelText(/^Package size/));
   await user.type(screen.getByLabelText(/^Package size/), "500");
   await waitFor(() => { expect(save).toHaveProperty("disabled", false); });
+});
+
+test("a product there is already is said while it is typed, with a way to it, and Save is off (B15)", async () => {
+  const user = userEvent.setup();
+  const { api, calls, names } = fakeHost({ have: "Test Bar", duplicates: ["Test Bar"] });
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Bar");
+  await user.type(screen.getByLabelText(/^Package size/), "100");
+  expect(await screen.findByText("You already have this product")).toBeTruthy();
+  expect(screen.getByRole("link", { name: /^Open Test Milk 1 L/ }).getAttribute("href")).toBe(`/foods/${MILK}`);
+  expect(screen.getByText("Can’t save yet: you already have this product.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Save food" })).toHaveProperty("disabled", true);
+  expect(calls.findLast((call) => call.path === "findSameProduct")?.input).toMatchObject({ name: "Test Bar", measure: "g", brand: null, package_size: 100, loose: false });
+  expect(names()).toEqual([]);
+  await user.type(screen.getByLabelText(/^Name/), " 2");
+  await waitFor(() => { expect(screen.queryByText("You already have this product")).toBeNull(); });
+});
+
+test("a product made in a card that there is already says so on the card (B15)", async () => {
+  const user = userEvent.setup();
+  const { api } = fakeHost({ have: "Test Penne" });
+  show(api, "en");
+  await user.click(await screen.findByRole("radio", { name: /^Category/ }));
+  await user.type(screen.getByLabelText(/^Name/), "Test Pasta");
+  await user.click(screen.getByRole("button", { name: "Add a food inside Test Pasta" }));
+  await user.type(screen.getByLabelText("Add a food inside"), "Test Penne");
+  await user.click(await screen.findByRole("button", { name: "Create the product “Test Penne”" }));
+  await user.type(screen.getByLabelText(/^Package size/), "500");
+  expect(await screen.findByText(/^You already have this product\./)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Save food" })).toHaveProperty("disabled", true);
+});
+
+test("a similar name in another size is not warned about (B3, B15)", async () => {
+  const user = userEvent.setup();
+  const { api } = fakeHost({ similar: [{ name: "Test Bar", package_size: 100 }] });
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Bar");
+  expect(await screen.findByText("Foods like this already exist")).toBeTruthy();
+  await user.type(screen.getByLabelText(/^Package size/), "200");
+  expect(screen.queryByText("Foods like this already exist")).toBeNull();
 });
 
 test("a loose product has no brand or size, and a scan of its barcode asks how much", async () => {
@@ -587,7 +634,7 @@ test("in a panel the form has no heading or links away of its own, and saves as 
   expect(screen.queryByRole("link", { name: "Back to stock" })).toBeNull();
   await user.clear(name);
   await user.type(name, "Test Milk Whole");
-  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  await pressSave(user, "Save changes");
   await waitFor(() => { expect(host.names()).toContain("updateFood"); });
 });
 

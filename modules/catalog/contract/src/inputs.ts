@@ -124,6 +124,18 @@ export type ClearInheritanceInput = z.input<typeof ClearInheritanceInput>;
 export const FindDuplicatesInput = z.object({ name: FoodName });
 export type FindDuplicatesInput = z.input<typeof FindDuplicatesInput>;
 
+/** B15: a product as it would be saved, to ask whether another one is the same. */
+export const FindSameProductInput = z.object({
+  /** The product being edited, or the ID chosen for a new one. */
+  id: FoodId,
+  name: FoodName,
+  measure: Measure,
+  brand: ProductBrand.nullable().default(null),
+  package_size: z.number().nullable().default(null),
+  loose: z.boolean().default(false),
+});
+export type FindSameProductInput = z.input<typeof FindSameProductInput>;
+
 /** B10: the children of one category, or the top level when `category_id` is null or left out. */
 export const BrowseInput = z.object({ category_id: FoodId.nullable().default(null) });
 export type BrowseInput = z.input<typeof BrowseInput>;

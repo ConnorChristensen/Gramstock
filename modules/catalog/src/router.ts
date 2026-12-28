@@ -88,6 +88,10 @@ export function createCatalogRouter(catalog: Catalog) {
     setExternalRef: os.setExternalRef.handler(({ input, context }) => catalog.setExternalRef(context.request, input)),
     externalRefs: os.externalRefs.handler(({ input, context }) => catalog.externalRefs(context.request, input)),
 
+    findSameProduct: os.findSameProduct.handler(async ({ input, context }) => {
+      const found = await catalog.findSameProduct(context.request, input);
+      return found === null ? null : foodViewToWire(found);
+    }),
     findDuplicates: os.findDuplicates.handler(async ({ input, context }) => (await catalog.findDuplicates(context.request, input)).map(foodViewToWire)),
 
     chooseInheritance: os.chooseInheritance.handler(({ input, context }) => catalog.chooseInheritance(context.request, input)),

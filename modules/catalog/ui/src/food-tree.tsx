@@ -57,8 +57,10 @@ export interface TreeProps {
   readonly measure: Measure;
   /** Every food that is not archived, for the cards' pickers; undefined while it loads. */
   readonly foods: readonly FoodViewWire[] | undefined;
-  /** Problems found on the cards, by card (see `readGraph`); shown once the person tried to save. */
+  /** Problems found on the cards, by card (see `readGraph`); as they are now. */
   readonly errors: Readonly<Record<string, FormErrorCode>>;
+  /** B15: the cards of a product there is already, with that product. */
+  readonly same: ReadonlyMap<FoodId, FoodViewWire>;
 }
 
 export function FoodTree(props: TreeProps) {
@@ -241,6 +243,8 @@ function FoodCard(props: TreeProps & { node: GraphNode; remove: ReactNode; onCha
   const error = props.errors[node.key] ?? null;
   const sizeError = props.errors[`size:${node.key}`] ?? null;
   const product = node.kind === "product";
+  const same = props.same.get(node.key);
+  const nameOf = useFoodName(props.locale);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
@@ -288,6 +292,11 @@ function FoodCard(props: TreeProps & { node: GraphNode; remove: ReactNode; onCha
             {sizeError === null ? null : <span role="alert" className="text-sm font-normal text-destructive">{cardError(t, sizeError)}</span>}
           </label>
         </>
+      )}
+      {same === undefined ? null : (
+        <p role="alert" className="text-sm text-destructive">
+          {t("error_product_exists")} <a href={`/foods/${same.food.id}`} className="underline">{t("same_open", { name: nameOf(same) })}</a>
+        </p>
       )}
     </div>
   );
