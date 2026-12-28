@@ -354,7 +354,6 @@ function FoodFormBody(props: BodyProps) {
   const api = useCatalogApi();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<FormState>(() => (original === null ? withSuggestion(withBarcode(emptyForm("product"), props.initialBarcode), props.lookup, locale) : stateOf(original, locale)));
-  const [submitted, setSubmitted] = useState(false);
   // The cards around the food (B2): the categories above it and the foods inside it, and what changes when the form is saved.
   const [graph, setGraph] = useState<Graph>(() => startGraph(mainNodeOf(original, id0), props.parentViews ?? [], props.memberViews ?? []));
   const [failure, setFailure] = useState<string | null>(null);
@@ -379,7 +378,11 @@ function FoodFormBody(props: BodyProps) {
   const nutrients = nutrition.read();
   const graphErrors = readGraph(graph);
   const errors: FormErrors = read.ok ? {} : read.errors;
-  const shown = (field: string): FormErrorCode | null => (submitted ? (errors[field] ?? null) : null);
+  // What was typed wrong is marked at once. A box still to be filled isn't: the line beside Save names it.
+  const shown = (field: string): FormErrorCode | null => {
+    const error = errors[field] ?? null;
+    return error === "name_required" || error === "size_required" ? null : error;
+  };
 
   // B15: a new name is checked against the foods there already are, after a short pause in typing.
   const typed = cleanText(form.name);
@@ -523,16 +526,7 @@ function FoodFormBody(props: BodyProps) {
   const stock = api.stock !== null;
   // C1: "same as its category" says nothing for a new product with no category, and stock would refuse its packages.
   const dateTypeMissing = stock && !editing && product && form.dateType === "" && !graph.links.some((link) => link.member === id);
-  const invalid = !read.ok || Object.keys(graphErrors).length > 0 || Object.keys(nutrients.errors).length > 0 || dateTypeMissing || owner !== null;
-  const send = () => {
-    setSubmitted(true);
-    setFailure(null);
-    if (invalid || checking || findingOwner || blockedByMatches) {
-      return;
-    }
-    save.mutate();
-  };
-  // The line beside Save: the first thing that is missing, said before Save is pressed.
+  // The line beside Save: the first thing that is missing. Save is off while there is one.
   const missing =
     errors["name"] !== undefined
       ? t("missing_name")
@@ -554,6 +548,13 @@ function FoodFormBody(props: BodyProps) {
                       ? t("missing_answer")
                       : null;
   const bar = missing ?? (editing ? null : t("not_saved_yet"));
+  const blocked = missing !== null || checking || findingOwner;
+  const send = () => {
+    setFailure(null);
+    if (!blocked) {
+      save.mutate();
+    }
+  };
   // B3: what a scan of the barcode typed does, or what is wrong with it.
   const sizeTyped = parseSize(form.packageSize);
   const barcodeWrong = owner !== null ? t("barcode_owned", { name: nameOf(owner) }) : code !== "" && !savableCode ? t("error_barcode_invalid") : null;
@@ -585,11 +586,6 @@ function FoodFormBody(props: BodyProps) {
               </div>
             </div>
           </AlertDescription>
-        </Alert>
-      ) : null}
-      {submitted && invalid ? (
-        <Alert variant="destructive">
-          <AlertDescription>{t("error_form_invalid")}</AlertDescription>
         </Alert>
       ) : null}
       {failure === null ? null : (
@@ -638,7 +634,6 @@ function FoodFormBody(props: BodyProps) {
               <a href={`/foods/${match.food.id}`} className="underline">{t("duplicates_open", { name: nameOf(match) })}</a>
               <Choice name={`namesake-${match.food.id}`} checked={joined(match.food.id)} label={t("namesake_join")} hint={null} onSelect={() => { answer(match, true); }} />
               <Choice name={`namesake-${match.food.id}`} checked={!joined(match.food.id) && declined.has(match.food.id)} label={t("namesake_decline")} hint={null} onSelect={() => { answer(match, false); }} />
-              <FieldError text={submitted && !joined(match.food.id) && !declined.has(match.food.id) ? t("error_namesake_unanswered") : null} />
             </fieldset>
           </AlertDescription>
         </Alert>
@@ -700,14 +695,14 @@ function FoodFormBody(props: BodyProps) {
         </>
       ) : null}
 
-      <NutritionFields t={t} boxes={nutrition} measure={form.measure} errors={submitted ? nutrients.errors : {}} open={props.folds.nutrition} onToggle={(open) => { props.onFold({ nutrition: open }); }} />
+      <NutritionFields t={t} boxes={nutrition} measure={form.measure} errors={nutrients.errors} open={props.folds.nutrition} onToggle={(open) => { props.onFold({ nutrition: open }); }} />
 
       {stock ? (
         <>
           <fieldset className="flex flex-col gap-3">
             <legend className="font-medium">{t("stock_legend")}</legend>
-            <Field label={t("date_type_label")} hint={t("date_type_hint")} error={submitted && dateTypeMissing ? t("error_date_type_unset") : null}>
-              <select className={SELECT} value={form.dateType} aria-invalid={submitted && dateTypeMissing} onChange={(event) => { change({ dateType: dateTypeOf(event.target.value) }); }}>
+            <Field label={t("date_type_label")} hint={t("date_type_hint")} error={dateTypeMissing ? t("error_date_type_unset") : null}>
+              <select className={SELECT} value={form.dateType} aria-invalid={dateTypeMissing} onChange={(event) => { change({ dateType: dateTypeOf(event.target.value) }); }}>
                 <option value="">{t("date_type_unset")}</option>
                 <option value="best_before">{t("date_type_best_before")}</option>
                 <option value="use_by">{t("date_type_use_by")}</option>
@@ -774,7 +769,7 @@ function FoodFormBody(props: BodyProps) {
       )}
       <p className="text-sm text-muted-foreground">{t("required_note")}</p>
       {alerts}
-      <FoodTree t={t} locale={locale} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={submitted ? graphErrors : {}} />
+      <FoodTree t={t} locale={locale} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={graphErrors} />
       {editing && !dish ? (
         confirmingDelete ? (
           <div role="alertdialog" aria-labelledby="delete-title" className="flex flex-col gap-2 rounded-md border border-destructive p-3">
@@ -795,7 +790,7 @@ function FoodFormBody(props: BodyProps) {
       ) : null}
       <div className={props.embedded ? "sticky bottom-0 z-30 -mx-4 flex items-center justify-end gap-3 border-t bg-background p-3" : "fixed bottom-18 end-4 z-30 flex max-w-[calc(100vw-2rem)] items-center gap-3 md:bottom-4"}>
         <p aria-live="polite" className={bar === null ? "sr-only" : props.embedded ? "me-auto text-sm text-muted-foreground" : "rounded-lg border bg-background px-3 py-2 text-sm text-muted-foreground shadow-sm"}>{bar}</p>
-        <Button type="submit" size="lg" className="h-12 px-6 shadow-lg" disabled={save.isPending || checking || findingOwner}>
+        <Button type="submit" size="lg" className="h-12 px-6 shadow-lg" disabled={save.isPending || blocked}>
           {props.justSaved && !save.isPending ? (
             <span className="flex items-center gap-2 animate-in fade-in zoom-in-50 duration-300 motion-reduce:animate-none">
               <Check aria-hidden="true" className="size-5" />

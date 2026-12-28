@@ -234,8 +234,8 @@ test("an empty card must be filled or removed before saving", async () => {
   await user.type(await screen.findByLabelText(/^Name/), "Test Salt");
   await user.type(screen.getByLabelText(/^Package size/), "100");
   await user.click(screen.getByRole("button", { name: "Add a category above Test Salt" }));
-  await pressSave(user);
-  expect(await screen.findByText("Choose a food here, or remove this card.")).toBeTruthy();
+  expect(screen.getByText("Choose a food here, or remove this card.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Save food" })).toHaveProperty("disabled", true);
   expect(names()).toEqual([]);
   await user.click(screen.getByRole("button", { name: "Remove the card of this food" }));
   await pressSave(user);
@@ -261,14 +261,20 @@ test("a shelf life can be typed in months or years, and is saved as days", async
   expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toMatchObject({ sealed_days: 180, opened_days: 730, frozen_days: null });
 });
 
-test("checks the boxes before sending anything, and says what is wrong", async () => {
+test("Save is off while something is missing or wrong, and nothing is sent", async () => {
   const user = userEvent.setup();
   const { api, names } = fakeHost();
   show(api, "en");
-  await pressSave(user);
-  expect(screen.getByText("Type a name.")).toBeTruthy();
-  expect(screen.getByText("Type the package size, or choose loose.")).toBeTruthy();
+  const save = await screen.findByRole("button", { name: "Save food" });
+  expect(save).toHaveProperty("disabled", true);
+  await user.type(screen.getByLabelText(/^Name/), "Test Salt{Enter}");
+  await user.type(screen.getByLabelText(/^Package size/), "a lot{Enter}");
+  expect(screen.getByText("Type an amount above zero, such as 250.")).toBeTruthy();
+  expect(save).toHaveProperty("disabled", true);
   expect(names()).toEqual([]);
+  await user.clear(screen.getByLabelText(/^Package size/));
+  await user.type(screen.getByLabelText(/^Package size/), "500");
+  await waitFor(() => { expect(save).toHaveProperty("disabled", false); });
 });
 
 test("a loose product has no brand or size, and a scan of its barcode asks how much", async () => {
@@ -302,7 +308,8 @@ test("shows foods that look the same and saves only after being told this one is
   expect(await screen.findByText("Foods like this already exist")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Open Test Milk 1 L" }).getAttribute("href")).toBe(`/foods/${MILK}`);
   await user.type(screen.getByLabelText(/^Package size/), "1000");
-  await pressSave(user);
+  expect(screen.getByText("Can’t save yet: answer the question about the name.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Save food" })).toHaveProperty("disabled", true);
   expect(names()).toEqual([]);
   await user.click(screen.getByRole("checkbox", { name: "This food is different" }));
   await pressSave(user);
@@ -318,9 +325,9 @@ test("a category with a new product's name is offered, and saving waits for an a
   expect(await screen.findByText("There is a category called “Test Sprouts”")).toBeTruthy();
   expect(screen.queryByText("Foods like this already exist")).toBeNull();
   await user.type(screen.getByLabelText(/^Package size/), "500");
-  await pressSave(user);
+  expect(screen.getByText("Can’t save yet: answer the question about the name.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Save food" })).toHaveProperty("disabled", true);
   expect(names()).toEqual([]);
-  expect(screen.getByText("Choose whether to add it to this category.")).toBeTruthy();
   await user.click(screen.getByRole("radio", { name: "Add it to this category" }));
   await pressSave(user);
   expect(await screen.findByText("Test Sprouts was saved.")).toBeTruthy();
@@ -437,7 +444,7 @@ test("the line beside Save says what is missing, and a barcode that is taken is 
   await user.clear(screen.getByLabelText("Barcode"));
   await user.type(screen.getByLabelText("Barcode"), "40000009");
   expect(await screen.findByText(/^This barcode already belongs to Test Milk/)).toBeTruthy();
-  await pressSave(user);
+  expect(screen.getByRole("button", { name: "Save food" })).toHaveProperty("disabled", true);
   expect(names()).toEqual([]);
   await user.clear(screen.getByLabelText("Barcode"));
   expect(screen.getByText("Not saved yet.")).toBeTruthy();
@@ -750,7 +757,7 @@ test("a new product starts as best before, and can't be saved with no date meani
   const meaning = screen.getByLabelText(/^What the date on the package means/);
   expect(meaning).toHaveProperty("value", "best_before");
   await user.selectOptions(meaning, "");
-  await pressSave(user);
+  expect(screen.getByRole("button", { name: "Save food" })).toHaveProperty("disabled", true);
   expect(screen.getByText("Choose what the date means, or add the product to a category.")).toBeTruthy();
   expect(names()).toEqual([]);
   await user.selectOptions(meaning, "best_before");
