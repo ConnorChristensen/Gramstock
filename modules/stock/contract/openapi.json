@@ -5124,7 +5124,7 @@
     "/settings": {
       "get": {
         "operationId": "householdSettings",
-        "summary": "The household's caution and reminder time (C4, D14).",
+        "summary": "The household's reminder time and printed date order (C6, D14).",
         "tags": [
           "stock"
         ],
@@ -5136,14 +5136,6 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "caution": {
-                      "enum": [
-                        "cautious",
-                        "typical",
-                        "relaxed"
-                      ],
-                      "type": "string"
-                    },
                     "reminder_time": {
                       "anyOf": [
                         {
@@ -5175,7 +5167,6 @@
                     }
                   },
                   "required": [
-                    "caution",
                     "reminder_time",
                     "printed_date_order",
                     "updated_at"
@@ -5525,14 +5516,6 @@
                       }
                     ]
                   },
-                  "caution": {
-                    "enum": [
-                      "cautious",
-                      "typical",
-                      "relaxed"
-                    ],
-                    "type": "string"
-                  },
                   "reminder_time": {
                     "anyOf": [
                       {
@@ -5555,7 +5538,6 @@
                 },
                 "required": [
                   "expected_updated_at",
-                  "caution",
                   "printed_date_order"
                 ]
               }
@@ -5570,14 +5552,6 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "caution": {
-                      "enum": [
-                        "cautious",
-                        "typical",
-                        "relaxed"
-                      ],
-                      "type": "string"
-                    },
                     "reminder_time": {
                       "anyOf": [
                         {
@@ -5609,7 +5583,6 @@
                     }
                   },
                   "required": [
-                    "caution",
                     "reminder_time",
                     "printed_date_order",
                     "updated_at"

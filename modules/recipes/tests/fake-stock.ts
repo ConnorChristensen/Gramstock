@@ -177,7 +177,7 @@ export class FakeStock implements StockForRecipes {
 
   householdSettings: StockForRecipes["householdSettings"] = (context) => {
     this.require(context);
-    return Promise.resolve({ caution: "typical", reminder_time: null, printed_date_order: "dmy", updated_at: null });
+    return Promise.resolve({ reminder_time: null, printed_date_order: "dmy", updated_at: null });
   };
 
   checkUndoCook: StockForRecipes["checkUndoCook"] = (context, { cook_id }) => {

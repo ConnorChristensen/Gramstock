@@ -98,7 +98,7 @@ async function leftovers(tx: StockTransaction, locale: string, stamp: Timestamp)
   }
   await tx.putHouseholdSettings(
     settings === null
-      ? { caution: "typical", reminder_time: null, printed_date_order: "dmy", leftovers_shelf_life_id: row.id, created_at: stamp, updated_at: stamp }
+      ? { reminder_time: null, printed_date_order: "dmy", leftovers_shelf_life_id: row.id, created_at: stamp, updated_at: stamp }
       : { ...settings, leftovers_shelf_life_id: row.id },
   );
   return row.id;

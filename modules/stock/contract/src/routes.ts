@@ -144,7 +144,7 @@ export const stockContract = {
     .input(FoodIdInput)
     .output(ShelfLifeView),
 
-  householdSettings: procedure.route({ method: "GET", path: "/settings", tags, summary: "The household's caution and reminder time (C4, D14)." }).output(HouseholdSettingsView),
+  householdSettings: procedure.route({ method: "GET", path: "/settings", tags, summary: "The household's reminder time and printed date order (C6, D14)." }).output(HouseholdSettingsView),
   updateHouseholdSettings: procedure
     .route({ method: "PUT", path: "/settings", tags, summary: "Change them, checked with expected_updated_at. Repeat-safe." })
     .input(UpdateHouseholdSettingsInput)

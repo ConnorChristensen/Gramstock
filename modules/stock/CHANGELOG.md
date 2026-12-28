@@ -4,6 +4,7 @@ Versions follow semantic versioning; a breaking contract change is a new major v
 
 ## Unreleased
 - Contract version 0.12.0, breaking: shelf lives are named and a product picks one, sets values of its own or asks for a date each time (C2). `listShelfLives`, `createShelfLife`, `updateShelfLife` and `deleteShelfLife` are new; `setFoodShelfLife` takes a `pick`, `effectiveShelfLife` answers with the pick and its values, and `getFoodShelfLife`, `clearFoodShelfLife`, `date_type_required` and the `unknown_type` status are gone: a product with no pick asks for a best-before date. Food categories pass nothing down to dates. `setLeftoversShelfLife` gives a new dish "Leftovers" (E5a). New event `stock.shelf_lives.changed`; new table `stock_shelf_life`, and `stock_household_settings` gains `leftovers_shelf_life_id`.
+- Also in 0.12.0, breaking: the household's `caution` is gone, as there is no built-in table it could choose from (C5); a migration drops the column.
 - Scanning a barcode adds a package of the product's size, since barcodes have no amount. An unknown barcode's panel offers "Create a new product" first, and only products without a barcode can be given it (B3, D1, D3).
 - Contract version 0.11.0, breaking: `scanIn` takes one `id` and answers one package, and `package_count_mismatch` is gone, since a barcode adds one package (B3).
 - Scanning a barcode with its own amount adds packages of that size, without asking a loose product how much; an unknown barcode given to a product can have the amount typed (B3, D1, D3).

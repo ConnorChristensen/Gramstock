@@ -9,7 +9,6 @@ import { CookId, FoodId, MovementId, PackageId, ShelfLifeId, UnknownScanId } fro
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { DateOrder } from "@gramstock/shared/printed-date";
 import {
-  Caution,
   DateType,
   PackageAmount,
   PackageRecord,
@@ -98,7 +97,6 @@ export type ShelfLifeView = z.infer<typeof ShelfLifeView>;
 
 /** C4: the household's stock settings. A household that never changed them has `updated_at` null and the defaults. */
 export const HouseholdSettingsView = z.object({
-  caution: Caution,
   reminder_time: ReminderTime.nullable(),
   /** C6: the order a full printed date is typed in; `dmy` until the household changes it. */
   printed_date_order: DateOrder,
@@ -109,7 +107,6 @@ export type HouseholdSettingsView = z.infer<typeof HouseholdSettingsView>;
 export const UpdateHouseholdSettingsInput = z.object({
   /** The `updated_at` the caller read, or null if the household had no settings yet. */
   expected_updated_at: Timestamp.nullable(),
-  caution: Caution,
   reminder_time: ReminderTime.nullable().default(null),
   printed_date_order: DateOrder,
 });

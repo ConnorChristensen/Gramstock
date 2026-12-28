@@ -20,7 +20,7 @@ export const StockEvent = z.discriminatedUnion("type", [
   eventSchema("stock", "stock.shelf_lives.changed", ShelfLifeId, z.object({})),
   /** A food was marked as never kept in stock, or put back (B9a). */
   eventSchema("stock", "stock.not_stocked.changed", FoodId, z.object({})),
-  /** The household's caution or reminder time changed (C4, D14). The subject is always `settings`. */
+  /** The household's reminder time or printed date order changed (C6, D14). The subject is always `settings`. */
   eventSchema("stock", "stock.settings.changed", z.literal("settings"), z.object({})),
 ]);
 export type StockEvent = z.infer<typeof StockEvent>;

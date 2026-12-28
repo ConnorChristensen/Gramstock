@@ -4,7 +4,7 @@ Stock's rules, one file per concern. `stock.ts` has `createStock`, which impleme
 
 | File | What it does |
 |---|---|
-| `stock-settings.ts` | shelf-life settings per food, the household's caution and reminder time |
+| `stock-settings.ts` | shelf-life settings per food, the household's reminder time and printed date order |
 | `shelf-life.ts` | resolves each setting down the food tree with the shared rule |
 | `add-packages.ts` | adding and scanning in, working out the date, marking foods not stocked |
 | `change-state.ts` | opening, freezing and thawing |

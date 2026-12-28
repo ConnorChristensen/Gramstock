@@ -60,7 +60,7 @@ export interface Stock {
   /** C1, C2: what a product picked, with the values its dates are worked out from. */
   effectiveShelfLife(context: RequestContext, input: FoodIdInput): Promise<ShelfLifeView>;
 
-  /** C4: the household's caution and reminder time; the defaults if never changed. */
+  /** C6, D14: the household's reminder time and printed date order; the defaults if never changed. */
   householdSettings(context: RequestContext): Promise<HouseholdSettingsView>;
   /** C4, D14: changes them, checked with `expected_updated_at`. */
   updateHouseholdSettings(context: RequestContext, input: UpdateHouseholdSettingsInput): Promise<HouseholdSettingsView>;

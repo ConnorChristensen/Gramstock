@@ -1,6 +1,6 @@
 "use client";
 // The settings page. Stock's own household setting is for now one: the order the digits of a date printed on a package are typed in
-// (C6). Caution and the reminder time (C4, D14) are kept by stock too but have nothing to act on yet, so the page does not offer them.
+// (C6). The reminder time (D14) is kept by stock too but has nothing to act on yet, so the page does not offer it.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import type { DateOrder } from "@gramstock/shared/printed-date";
@@ -134,7 +134,7 @@ export function SettingsView(props: { locale: Locale; household?: ReactNode; per
             onSubmit={(event) => {
               event.preventDefault();
               setSaved(false);
-              save.mutate({ expected_updated_at: current.updated_at, caution: current.caution, reminder_time: current.reminder_time, printed_date_order: chosen });
+              save.mutate({ expected_updated_at: current.updated_at, reminder_time: current.reminder_time, printed_date_order: chosen });
             }}
           >
             <fieldset className="flex flex-col gap-2">

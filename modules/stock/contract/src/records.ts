@@ -35,10 +35,6 @@ export type RemovedAs = z.infer<typeof RemovedAs>;
 export const MovementKind = z.enum(["add", "deduct", "open", "freeze", "thaw", "set_amount", "set_date", "remove", "undo"]);
 export type MovementKind = z.infer<typeof MovementKind>;
 
-/** C4: which end of a shelf-life range the household uses. Kept now, used once the reference table exists. */
-export const Caution = z.enum(["cautious", "typical", "relaxed"]);
-export type Caution = z.infer<typeof Caution>;
-
 /** A shelf life in whole days, from 0 (use today) to 100 years, so no date it makes is out of range. */
 export const ShelfLifeDays = z.int().min(0).max(36_500);
 export type ShelfLifeDays = z.infer<typeof ShelfLifeDays>;
@@ -174,7 +170,6 @@ export type FoodShelfLifeRecord = z.infer<typeof FoodShelfLifeRecord>;
 
 /** stock_household_settings (C4). A household with no row has the defaults. */
 export const HouseholdSettingsRecord = z.object({
-  caution: Caution,
   /** D14: the local time of the daily expiry reminder; null for none. */
   reminder_time: ReminderTime.nullable(),
   /** C6: the order a full printed date is typed in. */

@@ -38,7 +38,7 @@ interface Pack {
 
 /** An in-memory stand-in for the host: the calls the view makes, and the changes its buttons ask for. */
 function fakeHost(packs: Pack[], options: { grouped?: boolean; refuse?: string; statuses?: Record<string, string>; order?: "dmy" | "mdy"; names?: string } = {}) {
-  const settings: { caution: string; reminder_time: null; printed_date_order: "dmy" | "mdy"; updated_at: string | null } = { caution: "typical", reminder_time: null, printed_date_order: options.order ?? "dmy", updated_at: null };
+  const settings: { reminder_time: null; printed_date_order: "dmy" | "mdy"; updated_at: string | null } = { reminder_time: null, printed_date_order: options.order ?? "dmy", updated_at: null };
   const calls: { path: string; input: unknown }[] = [];
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
@@ -521,7 +521,7 @@ test("C6: the settings page shows the household's date order and saves the other
   await userEvent.click(screen.getByRole("radio", { name: /Month, day, year/ }));
   await userEvent.click(save);
   expect(await screen.findByText("Saved.")).toBeTruthy();
-  expect(calls.find((call) => call.path === "updateHouseholdSettings")?.input).toMatchObject({ printed_date_order: "mdy", caution: "typical", expected_updated_at: null });
+  expect(calls.find((call) => call.path === "updateHouseholdSettings")?.input).toMatchObject({ printed_date_order: "mdy", expected_updated_at: null });
   expect(await screen.findByRole("radio", { name: /Month, day, year/ })).toHaveProperty("checked", true);
 });
 

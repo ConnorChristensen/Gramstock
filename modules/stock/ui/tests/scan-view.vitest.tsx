@@ -89,7 +89,7 @@ function fakeHost(options: { dateType?: "best_before" | "none"; sealedDays?: num
           recent = [];
           return Promise.resolve({ id: SEALED });
         case "householdSettings":
-          return Promise.resolve({ caution: "typical", reminder_time: null, printed_date_order: "dmy", updated_at: null });
+          return Promise.resolve({ reminder_time: null, printed_date_order: "dmy", updated_at: null });
         case "effectiveShelfLife":
           return Promise.resolve({
             food_id: MILK,

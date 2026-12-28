@@ -93,9 +93,9 @@ test("the expiry list carries its packages' amounts as numbers and the household
 test("settings and not-stocked answer without a body", async () => {
   const fixture = newFixture();
   const client = clientFor(fixture);
-  expect(await client.householdSettings()).toEqual({ caution: "typical", reminder_time: null, printed_date_order: "dmy", updated_at: null });
-  const updated = await client.updateHouseholdSettings({ expected_updated_at: null, caution: "cautious", printed_date_order: "dmy", reminder_time: "08:30" });
-  expect(updated.caution).toBe("cautious");
+  expect(await client.householdSettings()).toEqual({ reminder_time: null, printed_date_order: "dmy", updated_at: null });
+  const updated = await client.updateHouseholdSettings({ expected_updated_at: null, printed_date_order: "dmy", reminder_time: "08:30" });
+  expect(updated.reminder_time).toBe("08:30");
   const water = await makeProduct(fixture, "Test Tap Water");
   expect(await client.setNotStocked({ food_id: water, not_stocked: true })).toBeNull();
   expect((await client.available({ food_id: water })).status).toBe("not_stocked");
