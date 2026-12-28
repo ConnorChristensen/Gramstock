@@ -8,6 +8,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Ingredients belong to steps** (E1). Each ingredient row names its step; the recipe's full ingredient list is every step's ingredients in step order. A recipe's nutrition, deductions and shopping read the full list, so the steps only decide where each ingredient is shown. Screens add up a food's lines where they list the ingredients together (E1, E11); the stored lines and the API keep them apart.
 - **No servings field** (E1). The recipe stores a finished weight once weighed (E2); until then it's the ingredient sum, marked estimated (E3).
 - **A recipe is saved whole,** its steps and ingredients with it, under one `updated_at`: two people can't each change half of it. The caller chooses every ID, and positions follow the order sent.
+- **A save from an editor carries a type** ([decision](../../decisions/recipes.md#2026-12-28-a-recipe-and-a-template-have-one-type-chosen-when-saved)); importing stores none.
 - **What a save needs** ([decision](../../decisions/recipes.md#2026-12-24-what-a-recipe-needs-to-be-saved-and-deleting-one-in-use)): at least one step, text in every step, and no deleted food or dish among the ingredients. A recipe may have no ingredients; it then has no finished weight until weighed. Limits: 4,000 characters of step text, 200 of an ingredient's note, 200 steps, 500 ingredients, and 100,000 characters in each pasted box (E9a). A recipe can be deleted while others use it.
 - **A "no cooking" recipe** always uses the ingredient sum, not marked "estimated", and a finished weight can't be saved on it ([decision](../../decisions/recipes.md#2026-12-24-no-cooking-is-a-tick-under-the-finished-weight)).
 - **A save spans catalog and recipes,** which can't share a transaction: the dish is made or renamed first, then the recipe is written. Both are repeat-safe, so sending the save again finishes one that failed in between. Until then there is a dish without a recipe. Saves run one at a time, so two can't close a loop between them.
@@ -44,6 +45,7 @@ erDiagram
 | id | id | |
 | output_food_id | ref → catalog.food | unique; the prepared product |
 | name | text | |
+| type | enum(main, side, snack, ingredient), null | E1. Required by an editor's save; null on a pasted recipe not saved since, one from before types, and the recipe of a meal (F14) |
 | description | text, null | |
 | image_ref | text, null | |
 | active_minutes, total_minutes | int, null | |
@@ -61,6 +63,7 @@ E12.
 |---|---|---|
 | id | id | |
 | name | text | |
+| type | enum(main, side, snack, ingredient), null | as a recipe's; null only on one from before types |
 | archived_at | timestamp, null | |
 
 ### recipes_template_part
@@ -124,7 +127,7 @@ Ticks have no order: a screen sorts them by name. A row without ticks allows its
 | Field | Type | Notes |
 |---|---|---|
 | recipe_id | id → recipes_recipe | |
-| tag | text | free text; the planner reads slot names and `main` / `side` (E1); primary key with `recipe_id` |
+| tag | text | free text; the planner reads slot names (E1); primary key with `recipe_id` |
 
 ### recipes_container
 E2: saved pot and dish weights.
