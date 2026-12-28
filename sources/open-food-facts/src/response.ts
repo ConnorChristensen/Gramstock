@@ -1,6 +1,6 @@
 // What Open Food Facts answers for one product (API v3.6, `GET /api/v3.6/product/{barcode}?fields=…`), checked with Zod where it arrives
 // (ERD section 11) and then turned into the suggestion the household confirms (D3). Fields were read from real answers on 2026-12-22:
-// a found product is 200 with `status: "success"`, an unknown barcode is 404 with `result.id: "product_not_found"`, and a found
+// a found product is 200 with `status: "success"` (or `success_with_warnings`, seen 2026-12-28), an unknown barcode is 404 with `result.id: "product_not_found"`, and a found
 // product may hold nothing but its code, because volunteers fill the rest in.
 import { z } from "zod";
 import type { Measure } from "@gramstock/shared/amounts/shared";
@@ -29,7 +29,8 @@ const quantity = z
   });
 
 export const FoundAnswer = z.object({
-  status: z.literal("success"),
+  // With warnings when, say, the code is padded to its normalised form, as every 12-digit one is: the product is there all the same.
+  status: z.enum(["success", "success_with_warnings"]),
   product: z.looseObject({
     code: text,
     product_name: text,

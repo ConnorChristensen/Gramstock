@@ -130,3 +130,8 @@ test("more lookups waiting than the queue holds are answered busy at once, and s
   expect(answers.map((answer) => answer.status)).toEqual(["found", "found", "found", "found", "found", "unavailable", "unavailable", "unavailable"]);
   expect(asked).toHaveLength(5);
 });
+
+test("an answer with warnings, as for a padded 12-digit barcode, is a found product", async () => {
+  const { source } = setup([{ status: 200, body: { code: "0012345678905", errors: [], product: { product_name: "Test Noodles" }, result: { id: "product_found" }, status: "success_with_warnings", warnings: [] } }]);
+  expect(await source.lookupBarcode("012345678905", "en")).toMatchObject({ status: "found", product: { barcode: "012345678905", name: "Test Noodles" } });
+});
