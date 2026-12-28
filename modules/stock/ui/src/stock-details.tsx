@@ -218,7 +218,7 @@ function PackageCard(props: DetailsProps & { item: Item; pack: PackageRow; dateT
         {status === null ? null : <StatusBadge status={status}>{statusText(t, status)}</StatusBadge>}
       </div>
       {editing === "amount" ? (
-        <AmountEditor t={t} locale={locale} measure={measure} size={pack.size} remaining={pack.remaining} sealed={pack.opened_at === null} loose={item.product.size === null} busy={actions.busy} onSave={(value) => { actions.setAmount(pack.id, value, saved); }} onCancel={saved} />
+        <AmountEditor t={t} locale={locale} measure={measure} size={item.product.size ?? pack.size} remaining={pack.remaining} sealed={pack.opened_at === null} loose={item.product.size === null} busy={actions.busy} onSave={(value) => { actions.setAmount(pack.id, value, saved); }} onCancel={saved} />
       ) : (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">

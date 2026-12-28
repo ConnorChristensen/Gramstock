@@ -37,6 +37,17 @@ test("D18: a full amount leaves it sealed; more than full, or nothing, is refuse
   expect((await refusal(() => fixture.stock.setPackageAmount(fixture.home, { ...act(), package_id: id, amount: 0 }))).code).toBe("invalid_input");
 });
 
+test("D18, B3: the most that can be typed is the product's size as it is now, which the package takes", async () => {
+  const fixture = newFixture();
+  const chocolate = await makeProduct(fixture, "Test Chocolate", { size: 30 });
+  const id = await stocked(fixture, chocolate);
+  fixture.catalog.setPackageSize(fixture.home, chocolate, 300);
+  expect(await refusal(() => fixture.stock.setPackageAmount(fixture.home, { ...act(), package_id: id, amount: 301 }))).toEqual({ code: "amount_exceeds_size", package_id: id });
+  const changed = await fixture.stock.setPackageAmount(fixture.home, { ...act(), package_id: id, amount: 150 });
+  expect(changed).toMatchObject({ remaining: 150_000, size: 300_000 });
+  expect(changed.opened_at).not.toBeNull();
+});
+
 test("D18: a loose package takes any amount, and its size follows", async () => {
   const fixture = newFixture();
   const rice = await makeProduct(fixture, "Test Rice", { loose: true });

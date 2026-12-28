@@ -80,6 +80,15 @@ export class FakeCatalog implements CatalogForStock {
     return id;
   }
 
+  /** Changes a product's package size, as editing the product does. */
+  setPackageSize(context: RequestContext, id: FoodId, size: number): void {
+    const found = this.view(context, id);
+    if (found.kind !== "product") {
+      throw new CatalogFailure({ code: "food_not_found", food_id: id });
+    }
+    this.foods.set(id, { ...found, product: { ...found.product, package_size: (found.food.measure === "g" ? gram : millilitre).of(size) } });
+  }
+
   setDensity(food: FoodId, gramsPerMl: number): void {
     this.densityOf.set(food, Density.parse(Math.round(gramsPerMl * 1000)));
   }

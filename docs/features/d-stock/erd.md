@@ -38,7 +38,7 @@ erDiagram
 |---|---|---|
 | id | id | |
 | product_id | ref → catalog.food | must be a product |
-| size | decimal | amount when added, in the product's measure |
+| size | decimal | what the package holds when full, in the product's measure: the product's package size (the amount given, for a loose product) when added, and again when its amount is corrected (D18) |
 | remaining | decimal | ≥ 0; never negative (D11) |
 | opened_at | timestamp, null | null = sealed |
 | frozen | bool | |

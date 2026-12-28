@@ -104,7 +104,7 @@ A barcode scanner app on a phone (tried with Binary Eye) can send each scan to G
 ### D18. Correct a package by hand
 **M** · For: [Organiser], [Member]
 
-A package's **amount left** and its **date** can be typed in where its details are (D13). Both change that package only. The amount is above zero and, for a product with a package size, no more than it; **nothing left is a scan-out or tap** (D8), not an amount. Typing less than a full sealed package holds **opens it** (D5), which the form says before saving. A **loose product**'s package takes any amount, which becomes its full size. The date is typed as printed (C6) and counts as printed; a food that doesn't expire has none to change. Correcting is for when the estimate or a default date is wrong; scanning out stays the everyday way stock is kept right.
+A package's **amount left** and its **date** can be typed in where its details are (D13). Both change that package only. The amount is above zero and, for a product with a package size, no more than it, **as the product has it now**: the package takes that size, so a size that was typed wrong is put right on the product and then on the package; **nothing left is a scan-out or tap** (D8), not an amount. Typing less than a full sealed package holds **opens it** (D5), which the form says before saving. A **loose product**'s package takes any amount, which becomes its full size. The date is typed as printed (C6) and counts as printed; a food that doesn't expire has none to change. Correcting is for when the estimate or a default date is wrong; scanning out stays the everyday way stock is kept right.
 
 ### D15. History and drift report
 **L** (re-check before building) · For: [Organiser]

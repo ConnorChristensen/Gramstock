@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- A package's amount can be corrected up to the product's package size as it is now, which the package takes, not the size it was added with (D18).
 - Screens: adding a package and attaching a barcode list a product of exactly the name typed first.
 - Contract version 0.14.0: `mostPickedShelfLife`, `POST /stock/shelf-lives/most-picked`, says which shelf life most of some products picked (C2a). Screens: an unknown barcode's panel says the shelf life is filled in too.
 - Screens: the settings page says what estimated dates are, under "About food dates" (C11).

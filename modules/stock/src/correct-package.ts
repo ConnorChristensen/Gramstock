@@ -1,6 +1,7 @@
 // Correcting a package by hand (D18): the amount left in it, or its date. Each writes a movement that keeps what it replaced, so
-// the history holds. A new date counts as printed. A loose package has no other full size than what is in it, so its size follows
-// the amount. Typing less than a full sealed package holds opens it, as taking some out would (D5).
+// the history holds. A new date counts as printed. A full package holds the product's size as it is now, which the package
+// takes, so a size corrected on the product can be followed. A loose package has no other full size than what is in it, so its size
+// follows the amount. Typing less than a full sealed package holds opens it, as taking some out would (D5).
 import { SetPackageAmountInput, SetPackageDateInput } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
@@ -59,15 +60,17 @@ export function correctOperations({ storage, catalog, now }: CorrectDeps): Corre
           return fail({ code: "package_removed", package_id: row.id });
         }
         const { loose } = view.product;
-        if (!loose && amount > row.size) {
+        // Only a product that has lost its size leaves the package's own to go by.
+        const full = loose ? amount : (view.product.package_size ?? row.size);
+        if (amount > full) {
           return fail({ code: "amount_exceeds_size", package_id: row.id });
         }
         const stamp = now();
-        const opens = !loose && row.opened_at === null && amount < row.size;
+        const opens = row.opened_at === null && amount < full;
         const plan = opens ? planDate("open", row, await keepingOf(tx, row.product_id), todayFor(context, stamp)) : { date: row.date, origin: row.date_origin };
         const changed: PackageRecord = {
           ...row,
-          size: loose ? amount : row.size,
+          size: full,
           remaining: amount,
           opened_at: opens ? stamp : row.opened_at,
           date: plan.date,
