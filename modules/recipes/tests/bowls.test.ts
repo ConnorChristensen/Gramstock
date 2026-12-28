@@ -121,7 +121,7 @@ test("a bowl's recipe holds everyone's amounts, a step per part, and a dish name
   const fixture = newFixture();
   const { foods, parts, view, input } = await bowl(fixture);
   const made = await fixture.recipes.prepareBowl(fixture.home, input({ parts: [{ part_id: parts.soy, food_ids: [foods.soy] }, { part_id: parts.rice, food_ids: [foods.rice] }, { part_id: parts.protein, food_ids: [foods.tofu] }] }));
-  expect(made).toMatchObject({ name: "Test Rice Bowl", dish_name: "Test Rice Bowl, March 6", portion_g: 210, dates_from: null });
+  expect(made).toMatchObject({ name: "Test Rice Bowl", dish_name: "Test Rice Bowl, March 6", portion_g: 210 });
   // Checking a bowl writes nothing.
   expect(fixture.catalog.foods.has(made.output_food_id)).toBe(false);
   await fixture.recipes.createBowl(fixture.home, made);
@@ -219,20 +219,11 @@ test("E12: a template was last cooked when a meal made from it was, unless that 
   expect(await last()).toBe(first.cooked_at);
 });
 
-test("a bowl's dates come from the newest dish of its template that has a date type", async () => {
+test("E5a: a new dish is given the leftovers shelf life", async () => {
   const fixture = newFixture();
-  const { recipes, home, stock } = fixture;
-  const { plan, input } = await bowl(fixture);
-  const other = await bowl(fixture, "Test Other Bowl");
-  const from = async () => (await recipes.prepareBowl(home, input())).dates_from;
-  const dated = await plan();
-  const undated = await plan();
-  stock.shelf(dated.output_food_id, { date_type: "use_by" });
-  stock.shelf(undated.output_food_id, { date_type: null });
-  stock.shelf((await other.plan()).output_food_id, { date_type: "best_before" });
-  expect(await from()).toBe(dated.output_food_id);
-  stock.shelf(undated.output_food_id, { date_type: "best_before" });
-  expect(await from()).toBe(undated.output_food_id);
+  const { plan } = await bowl(fixture);
+  const made = await plan();
+  expect(fixture.stock.leftovers).toContain(made.output_food_id);
 });
 
 test("each operation needs its permission", async () => {

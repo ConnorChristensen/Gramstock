@@ -5,7 +5,7 @@
 // Amounts are whole thousandths in integers, dates `YYYY-MM-DD` text, timestamps UTC text that sorts,
 // booleans 0 and 1.
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, foreignKey, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const stockPackage = sqliteTable(
   "stock_package",
@@ -86,10 +86,40 @@ export const stockUnknownScan = sqliteTable(
   (table) => [primaryKey({ columns: [table.id] })],
 );
 
+const UNITS = ["day", "month", "year"] as const;
+
+/** A named shelf life, or one product's own values (C2). */
+export const stockShelfLife = sqliteTable(
+  "stock_shelf_life",
+  {
+    id: text("id").notNull(),
+    name: text("name"),
+    only_for: text("only_for"),
+    date_type: text("date_type", { enum: ["best_before", "use_by", "none"] }).notNull(),
+    sealed_days: integer("sealed_days", { mode: "number" }),
+    opened_days: integer("opened_days", { mode: "number" }),
+    frozen_days: integer("frozen_days", { mode: "number" }),
+    thawed_days: integer("thawed_days", { mode: "number" }),
+    sealed_unit: text("sealed_unit", { enum: UNITS }),
+    opened_unit: text("opened_unit", { enum: UNITS }),
+    frozen_unit: text("frozen_unit", { enum: UNITS }),
+    thawed_unit: text("thawed_unit", { enum: UNITS }),
+    usually_frozen: integer("usually_frozen", { mode: "boolean" }).notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.id] }), uniqueIndex("stock_shelf_life_only_for").on(table.only_for)],
+);
+
+/**
+ * What one product picked (C2). The columns after `date_type` are values typed on products before shelf lives had names: nothing
+ * reads them, and they stay until they have been carried over to `stock_shelf_life`.
+ */
 export const stockFoodShelfLife = sqliteTable(
   "stock_food_shelf_life",
   {
     food_id: text("food_id").notNull(),
+    shelf_life_id: text("shelf_life_id"),
     date_type: text("date_type", { enum: ["best_before", "use_by", "none"] }),
     sealed_days: integer("sealed_days", { mode: "number" }),
     opened_days: integer("opened_days", { mode: "number" }),
@@ -110,6 +140,7 @@ export const stockHouseholdSettings = sqliteTable(
     caution: text("caution", { enum: ["cautious", "typical", "relaxed"] }).notNull(),
     reminder_time: text("reminder_time"),
     printed_date_order: text("printed_date_order", { enum: ["dmy", "mdy"] }).notNull().default("dmy"),
+    leftovers_shelf_life_id: text("leftovers_shelf_life_id"),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },

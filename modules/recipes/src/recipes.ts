@@ -48,7 +48,7 @@ import { checkInOrder } from "./meals.ts";
 import { eventOf, publish } from "./events.ts";
 import { loopFrom, loopThrough, usesOf } from "./loops.ts";
 import type { Uses } from "./loops.ts";
-import { viaStock } from "./stock-access.ts";
+import { giveLeftovers, viaStock } from "./stock-access.ts";
 import { createTemplates, partsToFill, standingTemplates, withoutDeleted } from "./templates.ts";
 import { fail, nextVersion, parseInput, positiveAmount, positiveGrams, requirePermission } from "./support.ts";
 import { isUsable, usableLines } from "./usable.ts";
@@ -389,7 +389,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
 
   return {
     ...createTemplates({ storage, catalog, now }),
-    ...createImports({ storage, catalog, now, oneSave, contentsOf, prepare, read }),
+    ...createImports({ storage, catalog, stock, now, oneSave, contentsOf, prepare, read }),
     ...createBowls({ storage, catalog, stock, now, oneSave, standing, graph, archive }),
 
     async createRecipe(context, raw) {
@@ -419,7 +419,11 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         if (existing !== null) {
           // The same request sent again: fine if it describes the recipe that exists, a clash otherwise.
           const same = existing.recipe.archived_at === null && existing.recipe.output_food_id === input.output_food_id && typed(existing) === typed(contents);
-          return same ? read(context, input.id) : fail({ code: "id_in_use", id: input.id });
+          if (!same) {
+            return fail({ code: "id_in_use", id: input.id });
+          }
+          await giveLeftovers(context, stock, input.output_food_id);
+          return read(context, input.id);
         }
         if ((await storage.transaction((tx) => tx.getRecipeByOutput(input.output_food_id))) !== null) {
           return fail({ code: "id_in_use", id: input.output_food_id });
@@ -431,6 +435,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           await tx.replaceContents(recipe.id, contents.steps, contents.ingredients);
           await publish(tx, stamp, { type: "recipes.recipe.changed", subject: recipe.id, data: {} });
         });
+        await giveLeftovers(context, stock, input.output_food_id);
         return read(context, input.id);
       });
     },
@@ -670,9 +675,6 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       }
       // What stock would refuse when the leftovers are added, found before anything is taken out.
       const dish = view.recipe.output_food_id;
-      if (leftovers.date_type === null) {
-        fail({ code: "stock_refused", refusal: { code: "date_type_required", product_id: dish } });
-      }
       if (leftovers.date_type === "none" && input.leftovers.date !== null) {
         fail({ code: "stock_refused", refusal: { code: "food_does_not_expire", product_id: dish } });
       }

@@ -43,7 +43,7 @@ const Code = z.object({ defined: z.boolean(), code: z.string(), status: z.number
 async function createMilk(app: Awaited<ReturnType<typeof createHost>>["app"]) {
   const id = newId(FoodId);
   expect((await call(app, "POST", "/catalog/foods", { kind: "product", id, name: "Milk 1 L", measure: "ml", package_size: 1000 })).status).toBe(200);
-  const shelfLife = await call(app, "PUT", `/stock/foods/${id}/shelf-life`, { expected_updated_at: null, date_type: "best_before", opened_days: 4, frozen_days: 90, thawed_days: 2 });
+  const shelfLife = await call(app, "PUT", `/stock/foods/${id}/shelf-life`, { expected_updated_at: null, pick: { kind: "own", values: { date_type: "best_before", opened: { amount: 4, unit: "day" }, frozen: { amount: 90, unit: "day" }, thawed: { amount: 2, unit: "day" } } } });
   expect(shelfLife.status).toBe(200);
   return id;
 }
@@ -146,9 +146,9 @@ test("the registry lists the modules, at the contract version and migrations the
     { module: "catalog", contract_version: "0.14.0", schema_version: 10 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "nutrition", contract_version: "0.5.0", schema_version: 2 },
-    { module: "planner", contract_version: "0.5.0", schema_version: 2 },
-    { module: "recipes", contract_version: "0.15.0", schema_version: 5 },
-    { module: "stock", contract_version: "0.11.0", schema_version: 4 },
+    { module: "planner", contract_version: "0.6.0", schema_version: 2 },
+    { module: "recipes", contract_version: "0.16.0", schema_version: 5 },
+    { module: "stock", contract_version: "0.12.0", schema_version: 6 },
   ]);
 });
 
@@ -288,7 +288,7 @@ test("E8: what is in stock decides what can be cooked, over HTTP", async () => {
   const [id, step] = [newId(RecipeId), newId(RecipeStepId)];
   const line = (food: FoodId, amount: number) => ({ id: newId(RecipeIngredientId), step_id: step, food_id: food, amount });
   await call(app, "POST", "/recipes", { id, output_food_id: newId(FoodId), name: "Test Bowl", steps: [{ id: step, text: "Mix" }], ingredients: [line(rice, 200), line(beans, 300)] });
-  await call(app, "PUT", `/stock/foods/${kidney}/shelf-life`, { expected_updated_at: null, date_type: "best_before" });
+  await call(app, "PUT", `/stock/foods/${kidney}/shelf-life`, { expected_updated_at: null, pick: { kind: "ask", date_type: "best_before" } });
   expect((await call(app, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: kidney, date: "2030-01-01" })).status).toBe(200);
 
   expect((await call(app, "GET", "/recipes/cookable")).json).toEqual({ recipes: [{ recipe_id: id, missing: [rice] }], templates: [] });
@@ -307,7 +307,7 @@ test("what stock has for a template, over HTTP: the multiplier is read from the 
   const { app } = await createHost(configFor());
   const [rice, id, part] = [newId(FoodId), newId(RecipeTemplateId), newId(RecipeTemplatePartId)];
   await call(app, "POST", "/catalog/foods", { kind: "product", id: rice, name: "Test Rice", measure: "g", package_size: 100 });
-  await call(app, "PUT", `/stock/foods/${rice}/shelf-life`, { expected_updated_at: null, date_type: "use_by" });
+  await call(app, "PUT", `/stock/foods/${rice}/shelf-life`, { expected_updated_at: null, pick: { kind: "ask", date_type: "use_by" } });
   for (const date of ["2020-01-15", "2099-01-15"]) {
     expect((await call(app, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: rice, date })).status).toBe(200);
   }

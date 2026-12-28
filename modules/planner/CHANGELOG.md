@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.6.0, breaking: a meal's food past its date is `expired` or `overdue`; `unknown_type` is gone, as every product says what its date means (C2).
 - Screens: a week's breakdown, a panel from "See breakdown" or a phone's week card (F6, F6a, F11).
 - Screens: with nutrition on, the plan has each person's day marks, their week with the mix, grams and average energy, and a select to see one person's meals in grams (F6).
 - Contract version 0.5.0: `getWeekNutrition`, a week against the targets of each person who has nutrition on (F6). `createPlanner` takes `nutrition`, a port that may be left out. New refusal `nutrition_off`.

@@ -131,7 +131,6 @@ test("shows a category's range from the bars in the house, and widens it with th
     const id = newId(FoodId);
     await catalog.createFood({ kind: "product", id, name: uniqueName(`Bar ${String(energy)}`), measure: "g", package_size: 100, parents: [{ kind: "existing", id: category }] });
     await nutrition.setFoodValues({ food_id: id, values: [{ code: "energy_kcal", per_100: energy, source: "label" }], expected_updated_at: null });
-    await stock.setFoodShelfLife({ food_id: id, expected_updated_at: null, date_type: "best_before" });
     return id;
   };
   const first = await bar(510);

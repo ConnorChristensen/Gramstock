@@ -5,7 +5,7 @@
 // a date typed from a package is read by `parsePrintedDate` in shared/ before it gets here (C6).
 import { z } from "zod";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MovementId, PackageId, ShelfLifeId, UnknownScanId } from "@gramstock/shared/ids";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { DateOrder } from "@gramstock/shared/printed-date";
 import {
@@ -15,59 +15,84 @@ import {
   PackageRecord,
   RemovedAs,
   ReminderTime,
-  ShelfLifeDays,
+  AskedDateType,
+  ShelfLifeRecord,
+  ShelfLifeUnit,
 } from "./records.ts";
 
 export const FoodIdInput = z.object({ food_id: FoodId });
 export type FoodIdInput = z.input<typeof FoodIdInput>;
 
+/** A length as typed: a whole number above 0 of a unit. */
+export const ShelfLifeLength = z.object({ amount: z.int().min(1).max(36_500), unit: ShelfLifeUnit });
+export type ShelfLifeLength = z.infer<typeof ShelfLifeLength>;
+
 /**
- * C2, C5: the household's shelf-life settings for one food (product or category). It replaces the food's
- * row as a whole, and a field left out is unset, which means inherit (B6). `expected_updated_at` is the
- * `updated_at` the caller read, or null if the food had no row (ERD rule 6.12).
+ * C2: how a food keeps. A length left out isn't set. One that doesn't expire (`none`) keeps no lengths, and any other needs at
+ * least one (`shelf_life_without_length`).
  */
+export const ShelfLifeValues = z.object({
+  date_type: DateType,
+  sealed: ShelfLifeLength.nullable().default(null),
+  opened: ShelfLifeLength.nullable().default(null),
+  frozen: ShelfLifeLength.nullable().default(null),
+  thawed: ShelfLifeLength.nullable().default(null),
+  usually_frozen: z.boolean().default(false),
+});
+export type ShelfLifeValues = z.input<typeof ShelfLifeValues>;
+
+/** C2: a name is kept as typed, without surrounding space. */
+export const ShelfLifeName = z.string().trim().min(1).max(200);
+
+export const CreateShelfLifeInput = ShelfLifeValues.extend({ id: ShelfLifeId, name: ShelfLifeName });
+export type CreateShelfLifeInput = z.input<typeof CreateShelfLifeInput>;
+
+/** Replaces the name and every value, checked with `expected_updated_at` (ERD rule 6.12). */
+export const UpdateShelfLifeInput = CreateShelfLifeInput.extend({ expected_updated_at: Timestamp });
+export type UpdateShelfLifeInput = z.input<typeof UpdateShelfLifeInput>;
+
+/** C2b: what the products of a deleted shelf life use instead. Needed only if products use it. */
+export const DeleteShelfLifeInput = z.object({
+  id: ShelfLifeId,
+  replace: z
+    .discriminatedUnion("kind", [
+      z.object({ kind: z.literal("shelf_life"), shelf_life_id: ShelfLifeId }),
+      /** The same values, as each product's own. */
+      z.object({ kind: z.literal("own") }),
+      /** Ask for the date each time, with the date type they had (best before if they didn't expire). */
+      z.object({ kind: z.literal("ask") }),
+    ])
+    .nullable()
+    .default(null),
+});
+export type DeleteShelfLifeInput = z.input<typeof DeleteShelfLifeInput>;
+
+/** A named shelf life with the products that use it, deleted ones left out. */
+export const ShelfLifeListItem = ShelfLifeRecord.extend({ products: z.array(FoodId) });
+export type ShelfLifeListItem = z.infer<typeof ShelfLifeListItem>;
+
+/** C2: what one product picks. `expected_updated_at` is the one `effectiveShelfLife` gave. */
 export const SetFoodShelfLifeInput = z.object({
   food_id: FoodId,
   expected_updated_at: Timestamp.nullable(),
-  date_type: DateType.nullable().default(null),
-  sealed_days: ShelfLifeDays.nullable().default(null),
-  opened_days: ShelfLifeDays.nullable().default(null),
-  frozen_days: ShelfLifeDays.nullable().default(null),
-  thawed_days: ShelfLifeDays.nullable().default(null),
-  usually_frozen: z.boolean().nullable().default(null),
+  pick: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("shelf_life"), shelf_life_id: ShelfLifeId }),
+    z.object({ kind: z.literal("ask"), date_type: AskedDateType }),
+    /** Values for this product only. */
+    z.object({ kind: z.literal("own"), values: ShelfLifeValues }),
+  ]),
 });
 export type SetFoodShelfLifeInput = z.input<typeof SetFoodShelfLifeInput>;
 
-/** One setting after the tree rule (ERD section 7): where its value comes from, or why it has none. */
-function resolvedSetting<Value extends z.ZodType>(value: Value) {
-  return z.discriminatedUnion("kind", [
-    /** The food's own value. */
-    z.object({ kind: z.literal("own"), value }),
-    /** Every nearest category that sets it gives this value; `from` is one of them. */
-    z.object({ kind: z.literal("inherited"), value, from: FoodId, distance: z.int() }),
-    /** The nearest categories disagreed and the household picked `from`. */
-    z.object({ kind: z.literal("chosen"), value, from: FoodId, distance: z.int() }),
-    /** The nearest categories disagree and nobody has picked: no value until someone does (B11 lists it). */
-    z.object({
-      kind: z.literal("conflict"),
-      distance: z.int(),
-      candidates: z.array(z.object({ category: FoodId, value })),
-      stale_choice: FoodId.nullable(),
-    }),
-    /** Neither the food nor a category above it sets it. */
-    z.object({ kind: z.literal("unset") }),
-  ]);
-}
-
-/** C1, C2, B6: every shelf-life setting of a food after inheritance, each with where it came from (C8). */
+/** C1, C2: what a product picked, with the values its dates are worked out from. */
 export const ShelfLifeView = z.object({
   food_id: FoodId,
-  date_type: resolvedSetting(DateType),
-  sealed_days: resolvedSetting(ShelfLifeDays),
-  opened_days: resolvedSetting(ShelfLifeDays),
-  frozen_days: resolvedSetting(ShelfLifeDays),
-  thawed_days: resolvedSetting(ShelfLifeDays),
-  usually_frozen: resolvedSetting(z.boolean()),
+  pick: z.enum(["shelf_life", "own", "ask"]),
+  /** Null when the date is asked for each time. */
+  shelf_life: ShelfLifeRecord.nullable(),
+  date_type: DateType,
+  /** When the pick was saved; null for a product that never picked. */
+  updated_at: Timestamp.nullable(),
 });
 export type ShelfLifeView = z.infer<typeof ShelfLifeView>;
 
@@ -255,15 +280,13 @@ export const ExpiryStatus = z.enum([
   "overdue",
   /** Due today or within the asked-for days. */
   "expiring_soon",
-  /** The product's date type is unknown (never set, or in conflict), so what the date means can't be said. */
-  "unknown_type",
 ]);
 export type ExpiryStatus = z.infer<typeof ExpiryStatus>;
 
 export const ExpiryItem = z.object({
   package: PackageRecord,
   status: ExpiryStatus,
-  date_type: DateType.nullable(),
+  date_type: DateType,
   /** Whole days from today to the package's date: negative once it has passed. */
   days_left: z.int(),
 });
@@ -287,8 +310,8 @@ export const PlanDeductionsInput = z.object({
 });
 export type PlanDeductionsInput = z.input<typeof PlanDeductionsInput>;
 
-/** C1: what the date a package is past means: use-by (bin it), best-before (check it), or not known, as the product has no date type. */
-export const PastDate = z.enum(["expired", "overdue", "unknown_type"]);
+/** C1: what the date a package is past means: use-by (bin it) or best-before (check it). */
+export const PastDate = z.enum(["expired", "overdue"]);
 export type PastDate = z.infer<typeof PastDate>;
 
 /** F14: several foods as they will stand on a day to come. */

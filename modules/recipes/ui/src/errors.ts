@@ -36,12 +36,17 @@ export function stockRefusalMessage(t: RecipesMessages, refusal: StockError, nam
       return t("refused_undo_removed", { name: names.food(refusal.product_id) });
     case "cook_leftovers_touched":
       return t("refused_undo_leftovers");
-    case "date_type_required":
-      return t("refused_date_type", { name: names.food(refusal.product_id) });
     case "date_required":
     case "food_does_not_expire":
       return t("refused_cook_stale");
     case "amount_exceeds_size":
+    case "shelf_life_edited_since_read":
+    case "shelf_life_id_in_use":
+    case "shelf_life_in_use":
+    case "shelf_life_name_taken":
+    case "shelf_life_not_found":
+    case "shelf_life_values_taken":
+    case "shelf_life_without_length":
     case "amount_not_allowed":
     case "amount_required":
     case "barcode_not_found":

@@ -19,7 +19,6 @@ import { BowlRecipe, CookRequest } from "@gramstock/recipes-contract/inputs";
 import type { CookCommand } from "@gramstock/recipes-contract/inputs";
 import type { RecipesModule } from "@gramstock/recipes/recipes";
 import { StockFailure } from "@gramstock/stock-contract/errors";
-import { SetFoodShelfLifeInput } from "@gramstock/stock-contract/inputs";
 import type { ApplyDeductionsInput } from "@gramstock/stock-contract/inputs";
 import type { StockModule } from "@gramstock/stock/stock";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
@@ -44,11 +43,11 @@ const EatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId, r
 const UndoEatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId });
 
 /** The bowl's recipe, and the shelf life its dish starts with, as they were when it was asked for. */
-const AddBowlRunInput = z.object({ context: RequestContext, request: AddBowlInput, bowl: BowlRecipe, shelf_life: SetFoodShelfLifeInput.omit({ food_id: true, expected_updated_at: true }).nullable() });
+const AddBowlRunInput = z.object({ context: RequestContext, request: AddBowlInput, bowl: BowlRecipe });
 const RemoveBowlRunInput = z.object({ context: RequestContext, recipe_id: RecipeId });
 
 type Kind = Run["kind"];
-type Step = "deduct" | "record" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone" | "make" | "dates" | "unmake";
+type Step = "deduct" | "record" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone" | "make" | "unmake";
 type Run = typeof hostWorkflowRun.$inferSelect;
 
 export interface WorkflowDependencies {
@@ -221,12 +220,11 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
   }
 
   async function runAddBowl(run: Run): Promise<void> {
-    const { context, request, bowl, shelf_life } = AddBowlRunInput.parse(run.input);
+    const { context, request, bowl } = AddBowlRunInput.parse(run.input);
     await finish(
       run,
       [
         ["make", () => recipes.createBowl(context, bowl)],
-        ["dates", async () => (shelf_life === null ? undefined : stock?.setFoodShelfLife(context, { food_id: bowl.output_food_id, expected_updated_at: null, ...shelf_life }))],
         [
           "plan",
           async () => {
@@ -258,22 +256,6 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
       ],
       (error) => (error instanceof PlannerFailure ? error : null),
     );
-  }
-
-  /** The shelf life of an earlier dish as settings of a new one's own: what it has, whether set on it or inherited. */
-  async function shelfLifeOf(context: RequestContext, dish: FoodId | null) {
-    if (stock === undefined || dish === null) {
-      return null;
-    }
-    const shelf = await stock.effectiveShelfLife(context, { food_id: dish });
-    return {
-      date_type: "value" in shelf.date_type ? shelf.date_type.value : null,
-      sealed_days: "value" in shelf.sealed_days ? shelf.sealed_days.value : null,
-      opened_days: "value" in shelf.opened_days ? shelf.opened_days.value : null,
-      frozen_days: "value" in shelf.frozen_days ? shelf.frozen_days.value : null,
-      thawed_days: "value" in shelf.thawed_days ? shelf.thawed_days.value : null,
-      usually_frozen: "value" in shelf.usually_frozen ? shelf.usually_frozen.value : null,
-    };
   }
 
   const runners: Record<Kind, (run: Run) => Promise<void>> = { cook: runCook, undo_cook: runUndo, eat: runEat, undo_eat: runUndoEat, add_bowl: runAddBowl, remove_bowl: runRemoveBowl };
@@ -463,7 +445,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
           } catch (error) {
             throw bowlRefusal(error) ?? error;
           }
-          run = await start("add_bowl", id, { context, request, bowl: made, shelf_life: await shelfLifeOf(context, made.dates_from) });
+          run = await start("add_bowl", id, { context, request, bowl: made });
         }
         if (run.status !== "done") {
           await runAddBowl(run);

@@ -2,7 +2,7 @@
 // a UI `switch` that misses a new code fails to compile. No English sentences cross the contract.
 import { z } from "zod";
 import { Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MovementId, PackageId, ShelfLifeId, UnknownScanId } from "@gramstock/shared/ids";
 import { Permission } from "@gramstock/shared/request-context";
 
 /** Why an amount was refused; the same codes as `AmountErrorCode` in shared/. */
@@ -45,9 +45,7 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("food_not_stocked"), food_id: FoodId }),
   /** B9a: the food has packages, so it can't be marked "not stocked" until they are gone. */
   z.object({ code: z.literal("food_has_packages"), food_id: FoodId }),
-  /** C1: the food has no date type (never set, or categories disagree and nobody has picked), so a package of it can't be added. */
-  z.object({ code: z.literal("date_type_required"), product_id: FoodId }),
-  /** C6: no date was typed and the product has no default for the package's state, so one must be typed. */
+  /** C6: no date was typed and what the product picked has no length for the package's state, so one must be typed. */
   z.object({ code: z.literal("date_required"), product_id: FoodId }),
   /** C1: the product doesn't expire (date type `none`), so a typed date is refused. */
   z.object({ code: z.literal("food_does_not_expire"), product_id: FoodId }),
@@ -73,8 +71,22 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("cook_package_removed"), package_id: PackageId, product_id: FoodId }),
   /** F8a: the leftovers were drawn from, opened, frozen, thawed, corrected by hand or removed, so the cook can't be undone. */
   z.object({ code: z.literal("cook_leftovers_touched"), package_id: PackageId, product_id: FoodId }),
-  /** Rule 6.12: the shelf-life settings changed after the caller read them; `current_updated_at` is null if they were removed. */
+  /** Rule 6.12: the product's pick changed after the caller read it; `current_updated_at` is null if it has none. */
   z.object({ code: z.literal("shelf_life_changed_since_read"), food_id: FoodId, current_updated_at: Timestamp.nullable() }),
+  /** No named shelf life with this ID. */
+  z.object({ code: z.literal("shelf_life_not_found"), shelf_life_id: ShelfLifeId }),
+  /** The ID is already used by another shelf life (a repeat of the same create is fine). */
+  z.object({ code: z.literal("shelf_life_id_in_use"), shelf_life_id: ShelfLifeId }),
+  /** Rule 6.12: the shelf life was edited after the caller read it. */
+  z.object({ code: z.literal("shelf_life_edited_since_read"), shelf_life_id: ShelfLifeId, current_updated_at: Timestamp }),
+  /** C2: another shelf life has this name. `shelf_life_id` is that one. */
+  z.object({ code: z.literal("shelf_life_name_taken"), shelf_life_id: ShelfLifeId }),
+  /** C2: another shelf life has these values. `shelf_life_id` is that one. */
+  z.object({ code: z.literal("shelf_life_values_taken"), shelf_life_id: ShelfLifeId }),
+  /** C2: it expires but no length is set. */
+  z.object({ code: z.literal("shelf_life_without_length") }),
+  /** C2b: products use it, so deleting it needs what they use instead. */
+  z.object({ code: z.literal("shelf_life_in_use"), shelf_life_id: ShelfLifeId, products: z.int() }),
   /** Rule 6.12: the household's stock settings changed after the caller read them; null if there were none. */
   z.object({ code: z.literal("settings_changed_since_read"), current_updated_at: Timestamp.nullable() }),
 ]);

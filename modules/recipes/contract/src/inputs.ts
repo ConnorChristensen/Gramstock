@@ -317,8 +317,7 @@ export type PlannedNothing = z.infer<typeof PlannedNothing>;
 export const LeftoverPlan = z.object({
   /** B9a: the dish is never kept in stock, so there are no leftovers. */
   not_stocked: z.boolean(),
-  /** Null while the dish has none: leftovers can't be added until it does. */
-  date_type: DateType.nullable(),
+  date_type: DateType,
   /** The dish's shelf lives, for the default date; null when not set. */
   sealed_days: ShelfLifeDays.nullable(),
   frozen_days: ShelfLifeDays.nullable(),
@@ -589,8 +588,6 @@ export const BowlRecipe = z.object({
   ingredients: z.array(IngredientInput),
   /** What one person gets, in grams, a millilitre counting as a gram. */
   portion_g: z.number(),
-  /** The newest dish of the same template with a date type, whose shelf life this one starts with. */
-  dates_from: FoodId.nullable(),
 });
 export type BowlRecipe = z.infer<typeof BowlRecipe>;
 export type CreateBowlInput = z.input<typeof BowlRecipe>;

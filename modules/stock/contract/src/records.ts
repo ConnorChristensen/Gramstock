@@ -6,7 +6,7 @@ import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, MovementId, PackageId, PersonId, ShortfallId, UnknownScanId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MovementId, PackageId, PersonId, ShelfLifeId, ShortfallId, UnknownScanId } from "@gramstock/shared/ids";
 import { DateOrder } from "@gramstock/shared/printed-date";
 
 /** An amount of a package, in thousandths of the product's measure: grams for a food in g, millilitres for one in ml. */
@@ -126,15 +126,47 @@ export const UnknownScanRecord = z.object({
 });
 export type UnknownScanRecord = z.infer<typeof UnknownScanRecord>;
 
-/** stock_food_shelf_life (C): the household's settings for one food, product or category. A field left null is unset, which means inherit (B6). */
-export const FoodShelfLifeRecord = z.object({
-  food_id: FoodId,
-  date_type: DateType.nullable(),
+/** C2: the unit a length is typed and shown in. A month is 30 days and a year 365. */
+export const ShelfLifeUnit = z.enum(["day", "month", "year"]);
+export type ShelfLifeUnit = z.infer<typeof ShelfLifeUnit>;
+
+export const UNIT_DAYS: Readonly<Record<ShelfLifeUnit, number>> = { day: 1, month: 30, year: 365 };
+
+/**
+ * stock_shelf_life (C): a named shelf life of the household, or one product's own values. Exactly one of `name` and `only_for`
+ * is set. A length's unit is set exactly when its days are.
+ */
+export const ShelfLifeRecord = z.object({
+  id: ShelfLifeId,
+  name: z.string().nullable(),
+  only_for: FoodId.nullable(),
+  date_type: DateType,
   sealed_days: ShelfLifeDays.nullable(),
   opened_days: ShelfLifeDays.nullable(),
   frozen_days: ShelfLifeDays.nullable(),
   thawed_days: ShelfLifeDays.nullable(),
-  usually_frozen: z.boolean().nullable(),
+  sealed_unit: ShelfLifeUnit.nullable(),
+  opened_unit: ShelfLifeUnit.nullable(),
+  frozen_unit: ShelfLifeUnit.nullable(),
+  thawed_unit: ShelfLifeUnit.nullable(),
+  usually_frozen: z.boolean(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type ShelfLifeRecord = z.infer<typeof ShelfLifeRecord>;
+
+/** What the date asked for each time means. */
+export const AskedDateType = z.enum(["best_before", "use_by"]);
+export type AskedDateType = z.infer<typeof AskedDateType>;
+
+/**
+ * stock_food_shelf_life (C): what one product picked. Exactly one of `shelf_life_id` and `date_type` is set: with a date type
+ * the date is asked for each time. A product with no row is asked too, best before.
+ */
+export const FoodShelfLifeRecord = z.object({
+  food_id: FoodId,
+  shelf_life_id: ShelfLifeId.nullable(),
+  date_type: AskedDateType.nullable(),
   created_at: Timestamp,
   updated_at: Timestamp,
 });
@@ -147,6 +179,8 @@ export const HouseholdSettingsRecord = z.object({
   reminder_time: ReminderTime.nullable(),
   /** C6: the order a full printed date is typed in. */
   printed_date_order: DateOrder,
+  /** E5a: the shelf life a new dish gets; null until the first one, and again once that shelf life is deleted. */
+  leftovers_shelf_life_id: ShelfLifeId.nullable(),
   created_at: Timestamp,
   updated_at: Timestamp,
 });
@@ -159,6 +193,3 @@ export const UntrackedFoodRecord = z.object({
   updated_at: Timestamp,
 });
 export type UntrackedFoodRecord = z.infer<typeof UntrackedFoodRecord>;
-
-/** The catalog's setting key for the household's picks between categories that disagree about shelf life (C ERD). */
-export const SHELF_LIFE_SETTING_KEY = "stock.shelf_life";

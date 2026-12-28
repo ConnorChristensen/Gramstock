@@ -133,7 +133,7 @@ export function availabilityOperations({ storage, catalog, now }: AvailabilityDe
 
   async function viewsOf(context: RequestContext, ids: readonly FoodId[], dates: "any" | "not_expired" | "in_date" = "any", without: readonly PackageId[] = []): Promise<AvailableView[]> {
     const { asked, rows, untracked } = await read(context, ids);
-    const past = dates === "any" ? new Map<PackageId, never>() : await pastDates({ storage, catalog }, context, rows, todayFor(context, now()));
+    const past = dates === "any" ? new Map<PackageId, never>() : await pastDates(storage, rows, todayFor(context, now()));
     const counted = rows.filter((row) => countsWith(dates, past.get(row.id)) && !without.includes(row.id));
     return asked.map((food) => (untracked.has(food.id) ? { status: "not_stocked", food_id: food.id } : viewOf(food, counted)));
   }
@@ -159,8 +159,8 @@ export function availabilityOperations({ storage, catalog, now }: AvailabilityDe
       const foods = asked.map((food): AvailableView => (untracked.has(food.id) ? { status: "not_stocked", food_id: food.id } : viewOf(food, rows)));
       const counted = new Set(foods.flatMap((view) => (view.status === "stocked" ? view.holdings.map((holding) => holding.product_id) : [])));
       const inOrder = rows.filter((row) => isInStock(row) && counted.has(row.product_id)).sort(drawOrder);
-      const pastToday = await pastDates({ storage, catalog }, context, inOrder, todayFor(context, now()));
-      const past = await pastDates({ storage, catalog }, context, inOrder, input.on);
+      const pastToday = await pastDates(storage, inOrder, todayFor(context, now()));
+      const past = await pastDates(storage, inOrder, input.on);
       // D7a: those past their date after all the others, frozen ones included, as a cook takes them.
       const lots = [...inOrder.filter((row) => !pastToday.has(row.id)), ...inOrder.filter((row) => pastToday.has(row.id))];
       return { foods, lots: lots.map((row) => ({ product_id: row.product_id, amount: row.remaining, date: row.date, frozen: row.frozen, past_today: pastToday.get(row.id) ?? null, past: past.get(row.id) ?? null })) };

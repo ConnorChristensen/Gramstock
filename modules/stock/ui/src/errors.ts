@@ -55,8 +55,6 @@ export function refusalMessage(t: StockMessages, refusal: StockError): string {
       return t("error_food_not_stocked");
     case "food_has_packages":
       return t("error_food_has_packages");
-    case "date_type_required":
-      return t("error_date_type_required");
     case "date_required":
       return t("error_date_required");
     case "food_does_not_expire":
@@ -73,6 +71,19 @@ export function refusalMessage(t: StockMessages, refusal: StockError): string {
       return t("error_no_package_to_remove");
     case "shelf_life_changed_since_read":
       return t("error_shelf_life_changed_since_read");
+    case "shelf_life_not_found":
+      return t("error_shelf_life_not_found");
+    case "shelf_life_id_in_use":
+    case "shelf_life_edited_since_read":
+      return t("error_shelf_life_changed_since_read");
+    case "shelf_life_name_taken":
+      return t("error_shelf_life_name_taken");
+    case "shelf_life_values_taken":
+      return t("error_shelf_life_values_taken");
+    case "shelf_life_without_length":
+      return t("error_shelf_life_without_length");
+    case "shelf_life_in_use":
+      return t("error_shelf_life_in_use");
     case "settings_changed_since_read":
       return t("error_settings_changed_since_read");
     case "package_changed_since_read":

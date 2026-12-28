@@ -1,6 +1,7 @@
 // What is typed into the food form, read into values: every failure is a code, nothing is guessed.
 import { expect, test } from "bun:test";
-import { emptyForm, hasShelfLife, parseDays, parseSize, readForm, type FormState } from "../src/food-form-model.ts";
+import { emptyForm, parseSize, readForm, type FormState } from "../src/food-form-model.ts";
+import { badLengths, emptyValues, hasNoLength, readValues } from "../src/shelf-life-model.ts";
 
 const valid: FormState = { ...emptyForm("product"), name: "  Test Milk 1 L ", measure: "ml", packageSize: "1000" };
 
@@ -16,30 +17,6 @@ test("a size takes a comma or a point, at most three decimals, and must be above
   for (const bad of ["0", "-3", "1.2345", "abc", "1,000,5", "1e3"]) {
     expect(parseSize(bad)).toEqual({ ok: false, error: "size_invalid" });
   }
-});
-
-test("shelf-life days are whole numbers up to a hundred years, and empty is unset", () => {
-  expect(parseDays("")).toEqual({ ok: true, value: null });
-  expect(parseDays("0")).toEqual({ ok: true, value: 0 });
-  expect(parseDays("36500")).toEqual({ ok: true, value: 36500 });
-  for (const bad of ["36501", "1.5", "-1", "x"]) {
-    expect(parseDays(bad)).toEqual({ ok: false, error: "days_invalid" });
-  }
-});
-
-test("months count as 30 days and years as 365, and the result may not pass 100 years", () => {
-  expect(parseDays("6", "months")).toEqual({ ok: true, value: 180 });
-  expect(parseDays("2", "years")).toEqual({ ok: true, value: 730 });
-  expect(parseDays("100", "years")).toEqual({ ok: true, value: 36500 });
-  expect(parseDays("101", "years")).toEqual({ ok: false, error: "days_invalid" });
-  expect(parseDays("1217", "months")).toEqual({ ok: false, error: "days_invalid" });
-  expect(parseDays("", "years")).toEqual({ ok: true, value: null });
-});
-
-test("a form reads each shelf life in its own unit and always yields days", () => {
-  const result = readForm({ ...valid, sealedDays: "1", openedDays: "3", frozenDays: "2", thawedDays: "5", units: { sealed: "years", opened: "months", frozen: "days", thawed: "days" } });
-  expect(result.ok && result.value.shelfLife).toMatchObject({ sealed_days: 365, opened_days: 90, frozen_days: 2, thawed_days: 5 });
-  expect(errorsOf({ ...valid, sealedDays: "200", units: { ...valid.units, sealed: "years" } })).toEqual({ sealed: "days_invalid" });
 });
 
 test("a product is read with its name trimmed and its size as a number", () => {
@@ -74,11 +51,29 @@ test("a loose product can have a barcode (B4), and the package size is asked of 
   expect(errorsOf({ ...valid, packageSize: "", barcode: "40000001" })).toEqual({ size: "size_required" });
 });
 
-test("shelf life is read per setting, and a food with none set has no row to write", () => {
-  const none = readForm({ ...valid, dateType: "" });
-  expect(none.ok && hasShelfLife(none.value.shelfLife)).toBe(false);
-  const set = readForm({ ...valid, dateType: "use_by", sealedDays: "7", usuallyFrozen: "no" });
-  expect(set.ok && set.value.shelfLife).toEqual({ date_type: "use_by", sealed_days: 7, opened_days: null, frozen_days: null, thawed_days: null, usually_frozen: false });
-  expect(set.ok && hasShelfLife(set.value.shelfLife)).toBe(true);
-  expect(errorsOf({ ...valid, sealedDays: "x", thawedDays: "99999" })).toEqual({ sealed: "days_invalid", thawed: "days_invalid" });
+test("a product's pick is read from the choice made: asking, a shelf life, or its own values", () => {
+  const pickOfForm = (shelf: Partial<FormState["shelf"]>) => {
+    const result = readForm({ ...valid, shelf: { ...valid.shelf, ...shelf } });
+    return result.ok ? result.value.shelf : result.errors;
+  };
+  expect(pickOfForm({})).toEqual({ kind: "ask", date_type: "best_before" });
+  expect(pickOfForm({ mode: "type" })).toEqual({ shelf: "shelf_invalid" });
+  const own = { ...emptyValues(), texts: { sealed: "6", opened: "3", frozen: "", thawed: "" } };
+  expect(pickOfForm({ mode: "own", own })).toMatchObject({ kind: "own", values: { sealed: { amount: 6, unit: "month" }, opened: { amount: 3, unit: "day" }, frozen: null } });
+});
+
+test("a length is a whole number above 0, up to a hundred years, and one that expires has at least one", () => {
+  const own = (sealed: string, unit: "day" | "year" = "day") => ({ ...emptyValues(), texts: { ...emptyValues().texts, sealed }, units: { ...emptyValues().units, sealed: unit } });
+  for (const bad of ["0", "1.5", "-1", "x", "36501"]) {
+    expect(badLengths(own(bad))).toEqual(["sealed"]);
+  }
+  expect(badLengths(own("101", "year"))).toEqual(["sealed"]);
+  expect(readValues(own("100", "year"))).not.toBeNull();
+  expect(hasNoLength(emptyValues())).toBe(true);
+  expect(readValues({ ...emptyValues(), kind: "none" })).toMatchObject({ date_type: "none", sealed: null });
+});
+
+test("a category has no pick", () => {
+  const result = readForm({ ...emptyForm("category"), name: "Test Dairy" });
+  expect(result.ok && result.value.shelf).toBeNull();
 });

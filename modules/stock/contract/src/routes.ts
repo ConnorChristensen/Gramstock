@@ -34,16 +34,20 @@ import {
   ScanInInput,
   ScanOutInput,
   SetFoodShelfLifeInput,
+  CreateShelfLifeInput,
+  DeleteShelfLifeInput,
+  ShelfLifeListItem,
+  UpdateShelfLifeInput,
   SetNotStockedInput,
   ShelfLifeView,
   UndoAddInput,
   UpdateHouseholdSettingsInput,
 } from "./inputs.ts";
-import { FoodShelfLifeRecord } from "./records.ts";
+import { ShelfLifeRecord } from "./records.ts";
 import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire, StockOnWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.11.0";
+export const STOCK_CONTRACT_VERSION = "0.12.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -65,6 +69,7 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
     case "food_not_found":
     case "barcode_not_found":
     case "package_not_found":
+    case "shelf_life_not_found":
       return "NOT_FOUND";
     case "food_archived":
     case "package_removed":
@@ -77,6 +82,11 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
     case "movement_id_in_use":
     case "food_has_packages":
     case "shelf_life_changed_since_read":
+    case "shelf_life_id_in_use":
+    case "shelf_life_edited_since_read":
+    case "shelf_life_name_taken":
+    case "shelf_life_values_taken":
+    case "shelf_life_in_use":
     case "settings_changed_since_read":
     case "package_changed_since_read":
     case "package_past_date":
@@ -86,7 +96,7 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
       return "CONFLICT";
     case "not_a_product":
     case "food_not_stocked":
-    case "date_type_required":
+    case "shelf_life_without_length":
     case "date_required":
     case "food_does_not_expire":
     case "amount_exceeds_size":
@@ -106,20 +116,31 @@ const procedure = oc.errors(stockRefusals);
 const tags = ["stock"];
 
 export const stockContract = {
+  listShelfLives: procedure
+    .route({ method: "GET", path: "/shelf-lives", tags, summary: "The named shelf lives, each with the products that use it (C2b)." })
+    .output(z.array(ShelfLifeListItem)),
+  createShelfLife: procedure
+    .route({ method: "POST", path: "/shelf-lives", tags, summary: "Make a named shelf life. No two share a name or values (C2). Repeat-safe." })
+    .input(CreateShelfLifeInput)
+    .output(ShelfLifeRecord),
+  updateShelfLife: procedure
+    .route({ method: "PUT", path: "/shelf-lives/{id}", tags, summary: "Replace its name and values, checked with expected_updated_at. Repeat-safe." })
+    .input(UpdateShelfLifeInput)
+    .output(ShelfLifeRecord),
+  deleteShelfLife: procedure
+    .route({ method: "POST", path: "/shelf-lives/{id}/delete", tags, summary: "Delete it, saying what its products use instead (C2b). Repeat-safe." })
+    .input(DeleteShelfLifeInput)
+    .output(Done),
   setFoodShelfLife: procedure
-    .route({ method: "PUT", path: "/foods/{food_id}/shelf-life", tags, summary: "Set a food's shelf-life settings as a whole (C2, C5). Refused with shelf_life_changed_since_read if they changed after expected_updated_at. Repeat-safe." })
+    .route({ method: "PUT", path: "/foods/{food_id}/shelf-life", tags, summary: "What one product picks: a shelf life, its own values, or asking each time (C2). Refused with shelf_life_changed_since_read. Repeat-safe." })
     .input(SetFoodShelfLifeInput)
-    .output(FoodShelfLifeRecord),
-  clearFoodShelfLife: procedure
-    .route({ method: "DELETE", path: "/foods/{food_id}/shelf-life", tags, summary: "Remove a food's own settings, so it inherits again. Repeat-safe." })
+    .output(ShelfLifeView),
+  setLeftoversShelfLife: procedure
+    .route({ method: "PUT", path: "/foods/{food_id}/shelf-life/leftovers", tags, summary: "Give a new dish the leftovers shelf life (E5a). Nothing for a dish with a pick. Repeat-safe." })
     .input(FoodIdInput)
     .output(Done),
-  getFoodShelfLife: procedure
-    .route({ method: "GET", path: "/foods/{food_id}/shelf-life", tags, summary: "A food's own settings, or null." })
-    .input(FoodIdInput)
-    .output(FoodShelfLifeRecord.nullable()),
   effectiveShelfLife: procedure
-    .route({ method: "GET", path: "/foods/{food_id}/shelf-life/effective", tags, summary: "The settings that apply to a food after inheritance, each with where it came from (C1, C2, B6, C8)." })
+    .route({ method: "GET", path: "/foods/{food_id}/shelf-life", tags, summary: "What a product picked, with the values its dates are worked out from (C1, C2)." })
     .input(FoodIdInput)
     .output(ShelfLifeView),
 

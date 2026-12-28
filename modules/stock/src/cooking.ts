@@ -23,14 +23,13 @@ import type { RequestContext } from "@gramstock/shared/request-context";
 import { coveredBy, shareOut } from "@gramstock/shared/share";
 import { amountIn, sumIn } from "./amounts.ts";
 import { askedOf } from "./availability.ts";
-import { treeOf, viaCatalog } from "./catalog-access.ts";
-import type { FoodTree } from "./catalog-access.ts";
+import { viaCatalog } from "./catalog-access.ts";
 import { planDate } from "./change-state.ts";
 import { publish } from "./events.ts";
 import { movementOf } from "./movements.ts";
 import { drawOrder, isInStock } from "./order.ts";
 import { datePassed, pastDateOf, pastDates } from "./past-date.ts";
-import { resolveShelfLife, valueOf } from "./shelf-life.ts";
+import { keepingOf } from "./shelf-life.ts";
 import { resolveShortfalls } from "./shortfalls.ts";
 import { fail, nextVersion, parseInput, requirePermission, todayFor } from "./support.ts";
 
@@ -153,7 +152,7 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
         const live = await tx.listPackages({ productIds, liveOnly: true });
         return { inOrder: live.filter((row) => isInStock(row) && !input.without.includes(row.id)).sort(drawOrder), untracked: notStocked };
       });
-      const past = await pastDates({ storage, catalog }, context, inOrder, todayFor(context, now()));
+      const past = await pastDates(storage, inOrder, todayFor(context, now()));
       // D7a: those past their date after all the others, frozen ones included.
       const rows = [...inOrder.filter((row) => !past.has(row.id)), ...inOrder.filter((row) => past.has(row.id))];
       const lastResort = new Set(past.keys());
@@ -233,11 +232,6 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
       const found = ids.length === 0 ? [] : await viaCatalog(() => catalog.getFoods(context, { ids }));
       const measures = new Map(found.map((view) => [view.food.id, view.food.measure]));
       const measureOf = (food: FoodId): Measure => measures.get(food) ?? fail({ code: "food_not_found", food_id: food });
-      const trees = new Map<FoodId, FoodTree>();
-      for (const product of new Set(productOf.values())) {
-        trees.set(product, await treeOf(catalog, context, product));
-      }
-
       const takes = entries.map((entry, index) => {
         const product = productOf.get(entry.package_id) ?? fail({ code: "package_not_found", package_id: entry.package_id });
         return { ...entry, amount: amountIn(measureOf(product), entry.amount, `deductions.${String(index)}.amount`) };
@@ -275,16 +269,15 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
           if (take.amount > row.remaining) {
             return fail({ code: "deduction_exceeds_package", package_id: row.id });
           }
-          const tree = trees.get(row.product_id) ?? fail({ code: "food_not_found", food_id: row.product_id });
           const today = todayFor(context, stamp);
-          if (datePassed(row, today) && !input.past_date_ok.includes(row.id) && pastDateOf(valueOf((await resolveShelfLife(tx, tree)).date_type)) !== null) {
+          if (datePassed(row, today) && !input.past_date_ok.includes(row.id) && pastDateOf((await keepingOf(tx, row.product_id)).date_type) !== null) {
             return fail({ code: "package_past_date", package_id: row.id, product_id: row.product_id });
           }
           const remaining = PackageAmount.parse(row.remaining - take.amount);
           const movement = { package_id: row.id, cook_id: cook };
           // D7: to take some out of a sealed package it has been opened.
           if (row.opened_at === null && remaining > 0) {
-            const plan = planDate("open", row, await resolveShelfLife(tx, tree), today);
+            const plan = planDate("open", row, await keepingOf(tx, row.product_id), today);
             await tx.insertMovement(movementOf(context, stamp, { ...movement, id: newId(MovementId), kind: "open", previous_date: row.date, previous_date_origin: row.date_origin }));
             row = { ...row, opened_at: stamp, date: plan.date, date_origin: plan.origin };
           }

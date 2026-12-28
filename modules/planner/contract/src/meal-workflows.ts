@@ -27,7 +27,7 @@ export const EatPlan = z.object({
       /** In g or ml. */
       amount: z.number(),
       /** D7a: set when it is past its date: the person is asked before it is used. */
-      past: z.enum(["expired", "overdue", "unknown_type"]).nullable(),
+      past: z.enum(["expired", "overdue"]).nullable(),
       date: LocalDate.nullable(),
     }),
   ),

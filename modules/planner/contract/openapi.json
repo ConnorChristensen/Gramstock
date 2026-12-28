@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock planner",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "servers": [
     {
@@ -1009,22 +1009,6 @@
                             "type": "object",
                             "properties": {
                               "code": {
-                                "const": "date_type_required"
-                              },
-                              "product_id": {
-                                "type": "string",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "code",
-                              "product_id"
-                            ]
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "code": {
                                 "const": "date_required"
                               },
                               "product_id": {
@@ -1275,6 +1259,124 @@
                               "code",
                               "food_id",
                               "current_updated_at"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "const": "shelf_life_not_found"
+                              },
+                              "shelf_life_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "shelf_life_id"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "const": "shelf_life_id_in_use"
+                              },
+                              "shelf_life_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "shelf_life_id"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "const": "shelf_life_edited_since_read"
+                              },
+                              "shelf_life_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "current_updated_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "shelf_life_id",
+                              "current_updated_at"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "const": "shelf_life_name_taken"
+                              },
+                              "shelf_life_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "shelf_life_id"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "const": "shelf_life_values_taken"
+                              },
+                              "shelf_life_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "shelf_life_id"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "const": "shelf_life_without_length"
+                              }
+                            },
+                            "required": [
+                              "code"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "const": "shelf_life_in_use"
+                              },
+                              "shelf_life_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "products": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "shelf_life_id",
+                              "products"
                             ]
                           },
                           {
@@ -8645,8 +8747,7 @@
                               {
                                 "enum": [
                                   "expired",
-                                  "overdue",
-                                  "unknown_type"
+                                  "overdue"
                                 ],
                                 "type": "string"
                               },

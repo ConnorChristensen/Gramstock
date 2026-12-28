@@ -25,18 +25,13 @@ import {
   cleanText,
   emptyForm,
   isSavableBarcode,
-  MAX_DAYS,
   MAX_NAME,
   numberText,
-  parseDays,
   parseSize,
-  SHELF_UNITS,
   readForm,
   type FormErrorCode,
   type FormErrors,
   type FormState,
-  type ShelfField,
-  type ShelfUnit,
   type Kind,
   type ParsedForm,
 } from "./food-form-model.ts";
@@ -47,13 +42,13 @@ import { changedSinceOpened, newProgress, saveFood, type Origin, type Original }
 import type { BarcodeLookup } from "@gramstock/shared/barcode-lookup";
 import { catalogMessages, type CatalogMessages, type Locale } from "./messages.ts";
 import { useFoodName } from "./product-name.ts";
+import { pickDraftOf } from "./shelf-life-model.ts";
+import { ShelfLifePick } from "./shelf-life-pick.tsx";
 import { isOtherPackage, useSameProducts, type Wanted } from "./same-product.ts";
 
 const PAGE = "mx-auto flex w-full max-w-xl flex-col gap-5 p-2 sm:p-4";
 /** The form's page is wider than one card, so cards side by side in the tree have room. */
 const TREE_PAGE = "mx-auto flex w-full max-w-5xl flex-col gap-4 p-2 pb-28 sm:p-4 sm:pb-28";
-const SELECT =
-  "h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
 
 /** How long the Save button says that a change was saved. */
 const SAVED_MS = 2000;
@@ -64,7 +59,6 @@ const PANEL_PAGE = "flex w-full flex-col gap-4 p-4 pb-0";
 /** Which folded boxes are open: kept above the form, so the fresh form after a save looks as it did. */
 interface Folds {
   nutrition: boolean;
-  shelf: boolean;
   rare: boolean;
 }
 
@@ -95,7 +89,7 @@ export function FoodForm(props: {
   }, [saved]);
   // Open when a lookup filled values in, so they are seen and checked against the package.
   const filled = props.lookup?.status === "found" && props.lookup.product.nutrition !== null;
-  const [folds, setFolds] = useState<Folds>({ nutrition: filled, shelf: false, rare: false });
+  const [folds, setFolds] = useState<Folds>({ nutrition: filled, rare: false });
   const fold = (patch: Partial<Folds>) => { setFolds((current) => ({ ...current, ...patch })); };
   if (props.foodId === undefined) {
     return <FoodFormBody key={generation} t={t} locale={props.locale} embedded={props.embedded === true} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} lookup={generation === 0 ? props.lookup : undefined} onBarcodeSaved={generation === 0 ? props.onBarcodeSaved : undefined} folds={folds} onFold={fold} justSaved={false} onSaved={setSaved} onAgain={again} />;
@@ -216,7 +210,9 @@ function EditLoader(props: FormProps & { id: FoodId }) {
 /** The part of an edit that stock keeps: the food's own shelf-life settings and whether it is never kept in stock. */
 function WithStockSettings(props: FormProps & { id: FoodId; stock: NonNullable<CatalogApi["stock"]>; original: Original; parentViews: readonly FoodViewWire[]; memberViews: readonly FoodViewWire[] }) {
   const { t, stock } = props;
-  const shelfLife = useQuery(stock.getFoodShelfLife.queryOptions({ input: { food_id: props.id } }));
+  // A category has no shelf life, so none is asked for.
+  const isProduct = props.original.view.kind === "product";
+  const shelfLife = useQuery({ ...stock.effectiveShelfLife.queryOptions({ input: { food_id: props.id } }), enabled: isProduct });
   const available = useQuery(stock.available.queryOptions({ input: { food_id: props.id } }));
   const read = useOnceSettled(props.justSaved || (!shelfLife.isFetching && !available.isFetching));
   if ((shelfLife.isError && shelfLife.data === undefined) || (available.isError && available.data === undefined)) {
@@ -230,10 +226,10 @@ function WithStockSettings(props: FormProps & { id: FoodId; stock: NonNullable<C
       />
     );
   }
-  if (!read || shelfLife.data === undefined || available.data === undefined) {
+  if (!read || (isProduct && shelfLife.data === undefined) || available.data === undefined) {
     return <Loading t={t} />;
   }
-  const original = { ...props.original, shelfLife: shelfLife.data, notStocked: available.data.status === "not_stocked" };
+  const original = { ...props.original, shelfLife: shelfLife.data ?? null, notStocked: available.data.status === "not_stocked" };
   return <FoodFormBody {...props} original={original} />;
 }
 
@@ -325,12 +321,7 @@ function stateOf(original: Original, locale: Locale): FormState {
     density: numberText(view.food.density_g_per_ml, locale),
     // The one added first (B3): `listBarcodes` answers in that order.
     barcode: original.barcodes[0]?.barcode ?? "",
-    dateType: shelfLife?.date_type ?? "",
-    sealedDays: shelfLife?.sealed_days?.toString() ?? "",
-    openedDays: shelfLife?.opened_days?.toString() ?? "",
-    frozenDays: shelfLife?.frozen_days?.toString() ?? "",
-    thawedDays: shelfLife?.thawed_days?.toString() ?? "",
-    usuallyFrozen: shelfLife?.usually_frozen == null ? "" : shelfLife.usually_frozen ? "yes" : "no",
+    shelf: pickDraftOf(shelfLife),
     notStocked: original.notStocked,
   };
 }
@@ -449,6 +440,7 @@ function FoodFormBody(props: BodyProps) {
   };
   const blockedByMatches = unanswered || (lookAlikes.length > 0 && different !== typed);
 
+  const shelfLives = useQuery(api.stock === null ? { queryKey: ["no-shelf-lives"], queryFn: () => [] } : api.stock.listShelfLives.queryOptions());
   // B3: whose the barcode typed is, asked as soon as it could be saved.
   const code = form.kind === "product" ? barcodeDigits(form.barcode) : "";
   const savableCode = isSavableBarcode(code);
@@ -563,8 +555,6 @@ function FoodFormBody(props: BodyProps) {
   const dish = original?.view.kind === "product" && original.view.product.prepared;
   const unit = form.measure === "g" ? t("unit_g") : t("unit_ml");
   const stock = api.stock !== null;
-  // C1: "same as its category" says nothing for a new product with no category, and stock would refuse its packages.
-  const dateTypeMissing = stock && !editing && product && form.dateType === "" && !graph.links.some((link) => link.member === id);
   // The line beside Save: the first thing that is missing. Save is off while there is one.
   const missing =
     errors["name"] !== undefined
@@ -579,7 +569,7 @@ function FoodFormBody(props: BodyProps) {
             ? t("missing_barcode")
             : errors["density"] !== undefined
               ? t("missing_density")
-              : dateTypeMissing || (["sealed", "opened", "frozen", "thawed"] satisfies ShelfField[]).some((field) => errors[field] !== undefined)
+              : errors["shelf"] !== undefined
                 ? t("missing_shelf_life")
                 : Object.keys(nutrients.errors).length > 0
                   ? t("missing_nutrition")
@@ -643,10 +633,9 @@ function FoodFormBody(props: BodyProps) {
       {editing ? null : (
         <fieldset className="flex flex-col gap-2">
           <legend className="font-medium">{t("kind_legend")}</legend>
-          <Choice name="kind" checked={product} label={t("kind_product")} hint={t("kind_product_hint")} onSelect={() => { change({ kind: "product" satisfies Kind, dateType: form.dateType === "" ? "best_before" : form.dateType }); setGraph((current) => dropChildren(current, id)); }} />
+          <Choice name="kind" checked={product} label={t("kind_product")} hint={t("kind_product_hint")} onSelect={() => { change({ kind: "product" satisfies Kind }); setGraph((current) => dropChildren(current, id)); }} />
           <Choice name="kind" checked={!product} label={t("kind_category")} hint={t("kind_category_hint")} onSelect={() => {
-            // The pre-filled date meaning is a product's: a category starts without one.
-            change({ kind: "category" satisfies Kind, loose: false, dateType: form.dateType === "best_before" ? "" : form.dateType });
+            change({ kind: "category" satisfies Kind, loose: false });
             setGraph((current) => namesakes.reduce((next, match) => removeLink(next, { category: match.food.id, member: id }), current));
           }} />
         </fieldset>
@@ -748,38 +737,7 @@ function FoodFormBody(props: BodyProps) {
 
       <NutritionFields t={t} boxes={nutrition} measure={form.measure} errors={nutrients.errors} open={props.folds.nutrition} onToggle={(open) => { props.onFold({ nutrition: open }); }} />
 
-      {stock ? (
-        <>
-          <fieldset className="flex flex-col gap-3">
-            <legend className="font-medium">{t("stock_legend")}</legend>
-            <Field label={t("date_type_label")} hint={t("date_type_hint")} error={dateTypeMissing ? t("error_date_type_unset") : null}>
-              <select className={SELECT} value={form.dateType} aria-invalid={dateTypeMissing} onChange={(event) => { change({ dateType: dateTypeOf(event.target.value) }); }}>
-                <option value="">{t("date_type_unset")}</option>
-                <option value="best_before">{t("date_type_best_before")}</option>
-                <option value="use_by">{t("date_type_use_by")}</option>
-                <option value="none">{t("date_type_none")}</option>
-              </select>
-            </Field>
-            <details className="rounded-md border p-3" open={props.folds.shelf} onToggle={(event) => { props.onFold({ shelf: event.currentTarget.open }); }}>
-              <summary className="min-h-8 cursor-pointer font-medium">{t("shelf_more")}</summary>
-              <div className="mt-3 flex flex-col gap-3">
-                <p className="text-sm text-muted-foreground">{t("shelf_more_hint")}</p>
-                <DaysField t={t} label={t("sealed_days_label")} field="sealed" text={form.sealedDays} unit={form.units.sealed} error={fieldError(t, shown("sealed"))} onChange={(text, unit) => { change({ sealedDays: text, units: { ...form.units, sealed: unit } }); }} />
-                <DaysField t={t} label={t("opened_days_label")} field="opened" text={form.openedDays} unit={form.units.opened} error={fieldError(t, shown("opened"))} onChange={(text, unit) => { change({ openedDays: text, units: { ...form.units, opened: unit } }); }} />
-                <DaysField t={t} label={t("frozen_days_label")} field="frozen" text={form.frozenDays} unit={form.units.frozen} error={fieldError(t, shown("frozen"))} onChange={(text, unit) => { change({ frozenDays: text, units: { ...form.units, frozen: unit } }); }} />
-                <DaysField t={t} label={t("thawed_days_label")} field="thawed" text={form.thawedDays} unit={form.units.thawed} error={fieldError(t, shown("thawed"))} onChange={(text, unit) => { change({ thawedDays: text, units: { ...form.units, thawed: unit } }); }} />
-                <Field label={t("usually_frozen_label")} hint={null} error={null}>
-                  <select className={SELECT} value={form.usuallyFrozen} onChange={(event) => { change({ usuallyFrozen: frozenChoiceOf(event.target.value) }); }}>
-                    <option value="">{t("usually_frozen_unset")}</option>
-                    <option value="yes">{t("usually_frozen_yes")}</option>
-                    <option value="no">{t("usually_frozen_no")}</option>
-                  </select>
-                </Field>
-              </div>
-            </details>
-          </fieldset>
-        </>
-      ) : null}
+      {api.stock !== null && product ? <ShelfLifePick t={t} stock={api.stock} draft={form.shelf} shelfLives={shelfLives.data} onChange={(shelf) => { change({ shelf }); }} /> : null}
 
       {/* Open while its box is wrong, so the message is in sight. */}
       <details className="rounded-md border p-3" open={props.folds.rare || shown("density") !== null} onToggle={(event) => { props.onFold({ rare: event.currentTarget.open }); }}>
@@ -856,45 +814,6 @@ function FoodFormBody(props: BodyProps) {
   );
 }
 
-/** A shelf life as a number with an inline days, months or years toggle. Only days are sent: the box says how many it comes to. */
-function DaysField(props: { t: CatalogMessages; label: string; field: ShelfField; text: string; unit: ShelfUnit; error: string | null; onChange: (text: string, unit: ShelfUnit) => void }) {
-  const { t } = props;
-  const boxId = useId();
-  const days = parseDays(props.text, props.unit);
-  const names: Record<ShelfUnit, string> = { days: t("unit_days"), months: t("unit_months"), years: t("unit_years") };
-  return (
-    <div className="flex flex-col gap-1 text-sm font-medium">
-      <label htmlFor={boxId}>{props.label}</label>
-      <div className="flex items-center gap-2">
-        <Input id={boxId} className="h-11 flex-1" inputMode="numeric" value={props.text} aria-invalid={props.error !== null} onChange={(event) => { props.onChange(event.target.value, props.unit); }} />
-        <div role="group" aria-label={t("unit_group", { name: props.label })} className="flex shrink-0 overflow-hidden rounded-lg border">
-          {SHELF_UNITS.map((unit) => (
-            <button
-              key={unit}
-              type="button"
-              aria-pressed={props.unit === unit}
-              className={`h-11 px-3 text-sm font-normal ${props.unit === unit ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-              onClick={() => { props.onChange(props.text, unit); }}
-            >
-              {names[unit]}
-            </button>
-          ))}
-        </div>
-      </div>
-      {props.unit !== "days" && days.ok && days.value !== null ? <span className="font-normal text-muted-foreground">{t("days_converted", { count: days.value })}</span> : null}
-      <FieldError text={props.error} />
-    </div>
-  );
-}
-
-function dateTypeOf(value: string): FormState["dateType"] {
-  return value === "best_before" || value === "use_by" || value === "none" ? value : "";
-}
-
-function frozenChoiceOf(value: string): FormState["usuallyFrozen"] {
-  return value === "yes" || value === "no" ? value : "";
-}
-
 /** A refusal from the form's own checks as a message. */
 function fieldError(t: CatalogMessages, code: FormErrorCode | null): string | null {
   switch (code) {
@@ -914,8 +833,9 @@ function fieldError(t: CatalogMessages, code: FormErrorCode | null): string | nu
       return t("error_size_required");
     case "barcode_invalid":
       return t("error_barcode_invalid");
-    case "days_invalid":
-      return t("error_days_invalid", { max: MAX_DAYS });
+    case "shelf_invalid":
+      // Said by the boxes themselves.
+      return null;
     case "slot_empty":
       return t("error_slot_empty");
   }

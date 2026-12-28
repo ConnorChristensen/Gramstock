@@ -53,12 +53,18 @@ export function createStockRouter(stock: Stock) {
     });
 
   return os.router({
-    setFoodShelfLife: os.setFoodShelfLife.handler(({ input, context }) => stock.setFoodShelfLife(context.request, input)),
-    clearFoodShelfLife: os.clearFoodShelfLife.handler(async ({ input, context }) => {
-      await stock.clearFoodShelfLife(context.request, input);
+    listShelfLives: os.listShelfLives.handler(({ context }) => stock.listShelfLives(context.request)),
+    createShelfLife: os.createShelfLife.handler(({ input, context }) => stock.createShelfLife(context.request, input)),
+    updateShelfLife: os.updateShelfLife.handler(({ input, context }) => stock.updateShelfLife(context.request, input)),
+    deleteShelfLife: os.deleteShelfLife.handler(async ({ input, context }) => {
+      await stock.deleteShelfLife(context.request, input);
       return null;
     }),
-    getFoodShelfLife: os.getFoodShelfLife.handler(({ input, context }) => stock.getFoodShelfLife(context.request, input)),
+    setFoodShelfLife: os.setFoodShelfLife.handler(({ input, context }) => stock.setFoodShelfLife(context.request, input)),
+    setLeftoversShelfLife: os.setLeftoversShelfLife.handler(async ({ input, context }) => {
+      await stock.setLeftoversShelfLife(context.request, input);
+      return null;
+    }),
     effectiveShelfLife: os.effectiveShelfLife.handler(({ input, context }) => stock.effectiveShelfLife(context.request, input)),
 
     householdSettings: os.householdSettings.handler(({ context }) => stock.householdSettings(context.request)),

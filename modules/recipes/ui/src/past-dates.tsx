@@ -46,7 +46,6 @@ function meaning(t: RecipesMessages, locale: Locale, entry: PlannedPackageWire):
       return t("past_expired", { date });
     case "overdue":
       return t("past_overdue", { date });
-    case "unknown_type":
     case null:
       return t("past_unknown", { date });
   }

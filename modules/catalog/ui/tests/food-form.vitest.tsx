@@ -44,6 +44,8 @@ interface Options {
   readonly have?: string;
   /** Packaged products that `findDuplicates` answers with. */
   readonly similar?: readonly { readonly name: string; readonly package_size: number }[];
+  /** The household's shelf lives. */
+  readonly shelfLives?: readonly Record<string, unknown>[];
   /** A category above "Test Dairy". */
   readonly aboveDairy?: string;
   /** The density "Test Dairy" gives the milk. */
@@ -111,8 +113,10 @@ function fakeHost(options: Options = {}) {
           return Promise.resolve(body["name"] === options.have ? milk : null);
         case "findByBarcode":
           return Promise.resolve(body["barcode"] === "40000009" ? { barcode: { barcode: "40000009", product_id: MILK }, product: milk } : null);
-        case "getFoodShelfLife":
-          return Promise.resolve({ food_id: MILK, date_type: "best_before", sealed_days: 7, opened_days: null, frozen_days: null, thawed_days: null, usually_frozen: null, created_at: VERSION, updated_at: VERSION });
+        case "effectiveShelfLife":
+          return Promise.resolve({ food_id: MILK, pick: "ask", shelf_life: null, date_type: "best_before", updated_at: VERSION });
+        case "listShelfLives":
+          return Promise.resolve(options.shelfLives ?? []);
         case "available":
           return Promise.resolve({ status: "stocked", food_id: MILK, measure: "ml", amount: 0, packages: 0, probably_empty: 0, left_out: [] });
         case "setFoodShelfLife":
@@ -130,7 +134,7 @@ function fakeHost(options: Options = {}) {
     milk.food.name = "Test Milk 1 L Organic";
     milk.food.updated_at = "2026-12-21T10:00:00.000Z";
   };
-  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "getFoodShelfLife", "available", "densities", "getSettings", "getFoodValues"].includes(path)) };
+  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "effectiveShelfLife", "listShelfLives", "available", "densities", "getSettings", "getFoodValues"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string, queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
@@ -156,7 +160,7 @@ async function pressSave(user: ReturnType<typeof userEvent.setup>, name = "Save 
   await user.click(screen.getByRole("button", { name }));
 }
 
-test("creates a product with a category made in place, a barcode and a date type, in one go and in order", async () => {
+test("creates a product with a category made in place, a barcode and a date to ask for, in one go and in order", async () => {
   const user = userEvent.setup();
   const { api, calls, names } = fakeHost();
   show(api, "en");
@@ -165,7 +169,7 @@ test("creates a product with a category made in place, a barcode and a date type
   await user.type(screen.getByLabelText(/^Package size/), "500");
   await user.type(screen.getByLabelText("Barcode"), "50000001");
   expect(screen.getByText("Scanning it adds 500 g to stock.")).toBeTruthy();
-  await user.selectOptions(screen.getByLabelText(/^What the date on the package means/), "best_before");
+  await user.click(screen.getByRole("button", { name: "Use by" }));
   // The plus on top of the food's card adds a card above it; a category is made by typing its name in that card.
   await user.click(screen.getByRole("button", { name: "Add a category above Test Yoghurt 500 g" }));
   await user.type(screen.getByLabelText("Add to a category"), "Test Cultured");
@@ -182,7 +186,7 @@ test("creates a product with a category made in place, a barcode and a date type
   expect(calls.find((call) => call.path === "addMembership")?.input).toEqual({ category_id: creates[1]?.input["id"], member_id: creates[0]?.input["id"] });
   const barcode = calls.find((call) => call.path === "setBarcode")?.input;
   expect(barcode).toEqual({ barcode: "50000001", product_id: creates[0]?.input["id"] });
-  expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toMatchObject({ food_id: creates[0]?.input["id"], expected_updated_at: null, date_type: "best_before", sealed_days: null });
+  expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toEqual({ food_id: creates[0]?.input["id"], expected_updated_at: null, pick: { kind: "ask", date_type: "use_by" } });
 });
 
 test("a category can be made with the name of a product, such as the one it is made for", async () => {
@@ -249,23 +253,41 @@ test("an empty card must be filled or removed before saving", async () => {
   expect(await screen.findByText("Test Salt was saved.")).toBeTruthy();
 });
 
-test("a shelf life can be typed in months or years, and is saved as days", async () => {
+test("values for this product only are sent as typed, in their units (C2)", async () => {
   const user = userEvent.setup();
   const { api, calls } = fakeHost();
   show(api, "en");
   await user.type(await screen.findByLabelText(/^Name/), "Test Flour 1 kg");
   await user.type(screen.getByLabelText(/^Package size/), "1000");
-  await user.click(screen.getByText("Shelf life in days, months or years"));
+  await user.click(screen.getByRole("radio", { name: "Set values for this product only" }));
+  const save = screen.getByRole("button", { name: "Save food" });
+  expect(screen.getByText("Fill in at least one, or choose “Never expires”.")).toBeTruthy();
+  expect(save).toHaveProperty("disabled", true);
+  await user.type(screen.getByLabelText("Sealed"), "0");
+  expect(screen.getByText("Type a whole number above 0, such as 6.")).toBeTruthy();
+  await user.clear(screen.getByLabelText("Sealed"));
   await user.type(screen.getByLabelText("Sealed"), "6");
-  await user.click(within(screen.getByRole("group", { name: "Unit of Sealed" })).getByRole("button", { name: "months" }));
-  expect(screen.getByText("= 180 days")).toBeTruthy();
-  const opened = screen.getByRole("group", { name: "Unit of After opening" });
-  await user.type(screen.getByLabelText("After opening"), "2");
-  await user.click(within(opened).getByRole("button", { name: "years" }));
-  expect(screen.getByText("= 730 days")).toBeTruthy();
+  await user.type(screen.getByLabelText("Opened"), "2");
+  await user.click(within(screen.getByRole("group", { name: "Unit of Opened" })).getByRole("button", { name: "years" }));
   await pressSave(user);
   expect(await screen.findByText("Test Flour 1 kg was saved.")).toBeTruthy();
-  expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toMatchObject({ sealed_days: 180, opened_days: 730, frozen_days: null });
+  expect(calls.find((call) => call.path === "setFoodShelfLife")?.input["pick"]).toMatchObject({ kind: "own", values: { date_type: "best_before", sealed: { amount: 6, unit: "month" }, opened: { amount: 2, unit: "year" }, frozen: null } });
+});
+
+test("a shelf life is picked from the household's, and Save waits for the choice (C2)", async () => {
+  const user = userEvent.setup();
+  const cans = { id: OTHER_MILK, name: "Test Canned goods", only_for: null, date_type: "best_before", sealed_days: 720, opened_days: 3, frozen_days: null, thawed_days: null, sealed_unit: "month", opened_unit: "day", frozen_unit: null, thawed_unit: null, usually_frozen: false, created_at: VERSION, updated_at: VERSION, products: [] };
+  const { api, calls } = fakeHost({ shelfLives: [cans] });
+  show(api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Test Beans");
+  await user.type(screen.getByLabelText(/^Package size/), "400");
+  await user.click(screen.getByRole("radio", { name: "Use a shelf life" }));
+  expect(screen.getByRole("button", { name: "Save food" })).toHaveProperty("disabled", true);
+  await user.click(screen.getByRole("button", { name: "Choose a shelf life" }));
+  await user.click(await screen.findByRole("option", { name: /Test Canned goods/ }));
+  await pressSave(user);
+  expect(await screen.findByText("Test Beans was saved.")).toBeTruthy();
+  expect(calls.find((call) => call.path === "setFoodShelfLife")?.input["pick"]).toEqual({ kind: "shelf_life", shelf_life_id: OTHER_MILK });
 });
 
 test("Save is off while something is missing or wrong, and nothing is sent", async () => {
@@ -378,7 +400,7 @@ test("a category with a new product's name is offered, and saving waits for an a
   await user.click(screen.getByRole("radio", { name: "Add it to this category" }));
   await pressSave(user);
   expect(await screen.findByText("Test Sprouts was saved.")).toBeTruthy();
-  expect(names()).toEqual(["createFood", "addMembership", "setFoodShelfLife"]);
+  expect(names()).toEqual(["createFood", "addMembership"]);
   expect(calls.find((call) => call.path === "addMembership")?.input["category_id"]).toBe(DAIRY);
 });
 
@@ -392,7 +414,7 @@ test("a product kept out of the category with its name is saved on its own, also
   await user.type(screen.getByLabelText(/^Package size/), "500");
   await pressSave(user);
   expect(await screen.findByText("Test Sprouts was saved.")).toBeTruthy();
-  expect(names()).toEqual(["createFood", "setFoodShelfLife"]);
+  expect(names()).toEqual(["createFood"]);
 });
 
 test("when a later write is refused the form stays open, and saving again sends the same food without adding it twice", async () => {
@@ -410,7 +432,7 @@ test("when a later write is refused the form stays open, and saving again sends 
   const creates = calls.filter((call) => call.path === "createFood");
   expect(creates).toHaveLength(2);
   expect(creates[0]?.input["id"]).toBe(creates[1]?.input["id"]);
-  expect(names()).toEqual(["createFood", "setBarcode", "createFood", "setBarcode", "setFoodShelfLife"]);
+  expect(names()).toEqual(["createFood", "setBarcode", "createFood", "setBarcode"]);
 });
 
 test("an edit opens with the food and its categories filled in, keeps its measure fixed, and sends only what changed", async () => {
@@ -425,10 +447,10 @@ test("an edit opens with the food and its categories filled in, keeps its measur
   expect(screen.getByLabelText(/^Brand/)).toHaveProperty("value", "Test Dairy Co");
   expect(screen.getByLabelText(/^Package size/)).toHaveProperty("value", "1000");
   expect(screen.getByText(/Measured in millilitres/)).toBeTruthy();
-  expect(screen.queryByRole("radio")).toBeNull();
+  expect(screen.queryByRole("radio", { name: /^Category/ })).toBeNull();
   expect(screen.getByLabelText("Barcode")).toHaveProperty("value", "40000001");
   expect(screen.queryByDisplayValue("40000002")).toBeNull();
-  expect(screen.getByLabelText(/^What the date on the package means/)).toHaveProperty("value", "best_before");
+  expect(screen.getByRole("radio", { name: "Ask for a date each time" })).toHaveProperty("checked", true);
 
   await user.clear(name);
   await user.type(name, "Test Milk 1 L Whole");
@@ -795,30 +817,14 @@ test("saving a category refetches what it shows without asking a query that can'
   logged.mockRestore();
 });
 
-test("a new product starts as best before, and can't be saved with no date meaning and no category", async () => {
-  const user = userEvent.setup();
-  const { api, calls, names } = fakeHost();
-  show(api, "en");
-  await user.type(await screen.findByLabelText(/^Name/), "Test Yoghurt");
-  await user.type(screen.getByLabelText(/^Package size/), "500");
-  const meaning = screen.getByLabelText(/^What the date on the package means/);
-  expect(meaning).toHaveProperty("value", "best_before");
-  await user.selectOptions(meaning, "");
-  expect(screen.getByRole("button", { name: "Save food" })).toHaveProperty("disabled", true);
-  expect(screen.getByText("Choose what the date means, or add the product to a category.")).toBeTruthy();
-  expect(names()).toEqual([]);
-  await user.selectOptions(meaning, "best_before");
-  await pressSave(user);
-  expect(await screen.findByText("Test Yoghurt was saved.")).toBeTruthy();
-  expect(calls.find((call) => call.path === "setFoodShelfLife")?.input).toMatchObject({ date_type: "best_before" });
-});
 
-test("a new category starts with no date meaning", async () => {
+test("a category has no shelf life, and a new product asks for a best-before date", async () => {
   const user = userEvent.setup();
   const { api } = fakeHost();
   show(api, "en");
   await user.click(await screen.findByRole("radio", { name: /^Category/ }));
-  expect(screen.getByLabelText(/^What the date on the package means/)).toHaveProperty("value", "");
+  expect(screen.queryByRole("radio", { name: "Ask for a date each time" })).toBeNull();
   await user.click(screen.getByRole("radio", { name: /^Product/ }));
-  expect(screen.getByLabelText(/^What the date on the package means/)).toHaveProperty("value", "best_before");
+  expect(screen.getByRole("radio", { name: "Ask for a date each time" })).toHaveProperty("checked", true);
+  expect(screen.getByRole("button", { name: "Best before" }).getAttribute("aria-pressed")).toBe("true");
 });

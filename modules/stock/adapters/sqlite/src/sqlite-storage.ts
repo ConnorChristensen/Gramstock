@@ -14,6 +14,7 @@ import {
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  ShelfLifeRecord,
   ShortfallRecord,
   UnknownScanRecord,
   UntrackedFoodRecord,
@@ -23,7 +24,7 @@ import type { StockStorage, StockTransaction } from "@gramstock/stock-contract/s
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { stockEvent, stockFoodShelfLife, stockHouseholdSettings, stockMovement, stockPackage, stockShortfall, stockUnknownScan, stockUntrackedFood } from "./schema.ts";
+import { stockEvent, stockFoodShelfLife, stockHouseholdSettings, stockMovement, stockPackage, stockShelfLife, stockShortfall, stockUnknownScan, stockUntrackedFood } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -44,6 +45,12 @@ const SETTINGS_ROW = 1;
 
 function run<Result>(work: () => Result): Promise<Result> {
   return Promise.resolve().then(work);
+}
+
+/** A row from before shelf lives had names has no pick: it is asked for the date each time, with use by if it said so. */
+function pickOf(row: typeof stockFoodShelfLife.$inferSelect): FoodShelfLifeRecord {
+  const asked = row.date_type === "use_by" ? "use_by" : "best_before";
+  return FoodShelfLifeRecord.parse({ ...row, date_type: row.shelf_life_id === null ? asked : null });
 }
 
 function first<Row>(rows: readonly Row[]): Row | null {
@@ -214,23 +221,25 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         db.delete(stockUnknownScan).where(lt(stockUnknownScan.occurred_at, cutoff)).run();
       }),
 
+    getShelfLife: (id) =>
+      run(() => {
+        const row = first(db.select().from(stockShelfLife).where(eq(stockShelfLife.id, id)).all());
+        return row === null ? null : ShelfLifeRecord.parse(row);
+      }),
+    listShelfLives: () => run(() => db.select().from(stockShelfLife).orderBy(stockShelfLife.id).all().map((row) => ShelfLifeRecord.parse(row))),
+    putShelfLife: (row) =>
+      run(() => {
+        const { id: _id, ...changes } = row;
+        db.insert(stockShelfLife).values(row).onConflictDoUpdate({ target: stockShelfLife.id, set: changes }).run();
+      }),
+    deleteShelfLife: (id) => run(() => db.delete(stockShelfLife).where(eq(stockShelfLife.id, id)).returning({ id: stockShelfLife.id }).all().length > 0),
+
     getFoodShelfLife: (foodId) =>
       run(() => {
         const row = first(db.select().from(stockFoodShelfLife).where(eq(stockFoodShelfLife.food_id, foodId)).all());
-        return row === null ? null : FoodShelfLifeRecord.parse(row);
+        return row === null ? null : pickOf(row);
       }),
-    listFoodShelfLives: (foodIds) =>
-      run(() => {
-        if (foodIds.length === 0) {
-          return [];
-        }
-        return db
-          .select()
-          .from(stockFoodShelfLife)
-          .where(inArray(stockFoodShelfLife.food_id, [...foodIds]))
-          .all()
-          .map((row) => FoodShelfLifeRecord.parse(row));
-      }),
+    listFoodShelfLives: () => run(() => db.select().from(stockFoodShelfLife).orderBy(stockFoodShelfLife.food_id).all().map(pickOf)),
     putFoodShelfLife: (row) =>
       run(() => {
         const { food_id: _food, ...changes } = row;

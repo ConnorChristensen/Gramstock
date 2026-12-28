@@ -94,8 +94,6 @@ test("what couldn't be finished is refused before anything is written", async ()
   expect(await refused({ eaten_g: 100 })).toEqual({ code: "leftovers_mismatch" });
   expect(await refused({ eaten_g: 300, leftovers })).toEqual({ code: "leftovers_mismatch" });
   expect(await refused({ eaten_g: 0, leftovers: { ...leftovers, date: null } })).toEqual({ code: "stock_refused", refusal: { code: "date_required", product_id: dish } });
-  fixture.stock.shelf(dish, { date_type: null });
-  expect(await refused({ eaten_g: 0, leftovers })).toEqual({ code: "stock_refused", refusal: { code: "date_type_required", product_id: dish } });
   fixture.stock.shelf(dish, { date_type: "none" });
   expect(await refused({ eaten_g: 0, leftovers })).toEqual({ code: "stock_refused", refusal: { code: "food_does_not_expire", product_id: dish } });
   // A dish that is never kept in stock has no leftovers.

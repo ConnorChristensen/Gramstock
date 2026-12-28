@@ -150,12 +150,11 @@ function PackageForm(props: AddPackagesProps & { product: Choice | null; onChoos
     }),
   );
 
-  const resolved = shelfLife.data;
-  const usualFrozen = resolved !== undefined && "value" in resolved.usually_frozen && resolved.usually_frozen.value;
-  const frozen = askedFrozen ?? usualFrozen;
-  const dateType = resolved !== undefined && "value" in resolved.date_type ? resolved.date_type.value : null;
-  // Without a default shelf life for where it goes, the date on the package is the only date there is.
-  const dateRequired = resolved !== undefined && !("value" in (frozen ? resolved.frozen_days : resolved.sealed_days));
+  const picked = shelfLife.data;
+  const frozen = askedFrozen ?? picked?.shelf_life?.usually_frozen ?? false;
+  const dateType = picked?.date_type ?? null;
+  // Without a length for where it goes, the date on the package is the only date there is.
+  const dateRequired = picked !== undefined && (frozen ? picked.shelf_life?.frozen_days : picked.shelf_life?.sealed_days) == null;
   // A loose product has no package size: it asks how much (D1).
   const needsAmount = product !== null && (product.loose || product.size === null);
   const amountResult = needsAmount ? parseAmount(amount) : ({ ok: true, value: null } as const);

@@ -98,7 +98,7 @@ function fakeHost(packs: Pack[], options: { grouped?: boolean; refuse?: string; 
           return Promise.resolve(ids.map((id) => ({ id })));
         }
         case "effectiveShelfLife":
-          return Promise.resolve({ date_type: { kind: "own", value: "best_before" }, sealed_days: { kind: "unset" }, frozen_days: { kind: "own", value: 90 }, usually_frozen: { kind: "unset" } });
+          return Promise.resolve({ pick: "own", date_type: "best_before", shelf_life: { sealed_days: null, frozen_days: 90, usually_frozen: false }, updated_at: null });
         case "openPackage": {
           if (options.refuse !== undefined) {
             return Promise.reject(new ORPCError("REFUSED", { defined: true, status: 422, data: { code: options.refuse, package_id: MILK } }));

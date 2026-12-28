@@ -315,7 +315,7 @@ function cardError(t: CatalogMessages, code: FormErrorCode): string {
     case "name_required":
     case "brand_too_long":
     case "barcode_invalid":
-    case "days_invalid":
+    case "shelf_invalid":
     case "density_invalid":
       return t("error_name_required");
   }

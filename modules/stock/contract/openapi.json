@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock stock",
-    "version": "0.11.0"
+    "version": "0.12.0"
   },
   "servers": [
     {
@@ -316,22 +316,6 @@
             "type": "object",
             "properties": {
               "code": {
-                "const": "date_type_required"
-              },
-              "product_id": {
-                "type": "string",
-                "format": "uuid"
-              }
-            },
-            "required": [
-              "code",
-              "product_id"
-            ]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "code": {
                 "const": "date_required"
               },
               "product_id": {
@@ -582,6 +566,124 @@
               "code",
               "food_id",
               "current_updated_at"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "shelf_life_not_found"
+              },
+              "shelf_life_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "shelf_life_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "shelf_life_id_in_use"
+              },
+              "shelf_life_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "shelf_life_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "shelf_life_edited_since_read"
+              },
+              "shelf_life_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "current_updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "code",
+              "shelf_life_id",
+              "current_updated_at"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "shelf_life_name_taken"
+              },
+              "shelf_life_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "shelf_life_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "shelf_life_values_taken"
+              },
+              "shelf_life_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "shelf_life_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "shelf_life_without_length"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "shelf_life_in_use"
+              },
+              "shelf_life_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "products": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "code",
+              "shelf_life_id",
+              "products"
             ]
           },
           {
@@ -1019,25 +1121,17 @@
                   "enum": [
                     "expired",
                     "overdue",
-                    "expiring_soon",
-                    "unknown_type"
+                    "expiring_soon"
                   ],
                   "type": "string"
                 },
                 "date_type": {
-                  "anyOf": [
-                    {
-                      "enum": [
-                        "best_before",
-                        "use_by",
-                        "none"
-                      ],
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+                  "enum": [
+                    "best_before",
+                    "use_by",
+                    "none"
+                  ],
+                  "type": "string"
                 },
                 "days_left": {
                   "type": "integer",
@@ -1062,23 +1156,528 @@
     }
   },
   "paths": {
-    "/foods/{food_id}/shelf-life": {
-      "put": {
-        "operationId": "setFoodShelfLife",
-        "summary": "Set a food's shelf-life settings as a whole (C2, C5). Refused with shelf_life_changed_since_read if they changed after expected_updated_at. Repeat-safe.",
+    "/shelf-lives": {
+      "get": {
+        "operationId": "listShelfLives",
+        "summary": "The named shelf lives, each with the products that use it (C2b).",
         "tags": [
           "stock"
         ],
-        "parameters": [
-          {
-            "name": "food_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "only_for": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "date_type": {
+                        "enum": [
+                          "best_before",
+                          "use_by",
+                          "none"
+                        ],
+                        "type": "string"
+                      },
+                      "sealed_days": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 36500
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "opened_days": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 36500
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "frozen_days": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 36500
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "thawed_days": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 36500
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "sealed_unit": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "opened_unit": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "frozen_unit": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "thawed_unit": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "usually_frozen": {
+                        "type": "boolean"
+                      },
+                      "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "products": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "only_for",
+                      "date_type",
+                      "sealed_days",
+                      "opened_days",
+                      "frozen_days",
+                      "thawed_days",
+                      "sealed_unit",
+                      "opened_unit",
+                      "frozen_unit",
+                      "thawed_unit",
+                      "usually_frozen",
+                      "created_at",
+                      "updated_at",
+                      "products"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "BAD_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Bad Request"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "FORBIDDEN"
+                        },
+                        "status": {
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Forbidden"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Not Found"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "CONFLICT"
+                        },
+                        "status": {
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Conflict"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "REFUSED"
+                        },
+                        "status": {
+                          "const": 422
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "REFUSED"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
             }
           }
+        }
+      },
+      "post": {
+        "operationId": "createShelfLife",
+        "summary": "Make a named shelf life. No two share a name or values (C2). Repeat-safe.",
+        "tags": [
+          "stock"
         ],
         "requestBody": {
           "required": true,
@@ -1087,26 +1686,37 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "expected_updated_at": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
                   "date_type": {
+                    "enum": [
+                      "best_before",
+                      "use_by",
+                      "none"
+                    ],
+                    "type": "string"
+                  },
+                  "sealed": {
                     "anyOf": [
                       {
-                        "enum": [
-                          "best_before",
-                          "use_by",
-                          "none"
-                        ],
-                        "type": "string"
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 36500
+                          },
+                          "unit": {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "unit"
+                        ]
                       },
                       {
                         "type": "null"
@@ -1114,12 +1724,29 @@
                     ],
                     "default": null
                   },
-                  "sealed_days": {
+                  "opened": {
                     "anyOf": [
                       {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 36500
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 36500
+                          },
+                          "unit": {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "unit"
+                        ]
                       },
                       {
                         "type": "null"
@@ -1127,12 +1754,29 @@
                     ],
                     "default": null
                   },
-                  "opened_days": {
+                  "frozen": {
                     "anyOf": [
                       {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 36500
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 36500
+                          },
+                          "unit": {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "unit"
+                        ]
                       },
                       {
                         "type": "null"
@@ -1140,25 +1784,29 @@
                     ],
                     "default": null
                   },
-                  "frozen_days": {
+                  "thawed": {
                     "anyOf": [
                       {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 36500
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  },
-                  "thawed_days": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 36500
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 36500
+                          },
+                          "unit": {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "unit"
+                        ]
                       },
                       {
                         "type": "null"
@@ -1167,19 +1815,23 @@
                     "default": null
                   },
                   "usually_frozen": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
                   }
                 },
                 "required": [
-                  "expected_updated_at"
+                  "date_type",
+                  "id",
+                  "name"
                 ]
               }
             }
@@ -1193,24 +1845,38 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "food_id": {
+                    "id": {
                       "type": "string",
                       "format": "uuid"
                     },
-                    "date_type": {
+                    "name": {
                       "anyOf": [
                         {
-                          "enum": [
-                            "best_before",
-                            "use_by",
-                            "none"
-                          ],
                           "type": "string"
                         },
                         {
                           "type": "null"
                         }
                       ]
+                    },
+                    "only_for": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "date_type": {
+                      "enum": [
+                        "best_before",
+                        "use_by",
+                        "none"
+                      ],
+                      "type": "string"
                     },
                     "sealed_days": {
                       "anyOf": [
@@ -1260,15 +1926,68 @@
                         }
                       ]
                     },
-                    "usually_frozen": {
+                    "sealed_unit": {
                       "anyOf": [
                         {
-                          "type": "boolean"
+                          "enum": [
+                            "day",
+                            "month",
+                            "year"
+                          ],
+                          "type": "string"
                         },
                         {
                           "type": "null"
                         }
                       ]
+                    },
+                    "opened_unit": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "day",
+                            "month",
+                            "year"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "frozen_unit": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "day",
+                            "month",
+                            "year"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "thawed_unit": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "day",
+                            "month",
+                            "year"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "usually_frozen": {
+                      "type": "boolean"
                     },
                     "created_at": {
                       "type": "string",
@@ -1280,12 +1999,18 @@
                     }
                   },
                   "required": [
-                    "food_id",
+                    "id",
+                    "name",
+                    "only_for",
                     "date_type",
                     "sealed_days",
                     "opened_days",
                     "frozen_days",
                     "thawed_days",
+                    "sealed_unit",
+                    "opened_unit",
+                    "frozen_unit",
+                    "thawed_unit",
                     "usually_frozen",
                     "created_at",
                     "updated_at"
@@ -1610,16 +2335,18 @@
             }
           }
         }
-      },
-      "delete": {
-        "operationId": "clearFoodShelfLife",
-        "summary": "Remove a food's own settings, so it inherits again. Repeat-safe.",
+      }
+    },
+    "/shelf-lives/{id}": {
+      "put": {
+        "operationId": "updateShelfLife",
+        "summary": "Replace its name and values, checked with expected_updated_at. Repeat-safe.",
         "tags": [
           "stock"
         ],
         "parameters": [
           {
-            "name": "food_id",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -1628,6 +2355,744 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "date_type": {
+                    "enum": [
+                      "best_before",
+                      "use_by",
+                      "none"
+                    ],
+                    "type": "string"
+                  },
+                  "sealed": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 36500
+                          },
+                          "unit": {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "unit"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "opened": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 36500
+                          },
+                          "unit": {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "unit"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "frozen": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 36500
+                          },
+                          "unit": {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "unit"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "thawed": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 36500
+                          },
+                          "unit": {
+                            "enum": [
+                              "day",
+                              "month",
+                              "year"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "unit"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "usually_frozen": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "expected_updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "date_type",
+                  "name",
+                  "expected_updated_at"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "only_for": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "date_type": {
+                      "enum": [
+                        "best_before",
+                        "use_by",
+                        "none"
+                      ],
+                      "type": "string"
+                    },
+                    "sealed_days": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 36500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "opened_days": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 36500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "frozen_days": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 36500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "thawed_days": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 36500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sealed_unit": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "day",
+                            "month",
+                            "year"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "opened_unit": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "day",
+                            "month",
+                            "year"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "frozen_unit": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "day",
+                            "month",
+                            "year"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "thawed_unit": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "day",
+                            "month",
+                            "year"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "usually_frozen": {
+                      "type": "boolean"
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "only_for",
+                    "date_type",
+                    "sealed_days",
+                    "opened_days",
+                    "frozen_days",
+                    "thawed_days",
+                    "sealed_unit",
+                    "opened_unit",
+                    "frozen_unit",
+                    "thawed_unit",
+                    "usually_frozen",
+                    "created_at",
+                    "updated_at"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "BAD_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Bad Request"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "FORBIDDEN"
+                        },
+                        "status": {
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Forbidden"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Not Found"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "CONFLICT"
+                        },
+                        "status": {
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Conflict"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "REFUSED"
+                        },
+                        "status": {
+                          "const": 422
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "REFUSED"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shelf-lives/{id}/delete": {
+      "post": {
+        "operationId": "deleteShelfLife",
+        "summary": "Delete it, saying what its products use instead (C2b). Repeat-safe.",
+        "tags": [
+          "stock"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "replace": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "const": "shelf_life"
+                              },
+                              "shelf_life_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "shelf_life_id"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "const": "own"
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "const": "ask"
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -1955,10 +3420,796 @@
             }
           }
         }
+      }
+    },
+    "/foods/{food_id}/shelf-life": {
+      "put": {
+        "operationId": "setFoodShelfLife",
+        "summary": "What one product picks: a shelf life, its own values, or asking each time (C2). Refused with shelf_life_changed_since_read. Repeat-safe.",
+        "tags": [
+          "stock"
+        ],
+        "parameters": [
+          {
+            "name": "food_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expected_updated_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "pick": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "shelf_life"
+                          },
+                          "shelf_life_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "shelf_life_id"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "ask"
+                          },
+                          "date_type": {
+                            "enum": [
+                              "best_before",
+                              "use_by"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "date_type"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "own"
+                          },
+                          "values": {
+                            "type": "object",
+                            "properties": {
+                              "date_type": {
+                                "enum": [
+                                  "best_before",
+                                  "use_by",
+                                  "none"
+                                ],
+                                "type": "string"
+                              },
+                              "sealed": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 36500
+                                      },
+                                      "unit": {
+                                        "enum": [
+                                          "day",
+                                          "month",
+                                          "year"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "unit"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
+                              "opened": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 36500
+                                      },
+                                      "unit": {
+                                        "enum": [
+                                          "day",
+                                          "month",
+                                          "year"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "unit"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
+                              "frozen": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 36500
+                                      },
+                                      "unit": {
+                                        "enum": [
+                                          "day",
+                                          "month",
+                                          "year"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "unit"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
+                              "thawed": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "amount": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 36500
+                                      },
+                                      "unit": {
+                                        "enum": [
+                                          "day",
+                                          "month",
+                                          "year"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "amount",
+                                      "unit"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
+                              "usually_frozen": {
+                                "type": "boolean",
+                                "default": false
+                              }
+                            },
+                            "required": [
+                              "date_type"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "values"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "expected_updated_at",
+                  "pick"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "food_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "pick": {
+                      "enum": [
+                        "shelf_life",
+                        "own",
+                        "ask"
+                      ],
+                      "type": "string"
+                    },
+                    "shelf_life": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "only_for": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "date_type": {
+                              "enum": [
+                                "best_before",
+                                "use_by",
+                                "none"
+                              ],
+                              "type": "string"
+                            },
+                            "sealed_days": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 36500
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "opened_days": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 36500
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "frozen_days": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 36500
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "thawed_days": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 36500
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "sealed_unit": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "day",
+                                    "month",
+                                    "year"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "opened_unit": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "day",
+                                    "month",
+                                    "year"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "frozen_unit": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "day",
+                                    "month",
+                                    "year"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "thawed_unit": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "day",
+                                    "month",
+                                    "year"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "usually_frozen": {
+                              "type": "boolean"
+                            },
+                            "created_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "updated_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "only_for",
+                            "date_type",
+                            "sealed_days",
+                            "opened_days",
+                            "frozen_days",
+                            "thawed_days",
+                            "sealed_unit",
+                            "opened_unit",
+                            "frozen_unit",
+                            "thawed_unit",
+                            "usually_frozen",
+                            "created_at",
+                            "updated_at"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "date_type": {
+                      "enum": [
+                        "best_before",
+                        "use_by",
+                        "none"
+                      ],
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "food_id",
+                    "pick",
+                    "shelf_life",
+                    "date_type",
+                    "updated_at"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "BAD_REQUEST"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Bad Request"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "FORBIDDEN"
+                        },
+                        "status": {
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Forbidden"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Not Found"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "CONFLICT"
+                        },
+                        "status": {
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Conflict"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "422",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "REFUSED"
+                        },
+                        "status": {
+                          "const": 422
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "REFUSED"
+                        },
+                        "data": {
+                          "$ref": "#/components/schemas/StockError"
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
       },
       "get": {
-        "operationId": "getFoodShelfLife",
-        "summary": "A food's own settings, or null.",
+        "operationId": "effectiveShelfLife",
+        "summary": "What a product picked, with the values its dates are worked out from (C1, C2).",
         "tags": [
           "stock"
         ],
@@ -1979,17 +4230,51 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "food_id": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "date_type": {
-                          "anyOf": [
-                            {
+                  "type": "object",
+                  "properties": {
+                    "food_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "pick": {
+                      "enum": [
+                        "shelf_life",
+                        "own",
+                        "ask"
+                      ],
+                      "type": "string"
+                    },
+                    "shelf_life": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "only_for": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "date_type": {
                               "enum": [
                                 "best_before",
                                 "use_by",
@@ -1997,93 +4282,175 @@
                               ],
                               "type": "string"
                             },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "sealed_days": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
+                            "sealed_days": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 36500
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "opened_days": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
+                            "opened_days": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 36500
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "frozen_days": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
+                            "frozen_days": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 36500
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "thawed_days": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
+                            "thawed_days": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 36500
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "usually_frozen": {
-                          "anyOf": [
-                            {
+                            "sealed_unit": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "day",
+                                    "month",
+                                    "year"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "opened_unit": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "day",
+                                    "month",
+                                    "year"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "frozen_unit": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "day",
+                                    "month",
+                                    "year"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "thawed_unit": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "day",
+                                    "month",
+                                    "year"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "usually_frozen": {
                               "type": "boolean"
                             },
-                            {
-                              "type": "null"
+                            "created_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "updated_at": {
+                              "type": "string",
+                              "format": "date-time"
                             }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "only_for",
+                            "date_type",
+                            "sealed_days",
+                            "opened_days",
+                            "frozen_days",
+                            "thawed_days",
+                            "sealed_unit",
+                            "opened_unit",
+                            "frozen_unit",
+                            "thawed_unit",
+                            "usually_frozen",
+                            "created_at",
+                            "updated_at"
                           ]
                         },
-                        "created_at": {
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "date_type": {
+                      "enum": [
+                        "best_before",
+                        "use_by",
+                        "none"
+                      ],
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "anyOf": [
+                        {
                           "type": "string",
                           "format": "date-time"
                         },
-                        "updated_at": {
-                          "type": "string",
-                          "format": "date-time"
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "food_id",
-                        "date_type",
-                        "sealed_days",
-                        "opened_days",
-                        "frozen_days",
-                        "thawed_days",
-                        "usually_frozen",
-                        "created_at",
-                        "updated_at"
                       ]
-                    },
-                    {
-                      "type": "null"
                     }
+                  },
+                  "required": [
+                    "food_id",
+                    "pick",
+                    "shelf_life",
+                    "date_type",
+                    "updated_at"
                   ]
                 }
               }
@@ -2407,10 +4774,10 @@
         }
       }
     },
-    "/foods/{food_id}/shelf-life/effective": {
-      "get": {
-        "operationId": "effectiveShelfLife",
-        "summary": "The settings that apply to a food after inheritance, each with where it came from (C1, C2, B6, C8).",
+    "/foods/{food_id}/shelf-life/leftovers": {
+      "put": {
+        "operationId": "setLeftoversShelfLife",
+        "summary": "Give a new dish the leftovers shelf life (E5a). Nothing for a dish with a pick. Repeat-safe.",
         "tags": [
           "stock"
         ],
@@ -2431,860 +4798,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "food_id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "date_type": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "own"
-                            },
-                            "value": {
-                              "enum": [
-                                "best_before",
-                                "use_by",
-                                "none"
-                              ],
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "inherited"
-                            },
-                            "value": {
-                              "enum": [
-                                "best_before",
-                                "use_by",
-                                "none"
-                              ],
-                              "type": "string"
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "chosen"
-                            },
-                            "value": {
-                              "enum": [
-                                "best_before",
-                                "use_by",
-                                "none"
-                              ],
-                              "type": "string"
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "conflict"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            },
-                            "candidates": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "category": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  },
-                                  "value": {
-                                    "enum": [
-                                      "best_before",
-                                      "use_by",
-                                      "none"
-                                    ],
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "category",
-                                  "value"
-                                ]
-                              }
-                            },
-                            "stale_choice": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "distance",
-                            "candidates",
-                            "stale_choice"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "unset"
-                            }
-                          },
-                          "required": [
-                            "kind"
-                          ]
-                        }
-                      ]
-                    },
-                    "sealed_days": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "own"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "inherited"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "chosen"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "conflict"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            },
-                            "candidates": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "category": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  },
-                                  "value": {
-                                    "type": "integer",
-                                    "minimum": 0,
-                                    "maximum": 36500
-                                  }
-                                },
-                                "required": [
-                                  "category",
-                                  "value"
-                                ]
-                              }
-                            },
-                            "stale_choice": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "distance",
-                            "candidates",
-                            "stale_choice"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "unset"
-                            }
-                          },
-                          "required": [
-                            "kind"
-                          ]
-                        }
-                      ]
-                    },
-                    "opened_days": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "own"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "inherited"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "chosen"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "conflict"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            },
-                            "candidates": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "category": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  },
-                                  "value": {
-                                    "type": "integer",
-                                    "minimum": 0,
-                                    "maximum": 36500
-                                  }
-                                },
-                                "required": [
-                                  "category",
-                                  "value"
-                                ]
-                              }
-                            },
-                            "stale_choice": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "distance",
-                            "candidates",
-                            "stale_choice"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "unset"
-                            }
-                          },
-                          "required": [
-                            "kind"
-                          ]
-                        }
-                      ]
-                    },
-                    "frozen_days": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "own"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "inherited"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "chosen"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "conflict"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            },
-                            "candidates": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "category": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  },
-                                  "value": {
-                                    "type": "integer",
-                                    "minimum": 0,
-                                    "maximum": 36500
-                                  }
-                                },
-                                "required": [
-                                  "category",
-                                  "value"
-                                ]
-                              }
-                            },
-                            "stale_choice": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "distance",
-                            "candidates",
-                            "stale_choice"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "unset"
-                            }
-                          },
-                          "required": [
-                            "kind"
-                          ]
-                        }
-                      ]
-                    },
-                    "thawed_days": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "own"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "inherited"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "chosen"
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 36500
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "conflict"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            },
-                            "candidates": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "category": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  },
-                                  "value": {
-                                    "type": "integer",
-                                    "minimum": 0,
-                                    "maximum": 36500
-                                  }
-                                },
-                                "required": [
-                                  "category",
-                                  "value"
-                                ]
-                              }
-                            },
-                            "stale_choice": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "distance",
-                            "candidates",
-                            "stale_choice"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "unset"
-                            }
-                          },
-                          "required": [
-                            "kind"
-                          ]
-                        }
-                      ]
-                    },
-                    "usually_frozen": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "own"
-                            },
-                            "value": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "inherited"
-                            },
-                            "value": {
-                              "type": "boolean"
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "chosen"
-                            },
-                            "value": {
-                              "type": "boolean"
-                            },
-                            "from": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "value",
-                            "from",
-                            "distance"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "conflict"
-                            },
-                            "distance": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            },
-                            "candidates": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "category": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  },
-                                  "value": {
-                                    "type": "boolean"
-                                  }
-                                },
-                                "required": [
-                                  "category",
-                                  "value"
-                                ]
-                              }
-                            },
-                            "stale_choice": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "distance",
-                            "candidates",
-                            "stale_choice"
-                          ]
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "const": "unset"
-                            }
-                          },
-                          "required": [
-                            "kind"
-                          ]
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "food_id",
-                    "date_type",
-                    "sealed_days",
-                    "opened_days",
-                    "frozen_days",
-                    "thawed_days",
-                    "usually_frozen"
-                  ]
+                  "type": "null"
                 }
               }
             }
@@ -10847,8 +12361,7 @@
                               {
                                 "enum": [
                                   "expired",
-                                  "overdue",
-                                  "unknown_type"
+                                  "overdue"
                                 ],
                                 "type": "string"
                               },
@@ -10862,8 +12375,7 @@
                               {
                                 "enum": [
                                   "expired",
-                                  "overdue",
-                                  "unknown_type"
+                                  "overdue"
                                 ],
                                 "type": "string"
                               },
@@ -12074,8 +13586,7 @@
                                         {
                                           "enum": [
                                             "expired",
-                                            "overdue",
-                                            "unknown_type"
+                                            "overdue"
                                           ],
                                           "type": "string"
                                         },
@@ -14177,6 +15688,44 @@
                           },
                           "type": {
                             "const": "stock.shelf_life.changed"
+                          },
+                          "subject": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "time": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "data": {
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "specversion",
+                          "id",
+                          "source",
+                          "type",
+                          "subject",
+                          "time",
+                          "data"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "specversion": {
+                            "const": "1.0"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "source": {
+                            "const": "stock"
+                          },
+                          "type": {
+                            "const": "stock.shelf_lives.changed"
                           },
                           "subject": {
                             "type": "string",

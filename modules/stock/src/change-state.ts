@@ -1,27 +1,23 @@
-// Opening, freezing and thawing a package (D5, D6). Each sets the package's date from the product's
-// shelf-life settings for its new state (C2) and writes a movement that keeps the date it had (C9 reads
+// Opening, freezing and thawing a package (D5, D6). Each sets the package's date from what the product
+// picked (C2), for its new state, and writes a movement that keeps the date it had (C9 reads
 // it later). A package with no date keeps none, and a state with no shelf life set leaves the date as it
 // is: nothing is guessed. Opening takes the earlier of the date it has and today + the opened shelf life,
 // never a later one, as Grocy's OpenProduct does (services/StockService.php, MIT: see LICENSE).
 import { PackageActionInput } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
-import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
 import type { DateOrigin, MovementKind, PackageRecord } from "@gramstock/stock-contract/records";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
 import { addDays, earlierDate } from "@gramstock/shared/dates";
 import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { RequestContext } from "@gramstock/shared/request-context";
-import { treeOf } from "./catalog-access.ts";
 import { publish } from "./events.ts";
 import { earlierMovement, movementOf } from "./movements.ts";
-import { valueOf } from "./shelf-life.ts";
-import type { ResolvedShelfLife } from "./shelf-life.ts";
-import { resolveShelfLife } from "./shelf-life.ts";
+import { keepingOf } from "./shelf-life.ts";
+import type { Keeping } from "./shelf-life.ts";
 import { fail, nextVersion, parseInput, requirePermission, todayFor } from "./support.ts";
 
 export interface StateDeps {
   readonly storage: StockStorage;
-  readonly catalog: CatalogForStock;
   readonly now: () => Timestamp;
 }
 
@@ -35,7 +31,7 @@ interface DatePlan {
 }
 
 /** The package's date after the change: today + the new state's shelf life, or as it is when there is none or no date. */
-export function planDate(kind: StateChange, row: PackageRecord, settings: ResolvedShelfLife, today: LocalDate): DatePlan {
+export function planDate(kind: StateChange, row: PackageRecord, keeping: Keeping, today: LocalDate): DatePlan {
   const kept: DatePlan = { date: row.date, origin: row.date_origin };
   if (row.date === null) {
     return kept;
@@ -44,7 +40,7 @@ export function planDate(kind: StateChange, row: PackageRecord, settings: Resolv
   if (kind === "open" && row.frozen) {
     return kept;
   }
-  const days = valueOf(kind === "open" ? settings.opened_days : kind === "freeze" ? settings.frozen_days : settings.thawed_days);
+  const days = kind === "open" ? keeping.opened_days : kind === "freeze" ? keeping.frozen_days : keeping.thawed_days;
   if (days === null) {
     return kept;
   }
@@ -54,17 +50,10 @@ export function planDate(kind: StateChange, row: PackageRecord, settings: Resolv
   return date === row.date ? kept : { date, origin: "default" };
 }
 
-export function stateOperations({ storage, catalog, now }: StateDeps): StateOperations {
+export function stateOperations({ storage, now }: StateDeps): StateOperations {
   async function change(context: RequestContext, raw: unknown, kind: StateChange): Promise<PackageRecord> {
     requirePermission(context, "stock:write");
     const input = parseInput(PackageActionInput, raw);
-    // The product's settings come from the catalog's tree, so learn the product before the transaction.
-    const seen = await storage.transaction((tx) => tx.getPackage(input.package_id));
-    if (seen === null) {
-      return fail({ code: "package_not_found", package_id: input.package_id });
-    }
-    const tree = await treeOf(catalog, context, seen.product_id);
-
     return storage.transaction(async (tx) => {
       const row = await tx.getPackage(input.package_id);
       if (row === null) {
@@ -88,7 +77,7 @@ export function stateOperations({ storage, catalog, now }: StateDeps): StateOper
       }
 
       const stamp = now();
-      const plan = planDate(kind, row, await resolveShelfLife(tx, tree), todayFor(context, stamp));
+      const plan = planDate(kind, row, await keepingOf(tx, row.product_id), todayFor(context, stamp));
       const changed: PackageRecord = {
         ...row,
         date: plan.date,

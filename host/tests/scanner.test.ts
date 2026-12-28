@@ -27,7 +27,6 @@ async function setup() {
   await catalog.createFood(context, { kind: "product", id, name: "Test Milk 1 L", measure: "ml", package_size: 1000 });
   await catalog.setBarcode(context, { barcode: CODE, product_id: id });
 
-  await stock.setFoodShelfLife(context, { food_id: id, expected_updated_at: null, date_type: "best_before" });
   const send = (method: string, path: string, body?: unknown, type = "application/json") =>
     app.request(`/scanner${path}`, { method, ...(body === undefined ? {} : { headers: { "content-type": type }, body: JSON.stringify(body) }) });
   const mode = async (next: ScanMode) => ScannerState.parse(await (await send("PUT", "/mode", { mode: next })).json());
@@ -36,16 +35,17 @@ async function setup() {
   const state = async () => ScannerState.parse(await (await send("GET", "")).json());
   const live = () => stock.listPackages(context, { product_id: id });
   const add = () => stock.addPackages(context, { ids: [newId(PackageId)], product_id: id, date: "2027-03-15" });
-  const shelfLife = async (patch: { sealed_days: number }) => {
-    const current = await stock.getFoodShelfLife(context, { food_id: id });
-    await stock.setFoodShelfLife(context, { food_id: id, expected_updated_at: current?.updated_at ?? null, date_type: "best_before", ...patch });
+  const shelfLife = async (days: number) => {
+    const current = await stock.effectiveShelfLife(context, { food_id: id });
+    const sealed = { amount: days, unit: "day" as const };
+    await stock.setFoodShelfLife(context, { food_id: id, expected_updated_at: current.updated_at, pick: { kind: "own", values: { date_type: "best_before", sealed } } });
   };
   return { send, mode, scan, state, live, add, shelfLife };
 }
 
 test("D1: a scan-in with a default shelf life is added at once", async () => {
   const { scan, state, live, shelfLife } = await setup();
-  await shelfLife({ sealed_days: 7 });
+  await shelfLife(7);
   expect((await scan()).outcome).toMatchObject({ kind: "added", product: { name: "Test Milk 1 L" } });
   expect((await state()).waiting).toHaveLength(0);
   expect(await live()).toHaveLength(1);

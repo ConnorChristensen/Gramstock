@@ -1,5 +1,8 @@
 // Recipes' calls to stock, with stock's refusals turned into recipes codes. Like the catalog, stock is always
 // called outside a recipes transaction.
+import type { RequestContext } from "@gramstock/shared/request-context";
+import type { FoodId } from "@gramstock/shared/ids";
+import type { StockForRecipes } from "@gramstock/recipes-contract/stock-port";
 import { StockFailure } from "@gramstock/stock-contract/errors";
 import { fail } from "./support.ts";
 
@@ -19,5 +22,12 @@ export async function viaStock<Result>(work: () => Promise<Result>): Promise<Res
       return fail({ code: "stock_refused", refusal });
     }
     throw error;
+  }
+}
+
+/** E5a: a new dish starts with the leftovers shelf life, if stock is installed. */
+export async function giveLeftovers(context: RequestContext, stock: StockForRecipes | undefined, dish: FoodId): Promise<void> {
+  if (stock !== undefined) {
+    await viaStock(() => stock.setLeftoversShelfLife(context, { food_id: dish }));
   }
 }

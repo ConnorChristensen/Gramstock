@@ -11,11 +11,11 @@ import { MovementId, newId } from "@gramstock/shared/ids";
 import type { PackageId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { amountIn } from "./amounts.ts";
-import { foodOf, treeOf } from "./catalog-access.ts";
+import { foodOf } from "./catalog-access.ts";
 import { planDate } from "./change-state.ts";
 import { publish } from "./events.ts";
 import { earlierMovement, movementOf } from "./movements.ts";
-import { resolveShelfLife, valueOf } from "./shelf-life.ts";
+import { keepingOf } from "./shelf-life.ts";
 import { fail, nextVersion, parseInput, requirePermission, todayFor } from "./support.ts";
 
 export interface CorrectDeps {
@@ -27,7 +27,7 @@ export interface CorrectDeps {
 export type CorrectOperations = Pick<Stock, "setPackageAmount" | "setPackageDate">;
 
 export function correctOperations({ storage, catalog, now }: CorrectDeps): CorrectOperations {
-  /** The package's product, its view and its place in the catalog's tree, learnt before the transaction. */
+  /** The package's product, learnt before the transaction. */
   async function productOf(context: RequestContext, packageId: PackageId) {
     const seen = await storage.transaction((tx) => tx.getPackage(packageId));
     if (seen === null) {
@@ -37,14 +37,14 @@ export function correctOperations({ storage, catalog, now }: CorrectDeps): Corre
     if (view.kind !== "product") {
       return fail({ code: "not_a_product", food_id: seen.product_id });
     }
-    return { view, tree: await treeOf(catalog, context, seen.product_id) };
+    return view;
   }
 
   return {
     async setPackageAmount(context, raw) {
       requirePermission(context, "stock:write");
       const input = parseInput(SetPackageAmountInput, raw);
-      const { view, tree } = await productOf(context, input.package_id);
+      const view = await productOf(context, input.package_id);
       const amount = amountIn(view.food.measure, input.amount, "amount");
 
       return storage.transaction(async (tx) => {
@@ -64,7 +64,7 @@ export function correctOperations({ storage, catalog, now }: CorrectDeps): Corre
         }
         const stamp = now();
         const opens = !loose && row.opened_at === null && amount < row.size;
-        const plan = opens ? planDate("open", row, await resolveShelfLife(tx, tree), todayFor(context, stamp)) : { date: row.date, origin: row.date_origin };
+        const plan = opens ? planDate("open", row, await keepingOf(tx, row.product_id), todayFor(context, stamp)) : { date: row.date, origin: row.date_origin };
         const changed: PackageRecord = {
           ...row,
           size: loose ? amount : row.size,
@@ -89,7 +89,7 @@ export function correctOperations({ storage, catalog, now }: CorrectDeps): Corre
     async setPackageDate(context, raw) {
       requirePermission(context, "stock:write");
       const input = parseInput(SetPackageDateInput, raw);
-      const { tree } = await productOf(context, input.package_id);
+      await productOf(context, input.package_id);
 
       return storage.transaction(async (tx) => {
         const row = await tx.getPackage(input.package_id);
@@ -102,11 +102,7 @@ export function correctOperations({ storage, catalog, now }: CorrectDeps): Corre
         if (row.removed_at !== null) {
           return fail({ code: "package_removed", package_id: row.id });
         }
-        const dateType = valueOf((await resolveShelfLife(tx, tree)).date_type);
-        if (dateType === null) {
-          return fail({ code: "date_type_required", product_id: row.product_id });
-        }
-        if (dateType === "none") {
+        if ((await keepingOf(tx, row.product_id)).date_type === "none") {
           return fail({ code: "food_does_not_expire", product_id: row.product_id });
         }
         const stamp = now();

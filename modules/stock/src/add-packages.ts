@@ -1,10 +1,8 @@
 // Putting packages into stock (D1, B3, C6) and marking foods as never kept in stock (B9a).
 // A package is added sealed, with its full size as the remaining amount; a scan adds one of the product's package size (B3).
-// A loose product has neither size nor amounts, so the caller says how much. The date is the one typed from the package (C6), else the default for the
-// package's state worked out from the product's shelf-life settings (C2), else the add is refused with
-// `date_required`: until the reference table exists a product with no setting needs a typed
-// date (decisions/stock.md). A product with no date type at all is refused first (`date_type_required`),
-// so every package knows what its date means. A product whose date type is "doesn't expire" has no date (C1).
+// A loose product has neither size nor amounts, so the caller says how much. The date is the one typed from the package (C6), else worked
+// out from the length what the product picked has for the package's state (C2), else the add is refused with `date_required`.
+// A product that doesn't expire has no date (C1).
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import { AddPackagesInput, ScanInInput, SetNotStockedInput } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
@@ -18,9 +16,9 @@ import type { CookId, FoodId, PackageId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { amountIn } from "./amounts.ts";
 import { publish } from "./events.ts";
-import { activeProductOf, foodOf, treeOf, viaCatalog } from "./catalog-access.ts";
+import { activeProductOf, foodOf, viaCatalog } from "./catalog-access.ts";
 import { movementOf } from "./movements.ts";
-import { resolveShelfLife, valueOf } from "./shelf-life.ts";
+import { keepingOf } from "./shelf-life.ts";
 import { resolveShortfalls } from "./shortfalls.ts";
 import { fail, parseInput, requirePermission, todayFor } from "./support.ts";
 
@@ -72,7 +70,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
   ): Promise<PackageRecord[]> {
     const productId = view.food.id;
     const size = sizeFor(view, amount);
-    const tree = await treeOf(catalog, context, productId);
+    const ancestors = await viaCatalog(() => catalog.ancestors(context, { id: productId }));
 
     return storage.transaction(async (tx) => {
       const existing = new Map<PackageId, PackageRecord>();
@@ -94,17 +92,12 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
         fail({ code: "food_not_stocked", food_id: productId });
       }
       const stamp = now();
-      const settings = await resolveShelfLife(tx, tree);
-      const frozen = askedFrozen ?? valueOf(settings.usually_frozen) === true;
-      const dateType = valueOf(settings.date_type);
-      // Every package needs to know what its date means (C1), so the food needs a date type first.
-      if (dateType === null) {
-        return fail({ code: "date_type_required", product_id: productId });
-      }
+      const keeping = await keepingOf(tx, productId);
+      const frozen = askedFrozen ?? keeping.usually_frozen;
 
       let date: LocalDate | null;
       let origin: DateOrigin = "default";
-      if (dateType === "none") {
+      if (keeping.date_type === "none") {
         if (typedDate !== null) {
           fail({ code: "food_does_not_expire", product_id: productId });
         }
@@ -113,7 +106,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
         date = typedDate;
         origin = defaultDate ? "default" : "printed";
       } else {
-        const days = valueOf(frozen ? settings.frozen_days : settings.sealed_days);
+        const days = frozen ? keeping.frozen_days : keeping.sealed_days;
         if (days === null) {
           return fail({ code: "date_required", product_id: productId });
         }
@@ -146,7 +139,7 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
         made.set(id, row);
       }
       // D11: the food has been scanned in, so there is nothing left to check, nor for a category holding it.
-      await resolveShortfalls(tx, stamp, { cookId: null, foodIds: [productId, ...tree.ancestors.map((ancestor) => ancestor.category)], unresolvedOnly: true });
+      await resolveShortfalls(tx, stamp, { cookId: null, foodIds: [productId, ...ancestors.map((ancestor) => ancestor.category)], unresolvedOnly: true });
 
       // Packages that were there already come back as they are, the new ones as made, in the order asked for.
       return ids.flatMap((id) => existing.get(id) ?? made.get(id) ?? []);

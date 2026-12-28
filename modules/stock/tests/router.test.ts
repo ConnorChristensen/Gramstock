@@ -32,7 +32,9 @@ test("a package's life through the API: amounts go out as plain numbers in g or 
   const fixture = newFixture();
   const client = clientFor(fixture);
   const milk = await makeProduct(fixture, "Test Milk 1.5 L", { measure: "ml", size: 1500.25 });
-  await client.setFoodShelfLife({ food_id: milk, expected_updated_at: (await client.getFoodShelfLife({ food_id: milk }))?.updated_at ?? null, date_type: "best_before", opened_days: 5, frozen_days: 90, thawed_days: 2 });
+  const lasts = (amount: number) => ({ amount, unit: "day" as const });
+  await client.setFoodShelfLife({ food_id: milk, expected_updated_at: null, pick: { kind: "own", values: { date_type: "best_before", opened: lasts(5), frozen: lasts(90), thawed: lasts(2) } } });
+  expect((await client.effectiveShelfLife({ food_id: milk })).pick).toBe("own");
 
   const id = newId(PackageId);
   const [added] = await client.addPackages({ ids: [id], product_id: milk, date: day("2026-09-01") });
@@ -97,7 +99,6 @@ test("settings and not-stocked answer without a body", async () => {
   const water = await makeProduct(fixture, "Test Tap Water");
   expect(await client.setNotStocked({ food_id: water, not_stocked: true })).toBeNull();
   expect((await client.available({ food_id: water })).status).toBe("not_stocked");
-  expect(await client.clearFoodShelfLife({ food_id: water })).toBeNull();
 });
 
 test("each kind of refusal has its own status, and carries stock's code and parameters", async () => {
@@ -153,7 +154,7 @@ test("events are served through the API", async () => {
   const rice = await makeProduct(fixture, "Test Rice 500 g", { size: 500 });
   await client.addPackages({ ids: [newId(PackageId)], product_id: rice, date: day("2026-09-01") });
   const types = (await client.listEvents({})).map((event) => event.type);
-  expect(types).toEqual(["stock.shelf_life.changed", "stock.package.changed"]);
+  expect(types).toEqual(["stock.package.changed"]);
 });
 
 test("cooking through the API: plan, apply, undo, amounts as plain numbers (F8, F8a)", async () => {

@@ -6,6 +6,7 @@ import type {
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  ShelfLifeRecord,
   ShortfallRecord,
   UnknownScanRecord,
   UntrackedFoodRecord,
@@ -23,6 +24,7 @@ interface Tables {
   unknownScans: Map<string, UnknownScanRecord>;
   shortfalls: Map<string, ShortfallRecord>;
   shelfLives: Map<string, FoodShelfLifeRecord>;
+  named: Map<string, ShelfLifeRecord>;
   /** The one row of the instance's household, if it was ever saved. */
   settings: HouseholdSettingsRecord | null;
   untracked: Map<string, UntrackedFoodRecord>;
@@ -30,7 +32,7 @@ interface Tables {
 }
 
 function emptyTables(): Tables {
-  return { packages: new Map(), movements: new Map(), unknownScans: new Map(), shortfalls: new Map(), shelfLives: new Map(), settings: null, untracked: new Map(), events: new Map() };
+  return { packages: new Map(), movements: new Map(), unknownScans: new Map(), shortfalls: new Map(), shelfLives: new Map(), named: new Map(), settings: null, untracked: new Map(), events: new Map() };
 }
 
 function copyTable<Row extends object>(table: Map<string, Row>): Map<string, Row> {
@@ -49,6 +51,7 @@ function copyTables(tables: Tables): Tables {
     unknownScans: copyTable(tables.unknownScans),
     shortfalls: copyTable(tables.shortfalls),
     shelfLives: copyTable(tables.shelfLives),
+    named: copyTable(tables.named),
     settings: tables.settings === null ? null : { ...tables.settings },
     untracked: copyTable(tables.untracked),
     events: new Map(Array.from(tables.events, ([key, row]) => [key, copyEvent(row)])),
@@ -189,13 +192,16 @@ function transactionOver(tables: Tables): StockTransaction {
         }
       }),
 
+    getShelfLife: (id) => Promise.resolve(copyOrNull(tables.named.get(id))),
+    listShelfLives: () => Promise.resolve(Array.from(tables.named.values(), (row) => ({ ...row })).sort((a, b) => (a.id < b.id ? -1 : 1))),
+    putShelfLife: (row) => {
+      tables.named.set(row.id, { ...row });
+      return Promise.resolve();
+    },
+    deleteShelfLife: (id) => Promise.resolve(tables.named.delete(id)),
+
     getFoodShelfLife: (foodId) => Promise.resolve(copyOrNull(tables.shelfLives.get(foodKey(foodId)))),
-    listFoodShelfLives: (foodIds) =>
-      Promise.resolve(
-        Array.from(tables.shelfLives.values())
-          .filter((row) => foodIds.includes(row.food_id))
-          .map((row) => ({ ...row })),
-      ),
+    listFoodShelfLives: () => Promise.resolve(Array.from(tables.shelfLives.values(), (row) => ({ ...row })).sort((a, b) => (a.food_id < b.food_id ? -1 : 1))),
     putFoodShelfLife: (row) => {
       tables.shelfLives.set(foodKey(row.food_id), { ...row });
       return Promise.resolve();

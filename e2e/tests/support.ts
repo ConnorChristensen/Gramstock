@@ -69,7 +69,6 @@ export function dateIn(days: number): string {
 export async function seedProduct(name: string, measure: "g" | "ml" = "ml"): Promise<FoodId> {
   const id = newId(FoodId);
   await catalog.createFood({ kind: "product", id, name, measure, package_size: 1000 });
-  await stock.setFoodShelfLife({ food_id: id, expected_updated_at: null, date_type: "best_before" });
   return id;
 }
 
@@ -128,6 +127,15 @@ export async function seedPerson(name: string): Promise<() => Promise<void>> {
   };
 }
 
+/** The dish of the planned meal of this name. */
+export async function dishOfMeal(name: string): Promise<FoodId> {
+  const recipe = (await planner.getWeek({})).meals.find((meal) => meal.label.name === name)?.recipe_id;
+  if (recipe === undefined || recipe === null) {
+    throw new Error("the planned meal has a recipe");
+  }
+  return (await recipes.getRecipe({ id: recipe })).recipe.output_food_id;
+}
+
 /** Whether the food list has a food of this name. */
 export async function isListed(name: string): Promise<boolean> {
   return (await catalog.listFoods()).some((view) => view.food.name.startsWith(name));
@@ -135,7 +143,8 @@ export async function isListed(name: string): Promise<boolean> {
 
 /** Lets a dish's leftovers be kept, in the freezer for 90 days. */
 export async function setDishDates(dish: FoodId): Promise<void> {
-  await stock.setFoodShelfLife({ food_id: dish, expected_updated_at: null, date_type: "best_before", frozen_days: 90 });
+  const { updated_at } = await stock.effectiveShelfLife({ food_id: dish });
+  await stock.setFoodShelfLife({ food_id: dish, expected_updated_at: updated_at, pick: { kind: "own", values: { date_type: "best_before", frozen: { amount: 90, unit: "day" } } } });
 }
 
 /** Gives a recipe's dish a date that means "best before", so its leftovers can be kept, and returns the dish. */

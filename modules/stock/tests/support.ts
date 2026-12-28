@@ -5,7 +5,7 @@ import { PackageAmount } from "@gramstock/stock-contract/records";
 import type { DateType } from "@gramstock/stock-contract/records";
 import { StockFailure } from "@gramstock/stock-contract/errors";
 import type { StockError } from "@gramstock/stock-contract/errors";
-import type { AvailableView, SetFoodShelfLifeInput } from "@gramstock/stock-contract/inputs";
+import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
 import { createMemoryStorage } from "@gramstock/stock-memory/memory-storage";
 import { LocalDate, timestampFromMillis } from "@gramstock/shared/dates";
@@ -20,11 +20,11 @@ import type { ProductSpec } from "./fake-catalog.ts";
 const ALL = ["catalog:read", "catalog:write", "stock:read", "stock:write"];
 
 /** A request context with the given permissions (all four by default) and time zone. */
-export function contextFor(permissions: string[] = ALL, timeZone = "Europe/London"): RequestContext {
+export function contextFor(permissions: string[] = ALL, timeZone = "Europe/London", locale = "en-GB"): RequestContext {
   return RequestContext.parse({
     user: newId(UserId),
     person: newId(PersonId),
-    locale: "en-GB",
+    locale,
     time_zone: timeZone,
     role: "owner",
     permissions,
@@ -65,14 +65,14 @@ export function day(iso: string): LocalDate {
   return LocalDate.parse(iso);
 }
 
-/** What a test can say about a new product: the catalog's fields, and its date type (best before unless told otherwise; null leaves it unset). */
-export type NewProduct = ProductSpec & { readonly dateType?: DateType | null };
+/** What a test can say about a new product: the catalog's fields, and its date type (best before unless told otherwise). */
+export type NewProduct = ProductSpec & { readonly dateType?: DateType };
 
-/** Makes a product in the home household and returns its ID. A package can't be added to a food with no date type (C1), so the product gets one. */
+/** Makes a product in the home household and returns its ID. */
 export async function makeProduct(fixture: Fixture, name: string, spec: NewProduct = {}): Promise<FoodId> {
   const { dateType = "best_before", ...catalogSpec } = spec;
   const id = fixture.catalog.addProduct(fixture.home, name, catalogSpec);
-  if (dateType !== null) {
+  if (dateType !== "best_before") {
     await setShelfLife(fixture, id, { date_type: dateType });
   }
   return id;
@@ -83,19 +83,38 @@ export function makeCategory(fixture: Fixture, name: string, parents: FoodId[] =
   return fixture.catalog.addCategory(fixture.home, name, { parents });
 }
 
-/** Changes a food's own shelf-life settings: the fields given replace what the food had, the rest stay. */
-export async function setShelfLife(fixture: Fixture, food: FoodId, settings: Partial<Omit<SetFoodShelfLifeInput, "food_id" | "expected_updated_at">>): Promise<void> {
-  const had = await fixture.stock.getFoodShelfLife(fixture.home, { food_id: food });
+/** How a product keeps, as tests say it: lengths in days. */
+export interface Keeps {
+  readonly date_type?: DateType;
+  readonly sealed_days?: number | null;
+  readonly opened_days?: number | null;
+  readonly frozen_days?: number | null;
+  readonly thawed_days?: number | null;
+  readonly usually_frozen?: boolean;
+}
+
+/** Changes how a product keeps: the fields given replace what it had. With no length it is asked for the date each time. */
+export async function setShelfLife(fixture: Fixture, food: FoodId, changes: Keeps): Promise<void> {
+  const had = await fixture.stock.effectiveShelfLife(fixture.home, { food_id: food });
+  const row = had.shelf_life;
+  const values = {
+    date_type: had.date_type,
+    sealed_days: row?.sealed_days ?? null,
+    opened_days: row?.opened_days ?? null,
+    frozen_days: row?.frozen_days ?? null,
+    thawed_days: row?.thawed_days ?? null,
+    usually_frozen: row?.usually_frozen ?? false,
+    ...changes,
+  };
+  const length = (days: number | null) => (days === null ? null : { amount: days, unit: "day" as const });
+  const [sealed, opened, frozen, thawed] = [values.sealed_days, values.opened_days, values.frozen_days, values.thawed_days].map(length);
+  const asks = values.date_type !== "none" && [sealed, opened, frozen, thawed].every((typed) => typed === null);
   await fixture.stock.setFoodShelfLife(fixture.home, {
     food_id: food,
-    expected_updated_at: had?.updated_at ?? null,
-    date_type: had?.date_type ?? null,
-    sealed_days: had?.sealed_days ?? null,
-    opened_days: had?.opened_days ?? null,
-    frozen_days: had?.frozen_days ?? null,
-    thawed_days: had?.thawed_days ?? null,
-    usually_frozen: had?.usually_frozen ?? null,
-    ...settings,
+    expected_updated_at: had.updated_at,
+    pick: asks
+      ? { kind: "ask", date_type: values.date_type === "use_by" ? "use_by" : "best_before" }
+      : { kind: "own", values: { date_type: values.date_type, sealed, opened, frozen, thawed, usually_frozen: values.usually_frozen } },
   });
 }
 

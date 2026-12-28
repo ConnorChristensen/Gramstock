@@ -57,12 +57,17 @@ const Plan = z.object({
 
 const Packages = z.array(z.object({ product_id: FoodId, remaining: z.number(), opened_at: z.string().nullable(), frozen: z.boolean(), date: z.string().nullable(), date_origin: z.string(), cook_id: CookId.nullable(), removed_at: z.string().nullable() }));
 
+/** Gives a dish, which has the leftovers shelf life, values of its own. */
+async function keepDish(host: Host, dish: FoodId, values: object) {
+  const { updated_at } = z.object({ updated_at: z.string().nullable() }).parse(await ok(host, "GET", `/stock/foods/${dish}/shelf-life`));
+  await ok(host, "PUT", `/stock/foods/${dish}/shelf-life`, { expected_updated_at: updated_at, pick: { kind: "own", values } });
+}
+
 /** A chili of 400 g of beans and 100 g of rice, with 500 g of each in stock, and the confirmation of cooking it. */
 async function kitchen(host: Host) {
   const [beans, rice] = [newId(FoodId), newId(FoodId)];
   for (const [id, name] of [[beans, "Test Beans"], [rice, "Test Rice"]] as const) {
     await ok(host, "POST", "/catalog/foods", { kind: "product", id, name, measure: "g", package_size: 500 });
-    await ok(host, "PUT", `/stock/foods/${id}/shelf-life`, { expected_updated_at: null, date_type: "best_before" });
     await ok(host, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: id, date: "2027-06-01" });
   }
   const [recipe, dish, step] = [newId(RecipeId), newId(FoodId), newId(RecipeStepId)];
@@ -76,7 +81,7 @@ async function kitchen(host: Host) {
       { id: newId(RecipeIngredientId), step_id: step, food_id: rice, amount: 100 },
     ],
   });
-  await ok(host, "PUT", `/stock/foods/${dish}/shelf-life`, { expected_updated_at: null, date_type: "best_before", frozen_days: 90 });
+  await keepDish(host, dish, { date_type: "best_before", frozen: { amount: 90, unit: "day" } });
   const plan = Plan.parse(await ok(host, "GET", `/recipes/${recipe}/cook-plan`));
   const request = {
     id: newId(CookId),
@@ -327,7 +332,6 @@ test("D7a: eating a food past its date is refused until the person agrees to it"
   const bar = newId(FoodId);
   const old = newId(PackageId);
   await ok(host, "POST", "/catalog/foods", { kind: "product", id: bar, name: "Test Bar", measure: "g", package_size: 100 });
-  await ok(host, "PUT", `/stock/foods/${bar}/shelf-life`, { expected_updated_at: null, date_type: "best_before" });
   await ok(host, "POST", "/stock/packages", { ids: [old], product_id: bar, date: "2020-01-01" });
   const { slots } = z.object({ slots: z.array(z.object({ id: z.string() })) }).parse(await ok(host, "GET", "/planner/slots"));
   const entry = newId(PlanEntryId);
@@ -416,13 +420,13 @@ async function bowlState(host: Host, request: Awaited<ReturnType<typeof template
   const dish = await call(host, "GET", `/catalog/foods/${request.output_food_id}`);
   const Archived = z.object({ archived_at: z.string().nullable() }).loose();
   const listed = z.array(z.object({ food: z.object({ name: z.string() }) })).parse(await ok(host, "GET", "/catalog/foods"));
-  const shelf = await call(host, "GET", `/stock/foods/${request.output_food_id}/shelf-life/effective`);
+  const shelf = await call(host, "GET", `/stock/foods/${request.output_food_id}/shelf-life`);
   return {
     meals: week.meals.map((meal) => [meal.id === request.id, meal.label.name, meal.batch_g, meal.missing]),
     recipe: recipe.status === 200 ? z.object({ recipe: Archived }).parse(recipe.json).recipe.archived_at !== null ? "deleted" : "there" : "none",
     dish: dish.status === 200 ? z.object({ food: Archived }).parse(dish.json).food.archived_at !== null ? "deleted" : "there" : "none",
     foods: listed.map((view) => view.food.name),
-    dates: shelf.status === 200 ? z.object({ date_type: z.object({ value: z.string().optional() }).loose(), sealed_days: z.object({ value: z.number().optional() }).loose() }).transform((view) => [view.date_type.value, view.sealed_days.value]).parse(shelf.json) : null,
+    dates: shelf.status === 200 ? z.object({ pick: z.string(), date_type: z.string(), shelf_life: z.object({ name: z.string().nullable() }).loose().nullable() }).loose().transform((view) => [view.shelf_life?.name ?? view.pick, view.date_type]).parse(shelf.json) : null,
   };
 }
 
@@ -432,7 +436,7 @@ test("F14: a meal from a template is planned with a recipe of its own, cooked, u
   await ok(host, "POST", "/planner/bowls", request);
   await ok(host, "POST", "/planner/bowls", request);
   const planned = await bowlState(host, request);
-  expect(planned).toMatchObject({ meals: [[true, "Test Bowl", 300, []]], recipe: "there", dish: "there", dates: [undefined, undefined] });
+  expect(planned).toMatchObject({ meals: [[true, "Test Bowl", 300, []]], recipe: "there", dish: "there", dates: ["Leftovers", "use_by"] });
   // Its dish is in no picker, nor is its recipe in the list.
   expect(planned.foods.toSorted()).toEqual(["Test Beans", "Test Chili", "Test Rice"]);
   expect(JSON.stringify(await ok(host, "GET", "/recipes"))).not.toContain("Test Bowl");
@@ -453,11 +457,11 @@ test("F14: a meal from a template is planned with a recipe of its own, cooked, u
   await ok(host, "POST", `/recipes/cooks/${cook.id}/undo`);
   expect(Template.parse(await ok(host, "GET", `/recipes/templates/${request.template_id}`)).last_cooked_at).toBeNull();
 
-  // The next bowl's dish starts with the dates set on this one's.
-  await ok(host, "PUT", `/stock/foods/${request.output_food_id}/shelf-life`, { expected_updated_at: null, date_type: "use_by", sealed_days: 3 });
+  // What was set on this dish is its own: the next bowl's starts with the leftovers shelf life again.
+  await keepDish(host, request.output_food_id, { date_type: "best_before", sealed: { amount: 3, unit: "day" } });
   const next = await bowl();
   await ok(host, "POST", "/planner/bowls", next);
-  expect((await bowlState(host, next)).dates).toEqual(["use_by", 3]);
+  expect((await bowlState(host, next)).dates).toEqual(["Leftovers", "use_by"]);
 
   await ok(host, "DELETE", `/planner/entries/${request.id}`);
   await ok(host, "DELETE", `/planner/entries/${request.id}`);
@@ -476,7 +480,7 @@ test("F14: a refused bowl writes nothing, and says what recipes refused", async 
   expect(await bowlState(host, request)).toEqual(before);
 });
 
-for (const at of points(["make", "dates", "plan"])) {
+for (const at of points(["make", "plan"])) {
   test(`planning a bowl stopped at "${at}" is finished at the next start`, async () => {
     const whole = await hostOn("whole.sqlite");
     const reference = await templated(whole);

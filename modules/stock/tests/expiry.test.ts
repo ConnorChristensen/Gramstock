@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test";
 import { MovementId, newId, PackageId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
-import { contextFor, day, makeCategory, makeProduct, newFixture, refusal, setRemaining, setShelfLife } from "./support.ts";
+import { contextFor, day, makeProduct, newFixture, refusal, setRemaining, setShelfLife } from "./support.ts";
 import type { Fixture } from "./support.ts";
 
 // The clock stands at 2026-03-01 in every test below.
@@ -67,7 +67,6 @@ test("C1: a package with no date, and a food that doesn't expire, never appear",
   // A package that kept a date from before its food stopped expiring is not listed either.
   await setShelfLife(fixture, honey, { date_type: "best_before" });
   await stocked(fixture, honey, "2020-01-01");
-  await fixture.stock.clearFoodShelfLife(fixture.home, { food_id: honey });
   await setShelfLife(fixture, honey, { date_type: "none" });
   expect((await fixture.stock.expiryList(fixture.home, { within_days: 365 })).items).toEqual([]);
 });
@@ -82,37 +81,6 @@ test("D10: removed and probably-empty packages are not listed", async () => {
   await setRemaining(fixture, empty, 0);
   await fixture.stock.removePackage(fixture.home, { movement_id: newId(MovementId), package_id: gone });
   expect((await fixture.stock.expiryList(fixture.home, { within_days: 0 })).items.map((item) => item.package.id)).toEqual([kept]);
-});
-
-test("B6: the date type is inherited from a category", async () => {
-  const fixture = newFixture();
-  const meat = makeCategory(fixture, "Test Fresh Meat");
-  const mince = await makeProduct(fixture, "Test Mince", { parents: [meat], dateType: null });
-  await setShelfLife(fixture, meat, { date_type: "use_by" });
-  const id = await stocked(fixture, mince, "2026-02-27");
-  const list = await fixture.stock.expiryList(fixture.home, { within_days: 0 });
-  expect(list.items.map((item) => [item.package.id, item.status, item.date_type])).toEqual([[id, "expired", "use_by"]]);
-});
-
-test("D14: if a food's date type is lost after packages were added (cleared, or categories disagree), a passed date says so instead of guessing", async () => {
-  const fixture = newFixture();
-  const rice = await makeProduct(fixture, "Test Rice");
-  const chilled = makeCategory(fixture, "Test Chilled");
-  const snacks = makeCategory(fixture, "Test Snacks");
-  const dip = await makeProduct(fixture, "Test Dip", { parents: [chilled, snacks] });
-  const riceId = await stocked(fixture, rice, "2026-02-27");
-  const dipId = await stocked(fixture, dip, "2026-02-28");
-  const soon = await stocked(fixture, rice, "2026-03-02");
-  await fixture.stock.clearFoodShelfLife(fixture.home, { food_id: rice });
-  await fixture.stock.clearFoodShelfLife(fixture.home, { food_id: dip });
-  await setShelfLife(fixture, chilled, { date_type: "use_by" });
-  await setShelfLife(fixture, snacks, { date_type: "best_before" });
-  const list = await fixture.stock.expiryList(fixture.home, { within_days: 2 });
-  expect(list.items.map((item) => [item.package.id, item.status, item.date_type])).toEqual([
-    [riceId, "unknown_type", null],
-    [dipId, "unknown_type", null],
-    [soon, "expiring_soon", null],
-  ]);
 });
 
 test("D14: opened and frozen packages are listed by the date they have now", async () => {

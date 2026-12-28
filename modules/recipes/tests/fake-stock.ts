@@ -9,7 +9,7 @@ import type { AvailableManyInput, AvailableView, PastDate, PlannedFood, ShelfLif
 import type { DateType, PackageRecord } from "@gramstock/stock-contract/records";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, newId, PackageId } from "@gramstock/shared/ids";
+import { CookId, FoodId, newId, PackageId, ShelfLifeId } from "@gramstock/shared/ids";
 import { hasPermission } from "@gramstock/shared/request-context";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { FakeCatalog } from "./fake-catalog.ts";
@@ -32,6 +32,8 @@ export class FakeStock implements StockForRecipes {
   private readonly dates = new Map<FoodId, LocalDate>();
   private readonly untracked = new Set<FoodId>();
   private readonly shelves = new Map<FoodId, Shelf>();
+  /** The dishes given the leftovers shelf life, once per call. */
+  readonly leftovers: FoodId[] = [];
   /** Why each of these cooks can't be undone. */
   readonly blocked = new Map<CookId, StockError>();
   /** How often stock was asked, to see that a list is one call. */
@@ -157,17 +159,20 @@ export class FakeStock implements StockForRecipes {
     this.require(context);
     const id = FoodId.parse(food_id);
     const settings = this.shelves.get(id) ?? {};
-    const of = <Value>(value: Value | null | undefined) => (value === undefined || value === null ? { kind: "unset" as const } : { kind: "own" as const, value });
-    const view: ShelfLifeView = {
-      food_id: id,
-      date_type: of(settings.date_type === undefined ? "best_before" : settings.date_type),
-      sealed_days: of(settings.sealed_days),
-      opened_days: of<number>(null),
-      frozen_days: of(settings.frozen_days),
-      thawed_days: of<number>(null),
-      usually_frozen: of(settings.usually_frozen),
+    const days = (value: number | undefined) => value ?? null;
+    const row = {
+      id: newId(ShelfLifeId), name: "Test shelf life", only_for: null, date_type: settings.date_type ?? "best_before",
+      sealed_days: days(settings.sealed_days), opened_days: null, frozen_days: days(settings.frozen_days), thawed_days: null,
+      sealed_unit: settings.sealed_days === undefined ? null : ("day" as const), opened_unit: null, frozen_unit: settings.frozen_days === undefined ? null : ("day" as const), thawed_unit: null,
+      usually_frozen: settings.usually_frozen ?? false, created_at: AT, updated_at: AT,
     };
-    return Promise.resolve(view);
+    return Promise.resolve<ShelfLifeView>({ food_id: id, pick: "shelf_life", shelf_life: row, date_type: row.date_type, updated_at: AT });
+  };
+
+  setLeftoversShelfLife: StockForRecipes["setLeftoversShelfLife"] = (context, { food_id }) => {
+    this.require(context);
+    this.leftovers.push(FoodId.parse(food_id));
+    return Promise.resolve();
   };
 
   householdSettings: StockForRecipes["householdSettings"] = (context) => {

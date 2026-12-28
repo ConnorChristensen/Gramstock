@@ -51,10 +51,10 @@ export async function leftoverPlan(context: RequestContext, stock: StockForRecip
   const settings = await viaStock(() => stock.householdSettings(context));
   return {
     not_stocked: held?.status === "not_stocked",
-    date_type: "value" in shelf.date_type ? shelf.date_type.value : null,
-    sealed_days: "value" in shelf.sealed_days ? shelf.sealed_days.value : null,
-    frozen_days: "value" in shelf.frozen_days ? shelf.frozen_days.value : null,
-    usually_frozen: "value" in shelf.usually_frozen && shelf.usually_frozen.value,
+    date_type: shelf.date_type,
+    sealed_days: shelf.shelf_life?.sealed_days ?? null,
+    frozen_days: shelf.shelf_life?.frozen_days ?? null,
+    usually_frozen: shelf.shelf_life?.usually_frozen ?? false,
     today: localDateOf(now, context.time_zone),
     date_order: settings.printed_date_order,
   };
@@ -110,7 +110,7 @@ export async function cookStockPlan(
   const dateTypes = new Map<FoodId, DateType | null>();
   for (const product of new Set(Array.from(packages.values(), (entry) => entry.package.product_id))) {
     const shelf = await viaStock(() => stock.effectiveShelfLife(context, { food_id: product }));
-    dateTypes.set(product, "value" in shelf.date_type ? shelf.date_type.value : null);
+    dateTypes.set(product, shelf.date_type);
   }
   return {
     packages: Array.from(packages.values(), (entry) => ({ ...entry, date_type: dateTypes.get(entry.package.product_id) ?? null })),

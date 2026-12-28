@@ -3,7 +3,7 @@
 // its tests wire this instead of the real module; the host's tests run both together.
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import type { DensityView, FoodView } from "@gramstock/catalog-contract/inputs";
-import { BarcodeRecord, FoodRecord, InheritanceChoiceRecord, ProductRecord } from "@gramstock/catalog-contract/records";
+import { BarcodeRecord, FoodRecord, ProductRecord } from "@gramstock/catalog-contract/records";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
 import { Density } from "@gramstock/shared/amounts/density";
 import { gram } from "@gramstock/shared/amounts/gram";
@@ -32,7 +32,6 @@ export class FakeCatalog implements CatalogForStock {
   private readonly foods = new Map<string, FoodView>();
   private readonly edges: { category: FoodId; member: FoodId }[] = [];
   private readonly barcodes = new Map<string, BarcodeRecord>();
-  private readonly choices: InheritanceChoiceRecord[] = [];
   private readonly densityOf = new Map<FoodId, Density>();
 
   private view(context: RequestContext, id: FoodId): FoodView {
@@ -136,17 +135,6 @@ export class FakeCatalog implements CatalogForStock {
     );
   }
 
-  choose(context: RequestContext, food: FoodId, settingKey: string, winner: FoodId): void {
-    this.choices.push(
-      InheritanceChoiceRecord.parse({
-        food_id: food,
-        setting_key: settingKey,
-        winning_category_id: winner,
-        created_at: STAMP,
-        updated_at: STAMP,
-      }),
-    );
-  }
 
   getFood: CatalogForStock["getFood"] = (context, input) => Promise.resolve(this.view(context, FoodId.parse(input.id)));
 
@@ -198,9 +186,4 @@ export class FakeCatalog implements CatalogForStock {
     return Promise.resolve(Array.from(found, (id) => this.view(context, id)));
   };
 
-  inheritanceChoices: CatalogForStock["inheritanceChoices"] = (context, input) => {
-    const food = FoodId.parse(input.id);
-    this.view(context, food);
-    return Promise.resolve(this.choices.filter((choice) => choice.food_id === food));
-  };
 }

@@ -8,12 +8,13 @@
 // is creation order for UUIDv7.
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { CookId, EventId, FoodId, MovementId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
+import type { CookId, EventId, FoodId, MovementId, PackageId, ShelfLifeId, UnknownScanId } from "@gramstock/shared/ids";
 import type {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  ShelfLifeRecord,
   ShortfallRecord,
   UnknownScanRecord,
   UntrackedFoodRecord,
@@ -83,9 +84,18 @@ export interface StockTransaction {
   /** Deletes the unknown scans that happened before `cutoff`. */
   deleteUnknownScansBefore(cutoff: Timestamp): Promise<void>;
 
+  /** A named shelf life or a product's own values. */
+  getShelfLife(id: ShelfLifeId): Promise<ShelfLifeRecord | null>;
+  /** Every one, products' own values too. */
+  listShelfLives(): Promise<ShelfLifeRecord[]>;
+  /** Inserts or replaces the row. */
+  putShelfLife(row: ShelfLifeRecord): Promise<void>;
+  /** Removes the row; false if there was none. */
+  deleteShelfLife(id: ShelfLifeId): Promise<boolean>;
+
   getFoodShelfLife(foodId: FoodId): Promise<FoodShelfLifeRecord | null>;
-  /** The rows that exist for these foods; a food with none is missing from the result. */
-  listFoodShelfLives(foodIds: readonly FoodId[]): Promise<FoodShelfLifeRecord[]>;
+  /** The picks of every product that has one. */
+  listFoodShelfLives(): Promise<FoodShelfLifeRecord[]>;
   /** Inserts or replaces the food's row. */
   putFoodShelfLife(row: FoodShelfLifeRecord): Promise<void>;
   /** Removes the row; false if there was none. */

@@ -3,4 +3,4 @@
 // never imports stock's code.
 import type { Stock } from "@gramstock/stock-contract/api";
 
-export type StockForRecipes = Pick<Stock, "availableMany" | "availableOn" | "planDeductions" | "effectiveShelfLife" | "householdSettings" | "checkUndoCook">;
+export type StockForRecipes = Pick<Stock, "availableMany" | "availableOn" | "planDeductions" | "effectiveShelfLife" | "setLeftoversShelfLife" | "householdSettings" | "checkUndoCook">;

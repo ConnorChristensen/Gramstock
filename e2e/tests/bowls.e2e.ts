@@ -1,8 +1,7 @@
 // F14, in every language of the run and at phone width: plan a meal for two from a template, swap a food, cook it and
 // find stock right; and take a planned one off again.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { FoodId } from "@gramstock/shared/ids";
-import { dateIn, isListed, packagesOf, plannerMessages, recipesMessages, seedBowlTemplate, seedPackage, seedPerson, seedProduct, setDishDates, uniqueName } from "./support.ts";
+import { dateIn, dishOfMeal, isListed, packagesOf, plannerMessages, recipesMessages, seedBowlTemplate, seedPackage, seedPerson, seedProduct, setDishDates, uniqueName } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
@@ -61,20 +60,16 @@ test("plans a bowl for two from a template, swaps the protein, cooks it and find
     await expect(card).toHaveCount(1);
     // Its dish isn't something to choose.
     expect(await isListed(bowl)).toBe(false);
+    // It starts on "Leftovers", which has no length yet: values of its own give the leftovers a default date.
+    const dish = await dishOfMeal(bowl);
+    await setDishDates(dish);
 
     await card.click();
     await panel.getByRole("link", { name: plan("start_cooking") }).click();
     await page.getByRole("link", { name: cook("cooked"), exact: true }).click();
     await expect(page.getByRole("textbox", { name: cook("cooked_who_label", { name: eater }) })).toHaveValue("190");
-    // 120 g is left over. That needs the dish to have a date type, which its own page sets though no list shows it.
+    // 120 g is left over.
     await page.getByRole("textbox", { name: new RegExp(`^${cook("cooked_made_label")}`, "u") }).fill("500");
-    const opened = page.waitForEvent("popup");
-    await page.getByRole("link", { name: cook("cooked_set_date_type") }).click();
-    const food = await opened;
-    await expect(food.getByText(bowl).first()).toBeVisible();
-    const dish = FoodId.parse(new URL(food.url()).pathname.split("/").at(-1));
-    await food.close();
-    await setDishDates(dish);
     await page.getByRole("checkbox", { name: cook("cooked_freezer") }).check();
     await page.getByRole("button", { name: cook("cooked_save") }).click();
     await expect(page).toHaveURL(/\/plan\?date=/u);

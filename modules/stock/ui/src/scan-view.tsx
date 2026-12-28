@@ -416,11 +416,11 @@ function EntryForm(props: EntryProps) {
   }
   // A food that never expires has no date (C1), and one typed for it is refused. If the date type can't be read, the box is
   // shown and the host decides.
-  const dateType = shelfLife.data !== undefined && "value" in shelfLife.data.date_type ? shelfLife.data.date_type.value : null;
+  const dateType = shelfLife.data?.date_type ?? null;
   const dated = !shelfLife.isPending && dateType !== "none";
-  // With no default shelf life for where the food goes, the date on the package is the only date there is.
-  const usualFrozen = shelfLife.data !== undefined && "value" in shelfLife.data.usually_frozen && shelfLife.data.usually_frozen.value;
-  const dateRequired = shelfLife.data !== undefined && !("value" in (usualFrozen ? shelfLife.data.frozen_days : shelfLife.data.sealed_days));
+  // With no length for where the food goes, the date on the package is the only date there is.
+  const keeps = shelfLife.data?.shelf_life ?? null;
+  const dateRequired = shelfLife.data !== undefined && (keeps?.usually_frozen === true ? keeps.frozen_days : keeps?.sealed_days) == null;
   // Adding waits until it is known whether there is a date to type.
   const ready = props.ready && !shelfLife.isPending;
   const needsAmount = product.product.loose;

@@ -8,18 +8,19 @@ import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId } from "@gramstock/shared/ids";
-import type { FoodShelfLifeRecord } from "@gramstock/stock-contract/records";
+import type { ShelfLifeView } from "@gramstock/stock-contract/inputs";
 import type { CatalogApi } from "./api.tsx";
 import type { NutritionWrite } from "./nutrition-fields.tsx";
 import type { Changes } from "./food-graph.ts";
-import { cleanText, hasShelfLife, parseSize, type Kind, type ParsedForm, type ShelfLifeValues } from "./food-form-model.ts";
+import { cleanText, parseSize, type Kind, type ParsedForm } from "./food-form-model.ts";
+import { pickDraftOf, pickOf } from "./shelf-life-model.ts";
 
 /** What the food was when the form opened an edit, so only what changed is sent. */
 export interface Original {
   readonly view: FoodViewWire;
   readonly barcodes: readonly BarcodeWire[];
-  /** Null when stock is not installed, or has no row for the food. */
-  readonly shelfLife: FoodShelfLifeRecord | null;
+  /** Null when stock is not installed, and for a category, which has none. */
+  readonly shelfLife: ShelfLifeView | null;
   readonly notStocked: boolean;
 }
 
@@ -71,32 +72,6 @@ export function newProgress(): Progress {
   return { foodSaved: false, foodVersion: null, shelfLifeVersion: undefined, barcode: undefined, renameVersions: new Map() };
 }
 
-const NONE: ShelfLifeValues = { date_type: null, sealed_days: null, opened_days: null, frozen_days: null, thawed_days: null, usually_frozen: null };
-
-function shelfLifeOf(record: FoodShelfLifeRecord | null): ShelfLifeValues {
-  return record === null
-    ? NONE
-    : {
-        date_type: record.date_type,
-        sealed_days: record.sealed_days,
-        opened_days: record.opened_days,
-        frozen_days: record.frozen_days,
-        thawed_days: record.thawed_days,
-        usually_frozen: record.usually_frozen,
-      };
-}
-
-function sameShelfLife(a: ShelfLifeValues, b: ShelfLifeValues): boolean {
-  return (
-    a.date_type === b.date_type &&
-    a.sealed_days === b.sealed_days &&
-    a.opened_days === b.opened_days &&
-    a.frozen_days === b.frozen_days &&
-    a.thawed_days === b.thawed_days &&
-    a.usually_frozen === b.usually_frozen
-  );
-}
-
 /** The version of a food a view carries. */
 function versionOf(food: Pick<FoodRecord, "updated_at">): Timestamp {
   return food.updated_at;
@@ -145,16 +120,11 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
   }
 
   if (stock !== null) {
-    const before = shelfLifeOf(original?.shelfLife ?? null);
-    progress.shelfLifeVersion ??= original?.shelfLife?.updated_at ?? null;
-    if (!sameShelfLife(before, form.shelfLife)) {
-      if (hasShelfLife(form.shelfLife)) {
-        const saved = await stock.setFoodShelfLife.call({ food_id: id, expected_updated_at: progress.shelfLifeVersion, ...form.shelfLife });
-        progress.shelfLifeVersion = saved.updated_at;
-      } else {
-        await stock.clearFoodShelfLife.call({ food_id: id });
-        progress.shelfLifeVersion = null;
-      }
+    // A new product that picks nothing else is asked for the date each time, best before, with nothing to write.
+    if (form.shelf !== null && JSON.stringify(form.shelf) !== JSON.stringify(pickOf(pickDraftOf(original?.shelfLife ?? null)))) {
+      progress.shelfLifeVersion ??= original?.shelfLife?.updated_at ?? null;
+      const saved = await stock.setFoodShelfLife.call({ food_id: id, expected_updated_at: progress.shelfLifeVersion, pick: form.shelf });
+      progress.shelfLifeVersion = saved.updated_at;
     }
     if (form.notStocked !== (original?.notStocked ?? false)) {
       await stock.setNotStocked.call({ food_id: id, not_stocked: form.notStocked });

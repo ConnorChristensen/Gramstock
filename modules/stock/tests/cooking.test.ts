@@ -454,12 +454,10 @@ test("C1, D7a: what a passed date means follows the date type; a food that doesn
   const fixture = newFixture();
   const chicken = await makeProduct(fixture, "Test Chicken", { size: 100, dateType: "use_by" });
   const salt = await makeProduct(fixture, "Test Salt", { size: 100 });
-  const flour = await makeProduct(fixture, "Test Flour", { size: 100 });
-  const [first, second, third] = [await add(fixture, chicken, { date: "2026-02-01" }), await add(fixture, salt, { date: "2026-02-01" }), await add(fixture, flour, { date: "2026-02-01" })];
+  const [first, second] = [await add(fixture, chicken, { date: "2026-02-01" }), await add(fixture, salt, { date: "2026-02-01" })];
   await setShelfLife(fixture, salt, { date_type: "none" });
-  await setShelfLife(fixture, flour, { date_type: null });
-  const planned = await plan(fixture, { food_id: chicken, amount: 50 }, { food_id: salt, amount: 50 }, { food_id: flour, amount: 50, optional: true });
-  expect(dates(planned)).toEqual([[first, "expired", false], [second, null, false], [third, "unknown_type", true]]);
+  const planned = await plan(fixture, { food_id: chicken, amount: 50 }, { food_id: salt, amount: 50 });
+  expect(dates(planned)).toEqual([[first, "expired", false], [second, null, false]]);
 });
 
 test("D7a: a package the person won't use is left out, and what is then missing is short", async () => {

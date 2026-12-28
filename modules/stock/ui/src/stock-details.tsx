@@ -162,8 +162,7 @@ function Packages(props: DetailsProps & { item: Item }) {
   const api = useStockApi();
   // What the date means is looked up for the product being shown, not for every food in the list.
   const shelfLife = useQuery(api.stock.effectiveShelfLife.queryOptions({ input: { food_id: props.item.id } }));
-  const type = shelfLife.data?.date_type;
-  const dateType: DateType = type !== undefined && "value" in type ? type.value : null;
+  const dateType: DateType = shelfLife.data?.date_type ?? null;
   // One correction is open at a time.
   const [editing, setEditing] = useState<Editing | null>(null);
   return (

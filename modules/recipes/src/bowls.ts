@@ -28,7 +28,7 @@ import { publish } from "./events.ts";
 import { loopFrom } from "./loops.ts";
 import type { Uses } from "./loops.ts";
 import { leftAfter } from "./meals.ts";
-import { viaStock } from "./stock-access.ts";
+import { giveLeftovers, viaStock } from "./stock-access.ts";
 import { fail, parseInput, positiveAmount, positiveGrams, requirePermission } from "./support.ts";
 import { notExpired, stockForParts } from "./template-stock.ts";
 import { choicesByPart, partsToFill, requireIn, timesEach, withoutDeleted } from "./templates.ts";
@@ -48,8 +48,6 @@ export interface BowlsOptions {
   readonly archive: (context: RequestContext, recipe: RecipeRecord) => Promise<void>;
 }
 
-/** The most earlier dishes of a template asked for a date type. */
-const MOST_ASKED = 20;
 
 /** The dish's name: the template's, with the day it is planned for, in the person's language. A long name is cut, never the date. */
 function dishNameOf(name: string, date: LocalDate, locale: string): FoodName {
@@ -99,21 +97,6 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
     const everything = await standing();
     const uses = await graph(context);
     return { everything, uses, looped: new Set(everything.flatMap(({ recipe }) => (loopFrom(uses, recipe.id) === null ? [] : [recipe.output_food_id]))) };
-  }
-
-  /** The newest dish of the same template that has a date type, or null. */
-  async function datesFrom(context: RequestContext, template: RecipeTemplateId): Promise<FoodId | null> {
-    if (stock === undefined) {
-      return null;
-    }
-    const made = (await storage.transaction((tx) => tx.listRecipes())).filter((recipe) => recipe.from_template_id === template).sort((a, b) => (a.id < b.id ? 1 : -1));
-    for (const { output_food_id } of made.slice(0, MOST_ASKED)) {
-      const shelf = await viaStock(() => stock.effectiveShelfLife(context, { food_id: output_food_id }));
-      if ("value" in shelf.date_type) {
-        return output_food_id;
-      }
-    }
-    return null;
   }
 
   return {
@@ -276,7 +259,6 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
         steps,
         ingredients,
         portion_g: portion,
-        dates_from: await datesFrom(context, template.id),
       });
     },
 
@@ -286,7 +268,11 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
       await oneSave(async () => {
         const [existing, other] = await storage.transaction(async (tx) => [await tx.getRecipe(input.recipe_id), await tx.getRecipeByOutput(input.output_food_id)]);
         if (existing !== null) {
-          return existing.from_template_id === input.template_id && existing.output_food_id === input.output_food_id ? undefined : fail({ code: "id_in_use", id: input.recipe_id });
+          if (existing.from_template_id !== input.template_id || existing.output_food_id !== input.output_food_id) {
+            return fail({ code: "id_in_use", id: input.recipe_id });
+          }
+          // Asked again, as the first try may have stopped before this.
+          return giveLeftovers(context, stock, input.output_food_id);
         }
         if (other !== null) {
           return fail({ code: "id_in_use", id: input.output_food_id });
@@ -312,6 +298,7 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
           );
           await publish(tx, stamp, { type: "recipes.recipe.changed", subject: input.recipe_id, data: {} });
         });
+        await giveLeftovers(context, stock, input.output_food_id);
       });
     },
 

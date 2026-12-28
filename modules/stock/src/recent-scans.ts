@@ -10,10 +10,9 @@ import type { StockStorage } from "@gramstock/stock-contract/storage";
 import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId } from "@gramstock/shared/ids";
-import { treeOf, viaCatalog } from "./catalog-access.ts";
-import type { FoodTree } from "./catalog-access.ts";
+import { viaCatalog } from "./catalog-access.ts";
 import { publish } from "./events.ts";
-import { resolveShelfLife, valueOf } from "./shelf-life.ts";
+import { keepingOf } from "./shelf-life.ts";
 import { fail, parseInput, requirePermission } from "./support.ts";
 
 const HOUR_MILLISECONDS = 3_600_000;
@@ -72,14 +71,10 @@ export function recentScanOperations({ storage, catalog, now }: RecentDeps): Rec
         return { added: found, unknown: await tx.listUnknownScansSince(since) };
       });
 
-      const trees: FoodTree[] = [];
-      for (const product of new Set(added.map((entry) => entry.row.product_id))) {
-        trees.push(await treeOf(catalog, context, product));
-      }
       const dateTypes = await storage.transaction(async (tx) => {
-        const found = new Map<FoodId, DateType | null>();
-        for (const tree of trees) {
-          found.set(tree.food, valueOf((await resolveShelfLife(tx, tree)).date_type));
+        const found = new Map<FoodId, DateType>();
+        for (const product of new Set(added.map((entry) => entry.row.product_id))) {
+          found.set(product, (await keepingOf(tx, product)).date_type);
         }
         return found;
       });

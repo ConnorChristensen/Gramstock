@@ -34,7 +34,7 @@ c() { curl -s -w '\n' "$@"; }   # curl that ends each answer with a newline
 c -H "$H" -X POST $B/catalog/foods -d "{\"kind\":\"product\",\"id\":\"$FOOD\",\"name\":\"Milk 1 L\",\"measure\":\"ml\",\"package_size\":1000}"
 
 # Say what its date means and how long it keeps (first save: expected_updated_at is null)
-c -H "$H" -X PUT $B/stock/foods/$FOOD/shelf-life -d '{"expected_updated_at":null,"date_type":"best_before","opened_days":4,"frozen_days":90,"thawed_days":2}'
+c -H "$H" -X PUT $B/stock/foods/$FOOD/shelf-life -d '{"expected_updated_at":null,"pick":{"kind":"own","values":{"date_type":"best_before","opened":{"amount":4,"unit":"day"},"frozen":{"amount":3,"unit":"month"}}}}'
 
 # Add two packages with the printed date
 c -H "$H" -X POST $B/stock/packages -d "{\"ids\":[\"$P1\",\"$P2\"],\"product_id\":\"$FOOD\",\"date\":\"2027-01-15\"}"

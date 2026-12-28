@@ -31,6 +31,10 @@ import type {
   ScanInInput,
   ScanOutInput,
   SetFoodShelfLifeInput,
+  CreateShelfLifeInput,
+  DeleteShelfLifeInput,
+  ShelfLifeListItem,
+  UpdateShelfLifeInput,
   SetNotStockedInput,
   ShelfLifeView,
   StockOn,
@@ -38,16 +42,22 @@ import type {
   UpdateHouseholdSettingsInput,
 } from "./inputs.ts";
 import type { StockError } from "./errors.ts";
-import type { FoodShelfLifeRecord, MovementRecord, PackageRecord, ShortfallRecord } from "./records.ts";
+import type { MovementRecord, PackageRecord, ShelfLifeRecord, ShortfallRecord } from "./records.ts";
 
 export interface Stock {
-  /** C2, C5: sets a food's shelf-life settings as a whole. Refused with `shelf_life_changed_since_read` if they changed after `expected_updated_at`. Repeating it changes nothing. */
-  setFoodShelfLife(context: RequestContext, input: SetFoodShelfLifeInput): Promise<FoodShelfLifeRecord>;
-  /** Removes a food's own settings, so it inherits again. Repeating it changes nothing. */
-  clearFoodShelfLife(context: RequestContext, input: FoodIdInput): Promise<void>;
-  /** The food's own settings, or null if it has none. */
-  getFoodShelfLife(context: RequestContext, input: FoodIdInput): Promise<FoodShelfLifeRecord | null>;
-  /** C1, C2, B6, C8: the settings that apply to a food after inheritance, each with where it came from. */
+  /** C2b: the named shelf lives, by name, each with the products that use it. */
+  listShelfLives(context: RequestContext): Promise<ShelfLifeListItem[]>;
+  /** C2: makes a named shelf life. No two share a name or values. Repeating it changes nothing. */
+  createShelfLife(context: RequestContext, input: CreateShelfLifeInput): Promise<ShelfLifeRecord>;
+  /** C2b: replaces its name and values, which applies to every product that uses it. Repeating it changes nothing. */
+  updateShelfLife(context: RequestContext, input: UpdateShelfLifeInput): Promise<ShelfLifeRecord>;
+  /** C2b: deletes it and gives its products what `replace` says. Repeating it changes nothing. */
+  deleteShelfLife(context: RequestContext, input: DeleteShelfLifeInput): Promise<void>;
+  /** C2: what one product picks. Refused with `shelf_life_changed_since_read` if that changed after `expected_updated_at`. Repeating it changes nothing. */
+  setFoodShelfLife(context: RequestContext, input: SetFoodShelfLifeInput): Promise<ShelfLifeView>;
+  /** E5a: gives a new dish the leftovers shelf life, making it if the household has none. Nothing for a dish with a pick, so it can be repeated. */
+  setLeftoversShelfLife(context: RequestContext, input: FoodIdInput): Promise<void>;
+  /** C1, C2: what a product picked, with the values its dates are worked out from. */
   effectiveShelfLife(context: RequestContext, input: FoodIdInput): Promise<ShelfLifeView>;
 
   /** C4: the household's caution and reminder time; the defaults if never changed. */

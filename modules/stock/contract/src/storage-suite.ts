@@ -5,12 +5,13 @@
 import { gram } from "@gramstock/shared/amounts/gram";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { CookId, EventId, FoodId, MovementId, newId, PackageId, PersonId, ShortfallId, UnknownScanId } from "@gramstock/shared/ids";
+import { CookId, EventId, FoodId, MovementId, newId, PackageId, PersonId, ShelfLifeId, ShortfallId, UnknownScanId } from "@gramstock/shared/ids";
 import type {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
   MovementRecord,
   PackageRecord,
+  ShelfLifeRecord,
   ShortfallRecord,
   UnknownScanRecord,
   UntrackedFoodRecord,
@@ -100,14 +101,24 @@ function movementOf(packageId: PackageId): MovementRecord {
   };
 }
 
-function shelfLifeOf(food: FoodId = newId(FoodId)): FoodShelfLifeRecord {
+function pickOf(food: FoodId = newId(FoodId)): FoodShelfLifeRecord {
+  return { food_id: food, shelf_life_id: null, date_type: "use_by", created_at: T1, updated_at: T1 };
+}
+
+function shelfLifeOf(name: string | null, onlyFor: FoodId | null = null): ShelfLifeRecord {
   return {
-    food_id: food,
+    id: newId(ShelfLifeId),
+    name,
+    only_for: onlyFor,
     date_type: "best_before",
-    sealed_days: 30,
+    sealed_days: 60,
     opened_days: 5,
     frozen_days: null,
-    thawed_days: 2,
+    thawed_days: null,
+    sealed_unit: "month",
+    opened_unit: "day",
+    frozen_unit: null,
+    thawed_unit: null,
     usually_frozen: false,
     created_at: T1,
     updated_at: T1,
@@ -209,30 +220,45 @@ export function storageTests(create: () => StockStorage): StorageTest[] {
     expectData(await storage.transaction((tx) => tx.listMovements(target)), [first, second].toSorted((a, b) => (a.id < b.id ? -1 : 1)), "movements");
   });
 
-  add("shelf-life settings are put, replaced, listed for chosen foods and deleted", async (storage) => {
-    const milk = shelfLifeOf();
-    const rice = shelfLifeOf();
+  add("a product's pick is put, replaced, listed and deleted", async (storage) => {
+    const milk = pickOf();
+    const rice = pickOf();
+    check((await storage.transaction((tx) => tx.getFoodShelfLife(milk.food_id))) === null, "a pick before any put");
     await storage.transaction(async (tx) => {
       await tx.putFoodShelfLife(milk);
       await tx.putFoodShelfLife(rice);
     });
     expectData(await storage.transaction((tx) => tx.getFoodShelfLife(milk.food_id)), milk, "getFoodShelfLife");
-    const changed = { ...milk, sealed_days: 10, date_type: null, updated_at: T2 };
+    const changed = { ...milk, shelf_life_id: newId(ShelfLifeId), date_type: null, updated_at: T2 };
     await storage.transaction((tx) => tx.putFoodShelfLife(changed));
-    expectData(await storage.transaction((tx) => tx.getFoodShelfLife(milk.food_id)), changed, "after replacing");
-    const listed = await storage.transaction((tx) => tx.listFoodShelfLives([milk.food_id, rice.food_id, newId(FoodId)]));
-    expectData(listed.toSorted((a, b) => (a.food_id < b.food_id ? -1 : 1)), [changed, rice].toSorted((a, b) => (a.food_id < b.food_id ? -1 : 1)), "listed for three foods, one with none");
+    expectData(await storage.transaction((tx) => tx.listFoodShelfLives()), [changed, rice].toSorted((a, b) => (a.food_id < b.food_id ? -1 : 1)), "listFoodShelfLives");
     check(await storage.transaction((tx) => tx.deleteFoodShelfLife(milk.food_id)), "delete of an existing row");
     check(!(await storage.transaction((tx) => tx.deleteFoodShelfLife(milk.food_id))), "delete of a missing row");
     check((await storage.transaction((tx) => tx.getFoodShelfLife(milk.food_id))) === null, "row after delete");
   });
 
+  add("shelf lives are put, replaced, listed and deleted, named ones and a product's own", async (storage) => {
+    const cans = shelfLifeOf("Test Canned goods");
+    const own = shelfLifeOf(null, newId(FoodId));
+    await storage.transaction(async (tx) => {
+      await tx.putShelfLife(cans);
+      await tx.putShelfLife(own);
+    });
+    const changed = { ...cans, name: "Test Cans", sealed_days: 365, sealed_unit: "year" as const, usually_frozen: true, updated_at: T2 };
+    await storage.transaction((tx) => tx.putShelfLife(changed));
+    expectData(await storage.transaction((tx) => tx.getShelfLife(cans.id)), changed, "getShelfLife");
+    expectData(await storage.transaction((tx) => tx.listShelfLives()), [changed, own].toSorted((a, b) => (a.id < b.id ? -1 : 1)), "listShelfLives");
+    check(await storage.transaction((tx) => tx.deleteShelfLife(own.id)), "delete of an existing row");
+    check(!(await storage.transaction((tx) => tx.deleteShelfLife(own.id))), "delete of a missing row");
+    check((await storage.transaction((tx) => tx.getShelfLife(own.id))) === null, "row after delete");
+  });
+
   add("household settings are put and replaced, as one row", async (storage) => {
     check((await storage.transaction((tx) => tx.getHouseholdSettings())) === null, "settings before any put");
-    const row: HouseholdSettingsRecord = { caution: "typical", reminder_time: null, printed_date_order: "dmy", created_at: T1, updated_at: T1 };
+    const row: HouseholdSettingsRecord = { caution: "typical", reminder_time: null, printed_date_order: "dmy", leftovers_shelf_life_id: null, created_at: T1, updated_at: T1 };
     await storage.transaction((tx) => tx.putHouseholdSettings(row));
     expectData(await storage.transaction((tx) => tx.getHouseholdSettings()), row, "settings after put");
-    const changed: HouseholdSettingsRecord = { ...row, caution: "cautious", reminder_time: "08:00", printed_date_order: "mdy", updated_at: T2 };
+    const changed: HouseholdSettingsRecord = { ...row, caution: "cautious", reminder_time: "08:00", printed_date_order: "mdy", leftovers_shelf_life_id: newId(ShelfLifeId), updated_at: T2 };
     await storage.transaction((tx) => tx.putHouseholdSettings(changed));
     expectData(await storage.transaction((tx) => tx.getHouseholdSettings()), changed, "settings after replacing");
   });

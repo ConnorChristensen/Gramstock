@@ -4,7 +4,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 
 ## Design notes
 - **A product picks one named shelf life** (C2), and nothing is inherited. Stock refuses a pick for a category (`not_a_product`).
-- **A product's own values** (C2) are a `stock_shelf_life` row without a name that belongs to one product, so a date is worked out the same way for both. Naming it makes it an ordinary one. It is deleted once its product picks something else.
+- **A product's own values** (C2) are a `stock_shelf_life` row without a name that belongs to one product, so a date is worked out the same way for both. Naming it saves its values as an ordinary shelf life, which the product then picks. It is deleted once its product picks something else.
 - **Suggesting a pick (C2a) is a query,** and nothing about it is stored. The catalog says which products are like a set of Open Food Facts categories (`catalog_external_ref.source_categories`) or are directly in a set of categories; stock says what most of them picked. Both take the sets as input, so it works for a product not saved yet. Dishes and products' own values don't count.
 - **No two named shelf lives are the same** (C2): the name, and the date type, days and `usually_frozen` together, are checked in the transaction that writes them (`shelf_life_name_taken`, `shelf_life_values_taken`, with the other's ID). Days are compared as saved, so 1 month and 30 days are equal.
 - **At least one length** is required unless the date type is `none`, which has none. The leftovers shelf life is made without any (E5a) and gets this check when it is edited.

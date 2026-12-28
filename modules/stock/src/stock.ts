@@ -20,6 +20,7 @@ import { stateOperations } from "./change-state.ts";
 import { readOperations } from "./read-packages.ts";
 import { recentScanOperations } from "./recent-scans.ts";
 import { removeOperations } from "./remove-packages.ts";
+import { shelfLifeOperations } from "./shelf-lives.ts";
 import { settingsOperations } from "./stock-settings.ts";
 import { parseInput, requirePermission } from "./support.ts";
 
@@ -46,6 +47,7 @@ export function createStock(options: StockOptions): StockModule {
   const { storage, now } = deps;
   return {
     ...settingsOperations(deps),
+    ...shelfLifeOperations(deps),
     ...addOperations(deps),
     ...stateOperations(deps),
     ...removeOperations(deps),

@@ -55,7 +55,7 @@ export function useStockData() {
   const statuses = useMemo(() => {
     const map = new Map<PackageId, Status | null>();
     for (const item of expiry.data?.items ?? []) {
-      map.set(item.package.id, item.status === "unknown_type" ? null : item.status);
+      map.set(item.package.id, item.status);
     }
     return map;
   }, [expiry.data]);

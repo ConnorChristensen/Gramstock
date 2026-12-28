@@ -226,11 +226,10 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
   })();
 
   const keeps = left !== null && left > 0;
-  const noDateType = keeps && leftovers?.date_type === null;
   const takesOk = rows.every((row) => row.take !== null);
   // Without a plan, what was eaten only matters for the leftovers.
   const eatenOk = (meal === undefined && leftovers === null) || (eatenValue !== null && made !== null && eatenValue <= made);
-  const ready = madeOk && takesOk && eatenOk && !noDateType && (!keeps || !dated || read.date !== null);
+  const ready = madeOk && takesOk && eatenOk && (!keeps || !dated || read.date !== null);
 
   const send = () => {
     setSubmitted(true);
@@ -386,29 +385,19 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
                 <div className="flex flex-col gap-3 rounded-xl border p-4 text-sm">
                   <h2 className="text-base font-medium">{t("cooked_leftovers")}</h2>
                   <p className="text-muted-foreground">{t("cooked_leftovers_amount", { amount: amountText(left, "g", locale), name: dish })}</p>
-                  {leftovers.date_type === null ? (
-                    <p role="alert" className="text-destructive">
-                      {t("cooked_no_date_type", { name: dish })}{" "}
-                      {/* In a new tab, so what is typed here stays. */}
-                      <a href={`/foods/${view.recipe.output_food_id}`} target="_blank" rel="noreferrer" className="underline">{t("cooked_set_date_type")}</a>
-                    </p>
-                  ) : (
-                    <>
-                      <label className="flex min-h-11 items-center gap-2">
-                        <input type="checkbox" className="size-4 accent-primary" checked={frozen} onChange={(event) => { edited(); setFrozen(event.target.checked); }} />
-                        {t("cooked_freezer")}
-                      </label>
-                      {!dated ? null : (
-                        <div className="flex flex-col gap-1.5">
-                          <label htmlFor={`${boxId}-date`} className="font-medium">{t(leftovers.date_type === "use_by" ? "cooked_use_by" : "cooked_best_before")}<span aria-hidden="true">{" *"}</span></label>
-                          <Input id={`${boxId}-date`} inputMode="numeric" className="h-11" aria-required="true" value={dateText} onChange={(event) => { edited(); setDate(event.target.value); }} />
-                          <p className={read.error === null || read.error === "wrong_length" ? "text-muted-foreground" : "text-destructive"} role={submitted && read.date === null ? "alert" : undefined}>
-                            {read.error !== null ? t(`cooked_date_error_${read.error}`) : read.date === null ? (submitted ? t("cooked_date_missing") : null) : t("cooked_date_reads", { date: fullDate(read.date, locale) })}
-                            {typedDate === null && worked !== null ? ` ${t(frozen ? "cooked_date_from_frozen" : "cooked_date_from_sealed", { days: worked.days })}` : null}
-                          </p>
-                        </div>
-                      )}
-                    </>
+                  <label className="flex min-h-11 items-center gap-2">
+                    <input type="checkbox" className="size-4 accent-primary" checked={frozen} onChange={(event) => { edited(); setFrozen(event.target.checked); }} />
+                    {t("cooked_freezer")}
+                  </label>
+                  {!dated ? null : (
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor={`${boxId}-date`} className="font-medium">{t(leftovers.date_type === "use_by" ? "cooked_use_by" : "cooked_best_before")}<span aria-hidden="true">{" *"}</span></label>
+                      <Input id={`${boxId}-date`} inputMode="numeric" className="h-11" aria-required="true" value={dateText} onChange={(event) => { edited(); setDate(event.target.value); }} />
+                      <p className={read.error === null || read.error === "wrong_length" ? "text-muted-foreground" : "text-destructive"} role={submitted && read.date === null ? "alert" : undefined}>
+                        {read.error !== null ? t(`cooked_date_error_${read.error}`) : read.date === null ? (submitted ? t("cooked_date_missing") : null) : t("cooked_date_reads", { date: fullDate(read.date, locale) })}
+                        {typedDate === null && worked !== null ? ` ${t(frozen ? "cooked_date_from_frozen" : "cooked_date_from_sealed", { days: worked.days })}` : null}
+                      </p>
+                    </div>
                   )}
                 </div>
               )}

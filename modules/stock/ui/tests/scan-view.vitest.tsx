@@ -93,10 +93,10 @@ function fakeHost(options: { dateType?: "best_before" | "none"; sealedDays?: num
         case "effectiveShelfLife":
           return Promise.resolve({
             food_id: MILK,
-            date_type: { kind: "own", value: options.dateType ?? "best_before" },
-            sealed_days: options.sealedDays === undefined ? { kind: "unset" } : { kind: "own", value: options.sealedDays },
-            frozen_days: { kind: "unset" },
-            usually_frozen: { kind: "unset" },
+            pick: "own",
+            date_type: options.dateType ?? "best_before",
+            shelf_life: { sealed_days: options.sealedDays ?? null, frozen_days: null, usually_frozen: false },
+            updated_at: null,
           });
         case "findByBarcode": {
           const code = typeof input === "object" && input !== null && "barcode" in input ? String(input.barcode) : "";

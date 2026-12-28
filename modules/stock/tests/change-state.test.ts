@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test";
 import { MovementId, newId, PackageId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
-import { DAY, day, makeCategory, makeProduct, newFixture, refusal, setShelfLife } from "./support.ts";
+import { DAY, day, makeProduct, newFixture, refusal, setShelfLife } from "./support.ts";
 import type { Fixture } from "./support.ts";
 
 /** Adds one package with a typed date and returns its ID. */
@@ -52,15 +52,6 @@ test("D5: with no opened shelf life the date stays, and a package with no date k
   const saltId = await stocked(fixture, salt, null);
   expect(await fixture.stock.openPackage(fixture.home, { ...act(), package_id: jamId })).toMatchObject({ date: "2026-09-01", date_origin: "printed" });
   expect(await fixture.stock.openPackage(fixture.home, { ...act(), package_id: saltId })).toMatchObject({ date: null });
-});
-
-test("D5, B6: the opened shelf life is inherited from a category", async () => {
-  const fixture = newFixture();
-  const sauces = makeCategory(fixture, "Test Sauces");
-  const pesto = await makeProduct(fixture, "Test Pesto", { parents: [sauces] });
-  await setShelfLife(fixture, sauces, { opened_days: 7 });
-  const id = await stocked(fixture, pesto, "2026-09-01");
-  expect<string | null>((await fixture.stock.openPackage(fixture.home, { ...act(), package_id: id })).date).toBe("2026-03-08");
 });
 
 test("D5: an open package can't be opened again", async () => {

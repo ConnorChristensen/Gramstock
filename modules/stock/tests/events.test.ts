@@ -3,7 +3,7 @@
 // they are read oldest first, kept 30 days.
 import { expect, test } from "bun:test";
 import type { StockEvent } from "@gramstock/stock-contract/events";
-import { MovementId, newId, PackageId } from "@gramstock/shared/ids";
+import { MovementId, newId, PackageId, ShelfLifeId } from "@gramstock/shared/ids";
 import { day, makeCategory, makeProduct, newFixture, refusal, setShelfLife } from "./support.ts";
 import type { Fixture } from "./support.ts";
 
@@ -40,7 +40,7 @@ test("every package change publishes one stock.package.changed with the product;
   expect(await published(fixture, remove)).toEqual(["stock.package.changed"]);
   expect(await published(fixture, remove)).toEqual([]);
 
-  // The shelf-life settings made before the package also published one; the package's own events name it and its product.
+  // The package's events name it and its product.
   const events = (await allEvents(fixture)).filter((event) => event.type === "stock.package.changed");
   expect(events).toHaveLength(5);
   expect(events.every((event) => event.subject === id)).toBe(true);
@@ -63,14 +63,17 @@ test("a scan-in publishes an event for its package, a scan-out one for the packa
 
 test("shelf-life settings, household settings and not-stocked each publish one event; repeats publish none", async () => {
   const fixture = newFixture();
-  const flour = await makeProduct(fixture, "Test Flour", { dateType: null });
-  const set = () =>
-    fixture.stock.setFoodShelfLife(fixture.home, { food_id: flour, expected_updated_at: null, date_type: "best_before", sealed_days: 30 });
+  const flour = await makeProduct(fixture, "Test Flour");
+  const set = () => fixture.stock.setFoodShelfLife(fixture.home, { food_id: flour, expected_updated_at: null, pick: { kind: "ask", date_type: "use_by" } });
   expect(await published(fixture, set)).toEqual(["stock.shelf_life.changed"]);
   expect(await published(fixture, set)).toEqual([]);
-  const clear = () => fixture.stock.clearFoodShelfLife(fixture.home, { food_id: flour });
-  expect(await published(fixture, clear)).toEqual(["stock.shelf_life.changed"]);
-  expect(await published(fixture, clear)).toEqual([]);
+  const make = { id: newId(ShelfLifeId), name: "Test Cans", date_type: "use_by" as const, sealed: { amount: 1, unit: "year" as const } };
+  const create = () => fixture.stock.createShelfLife(fixture.home, make);
+  expect(await published(fixture, create)).toEqual(["stock.shelf_lives.changed"]);
+  expect(await published(fixture, create)).toEqual([]);
+  const remove = () => fixture.stock.deleteShelfLife(fixture.home, { id: make.id });
+  expect(await published(fixture, remove)).toEqual(["stock.shelf_lives.changed"]);
+  expect(await published(fixture, remove)).toEqual([]);
 
   const settings = () => fixture.stock.updateHouseholdSettings(fixture.home, { expected_updated_at: null, caution: "cautious", printed_date_order: "dmy" });
   expect(await published(fixture, settings)).toEqual(["stock.settings.changed"]);
@@ -104,7 +107,7 @@ test("events come oldest first, can be read after an ID and in pages", async () 
     await fixture.stock.addPackages(fixture.home, { ids: [newId(PackageId)], product_id: sauce, date: day("2026-09-01") });
   }
   const all = await allEvents(fixture);
-  expect(all.length).toBeGreaterThanOrEqual(4);
+  expect(all.length).toBeGreaterThanOrEqual(3);
   expect(all.map((event) => event.id)).toEqual([...all.map((event) => event.id)].sort());
   const firstPage = await fixture.stock.listEvents(fixture.home, { limit: 2 });
   expect(firstPage).toEqual(all.slice(0, 2));
@@ -124,8 +127,7 @@ test("events older than 30 days are deleted, newer ones kept", async () => {
   fixture.advance(29 * 86_400_000);
   await fixture.stock.addPackages(fixture.home, { ids: [newId(PackageId)], product_id: sauce, date: day("2026-09-01") });
   fixture.advance(2 * 86_400_000);
-  // makeProduct also saved a shelf-life event on day 0, so two events are old and one is recent.
-  expect(await fixture.stock.pruneEvents()).toBe(2);
+  expect(await fixture.stock.pruneEvents()).toBe(1);
   expect(await allEvents(fixture)).toHaveLength(1);
   expect(await fixture.stock.pruneEvents()).toBe(0);
 });

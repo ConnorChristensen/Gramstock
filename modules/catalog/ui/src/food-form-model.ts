@@ -2,16 +2,9 @@
 // Every failure is a code the form turns into a message; nothing is guessed or clamped.
 import { MAX_DENSITY } from "@gramstock/shared/amounts/density";
 import type { Measure } from "@gramstock/shared/amounts/shared";
-import type { DateType } from "@gramstock/stock-contract/records";
+import { pickDraftOf, pickOf, type Pick, type PickDraft } from "./shelf-life-model.ts";
 
 export type Kind = "product" | "category";
-
-/** The four shelf lives of a food that are typed as a number of days, months or years. */
-export type ShelfField = "sealed" | "opened" | "frozen" | "thawed";
-export type ShelfUnit = "days" | "months" | "years";
-export const SHELF_UNITS: readonly ShelfUnit[] = ["days", "months", "years"];
-/** A month is counted as 30 days and a year as 365: the form works out the days, and shows them, before anything is sent. */
-export const DAYS_PER_UNIT: Readonly<Record<ShelfUnit, number>> = { days: 1, months: 30, years: 365 };
 
 /** The text of every field, exactly as typed. */
 export interface FormState {
@@ -25,15 +18,8 @@ export interface FormState {
   readonly density: string;
   /** B3: the one barcode the form shows. A product can have more (`food-save.ts`). */
   readonly barcode: string;
-  /** "" leaves it unset, so the food inherits it from its categories (B6). */
-  readonly dateType: DateType | "";
-  readonly sealedDays: string;
-  readonly openedDays: string;
-  readonly frozenDays: string;
-  readonly thawedDays: string;
-  /** What each shelf-life box is counted in. Only a convenience of the form: what is sent is always days. */
-  readonly units: Readonly<Record<ShelfField, ShelfUnit>>;
-  readonly usuallyFrozen: "" | "yes" | "no";
+  /** C2: a product's only. */
+  readonly shelf: PickDraft;
   readonly notStocked: boolean;
 }
 
@@ -47,23 +33,13 @@ export function emptyForm(kind: Kind): FormState {
     packageSize: "",
     density: "",
     barcode: "",
-    // A new product starts as best before; a category sets nothing for the foods inside it until someone does.
-    dateType: kind === "product" ? "best_before" : "",
-    sealedDays: "",
-    openedDays: "",
-    frozenDays: "",
-    thawedDays: "",
-    units: { sealed: "days", opened: "days", frozen: "days", thawed: "days" },
-    usuallyFrozen: "",
+    shelf: pickDraftOf(null),
     notStocked: false,
   };
 }
 
 /** The longest a name or brand may be (the catalog's limit, B ERD). */
 export const MAX_NAME = 200;
-/** The longest shelf life the stock contract takes: 100 years in days. */
-export const MAX_DAYS = 36_500;
-
 export type FieldResult<T, E extends string> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E };
 
 /** A package size in g or ml above zero, with a comma or a point and at most three decimals (ERD section 9); empty is "none". */
@@ -85,19 +61,6 @@ export function parseDensity(text: string): FieldResult<number | null, "density_
   return size.ok && (size.value === null || size.value <= MAX_DENSITY) ? size : { ok: false, error: "density_invalid" };
 }
 
-/** A shelf life typed as a whole number of days, months or years, read into whole days from 0 to 100 years; empty is "unset". */
-export function parseDays(text: string, unit: ShelfUnit = "days"): FieldResult<number | null, "days_invalid"> {
-  const trimmed = text.trim();
-  if (trimmed === "") {
-    return { ok: true, value: null };
-  }
-  if (!/^\d{1,5}$/u.test(trimmed)) {
-    return { ok: false, error: "days_invalid" };
-  }
-  const days = Number(trimmed) * DAYS_PER_UNIT[unit];
-  return days <= MAX_DAYS ? { ok: true, value: days } : { ok: false, error: "days_invalid" };
-}
-
 export type FormErrorCode =
   | "name_required"
   | "name_too_long"
@@ -106,20 +69,11 @@ export type FormErrorCode =
   | "size_required"
   | "density_invalid"
   | "barcode_invalid"
-  | "days_invalid"
+  | "shelf_invalid"
   | "slot_empty";
 
-/** The problems found, by field: `name`, `brand`, `size`, `density`, `barcode`, `sealed`, `opened`, `frozen` and `thawed`. */
+/** The problems found, by field: `name`, `brand`, `size`, `density`, `barcode` and `shelf`. */
 export type FormErrors = Readonly<Record<string, FormErrorCode>>;
-
-export interface ShelfLifeValues {
-  readonly date_type: DateType | null;
-  readonly sealed_days: number | null;
-  readonly opened_days: number | null;
-  readonly frozen_days: number | null;
-  readonly thawed_days: number | null;
-  readonly usually_frozen: boolean | null;
-}
 
 /** The form read into values. */
 export interface ParsedForm {
@@ -128,13 +82,9 @@ export interface ParsedForm {
   readonly packageSize: number | null;
   readonly density: number | null;
   readonly barcode: string | null;
-  readonly shelfLife: ShelfLifeValues;
+  /** Null for a category, which has none. */
+  readonly shelf: Pick | null;
   readonly notStocked: boolean;
-}
-
-/** True when any shelf-life field is set: only then is there a row to write (an unset food inherits, B6). */
-export function hasShelfLife(values: ShelfLifeValues): boolean {
-  return Object.values(values).some((value) => value !== null);
 }
 
 /** A name or brand as the catalog stores it: NFC, surrounding spaces removed. */
@@ -191,29 +141,17 @@ export function readForm(state: FormState): { readonly ok: true; readonly value:
     }
   }
 
-  const days = (field: ShelfField, text: string): number | null => {
-    const result = parseDays(text, state.units[field]);
-    if (!result.ok) {
-      errors[field] = result.error;
-      return null;
-    }
-    return result.value;
-  };
-  const shelfLife: ShelfLifeValues = {
-    date_type: state.dateType === "" ? null : state.dateType,
-    sealed_days: days("sealed", state.sealedDays),
-    opened_days: days("opened", state.openedDays),
-    frozen_days: days("frozen", state.frozenDays),
-    thawed_days: days("thawed", state.thawedDays),
-    usually_frozen: state.usuallyFrozen === "" ? null : state.usuallyFrozen === "yes",
-  };
+  const shelf = isProduct ? pickOf(state.shelf) : null;
+  if (isProduct && shelf === null) {
+    errors["shelf"] = "shelf_invalid";
+  }
 
   if (Object.keys(errors).length > 0) {
     return { ok: false, errors };
   }
   return {
     ok: true,
-    value: { name, brand: brand === "" ? null : brand, packageSize, density: density.ok ? density.value : null, barcode: barcode === "" ? null : barcode, shelfLife, notStocked: state.notStocked },
+    value: { name, brand: brand === "" ? null : brand, packageSize, density: density.ok ? density.value : null, barcode: barcode === "" ? null : barcode, shelf, notStocked: state.notStocked },
   };
 }
 

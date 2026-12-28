@@ -1,6 +1,8 @@
 // Pasting a recipe (E9a): the two boxes read by the parser (`paste/`), each line's food found by name among the
 // household's foods, and the recipe written with the text it came from. Nothing is converted: an amount is filled
 // in only when the line states it in the food's measure or a thousand times that.
+import { giveLeftovers } from "./stock-access.ts";
+import type { StockForRecipes } from "@gramstock/recipes-contract/stock-port";
 import { ImportRecipeInput, ReadPastedInput } from "@gramstock/recipes-contract/inputs";
 import type { PastedIngredient, PasteProblem, PastedRead, RecipeView } from "@gramstock/recipes-contract/inputs";
 import type { Recipes } from "@gramstock/recipes-contract/api";
@@ -40,6 +42,7 @@ interface Contents {
 export interface ImportOptions {
   readonly storage: RecipesStorage;
   readonly catalog: CatalogForRecipes;
+  readonly stock: StockForRecipes | undefined;
   readonly now: () => Timestamp;
   readonly oneSave: Serializer;
   readonly contentsOf: (id: RecipeId) => Promise<Contents | null>;
@@ -89,7 +92,7 @@ function readPaste(ingredients: string, stepsBox: string, foods: readonly FoodVi
 }
 
 export function createImports(options: ImportOptions): Pick<Recipes, "readPasted" | "importRecipe"> {
-  const { storage, catalog, now, oneSave, contentsOf, prepare, read } = options;
+  const { storage, catalog, stock, now, oneSave, contentsOf, prepare, read } = options;
 
   return {
     async readPasted(context, raw) {
@@ -119,7 +122,11 @@ export function createImports(options: ImportOptions): Pick<Recipes, "readPasted
             recipe.name === input.name &&
             recipe.original_ingredients === input.ingredients &&
             recipe.original_steps === input.steps;
-          return same ? read(context, input.id) : fail({ code: "id_in_use", id: input.id });
+          if (!same) {
+            return fail({ code: "id_in_use", id: input.id });
+          }
+          await giveLeftovers(context, stock, input.output_food_id);
+          return read(context, input.id);
         }
         if ((await storage.transaction((tx) => tx.getRecipeByOutput(input.output_food_id))) !== null) {
           return fail({ code: "id_in_use", id: input.output_food_id });
@@ -189,6 +196,7 @@ export function createImports(options: ImportOptions): Pick<Recipes, "readPasted
           await tx.replaceContents(recipe.id, steps, ingredients);
           await publish(tx, stamp, { type: "recipes.recipe.changed", subject: recipe.id, data: {} });
         });
+        await giveLeftovers(context, stock, input.output_food_id);
         return read(context, input.id);
       });
     },

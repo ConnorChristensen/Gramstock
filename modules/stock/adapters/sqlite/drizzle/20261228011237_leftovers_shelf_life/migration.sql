@@ -1,0 +1,1 @@
+ALTER TABLE `stock_household_settings` ADD `leftovers_shelf_life_id` text;

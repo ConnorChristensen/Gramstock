@@ -3,9 +3,7 @@
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
-import { SHELF_LIFE_SETTING_KEY } from "@gramstock/stock-contract/records";
 import type { FoodId } from "@gramstock/shared/ids";
-import type { Ancestor } from "@gramstock/shared/inheritance";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { fail } from "./support.ts";
 
@@ -49,18 +47,4 @@ export async function activeProductOf(
     return fail({ code: "food_archived", food_id: id });
   }
   return view;
-}
-
-/** What the inheritance rule needs from the catalog for one food: the categories above it, and the household's pick between categories that disagree (B6). */
-export interface FoodTree {
-  readonly food: FoodId;
-  readonly ancestors: readonly Ancestor[];
-  readonly choice: FoodId | undefined;
-}
-
-export async function treeOf(catalog: CatalogForStock, context: RequestContext, food: FoodId): Promise<FoodTree> {
-  const ancestors = await viaCatalog(() => catalog.ancestors(context, { id: food }));
-  const choices = await viaCatalog(() => catalog.inheritanceChoices(context, { id: food }));
-  const picked = choices.find((choice) => choice.setting_key === SHELF_LIFE_SETTING_KEY);
-  return { food, ancestors, choice: picked?.winning_category_id };
 }

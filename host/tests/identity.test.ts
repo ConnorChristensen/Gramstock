@@ -67,8 +67,8 @@ test("a changed time zone moves \"today\" for stock at once, without a restart",
   const host = await createHost(configFor({ GRAMSTOCK_DEV_TIME_ZONE: "Etc/GMT+12" }));
   const milk = newId(FoodId);
   await call(host, "POST", "/catalog/foods", { kind: "product", id: milk, name: "Test Milk 1 L", measure: "ml", package_size: 1000 });
-  await call(host, "PUT", `/stock/foods/${milk}/shelf-life`, { expected_updated_at: null, date_type: "best_before", sealed_days: 0 });
-  /** A package added now with no sealed shelf life left is dated today. */
+  await call(host, "PUT", `/stock/foods/${milk}/shelf-life`, { expected_updated_at: null, pick: { kind: "own", values: { date_type: "best_before", sealed: { amount: 1, unit: "day" } } } });
+  /** A package added now is dated the day after today. */
   const today = async () => {
     const added = await call(host, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: milk });
     return z.array(z.object({ date: z.string() })).parse(added.json)[0]?.date;
@@ -85,7 +85,7 @@ test("a database from before there were people keeps what it has and gains one p
   const first = await createHost(configFor());
   const milk = newId(FoodId);
   await call(first, "POST", "/catalog/foods", { kind: "product", id: milk, name: "Test Milk 1 L", measure: "ml", package_size: 1000 });
-  await call(first, "PUT", `/stock/foods/${milk}/shelf-life`, { expected_updated_at: null, date_type: "best_before" });
+  await call(first, "PUT", `/stock/foods/${milk}/shelf-life`, { expected_updated_at: null, pick: { kind: "ask", date_type: "best_before" } });
   expect((await call(first, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: milk, date: "2027-01-15" })).status).toBe(200);
   first.db.$client.close();
   const old = new Database(join(folder, "host.sqlite"));
