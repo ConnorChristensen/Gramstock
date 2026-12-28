@@ -116,12 +116,16 @@ function densityOf(value: number | null): FoodRecord["density_g_per_ml"] {
   return Density.parse(Math.round(value * 1000));
 }
 
-/** B6, B8: the food's own density, else the nearest categories'. Categories that disagree give none. */
+/**
+ * B6, B8: the food's own density, else the nearest categories'. Categories that disagree give none. A deleted category gives none
+ * (B18), while what is above it still reaches through it.
+ */
 async function densityFor(tx: CatalogTransaction, food: FoodRecord): Promise<DensityView> {
   const ancestors = await ancestorsOf(tx, food.id);
   const values = new Map<FoodId, Density>();
   for (const id of [food.id, ...ancestors.map((ancestor) => ancestor.category)]) {
-    const density = (await tx.getFood(id))?.density_g_per_ml ?? null;
+    const source = await tx.getFood(id);
+    const density = source === null || (id !== food.id && source.archived_at !== null) ? null : source.density_g_per_ml;
     if (density !== null) {
       values.set(id, density);
     }

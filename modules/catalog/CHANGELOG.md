@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- A deleted category gives its foods no density any more; what is above it still reaches through (B18).
 - Contract version 0.14.0, breaking: `createFood` and `updateFood` refuse a product that is the same as another (`product_exists`); new `findSameProduct`. The food form says so while it is typed, and no longer warns about a similar name in another brand or size (B15).
 - UI: the food form's Save button is off while something is missing or wrong, and what was typed wrong is marked at once.
 - Contract version 0.13.0: `replaceBarcode` puts another barcode where one of a product's was. The food form uses it, so a changed barcode stays the one shown (B3).

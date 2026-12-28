@@ -40,6 +40,18 @@ test("B6: categories that disagree on density give none, and are named", async (
   expect(found?.kind === "conflict" ? found.candidates.map((candidate) => Number(candidate.density)).sort((a, b) => a - b) : []).toEqual([900, 1100]);
 });
 
+test("B18: a deleted category gives no density, and what is above it still reaches through", async () => {
+  const fixture = newFixture();
+  const liquids = await makeCategory(fixture, "Test Liquids");
+  const oils = await makeCategory(fixture, "Test Oils", [liquids]);
+  const oil = await makeProduct(fixture, "Test Oil", [oils]);
+  await setDensity(fixture, oils, 0.9);
+  await fixture.catalog.archiveFood(fixture.home, { id: oils });
+  expect(await densityOf(fixture, oil)).toEqual({ kind: "unset", food_id: oil });
+  await setDensity(fixture, liquids, 1.1);
+  expect(await densityOf(fixture, oil)).toMatchObject({ kind: "inherited", density: 1100, from: liquids });
+});
+
 test("B8: a density is above 0, has at most 3 decimals and is not absurd", async () => {
   const fixture = newFixture();
   const make = (density: number) => refusal(() => fixture.catalog.createFood(fixture.home, { kind: "category", id: newId(FoodId), name: "Test", measure: "g", density }));
