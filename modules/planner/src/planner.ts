@@ -5,8 +5,8 @@
 // the household, catalog for foods, and recipes (when installed) for recipes and the stock check (F9).
 import type { z } from "zod";
 import type { Planner } from "@gramstock/planner-contract/api";
-import { AddEntryInput, CookedAsInput, CookedMealInput, EatenMealInput, EntryIdInput, GetWeekInput, ListBatchesInput, MealPlace, SetUpInput, SetUsualPortionInput, SuggestBowlInput, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "@gramstock/planner-contract/inputs";
-import type { BatchOption, Meal, MealLabel, SlotsView, UsualPortion } from "@gramstock/planner-contract/inputs";
+import { AddEntryInput, CookedAsInput, CookedMealInput, EatenMealInput, EntryIdInput, GetWeekInput, ListBatchesInput, MealPlace, PreviewPortionsInput, SetUpInput, SetUsualPortionInput, SuggestBowlInput, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "@gramstock/planner-contract/inputs";
+import type { BatchOption, Meal, MealLabel, PortionPreview, SettledPortion, SlotsView, UsualPortion } from "@gramstock/planner-contract/inputs";
 import type { CatalogForPlanner, IdentityForPlanner, NutritionForPlanner, RecipesForPlanner } from "@gramstock/planner-contract/ports";
 import { SlotName } from "@gramstock/planner-contract/records";
 import type { DishRecord, EntryRecord, PortionRecord, SlotRecord } from "@gramstock/planner-contract/records";
@@ -23,8 +23,11 @@ import type { RequestContext } from "@gramstock/shared/request-context";
 import { weekStartOf } from "./dates.ts";
 import { defaultSlotNames, usualWeekStart } from "./defaults.ts";
 import { eventOf, publish } from "./events.ts";
+import { withAutomatic } from "./automatic.ts";
+import { firstLacking, previewDays } from "./preview.ts";
+import type { Previewed } from "./preview.ts";
 import { weekNutrition } from "./week-nutrition.ts";
-import { batchOf, eatenOf, compareMeals, dishesOf, isDone, portionsOf, readPlan } from "./plan.ts";
+import { batchOf, canBeSized, eatenOf, compareMeals, dishesOf, isDone, portionsOf, readPlan } from "./plan.ts";
 import type { Plan } from "./plan.ts";
 import { amountOf, fail, nextVersion, parseInput, requireOwner, requirePermission } from "./support.ts";
 
@@ -132,6 +135,11 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     });
   }
 
+  /** The plan with its automatic portions as they come to now (F3). */
+  async function sized(context: RequestContext, plan: Plan, from: LocalDate, to: LocalDate, removed: ReadonlySet<PersonId>) {
+    return withAutomatic({ storage, nutrition, today: todayOf(context), removed }, context, plan, from, to);
+  }
+
   /** F9: what each of these meals still has to take from stock, in the order they are eaten; those done, or eaten from a batch, take nothing. */
   function toTake(plan: Plan, entries: readonly EntryRecord[], today: LocalDate, removed: ReadonlySet<PersonId>) {
     const upcoming = entries
@@ -170,6 +178,39 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     const slots = await storage.transaction((tx) => tx.listSlots());
     const slot = slots.find((row) => row.id === place.slot_id && row.archived_at === null) ?? fail({ code: "slot_not_found", slot_id: place.slot_id });
     return { slot, removed };
+  }
+
+  /** What the meal being previewed serves, and whether its portions can be automatic (F3). */
+  async function previewOf(context: RequestContext, input: z.output<typeof PreviewPortionsInput>, plan: Plan): Promise<Pick<Previewed, "served" | "sizable">> {
+    const { what } = input;
+    const existing = plan.entries.get(input.entry_id);
+    const open = input.date >= todayOf(context) && (existing === undefined || canBeSized(plan, existing));
+    if (what.kind === "food") {
+      return { served: { kind: "food", food_id: what.food_id }, sizable: false };
+    }
+    if (what.kind === "cook") {
+      return { served: { kind: "recipe", recipe_id: what.recipe_id }, sizable: open };
+    }
+    if (what.kind === "from_batch") {
+      const dish = (await storage.transaction((tx) => tx.getDish(what.batch_dish_id))) ?? fail({ code: "batch_not_found", dish_id: what.batch_dish_id });
+      return dish.cook_id === null
+        ? { served: { kind: "recipe", recipe_id: dish.recipe_id }, sizable: open }
+        : { served: { kind: "cook", cook_id: dish.cook_id, recipe_id: dish.recipe_id }, sizable: false };
+    }
+    const { kind: _, ...bowl } = what;
+    if (recipes === undefined) {
+      return fail({ code: "recipes_refused", refusal: { code: "template_not_found", template_id: bowl.template_id } });
+    }
+    try {
+      const made = await recipes.prepareBowl(context, { ...bowl, date: input.date, people: Math.max(1, input.portions.length) });
+      const people = Math.max(1, input.portions.length);
+      return { served: { kind: "lines", lines: made.ingredients.map(({ food_id, amount }) => ({ food_id, amount })), finished_g: made.portion_g * people }, sizable: open };
+    } catch (error) {
+      if (error instanceof RecipesFailure) {
+        return fail({ code: "recipes_refused", refusal: error.error });
+      }
+      throw error;
+    }
   }
 
   /** Who ate, checked: each in the household, or already of this meal, with an amount above 0. */
@@ -325,8 +366,10 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
       const start = weekStartOf(input.date ?? today, settings.week_start);
       const end = addDays(start, 6);
       // A later week's check needs the meals from today on, as they use the stock first (F9).
-      const plan = await storage.transaction((tx) => readPlan(tx, today < start ? today : start, end));
+      const from = today < start ? today : start;
+      const stored = await storage.transaction((tx) => readPlan(tx, from, end));
       const { removed } = await peopleOf(context);
+      const plan = await sized(context, stored, from, end, removed);
       const shown = [...plan.entries.values()].filter((entry) => entry.date >= start && entry.date <= end).sort((a, b) => compareMeals(plan, a, b));
       const sourceOf = (entry: EntryRecord): DishRecord | undefined => (entry.batch_dish_id === null ? dishesOf(plan, entry.id)[0] : plan.dishes.get(entry.batch_dish_id));
       const { byRecipe, byFood, unconverted } = await labelsOf(
@@ -377,8 +420,9 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
         return fail({ code: "nutrition_off" });
       }
       const end = addDays(start, 6);
-      const plan = await storage.transaction((tx) => readPlan(tx, start, end));
+      const stored = await storage.transaction((tx) => readPlan(tx, start, end));
       const { removed } = await peopleOf(context);
+      const plan = await sized(context, stored, start, end, removed);
       const view = await weekNutrition(context, { nutrition, plan, start, today, removed, tracking });
       const ids = view.named;
       const { byFood } = await labelsOf(context, [], ids);
@@ -391,14 +435,16 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     async listBatches(context, raw) {
       requirePermission(context, "planner:read");
       const input = parseInput(ListBatchesInput, raw);
-      const plan = await storage.transaction((tx) => readPlan(tx, addDays(input.date, -BATCH_DAYS), input.date));
+      const from = addDays(input.date, -BATCH_DAYS);
+      const stored = await storage.transaction((tx) => readPlan(tx, from, input.date));
+      const { removed } = await peopleOf(context);
+      const plan = await sized(context, stored, from, input.date, removed);
       const row = plan.slots.get(input.slot_id)?.position ?? fail({ code: "slot_not_found", slot_id: input.slot_id });
       const sources = [...plan.entries.values()]
         .filter((entry) => entry.kind === "cook" && (entry.date < input.date || (entry.date === input.date && (plan.slots.get(entry.slot_id)?.position ?? 0) < row)))
         .filter((entry) => entry.date >= addDays(input.date, -BATCH_DAYS))
         .sort((a, b) => compareMeals(plan, b, a));
       const today = todayOf(context);
-      const { removed } = await peopleOf(context);
       const dishes = sources.flatMap((entry) => dishesOf(plan, entry.id).map((dish) => ({ entry, dish })));
       const { byRecipe } = await labelsOf(context, dishes.map(({ dish }) => dish.recipe_id), []);
       // F5: once cooked, what is free is what was made, less what was eaten then and what other meals take.
@@ -428,7 +474,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
         return fail({ code: "recipes_refused", refusal: { code: "template_not_found", template_id: input.template_id } });
       }
       const today = todayOf(context);
-      const plan = await storage.transaction((tx) => readPlan(tx, today, input.date));
+      const plan = await sized(context, await storage.transaction((tx) => readPlan(tx, today, input.date)), today, input.date, removed);
       // A new meal goes last in its slot, so those already there are before it.
       const before = [...plan.entries.values()].filter((entry) => entry.date < input.date || (entry.date === input.date && (plan.slots.get(entry.slot_id)?.position ?? 0) <= slot.position));
       try {
@@ -439,6 +485,45 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
         }
         throw error;
       }
+    },
+
+    async previewPortions(context, raw) {
+      requirePermission(context, "planner:read");
+      const input = parseInput(PreviewPortionsInput, raw);
+      const today = todayOf(context);
+      const stored = await storage.transaction((tx) => readPlan(tx, input.date, input.date));
+      const { removed } = await peopleOf(context);
+      const tracking = nutrition === undefined ? [] : (await nutrition.listTracking(context)).person_ids;
+      const none: PortionPreview = { people: input.portions.map((row) => ({ person_id: row.person_id, capable: false, grams: null, unbalanced: null })) };
+      if (nutrition === undefined || tracking.length === 0) {
+        return none;
+      }
+      // The other meals of the day count as they come to now.
+      const plan = await sized(context, stored, input.date, input.date, removed);
+      const previewed: Previewed = { plan, input, ...(await previewOf(context, input, plan)), today, removed };
+      if (!previewed.sizable) {
+        return none;
+      }
+      const { days } = await nutrition.autoPortions(context, { days: previewDays(previewed) });
+      // A4: why a day can't be balanced is only for someone with nutrition on.
+      const lacking = tracking.includes(context.person)
+        ? new Map(days.flatMap((day) => {
+            const first = day.status === "unknown_value" ? firstLacking(previewed, day) : null;
+            return first === null ? [] : [[day.person_id, first] as const];
+          }))
+        : new Map<PersonId, NonNullable<ReturnType<typeof firstLacking>>>();
+      const { byFood } = await labelsOf(context, [], [...lacking.values()].map((each) => each.food_id));
+      return {
+        people: input.portions.map((row) => {
+          const day = days.find((each) => each.person_id === row.person_id);
+          const capable = tracking.includes(row.person_id) && day !== undefined && day.status !== "no_energy_target";
+          const automatic = capable && row.origin === "auto";
+          const grams = automatic && day.status === "balanced" ? (day.portions.find((each) => each.entry_id === input.entry_id)?.grams ?? null) : null;
+          const why = automatic ? lacking.get(row.person_id) : undefined;
+          const label = why === undefined ? undefined : byFood.get(why.food_id);
+          return { person_id: row.person_id, capable, grams, unbalanced: why === undefined || label === undefined ? null : { date: input.date, slot_id: why.slot_id, food_id: why.food_id, label, codes: [...why.codes] } };
+        }),
+      };
     },
 
     async checkPlace(context, raw) {
@@ -599,11 +684,17 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     async checkCooked(context, raw) {
       requirePermission(context, "planner:write");
       const input = parseInput(CookedMealInput, raw);
-      const before = await storage.transaction(async (tx) => {
-        const { entry } = await dishToCook(tx, input);
-        return tx.listPortions([entry.id]);
+      const { entry, dish, before, stored } = await storage.transaction(async (tx) => {
+        const found = await dishToCook(tx, input);
+        return { ...found, before: await tx.listPortions([found.entry.id]), stored: await readPlan(tx, found.entry.date, found.entry.date) };
       });
       await eatenFrom(context, input.eaten, before);
+      // F3: what the automatic portions of this meal and of those eaten from it come to before stock changes.
+      const { removed } = await peopleOf(context);
+      const plan = await sized(context, stored, entry.date, entry.date, removed);
+      return plan.portions
+        .filter((portion) => portion.origin === "auto" && (portion.entry_id === entry.id || plan.entries.get(portion.entry_id)?.batch_dish_id === dish.id))
+        .map((portion): SettledPortion => ({ entry_id: portion.entry_id, person_id: portion.person_id, grams: toNumber(Grams.parse(portion.grams)) }));
     },
 
     async markCooked(context, raw) {
@@ -611,6 +702,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
       const input = parseInput(CookedMealInput, raw);
       // Who ate was checked before stock changed (`checkCooked`), and can't stop the cook now.
       const eaten = input.eaten.map((row, index) => ({ person_id: row.person_id, grams: amountOf(row.grams, `eaten.${String(index)}.grams`) }));
+      const settled = new Map(input.settled.map((row, index) => [`${row.entry_id} ${row.person_id}`, amountOf(row.grams, `settled.${String(index)}.grams`)]));
       await storage.transaction(async (tx) => {
         // Stock has changed by now: a meal removed meanwhile can't stop the cook.
         if ((await tx.getEntry(input.entry_id)) === null) {
@@ -629,11 +721,26 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
           entry.id,
           eaten.map((row) => {
             const old = before.find((portion) => portion.person_id === row.person_id);
-            const origin = old?.grams === row.grams ? old.origin : "manual";
+            // Unchanged from what the plan said, stored or worked out: it stays what it was, and is freed by an undo.
+            const kept = old !== undefined && (old.grams === row.grams || settled.get(`${entry.id} ${row.person_id}`) === row.grams);
+            const origin = kept ? old.origin : "manual";
             return { ...row, origin, entry_id: entry.id, dish_id: dish.id, created_at: old?.created_at ?? stamp, updated_at };
           }),
         );
         await publish(tx, stamp, { type: "planner.day.changed", subject: entry.date, data: {} });
+        // F3: the meals eaten from this batch are fixed from now on, at what they came to.
+        for (const eater of await tx.listEntriesEating([dish.id])) {
+          const rows = await tx.listPortions([eater.id]);
+          const next = rows.map((portion) => {
+            const grams = portion.origin === "auto" ? settled.get(`${eater.id} ${portion.person_id}`) : undefined;
+            return grams === undefined || grams === portion.grams ? portion : { ...portion, grams, updated_at: nextVersion(stamp, portion.updated_at) };
+          });
+          if (next.some((portion, at) => portion !== rows[at])) {
+            await tx.updateEntry({ ...eater, updated_at: nextVersion(stamp, eater.updated_at) });
+            await tx.setPortions(eater.id, next);
+            await publish(tx, stamp, { type: "planner.day.changed", subject: eater.date, data: {} });
+          }
+        }
       });
     },
 

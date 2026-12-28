@@ -2,13 +2,15 @@
 // again is the same request. Amounts in an input are plain numbers in g or ml; the module checks them.
 import { z } from "zod";
 import { DayTotals, Totals, WeekTotals } from "@gramstock/nutrition-contract/inputs";
+import { TargetNutrient } from "@gramstock/nutrition-contract/nutrients";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { CookId, FoodId, MealSlotId, PersonId, PlanDishId, PlanEntryId, RecipeId, RecipeTemplateId } from "@gramstock/shared/ids";
 import { Locale } from "@gramstock/shared/request-context";
-import { PortionRecord, SlotName, SlotRecord, WeekDay } from "./records.ts";
+import { PrepareBowlInput } from "@gramstock/recipes-contract/inputs";
+import { PortionOrigin, PortionRecord, SlotName, SlotRecord, WeekDay } from "./records.ts";
 
 /** The most slots a household can have at once. */
 export const MAX_SLOTS = 12;
@@ -47,7 +49,7 @@ export const PortionInput = z.object({
   person_id: PersonId,
   /** Above 0, in grams, or in ml for a liquid food. */
   grams: z.number(),
-  origin: z.enum(["manual", "default"]),
+  origin: PortionOrigin,
 });
 export type PortionInput = z.input<typeof PortionInput>;
 
@@ -103,8 +105,15 @@ export const Eaten = z
   .max(100)
   .refine((rows) => new Set(rows.map((row) => row.person_id)).size === rows.length, "duplicate_ids");
 
-/** F8: a meal to be cooked as this cook, with who ate. */
-export const CookedMealInput = z.object({ entry_id: PlanEntryId, cook_id: CookId, recipe_id: RecipeId, eaten: Eaten });
+/** F3: what an automatic portion came to before a cook, which it then stays. */
+export const SettledPortion = z.object({ entry_id: PlanEntryId, person_id: PersonId, grams: z.number().positive() });
+export type SettledPortion = z.infer<typeof SettledPortion>;
+
+/**
+ * F8: a meal to be cooked as this cook, with who ate. `settled` are the automatic portions of this meal and of those
+ * eaten from its batch, as `checkCooked` gave them before stock changed.
+ */
+export const CookedMealInput = z.object({ entry_id: PlanEntryId, cook_id: CookId, recipe_id: RecipeId, eaten: Eaten, settled: z.array(SettledPortion).default([]) });
 export type CookedMealInput = z.input<typeof CookedMealInput>;
 
 export const CookedAsInput = z.object({ cook_id: CookId });
@@ -225,3 +234,42 @@ export const WeekNutritionView = z.object({
   foods: z.array(z.object({ food_id: FoodId, label: MealLabel })),
 });
 export type WeekNutritionView = z.infer<typeof WeekNutritionView>;
+
+/** F3: a meal being added or changed, for the portions it would get. Each person, with how their grams are set now. */
+export const PreviewPortionsInput = z.object({
+  date: LocalDate,
+  slot_id: MealSlotId,
+  /** The meal's ID, the one it will get when it is new. */
+  entry_id: PlanEntryId,
+  what: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("cook"), recipe_id: RecipeId }),
+    z.object({ kind: z.literal("from_batch"), batch_dish_id: PlanDishId }),
+    z.object({ kind: z.literal("food"), food_id: FoodId }),
+    /** A template as filled in, which is no recipe yet (F14). */
+    z.object({ kind: z.literal("bowl"), ...PrepareBowlInput.pick({ recipe_id: true, output_food_id: true, template_id: true, template_updated_at: true, parts: true }).shape }),
+  ]),
+  portions: z
+    .array(z.object({ person_id: PersonId, grams: z.number().positive().nullable(), origin: PortionOrigin }))
+    .max(100)
+    .refine((rows) => new Set(rows.map((row) => row.person_id)).size === rows.length, "duplicate_ids"),
+});
+export type PreviewPortionsInput = z.input<typeof PreviewPortionsInput>;
+
+/** F3: why a person's day can't be balanced: the first meal that lacks a value, and a food in it that does. */
+export const Unbalanced = z.object({ date: LocalDate, slot_id: MealSlotId, food_id: FoodId, label: MealLabel, codes: z.array(TargetNutrient).min(1) });
+export type Unbalanced = z.infer<typeof Unbalanced>;
+
+export const PortionPreview = z.object({
+  people: z.array(
+    z.object({
+      person_id: PersonId,
+      /** Whether this meal's portion can be automatic for them: they have nutrition on and an energy target, and the meal can be sized. */
+      capable: z.boolean(),
+      /** What it comes to, when it was asked as automatic and the day can be balanced. */
+      grams: z.number().positive().nullable(),
+      /** Set when it was asked as automatic and can't be worked out; only for someone with nutrition on (A4). */
+      unbalanced: Unbalanced.nullable(),
+    }),
+  ),
+});
+export type PortionPreview = z.infer<typeof PortionPreview>;

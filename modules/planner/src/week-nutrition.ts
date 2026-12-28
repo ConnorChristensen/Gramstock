@@ -1,17 +1,16 @@
 // F6: what the week's meals are for nutrition to add up. The plan says who eats what and how much; nutrition works out
 // the figures. Days gone by aren't worked out: their nutrition is what was saved when they ended (F10).
-import type { Served, TotalsInput } from "@gramstock/nutrition-contract/inputs";
+import type { TotalsInput } from "@gramstock/nutrition-contract/inputs";
 import type { Totals } from "@gramstock/nutrition-contract/inputs";
 import type { Mark, NutrientValue } from "@gramstock/nutrition-contract/values";
 import type { WeekNutritionView } from "@gramstock/planner-contract/inputs";
 import type { NutritionForPlanner } from "@gramstock/planner-contract/ports";
-import type { EntryRecord } from "@gramstock/planner-contract/records";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import { addDays } from "@gramstock/shared/dates";
 import type { LocalDate } from "@gramstock/shared/dates";
 import type { FoodId, PersonId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
-import { dishesOf, portionsOf } from "./plan.ts";
+import { portionsOf, servedBy } from "./plan.ts";
 import type { Plan } from "./plan.ts";
 
 interface Week {
@@ -21,18 +20,6 @@ interface Week {
   readonly today: LocalDate;
   readonly removed: ReadonlySet<PersonId>;
   readonly tracking: readonly PersonId[];
-}
-
-/** What a meal serves: a food, or a dish's recipe, with the cook it came out of once there is one. */
-function servedBy(plan: Plan, entry: EntryRecord): Served | null {
-  if (entry.food_id !== null) {
-    return { kind: "food", food_id: entry.food_id };
-  }
-  const dish = entry.batch_dish_id === null ? dishesOf(plan, entry.id)[0] : plan.dishes.get(entry.batch_dish_id);
-  if (dish === undefined) {
-    return null;
-  }
-  return dish.cook_id === null ? { kind: "recipe", recipe_id: dish.recipe_id } : { kind: "cook", cook_id: dish.cook_id, recipe_id: dish.recipe_id };
 }
 
 function missingIn(value: NutrientValue | Mark | null): readonly FoodId[] {

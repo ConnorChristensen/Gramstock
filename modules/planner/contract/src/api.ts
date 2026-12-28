@@ -17,6 +17,9 @@ import type {
   ListBatchesInput,
   MealFood,
   MealPlace,
+  PortionPreview,
+  PreviewPortionsInput,
+  SettledPortion,
   SettingsView,
   SetUsualPortionInput,
   SlotsView,
@@ -48,6 +51,8 @@ export interface Planner {
   listBatches(context: RequestContext, input: ListBatchesInput): Promise<BatchOption[]>;
   /** F14: a template filled for a meal added now to this day and slot, once the meals before it have had their share. Writes nothing. */
   suggestBowl(context: RequestContext, input: SuggestBowlInput): Promise<FilledTemplate>;
+  /** F3: what each person's portion of a meal being added or changed would be. Writes nothing. */
+  previewPortions(context: RequestContext, input: PreviewPortionsInput): Promise<PortionPreview>;
   /** F1, F2: adds a meal. Repeat-safe. */
   addEntry(context: RequestContext, input: AddEntryInput): Promise<void>;
   /** Who eats a meal and how much. Refused with `changed_since_read` if it changed after `expected_updated_at`. */
@@ -62,9 +67,12 @@ export interface Planner {
   checkPlace(context: RequestContext, input: MealPlace): Promise<void>;
   /** The recipe a meal cooks, or null: for leftovers, a food, or a meal that isn't there. */
   recipeToCook(context: RequestContext, input: EntryIdInput): Promise<RecipeId | null>;
-  /** F8: refuses if the meal can't be marked cooked like this. Writes nothing. */
-  checkCooked(context: RequestContext, input: CookedMealInput): Promise<void>;
-  /** F8: marks it cooked, with who ate as its portions. A meal removed meanwhile is no error. */
+  /** F8: refuses if the meal can't be marked cooked like this; says what the automatic portions come to now (F3). Writes nothing. */
+  checkCooked(context: RequestContext, input: CookedMealInput): Promise<SettledPortion[]>;
+  /**
+   * F8: marks it cooked, with who ate as its portions. The meals eaten from its batch keep the grams in `settled`,
+   * as they are fixed from then on (F3). A meal removed meanwhile is no error.
+   */
   markCooked(context: RequestContext, input: CookedMealInput): Promise<void>;
   /** F8a: returns the meal of this cook, if any, to planned. */
   unmarkCooked(context: RequestContext, input: CookedAsInput): Promise<void>;

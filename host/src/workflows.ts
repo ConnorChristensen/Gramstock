@@ -12,6 +12,7 @@ import { z } from "zod";
 import { PlannerFailure } from "@gramstock/planner-contract/errors";
 import { AddBowlInput, EatInput, EatPlanInput } from "@gramstock/planner-contract/meal-workflows";
 import type { EatPlan, MealWorkflows } from "@gramstock/planner-contract/meal-workflows";
+import { SettledPortion } from "@gramstock/planner-contract/inputs";
 import type { PlannerModule } from "@gramstock/planner/planner";
 import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
@@ -36,7 +37,8 @@ import { hostWorkflowRun } from "./schema.ts";
 /** The longest wait between two tries of a run that keeps failing. */
 const MAX_BACKOFF_MS = 3_600_000;
 
-const CookRunInput = z.object({ context: RequestContext, request: CookRequest, cooked_at: Timestamp });
+/** `settled` are the meal's automatic portions as they were before stock changed (F3). */
+const CookRunInput = z.object({ context: RequestContext, request: CookRequest, cooked_at: Timestamp, settled: z.array(SettledPortion).default([]) });
 const UndoRunInput = z.object({ context: RequestContext });
 /** What stock is asked to take for a meal, worked out before the run is saved. */
 const EatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId, request: z.object({ without: z.array(PackageId), past_date_ok: z.array(PackageId) }), deductions: z.custom<ApplyDeductionsInput["deductions"]>(), shortfalls: z.custom<ApplyDeductionsInput["shortfalls"]>() });
@@ -132,7 +134,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
   }
 
   async function runCook(run: Run): Promise<void> {
-    const { context, request, cooked_at } = CookRunInput.parse(run.input);
+    const { context, request, cooked_at, settled } = CookRunInput.parse(run.input);
     const { id: cook_id, recipe_id, made_g, eaten_g, meal, leftovers, save_finished_weight, deductions, past_date_ok, shortfalls } = request;
     await finish(run, [
       ["deduct", async () => stock?.applyDeductions(context, { cook_id, deductions, past_date_ok, shortfalls })],
@@ -158,7 +160,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
           });
         },
       ],
-      ["plan", async () => (meal === null ? undefined : planner?.markCooked(context, { ...meal, cook_id, recipe_id }))],
+      ["plan", async () => (meal === null ? undefined : planner?.markCooked(context, { ...meal, cook_id, recipe_id, settled }))],
     ]);
   }
 
@@ -228,9 +230,9 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
         [
           "plan",
           async () => {
-            const { id, date, slot_id, people } = request;
+            const { id, date, slot_id, people, portions } = request;
             try {
-              await plannerOf().addEntry(context, { id, date, slot_id, what: { kind: "cook", recipe_id: bowl.recipe_id }, portions: people.map((person_id) => ({ person_id, grams: bowl.portion_g, origin: "manual" })) });
+              await plannerOf().addEntry(context, { id, date, slot_id, what: { kind: "cook", recipe_id: bowl.recipe_id }, portions: people.map((person_id) => portions.find((row) => row.person_id === person_id) ?? { person_id, grams: bowl.portion_g, origin: "default" }) });
             } catch (error) {
               // Trying again can't help: without its meal the recipe goes too.
               if (error instanceof PlannerFailure) {
@@ -273,11 +275,11 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
     return plan.foods.flatMap((planned) => (planned.status === "stocked" ? [planned] : []));
   }
 
-  /** A cook of a planned meal, refused before anything is written if the plan can't take it. */
-  async function checkMeal(context: RequestContext, request: CookCommand): Promise<void> {
+  /** A cook of a planned meal, refused before anything is written if the plan can't take it; its automatic portions. */
+  async function checkMeal(context: RequestContext, request: CookCommand): Promise<SettledPortion[]> {
     const { meal } = request;
     if (meal === null) {
-      return;
+      return [];
     }
     // In thousandths, so that the sum is exact.
     if (meal.eaten.reduce((sum, row) => sum + Math.round(row.grams * 1000), 0) !== Math.round(request.eaten_g * 1000)) {
@@ -289,7 +291,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
       throw new RecipesFailure({ code: "cook_unfinished", cook_id: CookId.parse(other.subject_id) });
     }
     try {
-      await plannerOf().checkCooked(context, { ...meal, cook_id: request.id, recipe_id: request.recipe_id });
+      return await plannerOf().checkCooked(context, { ...meal, cook_id: request.id, recipe_id: request.recipe_id });
     } catch (error) {
       if (error instanceof PlannerFailure) {
         const { code } = error.error;
@@ -316,8 +318,8 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
         let run = await find("cook", request.id);
         if (run === undefined) {
           await recipes.checkCook(context, request);
-          await checkMeal(context, request);
-          run = await start("cook", request.id, CookRunInput.parse({ context, request, cooked_at: timestampFromMillis(now()) }));
+          const settled = await checkMeal(context, request);
+          run = await start("cook", request.id, CookRunInput.parse({ context, request, cooked_at: timestampFromMillis(now()), settled }));
         } else if (!isSame(run, request)) {
           throw new RecipesFailure({ code: "id_in_use", id: request.id });
         }
@@ -429,7 +431,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, now = 
     addBowl: (context, raw) =>
       oneRun(async () => {
         const request = AddBowlInput.parse(raw);
-        const { id, date, slot_id, people, ...bowl } = request;
+        const { id, date, slot_id, people, portions: _, ...bowl } = request;
         let run = await find("add_bowl", id);
         if (run !== undefined && JSON.stringify(AddBowlRunInput.parse(run.input).request) !== JSON.stringify(request)) {
           throw new PlannerFailure({ code: "id_in_use", id });

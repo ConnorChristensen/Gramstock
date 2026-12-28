@@ -1,7 +1,7 @@
 // What the planner tests share: the module on the in-memory adapter with fakes of the modules it asks, a clock
 // moved by hand, a request context, and a way to read the code of a refusal.
 import { expect } from "bun:test";
-import { FoodRecord, ProductRecord } from "@gramstock/catalog-contract/records";
+import { FoodName, FoodRecord, ProductRecord } from "@gramstock/catalog-contract/records";
 import { PersonRecord } from "@gramstock/identity-contract/records";
 import { PlannerFailure } from "@gramstock/planner-contract/errors";
 import type { PlannerError } from "@gramstock/planner-contract/errors";
@@ -10,9 +10,9 @@ import type { CatalogForPlanner, IdentityForPlanner, NutritionForPlanner, Recipe
 import type { PlannerStorage } from "@gramstock/planner-contract/storage";
 import { createMemoryStorage } from "@gramstock/planner-memory/memory-storage";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
-import { CookRecord, RecipeRecord, TemplateRecord } from "@gramstock/recipes-contract/records";
+import { CookRecord, RecipeName, RecipeRecord, TemplateRecord } from "@gramstock/recipes-contract/records";
 import { LocalDate, timestampFromMillis } from "@gramstock/shared/dates";
-import { CookId, FoodId, MealSlotId, newId, PersonId, PlanEntryId, RecipeId, RecipeTemplateId, UserId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MealSlotId, newId, PersonId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { createPlanner } from "../src/planner.ts";
 import type { PlannerModule } from "../src/planner.ts";
@@ -93,6 +93,13 @@ export class World {
       }
       return Promise.resolve({ template: TemplateRecord.parse({ id: input.template_id, name: "Test Bowl", archived_at: null, created_at: STAMP, updated_at: STAMP }), parts: [] });
     },
+    prepareBowl: (_context, input) =>
+      Promise.resolve({
+        recipe_id: RecipeId.parse(input.recipe_id), output_food_id: FoodId.parse(input.output_food_id), template_id: RecipeTemplateId.parse(input.template_id),
+        name: RecipeName.parse("Test Bowl"), dish_name: FoodName.parse("Test Bowl"), steps: [],
+        ingredients: [{ id: newId(RecipeIngredientId), step_id: newId(RecipeStepId), food_id: this.food("Test rice"), amount: 100 * input.people, optional: false, note: null }],
+        portion_g: 100,
+      }),
     checkMeals: (_context, input) => {
       this.checked = input.meals;
       return Promise.resolve(input.meals.map((meal) => ({ id: meal.id, missing: this.short.get(meal.id) ?? [] })));

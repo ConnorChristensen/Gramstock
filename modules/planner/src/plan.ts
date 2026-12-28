@@ -1,5 +1,6 @@
 // What is worked out from the plan's rows: the order meals are eaten in, a batch's size (F4), and who of a meal's
 // eaters is still in the household (A2).
+import type { Served } from "@gramstock/nutrition-contract/inputs";
 import type { DishRecord, EntryRecord, PortionRecord, SlotRecord } from "@gramstock/planner-contract/records";
 import type { PlannerTransaction } from "@gramstock/planner-contract/storage";
 import { Grams } from "@gramstock/shared/amounts/gram";
@@ -49,6 +50,32 @@ export function dishesOf(plan: Plan, entry: PlanEntryId): DishRecord[] {
 /** Cooked or eaten. */
 export function isDone(plan: Plan, entry: EntryRecord): boolean {
   return entry.done_at !== null || dishesOf(plan, entry.id).some((dish) => dish.cook_id !== null);
+}
+
+/** What a meal serves: a food, or a dish's recipe, with the cook it came out of once there is one. */
+export function servedBy(plan: Plan, entry: EntryRecord): Served | null {
+  if (entry.food_id !== null) {
+    return { kind: "food", food_id: entry.food_id };
+  }
+  const dish = entry.batch_dish_id === null ? dishesOf(plan, entry.id)[0] : plan.dishes.get(entry.batch_dish_id);
+  if (dish === undefined) {
+    return null;
+  }
+  return dish.cook_id === null ? { kind: "recipe", recipe_id: dish.recipe_id } : { kind: "cook", cook_id: dish.cook_id, recipe_id: dish.recipe_id };
+}
+
+/** F3: whether a meal's portions can be automatic: a recipe still to be cooked, or leftovers of a batch that is. */
+export function canBeSized(plan: Plan, entry: EntryRecord): boolean {
+  if (entry.kind === "food" || isDone(plan, entry)) {
+    return false;
+  }
+  return entry.batch_dish_id === null || plan.dishes.get(entry.batch_dish_id)?.cook_id === null;
+}
+
+/** Two reads of the plan as one. */
+export function mergePlans(a: Plan, b: Plan): Plan {
+  const portions = new Map([...a.portions, ...b.portions].map((row) => [`${row.entry_id} ${row.person_id}`, row]));
+  return { slots: new Map([...a.slots, ...b.slots]), entries: new Map([...a.entries, ...b.entries]), dishes: new Map([...a.dishes, ...b.dishes]), portions: [...portions.values()] };
 }
 
 /** A2: the portions of a meal; those of removed people are left out of a meal still to come. */

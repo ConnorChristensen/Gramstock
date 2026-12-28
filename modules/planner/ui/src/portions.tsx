@@ -1,6 +1,7 @@
 // "Who eats" (F2, F3): a tick and an amount for each person of the household, or for a template (F14) only the tick.
 import { useId } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
+import type { PortionOrigin } from "@gramstock/planner-contract/records";
 import type { PersonId } from "@gramstock/shared/ids";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import { Input } from "@gramstock/ui/components/input";
@@ -13,7 +14,7 @@ export interface PortionRow {
   /** What was typed; null while the box still holds what it started with. */
   readonly typed: string | null;
   readonly start: number | null;
-  readonly origin: "manual" | "default";
+  readonly origin: PortionOrigin;
 }
 
 export type PortionRows = ReadonlyMap<PersonId, PortionRow>;
@@ -28,8 +29,8 @@ export function typedTotal(rows: PortionRows, locale: string): number {
 }
 
 /** The portions to save, or what stops them: nobody ticked, or a ticked person without an amount. */
-export function portionsToSend(rows: PortionRows, locale: string): { readonly portions: { person_id: PersonId; grams: number; origin: "manual" | "default" }[] } | { readonly nobody: true } | { readonly without: PersonId } {
-  const portions: { person_id: PersonId; grams: number; origin: "manual" | "default" }[] = [];
+export function portionsToSend(rows: PortionRows, locale: string): { readonly portions: { person_id: PersonId; grams: number; origin: PortionOrigin }[] } | { readonly nobody: true } | { readonly without: PersonId } {
+  const portions: { person_id: PersonId; grams: number; origin: PortionOrigin }[] = [];
   for (const [person, row] of rows) {
     if (!row.ticked) {
       continue;

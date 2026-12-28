@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-28: A cook fixes the portions as they were before stock changed
+- **Decision:** when a planned meal is cooked, the automatic portions of the meal and of those eaten from its batch are worked out before anything is taken from stock. The meals eaten from the batch store those, and a portion cooked with that amount stays automatic, so undoing the cook frees it.
+- **Alternatives:** work them out again when the meal is marked, after the deduction.
+- **Why:** a category's values are those of its products in stock, so the deduction can change them. The person confirmed the cook against the numbers they saw.
+- **Given up:** one more value carried in the cook's workflow.
+- **Affects:** F3, F8, F8a.
+
 ## 2026-12-26: The week's breakdown is a panel
 - **Decision:** "See breakdown", and a person's week card on a phone, open a panel titled with the person's week, like a planned meal's. It has what could be over a target and why, the average energy and the grams of protein, carbs and fat, then fibre, sugars, saturated fat and salt as plain figures a day, and "How exact is this?".
 - **Alternatives:** a fold in each person's week row.

@@ -159,7 +159,7 @@ Only people with nutrition on when the day is saved (A4).
 ## Calls between planner and nutrition
 | Call | Notes |
 |---|---|
-| `nutrition.auto_portions(days: person, date, meals to size, what is fixed)` → grams per meal, or why the day can't be balanced | F3: averages for ranges, no limits, rounded to 10 g; the planner asks when it reads a week and never on its own |
+| `nutrition.auto_portions(days: person, date, meals to size, what is fixed)` → grams per meal, or why the day can't be balanced | F3: averages for ranges, no limits, rounded to 10 g; the planner asks when it reads the plan, and for a meal being added or changed (`preview_portions`), and never on its own |
 | `nutrition.totals(days: person, date, entries with grams)` → per day: each nutrient's exact min/avg/max, or "at least" with the entries missing it, and the target marks; for the week: totals, target checks, guideline flags, accuracy notes | F6, F6a, F7, F11; computed live for today and the future; a day's figures are in the answer but not on screen |
 | `nutrition.snapshot(date, entries with who ate how many grams)` | F10; run by the host's day-end workflow once the household's day has ended. Repeat-safe: a day already in `nutrition_snapshot_day` is left as it is |
 | `nutrition.correct_snapshot(date, entries)` | F10a, and F10's forgotten meals; the host's workflow sends corrected grams, eaters, and added or removed entries. Added entries are valued at that moment; existing dishes' values never change |

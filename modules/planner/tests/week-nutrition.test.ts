@@ -9,6 +9,7 @@ import { add, contextFor, day, newFixture, portion, refusal } from "./support.ts
 function fakeNutrition(tracking: PersonId[]) {
   const asked: TotalsInput[] = [];
   const port: NutritionForPlanner = {
+    autoPortions: () => Promise.resolve({ days: [] }),
     listTracking: () => Promise.resolve({ person_ids: tracking }),
     totals: (_context, input) => {
       asked.push(input);

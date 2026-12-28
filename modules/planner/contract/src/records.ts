@@ -1,6 +1,5 @@
 // The planner tables as Zod schemas (docs/features/f-week-planner/erd.md): what a storage adapter keeps and what
-// the module reads back. Amounts are whole thousandths of a gram or millilitre. Only what a plan without
-// nutrition needs. Every row has created_at / updated_at (ERD rule 6.4).
+// the module reads back. Amounts are whole thousandths of a gram or millilitre. Every row has created_at / updated_at (ERD rule 6.4).
 import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
@@ -72,8 +71,11 @@ export const DishRecord = z.object({
 });
 export type DishRecord = z.infer<typeof DishRecord>;
 
-/** Whether the grams were typed, or are the person's usual portion (F3). */
-export const PortionOrigin = z.enum(["manual", "default"]);
+/**
+ * F3: whether the grams were typed, are the person's usual portion (or a template's amount), or are worked out from
+ * their targets each time the plan is read; the stored grams are then those it last came to when saved.
+ */
+export const PortionOrigin = z.enum(["manual", "default", "auto"]);
 export type PortionOrigin = z.infer<typeof PortionOrigin>;
 
 /** planner_portion: who eats a meal, and how much (F2, F3). */

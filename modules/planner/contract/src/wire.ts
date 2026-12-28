@@ -3,7 +3,7 @@
 // place thousandths become numbers.
 import { z } from "zod";
 import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
-import { BatchOption, Meal, MealLabel, UsualPortion, WeekNutritionView, WeekView } from "./inputs.ts";
+import { BatchOption, Meal, MealLabel, PortionPreview, Unbalanced, UsualPortion, WeekNutritionView, WeekView } from "./inputs.ts";
 
 export const MealLabelWire = MealLabel.extend({ package_size: WireAmount.nullable() });
 export type MealLabelWire = z.infer<typeof MealLabelWire>;
@@ -57,4 +57,11 @@ export function batchToWire(batch: BatchOption): BatchOptionWire {
 
 export function weekNutritionToWire(week: WeekNutritionView): WeekNutritionViewWire {
   return { ...week, foods: week.foods.map(({ food_id, label }) => ({ food_id, label: labelToWire(label) })) };
+}
+
+export const PortionPreviewWire = PortionPreview.extend({ people: z.array(PortionPreview.shape.people.element.extend({ unbalanced: Unbalanced.extend({ label: MealLabelWire }).nullable() })) });
+export type PortionPreviewWire = z.infer<typeof PortionPreviewWire>;
+
+export function portionPreviewToWire(preview: PortionPreview): PortionPreviewWire {
+  return { people: preview.people.map((person) => ({ ...person, unbalanced: person.unbalanced === null ? null : { ...person.unbalanced, label: labelToWire(person.unbalanced.label) } })) };
 }

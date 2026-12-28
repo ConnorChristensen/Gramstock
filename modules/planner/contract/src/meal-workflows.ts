@@ -3,7 +3,7 @@
 // here. Cooking a planned meal is recipes' cook with the meal named in it.
 import { z } from "zod";
 import { LocalDate } from "@gramstock/shared/dates";
-import { CookId, FoodId, PackageId, PlanEntryId } from "@gramstock/shared/ids";
+import { CookId, FoodId, PackageId, PersonId, PlanEntryId } from "@gramstock/shared/ids";
 import { PrepareBowlInput } from "@gramstock/recipes-contract/inputs";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { MealPlace } from "./inputs.ts";
@@ -54,6 +54,8 @@ export type UndoEatCheck = z.infer<typeof UndoEatCheck>;
 export const AddBowlInput = MealPlace.extend({
   id: PlanEntryId,
   ...PrepareBowlInput.pick({ recipe_id: true, output_food_id: true, template_id: true, template_updated_at: true, parts: true }).shape,
+  /** F3: those of the people whose portion is automatic or was typed; everyone else gets the template's amounts. */
+  portions: z.array(z.object({ person_id: PersonId, grams: z.number().positive(), origin: z.enum(["auto", "manual"]) })).max(100).default([]),
 });
 export type AddBowlInput = z.input<typeof AddBowlInput>;
 

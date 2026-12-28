@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.8.0: automatic portions (F3). A portion's `origin` gains `auto`, worked out by nutrition each time the plan is read; `previewPortions` says what a meal being added or changed would get; `addBowl` takes the automatic and typed portions. `checkCooked` returns the automatic portions as they are, which `markCooked` takes as `settled`. The nutrition port also needs `autoPortions`, and the recipes port `prepareBowl`.
 - Contract version 0.7.0: a package of `planEat` carries `date_origin`. Screens: a worked-out date says "estimated" when choosing a bowl's foods and in the question about food past its date (C11).
 - Contract version 0.6.0, breaking: a meal's food past its date is `expired` or `overdue`; `unknown_type` is gone, as every product says what its date means (C2).
 - Screens: a week's breakdown, a panel from "See breakdown" or a phone's week card (F6, F6a, F11).
