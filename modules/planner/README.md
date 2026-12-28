@@ -8,7 +8,7 @@ The week plan ([F](../../docs/features/f-week-planner/prd.md)).
 | `contract/` | `@gramstock/planner-contract`: records, views, refusal codes, events, HTTP routes, ports to other modules, the storage port and its test suite |
 | `adapters/memory/` | `@gramstock/planner-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/planner-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
-| `ui/` | `@gramstock/planner-ui`: the plan with its day marks and weeks against targets (F6), its panels (cooking, eating and undoing a meal in them, and a week's breakdown), "Add to plan", the slot and week start settings and the usual portion box, in English and Dutch |
+| `ui/` | `@gramstock/planner-ui`: the plan with its day marks and weeks against targets (F6), its panels (cooking, eating and undoing a meal in them, and a week's breakdown), "Add to plan", skipped meals, the meal shares, slot and week start settings and the usual portion box, in English and Dutch |
 | `tests/` | the module's tests |
 
 ## What it does so far
@@ -21,7 +21,7 @@ The week plan ([F](../../docs/features/f-week-planner/prd.md)).
 - **Meal shares** (F3a): each person's own percentage per slot, with nutrition on. The planner turns them and the skips into numbers nutrition takes: how much of a day is skipped, and each meal's part of it (`src/shares.ts`).
 - **The week:** seven days from the household's first day, each cook with its batch size (the portions, and the extra or what is eaten from it later, whichever is more), and what stock can't cover for meals from today on, earlier meals first. A removed person drops out of the meals to come.
 - **Nutrition** (F6), with the nutrition module: `getWeekNutrition` sends each person who has it on, their meals from today on with their grams, and answers with nutrition's totals and the names of the foods in them. A day gone by isn't worked out. Refused to someone with nutrition off.
-- **Screens:** the week (a day at a time on a phone), adding and changing a meal in a panel, where each portion says where its grams come from (`ui/src/portions.tsx`, `ui/src/portion-preview.tsx`) and a template shows its bowl to swap foods in (`ui/src/bowl-fields.tsx`; what is in each place is worked out in `ui/src/bowl.ts`), "Add to plan" from a recipe or a template, and an organiser's settings. A past or cooked meal is only shown.
+- **Screens:** the week (a day at a time on a phone), adding and changing a meal in a panel, where each portion says where its grams come from (`ui/src/portions.tsx`, `ui/src/portion-preview.tsx`) and a template shows its bowl to swap foods in (`ui/src/bowl-fields.tsx`; what is in each place is worked out in `ui/src/bowl.ts`), "Add to plan" from a recipe or a template, an organiser's settings and each person's meal shares (`ui/src/slot-shares-card.tsx`). A meal is skipped from a slot's "+" or from a planned meal; when everyone on that meal skips it instead, it comes off the plan. A past or cooked meal is only shown.
 - **Who may:** reading needs `planner:read`, writing `planner:write`; the slots, the week start and usual portions are an organiser's.
 - **Events:** `planner.day.changed` (the date) and `planner.settings.changed`, kept 30 days.
 - **Without recipes** only foods can be planned, and nothing is checked against stock.

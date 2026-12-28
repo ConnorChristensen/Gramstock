@@ -340,3 +340,77 @@ test("sizes dinners to the day's targets, and fits the others around a typed one
   expect(await meals()).toEqual([700, 300]);
   await setTrackingThroughTheApi(false);
 });
+
+test("spreads the day over the meals, and skipping dinner leaves the other portions as they are (F2a, F3a)", async ({ page, locale }, testInfo) => {
+  const language = languageOf(locale);
+  const t = plannerMessages(language);
+  const phone = testInfo.project.name.endsWith("phone");
+  await setTrackingThroughTheApi(true);
+
+  // 1000 g of it meets every target the tests before this one saved.
+  const food = newId(FoodId);
+  await catalog.createFood({ kind: "product", id: food, name: uniqueName("Spread"), measure: "g", package_size: 500 });
+  const values = [["energy_kcal", 200], ["protein", 10], ["carbohydrate", 20], ["fat", 7]] as const;
+  await nutrition.setFoodValues({ food_id: food, values: values.map(([code, per_100]) => ({ code, per_100, source: "label" as const })), expected_updated_at: null });
+  const step = newId(RecipeStepId);
+  const recipe = newId(RecipeId);
+  await recipes.createRecipe({ id: recipe, output_food_id: newId(FoodId), name: uniqueName("Hotpot"), no_cooking: true, steps: [{ id: step, text: "Mix." }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: food, amount: 100, optional: false, note: null }] });
+
+  await page.goto("/settings?tab=personal");
+  const card = page.getByRole("form", { name: t("shares_title") });
+  for (const [index, percent] of ["30", "30", "30", "10"].entries()) {
+    await card.getByRole("textbox").nth(index).fill(percent);
+  }
+  await card.getByRole("button", { name: t("save"), exact: true }).click();
+  await expect(card.getByText(t("saved"), { exact: true })).toBeVisible();
+
+  // A day of the project's own week that the tests before this one haven't planned on.
+  const ahead = ["en", "nl", "en-XA", "en-XB", "phone"].indexOf(testInfo.project.name.replace("nutrition-", "")) + 1;
+  const [{ start }, { slots }, people] = await Promise.all([planner.getWeek({}), planner.getSlots(), identity.listPeople({})]);
+  const [person, dinner] = [people[0], slots[2]];
+  if (person === undefined || dinner === undefined) {
+    throw new Error("no person or slot");
+  }
+  const date = addDays(start, 7 * ahead + 4);
+  const entries = slots.map((slot) => ({ id: newId(PlanEntryId), slot }));
+  for (const { id, slot } of entries) {
+    await planner.addEntry({ id, date, slot_id: slot.id, what: { kind: "cook", recipe_id: recipe }, portions: [{ person_id: person.id, grams: 1, origin: "auto" }] });
+  }
+  /** The grams of the day, in the order of the slots; 0 for a slot with no meal. */
+  const meals = async () => {
+    const week = await planner.getWeek({ date });
+    return slots.map((slot) => week.meals.find((meal) => meal.date === date && meal.slot_id === slot.id)?.portions[0]?.grams ?? 0);
+  };
+  expect(await meals()).toEqual([300, 300, 300, 100]);
+
+  // Dinner left empty, the other meals grow; skipped, they are as they were.
+  await planner.removeEntry({ id: entries[2]?.id ?? newId(PlanEntryId) });
+  expect(await meals()).toEqual([430, 430, 0, 140]);
+
+  await page.goto(`/plan?date=${date}`);
+  if (phone) {
+    await page.getByRole("button", { name: new RegExp(`^${new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`))}`, "u") }).click();
+  }
+  // A phone shows one day, so its cell is the only one of the slot; a wide screen shows the fifth day of the week.
+  const cell = page.locator(`[role=group][aria-label$=", ${dinner.name}"]`).filter({ visible: true }).nth(phone ? 0 : 4);
+  await cell.getByRole("button").click();
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("tab", { name: t("skip"), exact: true }).click();
+  await expect(panel.getByRole("checkbox", { name: person.display_name })).toBeChecked();
+  await panel.locator("button[type=submit]").click();
+  await expect(panel).toHaveCount(0);
+  await expect(cell.getByRole("button", { name: t("skipped"), exact: true })).toBeVisible();
+  expect(await meals()).toEqual([300, 300, 0, 100]);
+  // Marked against what is left of the targets.
+  const day = (await planner.getWeekNutrition({ date })).days.find((each) => each.date === date);
+  expect(Object.values(day?.marks ?? {}).map((mark) => mark.status)).toEqual(["on", "on", "on", "on"]);
+
+  await cell.getByRole("button", { name: t("skipped"), exact: true }).click();
+  await panel.getByRole("button", { name: t("undo_skip_of", { name: person.display_name }) }).click();
+  await expect(cell.getByRole("button", { name: t("skipped"), exact: true })).toHaveCount(0);
+  expect(await meals()).toEqual([430, 430, 0, 140]);
+
+  const { updated_at } = await planner.getSlotShares();
+  await planner.setSlotShares({ shares: [], expected_updated_at: updated_at });
+  await setTrackingThroughTheApi(false);
+});

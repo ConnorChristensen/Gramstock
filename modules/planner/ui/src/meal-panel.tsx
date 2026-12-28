@@ -8,6 +8,7 @@ import type { PreviewPortionsInput } from "@gramstock/planner-contract/inputs";
 import type { SlotRecord } from "@gramstock/planner-contract/records";
 import type { MealWire, UsualPortionWire } from "@gramstock/planner-contract/wire";
 import type { LocalDate } from "@gramstock/shared/dates";
+import type { PersonId } from "@gramstock/shared/ids";
 import { Button } from "@gramstock/ui/components/button";
 import { DialogFooter, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
 import { usePlannerApi } from "./api.tsx";
@@ -22,7 +23,17 @@ import { Panel } from "./panel.tsx";
 import { usePortionPreview, WhyNot } from "./portion-preview.tsx";
 import { Portions, portionsToSend, previewRows, settled as settledRows, typedTotal, type PortionRows } from "./portions.tsx";
 
-export function MealPanel(props: { t: PlannerMessages; locale: string; meal: MealWire; slots: readonly SlotRecord[]; today: LocalDate; close: () => void }) {
+export function MealPanel(props: {
+  t: PlannerMessages;
+  locale: string;
+  meal: MealWire;
+  slots: readonly SlotRecord[];
+  today: LocalDate;
+  /** F2a: who skips the meal's slot, and who eats another meal there. */
+  skippers: readonly PersonId[];
+  elsewhere: readonly PersonId[];
+  close: () => void;
+}) {
   const { t } = props;
   const api = usePlannerApi();
   const names = useNames(props.locale);
@@ -59,6 +70,9 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
         }),
       ),
   );
+  // Who skips as the meal was opened, and as it is being set.
+  const [skipped] = useState<ReadonlySet<PersonId>>(() => new Set(props.skippers));
+  const [skipping, setSkipping] = useState(skipped);
   const [typedMake, setTypedMake] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -95,11 +109,17 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
       const before = planned.get(row.person_id);
       return before === undefined || before.origin !== row.origin || (row.origin !== "auto" && before.grams !== row.grams);
     });
-  const unsaved = editable && (typedMake !== null || changed);
+  // A ticked person eats here, which ends their skip by itself.
+  const ticked = (person: PersonId) => rows.get(person)?.ticked === true;
+  const toSkip = [...skipping].filter((person) => !skipped.has(person) && !ticked(person));
+  const toUndo = [...skipped].filter((person) => !skipping.has(person) && !ticked(person));
+  const unsaved = editable && (typedMake !== null || changed || toSkip.length > 0 || toUndo.length > 0);
   // With neither the multiplier nor the portions touched, what was kept stays as it was; a batch that leftovers had
   // made grow shrinks again when they are removed.
   const untouched = make === null || (typedMake === null && !changed);
   const extraToSave = () => (untouched ? (meal.extra_g ?? 0) : (make.extra ?? 0));
+  // A meal needs someone eating it: when those left unticked skip instead, saving takes it off the plan.
+  const instead = editable && "nobody" in sent && toSkip.length > 0;
   const without = "without" in sent ? props.people.find((person) => person.id === sent.without) : undefined;
   const problem = !tried ? null : "nobody" in sent ? t("error_who") : without === undefined ? null : t("error_amount", { name: without.display_name });
 
@@ -113,9 +133,30 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
       await queryClient.invalidateQueries({ queryKey: api.planner.key() });
     },
   };
-  const save = useMutation(api.planner.updateEntry.mutationOptions(settled));
+  // The meal first: a skip is refused for someone who still has a portion here. Each step can be sent again.
+  const save = useMutation({
+    mutationFn: async (input: Parameters<typeof api.planner.updateEntry.call>[0]) => {
+      await api.planner.updateEntry.call(input);
+      const slot = { date: meal.date, slot_id: meal.slot_id };
+      if (toSkip.length > 0) {
+        await api.planner.skipMeal.call({ ...slot, people: toSkip });
+      }
+      if (toUndo.length > 0) {
+        await api.planner.undoSkip.call({ ...slot, people: toUndo });
+      }
+    },
+    ...settled,
+  });
   const remove = useMutation(api.planner.removeEntry.mutationOptions(settled));
-  const busy = save.isPending || remove.isPending;
+  // Removed first, for the same reason.
+  const skipInstead = useMutation({
+    mutationFn: async (people: PersonId[]) => {
+      await api.planner.removeEntry.call({ id: meal.id });
+      await api.planner.skipMeal.call({ date: meal.date, slot_id: meal.slot_id, people });
+    },
+    ...settled,
+  });
+  const busy = save.isPending || remove.isPending || skipInstead.isPending;
   const kindName = meal.kind === "cook" ? t("kind_cook") : meal.kind === "from_batch" ? t("kind_from_batch") : t("kind_food");
 
   return (
@@ -127,6 +168,10 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
           event.preventDefault();
           setTried(true);
           setFailure(null);
+          if (instead) {
+            skipInstead.mutate(toSkip);
+            return;
+          }
           if (!editable || !("portions" in sent) || (make !== null && make.extra === null)) {
             return;
           }
@@ -166,6 +211,19 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
               preview={preview.people}
               measure={measure}
               change={setRows}
+              skipping={{
+                chosen: skipping,
+                blocked: new Set(props.elsewhere),
+                change: (person, skips) => {
+                  const next = new Set(skipping);
+                  if (skips) {
+                    next.add(person);
+                  } else {
+                    next.delete(person);
+                  }
+                  setSkipping(next);
+                },
+              }}
               why={(person, unbalanced) => <WhyNot t={t} locale={locale} name={person.display_name} slots={props.slots} unbalanced={unbalanced} />}
             />
             {preview.error === null ? null : <Failure>{errorMessage(t, preview.error)}</Failure>}
@@ -184,14 +242,15 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
           </>
         )}
         <MealActions t={t} locale={locale} meal={meal} close={props.close} unsaved={unsaved} />
-        {problem === null ? null : <Failure>{problem}</Failure>}
+        {instead ? <p className="text-sm">{t("skip_removes")}</p> : null}
+        {problem === null || instead ? null : <Failure>{problem}</Failure>}
         {failure === null ? null : <Failure>{failure}</Failure>}
         {editable ? (
           <DialogFooter className="sm:flex-wrap sm:justify-between">
             <Button type="button" variant="ghost" className="h-11 px-4 text-destructive" disabled={busy} onClick={() => { setFailure(null); remove.mutate({ id: meal.id }); }}>{t("remove")}</Button>
             <span className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button type="button" variant="outline" className="h-11 px-4" onClick={props.close}>{t("cancel")}</Button>
-              <Button type="submit" className="h-11 px-4" disabled={busy || recipe.isLoading || preview.waiting}>{t("save")}</Button>
+              <Button type="submit" className="h-11 px-4" disabled={busy || recipe.isLoading || preview.waiting}>{instead ? t("remove_and_skip") : t("save")}</Button>
             </span>
           </DialogFooter>
         ) : null}

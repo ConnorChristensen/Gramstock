@@ -5,9 +5,9 @@ import { useId, useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
 import type { PreviewPortionsInput } from "@gramstock/planner-contract/inputs";
 import type { SlotRecord } from "@gramstock/planner-contract/records";
-import type { UsualPortionWire } from "@gramstock/planner-contract/wire";
+import type { UsualPortionWire, WeekViewWire } from "@gramstock/planner-contract/wire";
 import { LocalDate } from "@gramstock/shared/dates";
-import { FoodId, newId, PlanDishId, PlanEntryId, RecipeId, RecipeTemplateId, type MealSlotId } from "@gramstock/shared/ids";
+import { FoodId, newId, PersonId, PlanDishId, PlanEntryId, RecipeId, RecipeTemplateId, type MealSlotId } from "@gramstock/shared/ids";
 import { SearchSelect, type Choice } from "@gramstock/ui/components/search-select";
 import { Button } from "@gramstock/ui/components/button";
 import { DialogFooter, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
@@ -24,9 +24,10 @@ import { MakeAbout, makeOf } from "./make-about.tsx";
 import type { PlannerMessages } from "./messages.ts";
 import { Panel } from "./panel.tsx";
 import { usePortionPreview, WhyNot } from "./portion-preview.tsx";
+import { SkipFields } from "./skip-fields.tsx";
 import { Portions, portionsToSend, previewRows, settled as settledRows, textOf, typedTotal, type PortionRows } from "./portions.tsx";
 
-type Kind = "recipe" | "leftovers" | "food";
+type Kind = "recipe" | "leftovers" | "food" | "skip";
 
 export interface Adding {
   /** The day and slot of the cell it was opened from; null when it was opened for a recipe or a template, to be chosen here. */
@@ -37,7 +38,7 @@ export interface Adding {
   readonly recipe: RecipeId | RecipeTemplateId | null;
 }
 
-export function AddPanel(props: { t: PlannerMessages; locale: string; adding: Adding; today: LocalDate; slots: readonly SlotRecord[]; close: () => void; added: (date: LocalDate) => void }) {
+export function AddPanel(props: { t: PlannerMessages; locale: string; adding: Adding; today: LocalDate; meals: WeekViewWire["meals"]; skips: WeekViewWire["skips"]; slots: readonly SlotRecord[]; close: () => void; added: (date: LocalDate) => void }) {
   const { t } = props;
   const api = usePlannerApi();
   const people = useQuery(api.identity.listPeople.queryOptions({ input: {} }));
@@ -88,6 +89,12 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const [recipe, setRecipe] = useState<string | null>(adding.recipe);
   const [swaps, setSwaps] = useState<Swaps>(new Map());
   const [batch, setBatch] = useState<string | null>(null);
+  // F2a: who has a meal in this slot already, and who skips it. Skipping is offered from a slot's own "+" only.
+  const eating = new Set(props.meals.filter((meal) => meal.date === date && meal.slot_id === slot).flatMap((meal) => meal.portions.map((portion) => portion.person_id)));
+  const skipping = new Set(props.skips.filter((row) => row.date === date && row.slot_id === slot).map((row) => row.person_id));
+  /** Who was unticked under "Who skips". */
+  const [notSkipping, setNotSkipping] = useState<ReadonlySet<PersonId>>(new Set());
+  const skippers = props.people.map((person) => person.id).filter((person) => !eating.has(person) && !skipping.has(person) && !notSkipping.has(person));
   const [food, setFood] = useState<string | null>(null);
   const [typedMake, setTypedMake] = useState<string | null>(null);
   const [rows, setRows] = useState<PortionRows>(
@@ -96,7 +103,8 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
         props.people.map((person) => {
           const usual = props.usual.find((row) => row.person_id === person.id)?.grams ?? null;
           // Everyone starts as automatic; who can't be gets their usual portion.
-          return [person.id, { ticked: true, typed: null, start: usual, usual, origin: "auto" as const, saved: false }];
+          const skips = props.skips.some((row) => row.date === adding.date && row.slot_id === adding.slot && row.person_id === person.id);
+          return [person.id, { ticked: !skips, typed: null, start: usual, usual, origin: "auto" as const, saved: false }];
         }),
       ),
   );
@@ -123,7 +131,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const unconverted = kind === "recipe" && plannable.some((summary) => summary.recipe.id === recipe && summary.recipe.unconverted);
   const foodChoices: Choice[] = (foods.data ?? []).map((view) => ({ value: view.food.id, label: names.food(view) }));
   const batchChoices = (batches.data ?? []).map((option) => ({ value: option.dish_id, label: t("batch_option", { name: names.meal(option.label), day: longDay(option.date, locale) }), left: t("batch_left", { amount: amountText(Math.round(option.left_g), "g", locale) }) }));
-  const chosen = kind === "recipe" ? recipeChoices.find((row) => row.value === recipe) : kind === "food" ? foodChoices.find((row) => row.value === food) : batchChoices.find((row) => row.value === batch);
+  const chosen = kind === "recipe" ? recipeChoices.find((row) => row.value === recipe) : kind === "food" ? foodChoices.find((row) => row.value === food) : kind === "leftovers" ? batchChoices.find((row) => row.value === batch) : undefined;
   const measure = kind === "food" ? (foods.data?.find((view) => view.food.id === food)?.food.measure ?? "g") : "g";
 
   const template = kind === "recipe" ? templates.data?.find((view) => view.template.id === recipe)?.template : undefined;
@@ -165,7 +173,9 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const without = "without" in sent ? props.people.find((person) => person.id === sent.without) : undefined;
   const problem = !tried
     ? null
-    : chosen === undefined
+    : kind === "skip"
+      ? skippers.length === 0 ? t("error_who") : null
+      : chosen === undefined
       ? t("error_what")
       : eaters.length === 0
         ? t("error_who")
@@ -187,6 +197,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   };
   const add = useMutation(api.planner.addEntry.mutationOptions(settled));
   const addBowl = useMutation(api.planner.addBowl.mutationOptions(settled));
+  const skip = useMutation(api.planner.skipMeal.mutationOptions(settled));
   // What is on screen has to be the bowl for these people on this day before it can be added.
   const filling = template !== undefined && eaters.length > 0 && (filled === undefined || suggestion.isPlaceholderData);
 
@@ -201,6 +212,12 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
           event.preventDefault();
           setTried(true);
           setFailure(null);
+          if (kind === "skip") {
+            if (validDay !== null && skippers.length > 0) {
+              skip.mutate({ date: validDay, slot_id: slot, people: skippers });
+            }
+            return;
+          }
           if (template !== undefined) {
             if (filled !== undefined && validDay !== null && !emptyBowl && "portions" in sent) {
               // Everyone without a portion of their own gets the template's amounts.
@@ -246,12 +263,13 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
             </div>
           </div>
         ) : null}
-        <Tabs value={kind} onValueChange={(value) => { setKind(value === "leftovers" ? "leftovers" : value === "food" ? "food" : "recipe"); setTried(false); }}>
+        <Tabs value={kind} onValueChange={(value) => { setKind(value === "leftovers" ? "leftovers" : value === "food" ? "food" : value === "skip" ? "skip" : "recipe"); setTried(false); }}>
           <span className="text-sm font-medium">{t("what_label")}{REQUIRED}</span>
           <TabsList className="group-data-horizontal/tabs:h-11 w-full">
             <TabsTrigger value="recipe">{t("recipe")}</TabsTrigger>
             <TabsTrigger value="leftovers">{t("leftovers")}</TabsTrigger>
             <TabsTrigger value="food">{t("food")}</TabsTrigger>
+            {adding.choose ? null : <TabsTrigger value="skip">{t("skip")}</TabsTrigger>}
           </TabsList>
           <TabsContent value="recipe" className="flex flex-col gap-1.5">
             {recipes.isError || templates.isError ? <Failure>{t("load_failed")}</Failure> : recipes.data === undefined || templates.data === undefined ? <p role="status">{t("loading")}</p> : <SearchSelect label={t("recipe")} placeholder={t("search_recipe")} empty={t("no_recipes")} choices={recipeChoices} chosen={recipe} choose={(value) => { setRecipe(value); setTypedMake(null); setSwaps(new Map()); }} />}
@@ -268,19 +286,25 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
             {foods.isError ? <Failure>{t("load_failed")}</Failure> : foods.data === undefined ? <p role="status">{t("loading")}</p> : <SearchSelect label={t("food")} placeholder={t("search_food")} empty={t("no_foods")} choices={foodChoices} chosen={food} choose={setFood} />}
             <p className="text-sm text-muted-foreground">{t("food_hint")}</p>
           </TabsContent>
+          <TabsContent value="skip" className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">{t("skip_hint")}</p>
+            <SkipFields t={t} people={props.people} eating={eating} skipping={skipping} left={notSkipping} leave={setNotSkipping} />
+          </TabsContent>
         </Tabs>
         {kind === "recipe" && make !== null ? <MakeAbout t={t} locale={locale} make={make} later={0} change={setTypedMake} /> : null}
-        <Portions
-          t={t}
-          locale={locale}
-          people={props.people}
-          rows={base}
-          shown={shown}
-          preview={preview.people}
-          measure={measure}
-          change={setRows}
-          why={(person, unbalanced) => <WhyNot t={t} locale={locale} name={person.display_name} slots={props.slots} unbalanced={unbalanced} />}
-        />
+        {kind === "skip" ? null : (
+          <Portions
+            t={t}
+            locale={locale}
+            people={props.people}
+            rows={base}
+            shown={shown}
+            preview={preview.people}
+            measure={measure}
+            change={setRows}
+            why={(person, unbalanced) => <WhyNot t={t} locale={locale} name={person.display_name} slots={props.slots} unbalanced={unbalanced} />}
+          />
+        )}
         {preview.error === null ? null : <Failure>{errorMessage(t, preview.error)}</Failure>}
         {template === undefined || eaters.length === 0 || validDay === null ? null : suggestion.isError ? (
           <Failure>{errorMessage(t, suggestion.error)}</Failure>
@@ -293,8 +317,8 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
         {failure === null ? null : <Failure>{failure}</Failure>}
         <DialogFooter className="sm:flex-col-reverse">
           <Button type="button" variant="outline" className="h-11 px-4" onClick={props.close}>{t("cancel")}</Button>
-          <Button type="submit" className="h-auto min-h-11 px-4 whitespace-normal" disabled={add.isPending || addBowl.isPending || filling || preview.waiting || validDay === null}>
-            {chosen === undefined ? t("add_action", { day: dayName }) : t("add_named", { name: chosen.label, day: dayName })}
+          <Button type="submit" className="h-auto min-h-11 px-4 whitespace-normal" disabled={add.isPending || addBowl.isPending || skip.isPending || filling || preview.waiting || validDay === null}>
+            {kind === "skip" ? t("skip_action", { slot: slotName, day: dayName }) : chosen === undefined ? t("add_action", { day: dayName }) : t("add_named", { name: chosen.label, day: dayName })}
           </Button>
         </DialogFooter>
       </form>

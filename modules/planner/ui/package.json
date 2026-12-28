@@ -7,6 +7,7 @@
   "exports": {
     "./api": "./src/api.tsx",
     "./plan-view": "./src/plan-view.tsx",
+    "./slot-shares-card": "./src/slot-shares-card.tsx",
     "./slots-card": "./src/slots-card.tsx",
     "./week-start-card": "./src/week-start-card.tsx",
     "./usual-portion": "./src/usual-portion.tsx",

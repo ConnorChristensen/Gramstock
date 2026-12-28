@@ -19,11 +19,15 @@ export function Breakdown(props: { t: PlannerMessages; locale: string; title: st
   const nameOf = useFoodName(locale, data);
   const unit = data.reader.energy_unit;
   const list = (ids: readonly FoodId[]) => new Intl.ListFormat(locale).format(ids.map(nameOf));
-  const over = MARKED.flatMap((code) => {
+  const over = MARKED.flatMap((code): { code: (typeof MARKED)[number]; text: string }[] => {
     const nutrient = week.nutrients[code];
     const causes = week.ranged_by.filter((cause) => cause.adds[code] > 0).map((cause) => cause.food_id);
     if (!nutrient.could_be_over || nutrient.average_target === null || causes.length === 0) {
       return [];
+    }
+    // F6a: with a meal skipped the target is no longer the daily one, so no figure is put on it.
+    if (week.skipped_meals > 0) {
+      return [{ code, text: code === "energy_kcal" ? t("could_be_over_planned_energy", { names: list(causes) }) : t("could_be_over_planned", { nutrient: t(`nutrient_${code}`), names: list(causes) }) }];
     }
     const target = formatNutrient(nutrient.average_target, code === "energy_kcal" ? unit : "g", locale);
     return [{ code, text: code === "energy_kcal" ? t("could_be_over_energy", { target, names: list(causes) }) : t("could_be_over", { target, nutrient: t(`nutrient_${code}`), names: list(causes) }) }];
@@ -47,6 +51,7 @@ export function Breakdown(props: { t: PlannerMessages; locale: string; title: st
         <DialogTitle className="leading-snug break-words">{props.title}</DialogTitle>
       </DialogHeader>
       <div className="flex flex-col gap-4 text-sm">
+        {week.skipped_meals === 0 ? null : <p className="break-words">{t("skipped_note", { count: week.skipped_meals })}</p>}
         {over.map((line) => (
           <p key={line.code} className="break-words">{line.text}</p>
         ))}

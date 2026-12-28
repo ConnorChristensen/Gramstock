@@ -4,6 +4,20 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-28: Choices made while building meal shares and skipping, not yet confirmed
+- **Shares are followed closely, not exactly:** a meal may move by a few percent of the day to fit protein, carbs and fat.
+- **With no shares set,** portions are as without them, and a skip counts as an equal part of the day.
+- **Anyone who may plan meals** says who skips, as with who eats; shares are each person's own, like targets.
+- **A meal in a slot with a share of 0** isn't automatic: it starts as the usual portion.
+- **Shares scaled up** because a slot was removed are shown as whole percentages that add to 100.
+- **Someone who skips a slot starts unticked** when a meal is added there, so that adding it doesn't end their skip unnoticed.
+- **"Skip" is offered from a slot's "+",** not from "Add to plan", which starts from a recipe.
+- **A meal everyone on it skips is removed,** under a button that says "Remove and skip", as a meal needs someone eating it. The alternative, keeping an uneaten meal, would leave it in the stock check with no portions.
+- **Why:** each is the plainest reading of F2a and F3a where they don't say.
+- **Affects:** F2a, F3, F3a.
+
+---
+
 ## 2026-12-28: Each person spreads their day over the meals, and a meal can be skipped
 - **Decision:** a person may set a share of their day for each meal slot, and automatic portions follow it. Skipping a meal means eating it without logging it: the meal takes its share of every target of that day, in the portions, the day's marks and the week. A slot merely left empty holds nothing back. With no shares set, portions are worked out as without them, and a skip counts as an equal part of the day.
 - **Alternatives:** (1) no skipping: leave the slot empty. (2) Guess or ask what the skipped meal held. (3) Hold back the share of every empty slot. (4) Follow the shares exactly. (5) One set of shares for the household.

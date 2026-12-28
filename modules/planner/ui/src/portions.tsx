@@ -93,6 +93,8 @@ export function Portions(props: {
   preview: Previewed | undefined;
   measure: Measure;
   change: (rows: PortionRows) => void;
+  /** F2a, on a planned meal: someone unticked can skip it. Not who has another meal in the slot. */
+  skipping?: { readonly chosen: ReadonlySet<PersonId>; readonly blocked: ReadonlySet<PersonId>; readonly change: (person: PersonId, skips: boolean) => void };
   /** Why a person's portion can't be worked out. */
   why: (person: PersonRecord, unbalanced: NonNullable<Previewed[number]["unbalanced"]>) => ReactNode;
 }) {
@@ -122,6 +124,12 @@ export function Portions(props: {
               <Input inputMode="decimal" className="w-24 text-end max-md:h-11" aria-label={t("grams_for", { name: person.display_name })} aria-describedby={`${id}-${person.id}-note`} disabled={!row.ticked} value={textOf(shown, locale)} onChange={(event) => { set({ ...row, typed: event.target.value }); }} />
               <span className="w-5 text-sm text-muted-foreground" aria-hidden="true">{props.measure}</span>
             </div>
+            {props.skipping === undefined || row.ticked || props.skipping.blocked.has(person.id) ? null : (
+              <label className="flex min-h-11 items-center gap-3 ps-8 text-sm">
+                <input type="checkbox" className="size-5 accent-primary" aria-label={t("skips_instead_for", { name: person.display_name })} checked={props.skipping.chosen.has(person.id)} onChange={(event) => { props.skipping?.change(person.id, event.target.checked); }} />
+                {t("skips_instead")}
+              </label>
+            )}
             <div id={`${id}-${person.id}-note`} className="flex flex-col items-end gap-1 text-sm text-muted-foreground empty:hidden">
               {note === null ? null : <span>{note}</span>}
               {locked ? (

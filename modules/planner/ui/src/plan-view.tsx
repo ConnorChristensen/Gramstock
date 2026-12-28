@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
 import type { MealWire, WeekViewWire } from "@gramstock/planner-contract/wire";
 import { addDays, LocalDate } from "@gramstock/shared/dates";
-import { PersonId, PlanEntryId, RecipeId, RecipeTemplateId } from "@gramstock/shared/ids";
+import { PersonId, PlanEntryId, RecipeId, RecipeTemplateId, type MealSlotId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { PersonMark } from "@gramstock/ui/components/person-mark";
@@ -21,6 +21,7 @@ import { plannerMessages, type Locale, type PlannerMessages } from "./messages.t
 import { NutritionRow } from "./nutrition-row.tsx";
 import { useWeekNutrition } from "./nutrition.ts";
 import { PersonSelect } from "./person-select.tsx";
+import { SkippedLine, SkippedPanel } from "./skipped.tsx";
 import { WeekSummary } from "./week-summary.tsx";
 
 const PAGE = "flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6";
@@ -77,6 +78,11 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
   });
   const [open, setOpen] = useState<PlanEntryId | null>(props.meal);
   const meal = week.meals.find((row) => row.id === open);
+  /** F2a: who skips a slot of a day, of those still in the household. */
+  const skippersOf = (date: LocalDate, slot: MealSlotId) => people.filter((person) => week.skips.some((skip) => skip.date === date && skip.slot_id === slot && skip.person_id === person.id));
+  const [undoing, setUndoing] = useState<{ readonly date: LocalDate; readonly slot: MealSlotId } | null>(null);
+  const undoingSlot = week.slots.find((slot) => slot.id === undoing?.slot);
+  const undoable = undoing === null ? [] : skippersOf(undoing.date, undoing.slot);
   // Nutrition is there for those who have it on (A4), about those who do.
   const nutrition = useWeekNutrition(week.start);
   const me = useQuery(api.identity.getMe.queryOptions()).data;
@@ -145,6 +151,9 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
                   .map((row) => (
                     <MealCard key={row.id} t={t} locale={locale} meal={row} people={people} only={one} past={date < week.today} open={() => { setOpen(row.id); }} />
                   ))}
+                {skippersOf(date, slot.id).length === 0 || (one !== null && !skippersOf(date, slot.id).some((person) => person.id === one.id)) ? null : (
+                  <SkippedLine t={t} locale={locale} skippers={one === null ? skippersOf(date, slot.id) : [one]} everyone={one !== null || skippersOf(date, slot.id).length === people.length} open={date < week.today ? null : () => { setUndoing({ date, slot: slot.id }); }} />
+                )}
                 {date < week.today || slot.archived_at !== null ? null : (
                   <Button type="button" variant="ghost" className="h-11 w-full border border-dashed text-muted-foreground" aria-label={t("add_to", { day: longDay(date, locale), slot: slot.name })} onClick={() => { setAdding({ date, slot: slot.id, choose: false, recipe: null }); }}>
                     <Plus aria-hidden="true" />
@@ -167,6 +176,8 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
           locale={locale}
           adding={adding}
           today={week.today}
+          meals={week.meals}
+          skips={week.skips}
           slots={week.slots.filter((slot) => slot.archived_at === null)}
           close={() => { setAdding(null); forgetOpening(); }}
           added={(date) => {
@@ -180,7 +191,20 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
           }}
         />
       )}
-      {meal === undefined ? null : <MealPanel key={meal.id} t={t} locale={locale} meal={meal} slots={week.slots} today={week.today} close={() => { setOpen(null); forgetOpening(); }} />}
+      {meal === undefined ? null : (
+        <MealPanel
+          key={meal.id}
+          t={t}
+          locale={locale}
+          meal={meal}
+          slots={week.slots}
+          today={week.today}
+          skippers={skippersOf(meal.date, meal.slot_id).map((person) => person.id)}
+          elsewhere={week.meals.filter((row) => row.id !== meal.id && row.date === meal.date && row.slot_id === meal.slot_id).flatMap((row) => row.portions.map((portion) => portion.person_id))}
+          close={() => { setOpen(null); forgetOpening(); }}
+        />
+      )}
+      {undoing === null || undoingSlot === undefined || undoable.length === 0 ? null : <SkippedPanel t={t} locale={locale} date={undoing.date} slot={undoingSlot} skippers={undoable} close={() => { setUndoing(null); }} />}
     </section>
   );
 }

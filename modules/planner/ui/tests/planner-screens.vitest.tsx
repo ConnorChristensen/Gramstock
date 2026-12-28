@@ -16,6 +16,7 @@ import type { PortionPreviewWire } from "@gramstock/planner-contract/wire";
 import { LocalDate } from "@gramstock/shared/dates";
 import { FoodId, MealSlotId, PersonId } from "@gramstock/shared/ids";
 import { PlannerApiProvider, type PlannerApi } from "../src/api.tsx";
+import { SlotSharesCard } from "../src/slot-shares-card.tsx";
 import { PlanView } from "../src/plan-view.tsx";
 import { SlotsCard } from "../src/slots-card.tsx";
 import { UsualPortionField } from "../src/usual-portion.tsx";
@@ -57,7 +58,7 @@ const filledBowl = {
   ],
 };
 
-function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string; nutrition?: unknown; preview?: (row: { person_id: string; origin: string }) => PortionPreviewWire["people"][number] | undefined } = {}) {
+function fakeHost(options: { as?: string; meals?: unknown[]; skips?: unknown[]; shares?: (number | null)[]; refuse?: string; nutrition?: unknown; preview?: (row: { person_id: string; origin: string }) => PortionPreviewWire["people"][number] | undefined } = {}) {
   const writes: { path: string; input: unknown }[] = [];
   const filledFor: unknown[] = [];
   const link: ClientLink<ClientContext> = {
@@ -67,7 +68,7 @@ function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string; nu
         case "getWeekNutrition":
           return options.nutrition === undefined ? Promise.reject(new ORPCError("FORBIDDEN", { defined: true, status: 403, data: { code: "nutrition_off" } })) : Promise.resolve(options.nutrition);
         case "getWeek":
-          return Promise.resolve({ start: "2026-03-02", end: "2026-03-08", today: "2026-03-04", slots: SLOTS, meals: options.meals ?? [] });
+          return Promise.resolve({ start: "2026-03-02", end: "2026-03-08", today: "2026-03-04", slots: SLOTS, meals: options.meals ?? [], skips: options.skips ?? [] });
         case "listPeople":
           return Promise.resolve(PEOPLE);
         case "getMe":
@@ -105,6 +106,10 @@ function fakeHost(options: { as?: string; meals?: unknown[]; refuse?: string; nu
           return Promise.resolve({ product_name_format: "{name}" });
         case "getSlots":
           return Promise.resolve({ slots: SLOTS, updated_at: VERSION });
+        case "getSlotShares":
+          return options.shares === undefined
+            ? Promise.reject(new ORPCError("FORBIDDEN", { defined: true, status: 403, data: { code: "nutrition_off" } }))
+            : Promise.resolve({ shares: SLOTS.map((slot, at) => ({ slot_id: slot.id, percent: options.shares?.[at] ?? null })), updated_at: VERSION });
         case "getSettings":
           return Promise.resolve({ week_start: "mon", updated_at: VERSION });
         default:
@@ -484,4 +489,77 @@ test("choosing a person shows their meals in grams and leaves out the reader's l
   await user.selectOptions(screen.getByRole("combobox", { name: "Show plan for" }), "Test Sam");
   expect(screen.queryAllByRole("link", { name: "Change" })).toEqual([]);
   expect(screen.queryByText("Test Chili")).toBeNull();
+});
+
+const skip = (person_id: string, date = "2026-03-05") => ({ date, slot_id: DINNER, person_id });
+
+test("skipping a meal from a slot takes everyone without one there (F2a)", async () => {
+  const user = userEvent.setup();
+  const { api, writes } = fakeHost({ meals: [meal("2026-03-05")] });
+  show(api, <PlanView locale="en" />);
+  await user.click(within(await cell("Thursday 5", "Test Dinner")).getByRole("button", { name: "Add to Thursday 5, Test Dinner" }));
+  const panel = await screen.findByRole("dialog");
+  await user.click(await within(panel).findByRole("tab", { name: "Skip" }));
+  expect(within(panel).getByRole<HTMLInputElement>("checkbox", { name: "Test Alex" }).disabled).toBe(true);
+  expect(within(panel).getByRole<HTMLInputElement>("checkbox", { name: "Test Sam" }).checked).toBe(true);
+  await user.click(within(panel).getByRole("button", { name: "Skip Test Dinner on Thursday 5" }));
+  await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+  expect(writes).toEqual([{ path: "skipMeal", input: { date: "2026-03-05", slot_id: DINNER, people: [SAM] } }]);
+});
+
+test("a skipped meal is named in its slot and can be undone", async () => {
+  const user = userEvent.setup();
+  const { api, writes } = fakeHost({ skips: [skip(SAM), skip(ALEX, "2026-03-06"), skip(SAM, "2026-03-06")] });
+  show(api, <PlanView locale="en" />);
+  expect(await within(await cell("Friday 6", "Test Dinner")).findByRole("button", { name: "Skipped" })).toBeTruthy();
+  await user.click(await within(await cell("Thursday 5", "Test Dinner")).findByRole("button", { name: "Skipped: Test Sam" }));
+  const panel = await screen.findByRole("dialog", { name: "Thursday 5, Test Dinner: skipped" });
+  await user.click(within(panel).getByRole("button", { name: "Undo skip for Test Sam" }));
+  await waitFor(() => { expect(writes).toEqual([{ path: "undoSkip", input: { date: "2026-03-05", slot_id: DINNER, people: [SAM] } }]); });
+});
+
+test("someone unticked on a planned meal can be set to skip it", async () => {
+  const user = userEvent.setup();
+  const { api, writes } = fakeHost({ meals: [{ ...meal("2026-03-05"), batch_g: 600, later_g: 0 }] });
+  show(api, <PlanView locale="en" />);
+  await user.click(within(await cell("Thursday 5", "Test Dinner")).getByRole("button", { name: /Test Chili/u }));
+  const panel = await screen.findByRole("dialog");
+  await user.click(await within(panel).findByRole("checkbox", { name: "Test Sam skips, eats something else" }));
+  await user.click(within(panel).getByRole("button", { name: "Save" }));
+  await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+  expect(writes.map((write) => write.path)).toEqual(["updateEntry", "skipMeal"]);
+  expect(writes[1]?.input).toEqual({ date: "2026-03-05", slot_id: DINNER, people: [SAM] });
+});
+
+test("meal shares are saved only when they add up to 100 (F3a)", async () => {
+  const user = userEvent.setup();
+  const { api, writes } = fakeHost({ shares: [null, null] });
+  show(api, <SlotSharesCard locale="en" />);
+  const card = await screen.findByRole("form", { name: "How you spread your day" });
+  const [first, second] = within(card).getAllByRole("textbox");
+  if (first === undefined || second === undefined) {
+    throw new Error("a box for each slot");
+  }
+  await user.type(first, "60");
+  await user.type(second, "30");
+  await user.click(within(card).getByRole("button", { name: "Save" }));
+  expect(within(card).getByRole("alert").textContent).toBe("These add up to 90%. Make it 100%.");
+  expect(writes).toEqual([]);
+  await user.clear(second);
+  await user.type(second, "40");
+  await user.click(within(card).getByRole("button", { name: "Save" }));
+  await waitFor(() => { expect(writes.map((write) => write.path)).toEqual(["setSlotShares"]); });
+});
+
+test("when the only eater skips instead, the meal comes off the plan", async () => {
+  const user = userEvent.setup();
+  const one = meal("2026-03-05");
+  const { api, writes } = fakeHost({ meals: [{ ...one, batch_g: 600, later_g: 0, portions: one.portions.slice(0, 1) }] });
+  show(api, <PlanView locale="en" />);
+  await user.click(within(await cell("Thursday 5", "Test Dinner")).getByRole("button", { name: /Test Chili/u }));
+  const panel = await screen.findByRole("dialog");
+  await user.click(await within(panel).findByRole("checkbox", { name: "Test Alex" }));
+  await user.click(within(panel).getByRole("checkbox", { name: "Test Alex skips, eats something else" }));
+  await user.click(within(panel).getByRole("button", { name: "Remove and skip" }));
+  await waitFor(() => { expect(writes.map((write) => write.path)).toEqual(["removeEntry", "skipMeal"]); });
 });
