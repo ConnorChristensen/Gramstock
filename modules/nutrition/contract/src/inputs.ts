@@ -224,6 +224,8 @@ export const Served = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("food"), food_id: FoodId }),
   z.object({ kind: z.literal("recipe"), recipe_id: RecipeId }),
   z.object({ kind: z.literal("cook"), cook_id: CookId, recipe_id: RecipeId }),
+  /** A bowl being filled in, which is no recipe yet (F14): its lines, each in its food's measure, and what they make. */
+  z.object({ kind: z.literal("lines"), lines: z.array(z.object({ food_id: FoodId, amount: z.number().positive() })).min(1), finished_g: z.number().positive() }),
 ]);
 export type Served = z.infer<typeof Served>;
 
@@ -238,6 +240,39 @@ export const TotalsInput = z.object({
   ),
 });
 export type TotalsInput = z.input<typeof TotalsInput>;
+
+/**
+ * F3: the days to size portions for, each with every meal the person eats on it. `fixed`: its grams stay, and count
+ * against the targets. `grams` are those saved, 0 for a meal that never had any.
+ */
+export const AutoPortionsInput = z.object({
+  days: z.array(
+    z.object({
+      person_id: PersonId,
+      date: LocalDate,
+      meals: z.array(z.object({ entry_id: PlanEntryId, served: Served, grams: z.number().nonnegative(), fixed: z.boolean() })),
+    }),
+  ),
+});
+export type AutoPortionsInput = z.input<typeof AutoPortionsInput>;
+
+/** A meal that lacks a value for some of what the day is balanced on, and the foods that lack it (E6). */
+export const LackingMeal = z.object({ entry_id: PlanEntryId, codes: z.array(TargetNutrient).min(1), missing: z.array(FoodId).min(1) });
+export type LackingMeal = z.infer<typeof LackingMeal>;
+
+/**
+ * One person's day. `balanced`: the grams of the meals that were sized, in steps of 10; a meal left out keeps its own.
+ * `no_energy_target` is also the answer for someone with nutrition off (A4).
+ */
+export const DayPortions = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("balanced"), person_id: PersonId, date: LocalDate, portions: z.array(z.object({ entry_id: PlanEntryId, grams: z.number().positive() })) }),
+  z.object({ status: z.literal("no_energy_target"), person_id: PersonId, date: LocalDate }),
+  z.object({ status: z.literal("unknown_value"), person_id: PersonId, date: LocalDate, lacking: z.array(LackingMeal).min(1) }),
+]);
+export type DayPortions = z.infer<typeof DayPortions>;
+
+export const AutoPortions = z.object({ days: z.array(DayPortions) });
+export type AutoPortions = z.infer<typeof AutoPortions>;
 
 const marks = z.partialRecord(TargetNutrient, Mark);
 

@@ -6,6 +6,7 @@ import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
 import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
+import { autoPortionOperations } from "./auto-portions.ts";
 import { eventOf } from "./events.ts";
 import { foodNutritionOperations } from "./food-nutrition.ts";
 import { foodValuesOperations } from "./food-values.ts";
@@ -41,6 +42,7 @@ export function createNutrition(options: NutritionOptions): NutritionModule {
     ...settingsOperations({ storage, identity, now }),
     ...targetOperations({ storage, identity, now }),
     ...totalsOperations({ storage, identity, catalog, stock, recipes }),
+    ...autoPortionOperations({ storage, identity, catalog, stock, recipes }),
     ...foodValuesOperations({ storage, catalog, now }),
     ...foodNutritionOperations({ storage, catalog, stock, recipes }),
     ...recipeNutritionOperations({ storage, catalog, stock, recipes }),

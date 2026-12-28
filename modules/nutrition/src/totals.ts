@@ -37,13 +37,13 @@ interface Valued {
 }
 
 /** The figures per 100 of everything the meals serve, each read once. */
-async function valueMeals(deps: TreeDependencies, context: RequestContext, served: readonly Served[]): Promise<(item: Served) => Valued> {
+export async function valueMeals(deps: TreeDependencies, context: RequestContext, served: readonly Served[]): Promise<(item: Served) => Valued> {
   const { recipes } = deps;
   const tree = openTree(deps, context);
   const foods = served.flatMap((item) => (item.kind === "food" ? [item.food_id] : []));
   const views = new Map<RecipeId, Awaited<ReturnType<NonNullable<typeof recipes>["getRecipe"]>>>();
   for (const item of served) {
-    if (item.kind === "food" || views.has(item.recipe_id)) {
+    if (item.kind === "food" || item.kind === "lines" || views.has(item.recipe_id)) {
       continue;
     }
     if (recipes === null) {
@@ -53,7 +53,8 @@ async function valueMeals(deps: TreeDependencies, context: RequestContext, serve
   }
   // A deleted recipe still says what it held: what was cooked from it is still eaten.
   const lines = new Map([...views].map(([id, view]) => [id, linesOf({ ...view, recipe: { ...view.recipe, archived_at: null } })]));
-  await tree.load([...foods, ...[...lines.values()].flat().map((line) => line.food_id)]);
+  const loose = served.flatMap((item) => (item.kind === "lines" ? item.lines : []));
+  await tree.load([...foods, ...[...[...lines.values()].flat(), ...loose].map((line) => line.food_id)]);
   const byRecipe = new Map<RecipeId, Valued>();
   for (const [id, view] of views) {
     const held = lines.get(id) ?? [];
@@ -73,6 +74,11 @@ async function valueMeals(deps: TreeDependencies, context: RequestContext, serve
     if (item.kind === "food") {
       const figures = tree.figures(item.food_id);
       return { figures, estimated: figures.accuracy.weight_estimated ? item.food_id : null };
+    }
+    if (item.kind === "lines") {
+      // A bowl has no weighed weight: what goes in is what it makes.
+      const figures = recipeFigures(item.lines.map((line) => ({ amount: line.amount, figures: tree.figures(line.food_id) })), item.finished_g, true);
+      return { figures, estimated: null };
     }
     return byRecipe.get(item.recipe_id) ?? fail({ code: "recipe_not_found", recipe_id: item.recipe_id });
   };

@@ -4,7 +4,7 @@
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { NutritionEvent } from "./events.ts";
-import type { FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import type { AutoPortions, AutoPortionsInput, FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
 
 export interface Nutrition {
   /** A4, L5: the asking person's own settings. */
@@ -24,6 +24,11 @@ export interface Nutrition {
    * out (A4). No HTTP route: the plan asks, and answers with it.
    */
   totals(context: RequestContext, input: TotalsInput): Promise<Totals>;
+  /**
+   * F3: the portions that balance each person's day toward their targets. No HTTP route: the plan asks when it is
+   * read. Not refused with `nutrition_off`, as the grams of an automatic portion are for everyone to see.
+   */
+  autoPortions(context: RequestContext, input: AutoPortionsInput): Promise<AutoPortions>;
 
   /** B3: a food's own values. */
   getFoodValues(context: RequestContext, input: GetFoodValuesInput): Promise<FoodValues>;
