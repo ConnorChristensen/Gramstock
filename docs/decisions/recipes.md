@@ -18,6 +18,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** an unticked food deeper than the headings can't be left out without adding the others one by one; a stored category part has to be added again to get its fold back.
 - **Affects:** E12, F14, `recipes_template_part`, `recipes_template_row`, `recipes_template_choice`. Supersedes [the three kinds of part](#2026-12-24-a-templates-part-stores-its-kind-and-only-several-foods-have-a-name-and-amounts-of-their-own-superseded-by-groups) and [a category's part listing only what is directly inside it](#2026-12-24-a-categorys-part-lists-only-what-is-directly-inside-it-superseded-by-groups).
 
+## 2026-12-29: A part's minimum and maximum can be left out
+- **Decision:** neither number has to be given. An empty minimum is 0, stored as 0. A maximum can be left out, stored as none, and a bowl then takes every allowed food in the house. A new part has a minimum of 0 and no maximum. Stored parts keep their numbers.
+- **Alternatives:** both required, a new part at 1 and 1; a large number standing for no limit.
+- **Why:** "whatever vegetables we have" needs no numbers, and a large number would be a limit to keep raising and would read as one ("up to 99").
+- **Given up:** a new part is optional and takes everything until numbers are set, so a part with one thing a bowl must have, such as rice, needs both set.
+- **Affects:** E8, E12, F14, `recipes_template_part`.
+
 ## 2026-12-28: A part says how many as a minimum and a maximum
 - **Decision:** a template's part has a minimum and a maximum number of foods, and no "optional" mark. The minimum is what a bowl must have: "cookable now" asks for it, and only what is short of it goes on the shopping list. From there up to the maximum only what is in the house is added, and the minimum of every part is filled before any part gets more. A minimum of 0 is an optional part. The maximum may be more than the foods the part allows; the minimum may not. A template stored with one number and an "optional" mark keeps its exact meaning: an optional part is 0 to its number, any other its number to its number.
 - **Alternatives:** one number and an "Optional" tick; refusing a maximum above the allowed foods; lowering every stored minimum to 1.
