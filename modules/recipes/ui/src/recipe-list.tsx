@@ -59,6 +59,8 @@ export function RecipeList(props: { locale: Locale }) {
   const isCookable = (id: RecipeId) => stock?.get(id)?.length === 0;
   const isFillable = (id: RecipeTemplateId) => bowls.get(id)?.length === 0;
   const filtering = onlyCookable && stock !== null;
+  // Every recipe the filter shows can be cooked, so a Stock column would say nothing.
+  const stockColumn = stock !== null && !filtering;
   const found = (texts: readonly string[]) => wanted === "" || texts.some((text) => foldText(text).includes(wanted));
   const byName = new Intl.Collator(props.locale);
   const entries: Entry[] = [
@@ -171,15 +173,15 @@ export function RecipeList(props: { locale: Locale }) {
                   <th scope="col" className="hidden border-b px-2 py-2.5 text-start font-medium sm:table-cell sm:px-4">{t("column_type")}</th>
                   <th scope="col" className="border-b px-2 py-2.5 text-end font-medium sm:px-4">{t("column_weight")}</th>
                   <th scope="col" className="hidden border-b px-2 py-2.5 text-start font-medium sm:table-cell sm:px-4">{t("column_last_cooked")}</th>
-                  {stock === null ? null : <th scope="col" className="border-b px-2 py-2.5 text-start font-medium sm:px-4">{t("column_stock")}</th>}
+                  {stockColumn ? <th scope="col" className="border-b px-2 py-2.5 text-start font-medium sm:px-4">{t("column_stock")}</th> : null}
                 </tr>
               </thead>
               <tbody className="[&>tr:last-child>td]:border-b-0">
                 {shown.map((entry) =>
                   entry.kind === "template" ? (
-                    <TemplateRow key={entry.view.template.id} t={t} locale={props.locale} view={entry.view} stock={stock === null ? null : { missing: bowls.get(entry.view.template.id) ?? null }} names={names} />
+                    <TemplateRow key={entry.view.template.id} t={t} locale={props.locale} view={entry.view} stock={stockColumn ? { missing: bowls.get(entry.view.template.id) ?? null } : null} names={names} />
                   ) : (
-                    <Row key={entry.summary.recipe.id} t={t} locale={props.locale} summary={entry.summary} stock={stock === null ? null : { missing: stock.get(entry.summary.recipe.id) ?? null }} names={names} />
+                    <Row key={entry.summary.recipe.id} t={t} locale={props.locale} summary={entry.summary} stock={stockColumn ? { missing: stock.get(entry.summary.recipe.id) ?? null } : null} names={names} />
                   ),
                 )}
               </tbody>

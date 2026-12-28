@@ -201,8 +201,12 @@ test("E8: with stock the list says what is missing and filters to what is cookab
   expect(screen.getByRole("row", { name: /Test Sauce.*Cookable now/u })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /^Cookable now ?1$/u }));
   expect(screen.queryByRole("link", { name: "Test Chili" })).toBeNull();
+  // Everything listed can be cooked, so the Stock column goes, and comes back with "All".
+  expect(screen.queryByRole("columnheader", { name: "Stock" })).toBeNull();
+  expect(within(screen.getByRole("row", { name: /Test Sauce/u })).queryByText("Cookable now")).toBeNull();
   await user.click(screen.getByRole("button", { name: /^All ?2$/u }));
   expect(screen.getByRole("link", { name: "Test Chili" })).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "Stock" })).toBeTruthy();
 });
 
 test("E1, E8: the list shows each type and filters by it, counted within the other filter", async () => {
@@ -270,7 +274,7 @@ test("E8: the filter and its count include a template that can be made; one that
   const user = userEvent.setup();
   show(fakeHost({ stock: true, templates: true, bowl: [] }).api, <RecipeList locale="en" />);
   await user.click(await screen.findByRole("button", { name: /^Cookable now ?2$/u }));
-  expect(within(screen.getByRole("row", { name: /Test Bowl/u })).getByText("Cookable now")).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Test Bowl/u })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Test Chili" })).toBeNull();
   cleanup();
   show(fakeHost({ stock: true, templates: true, bowl: null }).api, <RecipeList locale="en" />);
