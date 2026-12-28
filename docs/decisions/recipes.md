@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-28: A template's parts are groups of categories, products and recipes
+- **Decision:** a template has parts of one kind, which the screens call **groups**; the code, the API and the tables keep "part". Every part has a name, a minimum, a maximum, instructions and **rows**: any mix of categories, products and recipes, each with its own amount. A category that holds categories folds open to ticks: what is directly inside it, products too, and one level further where that is a category holding categories, which becomes a heading. All are ticked when it is added. A category that holds only products is one row without ticks, which allows any of them. A food put in the category later is unticked. A food moved out of it stays ticked and allowed, and the editor says so until it is unticked. A part saved before takes a row for every food it allowed, with the amount it had; the category it was ticked from is dropped, and a part that had no name of its own shows its first food's until it is saved.
+- **Alternatives:** (1) keep the three kinds of part (from a category, one food, several foods). (2) Ticks at every depth. (3) Ticks in every category, brands too. (4) Read the food list in the migration to keep each category and its ticks.
+- **Why:** the three kinds made the person choose the shape of a part before knowing what goes in it, and couldn't mix two categories in one. One level of headings covers "Vegetables, but no beans" without a long tree to tick. A list of brands would offer the same rice twice; to allow one brand, add that product. A recipes migration can't read the catalog's tables (modules don't share them), and keeping the same allowed foods changes no bowl.
+- **Given up:** an unticked food deeper than the headings can't be left out without adding the others one by one; a stored category part has to be added again to get its fold back.
+- **Affects:** E12, F14, `recipes_template_part`, `recipes_template_row`, `recipes_template_choice`. Supersedes [the three kinds of part](#2026-12-24-a-templates-part-stores-its-kind-and-only-several-foods-have-a-name-and-amounts-of-their-own-superseded-by-groups) and [a category's part listing only what is directly inside it](#2026-12-24-a-categorys-part-lists-only-what-is-directly-inside-it-superseded-by-groups).
+
 ## 2026-12-28: A part says how many as a minimum and a maximum
 - **Decision:** a template's part has a minimum and a maximum number of foods, and no "optional" mark. The minimum is what a bowl must have: "cookable now" asks for it, and only what is short of it goes on the shopping list. From there up to the maximum only what is in the house is added, and the minimum of every part is filled before any part gets more. A minimum of 0 is an optional part. The maximum may be more than the foods the part allows; the minimum may not. A template stored with one number and an "optional" mark keeps its exact meaning: an optional part is 0 to its number, any other its number to its number.
 - **Alternatives:** one number and an "Optional" tick; refusing a maximum above the allowed foods; lowering every stored minimum to 1.
@@ -110,7 +117,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** a bowl's leftovers can't be picked as an ingredient of a recipe, and these dishes need handling of their own wherever foods are listed.
 - **Affects:** B1, B15, D12, E12, F14, `catalog_product.listed`; an exception to [each recipe owning a product in the food list](#2026-12-19-each-recipe-owns-a-product-in-the-food-list).
 
-## 2026-12-24: A category's part lists only what is directly inside it
+## 2026-12-24: A category's part lists only what is directly inside it (superseded by [groups](#2026-12-28-a-templates-parts-are-groups-of-categories-products-and-recipes))
 - **Decision:** a part from a category offers the categories and products directly inside it, to tick. Anything deeper, and any recipe or food from elsewhere, is added with "Add a product or recipe", and shown as a row of its own marked Recipe, Product or Category. The design shows only an added recipe.
 - **Alternatives:** list every food at any depth.
 - **Why:** "Basmati rice" is one choice that takes in its own products, so listing each brand beside it would offer the same rice twice and make a long list to tick.
@@ -125,13 +132,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Affects:** B16, E12.
 
 ## 2026-12-24: The template editor names the unit of what it offers
-- **Decision:** a part's amount is labelled "Grams each" when everything it allows is measured in g, "Millilitres each" when all in ml, and "Amount each", with "g or ml" in the box, when mixed. Where the design says grams adjust to each person's targets, the editor says only that the amount is where one person's bowl starts.
+- **Decision:** each row's box shows its own unit, g or ml (g or ml for a category holding both). The column is headed "Grams each" when every row of the part is in g, and "Amount each" otherwise. The hint says amounts are where one person's bowl starts, and that for people with nutrition on they are adjusted to their targets.
 - **Alternatives:** always "Amount each".
-- **Why:** amounts are in each food's own unit ([decision](#2026-12-24-a-templates-amounts-are-in-each-foods-own-unit)), most parts are all grams, and there are no targets yet.
+- **Why:** amounts are in each food's own unit ([decision](#2026-12-24-a-templates-amounts-are-in-each-foods-own-unit)) and most parts are all grams. Portions are worked out from targets for those with nutrition on (F3).
 - **Given up:** the label can change as foods are ticked.
 - **Affects:** E12.
 
-## 2026-12-24: A template's part stores its kind, and only several foods have a name and amounts of their own
+## 2026-12-24: A template's part stores its kind, and only several foods have a name and amounts of their own (superseded by [groups](#2026-12-28-a-templates-parts-are-groups-of-categories-products-and-recipes))
 - **Decision:** a part stores whether it is from a category, one food or several foods, and the category it was ticked from. A part from a category or of one food has one amount for the part and takes its name from that category or food. A part of several foods has a name of its own and an amount on each food, none on the part. Any kind of part may allow a recipe.
 - **Alternatives:** (1) store only the allowed foods. (2) Let any food in any part have its own amount. (3) A stored, editable name on every part. (4) Recipes in category parts only, the one place the design shows one.
 - **Why:** without the kind and the category, a saved part reopens as a plain list and its unticked foods are gone. The rest follows the design: one amount is enough for foods that stand in for each other, while garnishes differ too much to share one. A name that is read from the food can't go stale. A recipe's dish is a food like any other, so a rule against it would be extra.

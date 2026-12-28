@@ -172,7 +172,7 @@ erDiagram
 | `stock_shelf_life`, `stock_food_shelf_life`, `stock_household_settings` | stock | [C](features/c-expiry-defaults/erd.md) |
 | `stock_package`, `stock_movement`, `stock_shortfall`, `stock_unknown_scan` | stock | [D](features/d-stock/erd.md) |
 | `nutrition_cook`, `nutrition_cook_value`, `nutrition_cook_group` | nutrition | [E](features/e-recipes-and-nutrition/erd.md) |
-| `recipes_recipe`, `recipes_template`, `recipes_template_part`, `recipes_template_choice`, `recipes_ingredient`, `recipes_step`, `recipes_tag`, `recipes_container`, `recipes_cook` | recipes | [E](features/e-recipes-and-nutrition/erd.md) |
+| `recipes_recipe`, `recipes_template`, `recipes_template_part`, `recipes_template_row`, `recipes_template_choice`, `recipes_ingredient`, `recipes_step`, `recipes_tag`, `recipes_container`, `recipes_cook` | recipes | [E](features/e-recipes-and-nutrition/erd.md) |
 | `planner_slot`, `planner_entry`, `planner_dish`, `planner_portion`, `planner_household_settings`, `planner_person_settings`, `planner_slot_share`, `planner_skip` | planner | [F](features/f-week-planner/erd.md) |
 | `nutrition_snapshot_day`, `nutrition_snapshot_person`, `nutrition_snapshot_dish`, `nutrition_snapshot_value`, `nutrition_snapshot_group`, `nutrition_snapshot_eaten`, `nutrition_household_settings` | nutrition | [F](features/f-week-planner/erd.md) |
 | `shopping_entry` | shopping | [G](features/g-shopping/erd.md) |

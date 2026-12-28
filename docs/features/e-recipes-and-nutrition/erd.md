@@ -17,8 +17,9 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Loops are refused** on write (E5): an ingredient can't be the output of the recipe itself or of any recipe that (at any depth) uses this recipe's output, **and can't be a category that contains, at any depth, such an output**.
 - **Loops created later are loud errors.** Catalog doesn't know about recipes, so it can't refuse a membership change that creates a loop (e.g. adding homemade tomato sauce to "Pasta sauce" after a tomato sauce recipe already uses "Pasta sauce"). Recipes looks for loops whenever it reads, scales or cooks a recipe, and gives every recipe in one an error naming the loop ([decision](../../decisions/recipes.md#2026-12-24-recipe-loops-are-looked-for-when-a-recipe-is-read)). Such a recipe can't be calculated, planned or cooked until the loop is removed. Nothing is skipped silently.
 - **A template is not a recipe** (E12): it has parts, not ingredients, and no output product, so it can't be planned or cooked itself. Planning a meal from it (F14) makes a recipe with `from_template_id` set, whose ingredients are the foods chosen for that meal; that recipe is not listed among the household's recipes, nor its dish in the food list or the pickers ([decision](../../decisions/recipes.md#2026-12-24-a-template-meals-dish-stays-out-of-the-food-list)).
-- **A template is saved whole,** like a recipe, under one `updated_at`, and the caller chooses its ID and its parts'. It has no dish, so a save writes to recipes only and can't make a loop. Any food can be a choice, a recipe's dish too, in every kind of part.
-- **What a template needs to be saved:** at least one part; in each, no food twice, at least one choice and at least as many as `min_count`, and `max_count` no less than `min_count`; every food and category known and not deleted. Limits: 50 parts, 200 choices in a part, 100 characters of a part's name, 4,000 of its instructions, and a recipe's limits on the name. Two templates may have the same name. A food deleted later stays in the template: reading it says which, and the next save is refused until it is taken out.
+- **A template is saved whole,** like a recipe, under one `updated_at`, and the caller chooses its ID and its parts'. It has no dish, so a save writes to recipes only and can't make a loop. Any food can be a row or a tick, a recipe's dish too.
+- **What a part allows** is each row's ticks, or the row's own food where it has none, each with the row's amount. The screens call a part a group; the code and tables say part.
+- **What a template needs to be saved:** at least one part; in each, a name, at least one row, no food allowed twice (nor a product inside a category the part allows), at least as many foods as `min_count`, and `max_count` no less than `min_count`; a category that holds categories has at least one tick; every tick is inside its row's category; every food known and not deleted. Limits: 50 parts, 200 rows in a part, 200 foods allowed in a part, 100 characters of a part's name, 4,000 of its instructions, and a recipe's limits on the name. Two templates may have the same name. A food deleted later, or a tick moved out of its category, stays in the template: reading it says which, and the next save is refused until it is taken out. A deleted food isn't offered; a moved tick still is.
 - **Suggested weights are computed, not stored** (E9b): from `original_amount`, `original_unit` and the food's density or average unit weight on each read, so a better density improves them. Converting writes `amount`, which later density changes don't touch.
 - **One output per recipe.** A recipe that really makes two things (broth and shredded chicken) isn't supported: nobody can tell how the ingredients' nutrients split between the outputs. Adding outputs later only changes the recipes module (a `recipes_output` table instead of `output_food_id`).
 
@@ -68,23 +69,29 @@ E12.
 | id | id | |
 | template_id | id → recipes_template | |
 | position | int | |
-| kind | enum(category, one_food, several_foods) | how its foods are chosen, so the editor opens it as it was made |
-| category_id | ref → catalog.food, null | the category its foods are ticked from; set for `category` only. Its foods that aren't choices are shown unticked, so nothing is stored for them |
-| name | text, null | "Garnish"; set for `several_foods` only. The others are called what their category or food is called now |
-| min_count | int | the fewest of its choices a bowl must have; 0 or more, and no more than it has choices; 0 or 1 for `one_food` |
-| max_count | int | the most one bowl takes, of what is in the house; 1 to 200, at least `min_count`, and it may be more than the choices; always 1 for `one_food` |
-| amount_each | int, null | where one person's portion of each starts, above 0, in the measure of the food picked (g or ml); null for `several_foods` |
+| name | text, null | "Garnish"; required on a save. Null only on a part saved before every part had one, which shows its first row's food |
+| min_count | int | the fewest of its foods a bowl must have; 0 or more, and no more than it allows |
+| max_count | int | the most one bowl takes, of what is in the house; 1 to 200, at least `min_count`, and it may be more than the foods the part allows |
 | instructions | text, null | what to do with it |
 
-### recipes_template_choice
-A food or recipe a part may use.
+### recipes_template_row
+A category, product or recipe in a part.
 | Field | Type | Notes |
 |---|---|---|
 | part_id | id → recipes_template_part | |
 | food_id | ref → catalog.food | a product, a category, or a recipe's output product (E5); primary key with `part_id` |
-| amount_each | int, null | this food's own amount, above 0, in its measure; set for `several_foods` only |
+| position | int | order within the part |
+| amount_each | int | where one person's portion of each of its foods starts, above 0, in the measure of the food picked (g or ml) |
 
-Choices have no order: a screen sorts them by name.
+### recipes_template_choice
+A food ticked in a category's row.
+| Field | Type | Notes |
+|---|---|---|
+| part_id | id → recipes_template_part | |
+| food_id | ref → catalog.food | the ticked food; primary key with `part_id`, so a food under two headings is one tick |
+| row_food_id | ref → catalog.food | the row it is ticked in: with `part_id`, a `recipes_template_row` |
+
+Ticks have no order: a screen sorts them by name. A row without ticks allows its own food.
 
 ### recipes_ingredient
 | Field | Type | Notes |
@@ -195,7 +202,7 @@ Plus what the values rest on, in `nutrition_cook` (`cook_id`, and `weight_estima
 - **Cookable now for a template** (E8, E12), for one person's bowl; parts with a minimum of 0 are left out:
   - A deleted food doesn't count, whatever is left of it: planning a meal doesn't offer it (F14).
   - A choice that stock doesn't cover by itself is dropped. A choice is held against stock as a recipe's ingredient is, so sharing, categories and dishes follow the rules above. A dish whose recipe is in a loop counts only through its own stock.
-  - A part is filled when `min_count` of its choices are covered at once, together with the parts already filled, no product serving two choices of the same part. Parts are taken in order and other combinations are tried before one is called missing, so the later part falls short. A part that is short of any of its foods is one missing part.
+  - A part is filled when `min_count` of its foods are covered at once, together with the parts already filled, no product serving two foods of the same part. Parts are taken in order and other combinations are tried before one is called missing, so the later part falls short. A part that is short of any of its foods is one missing part.
   - Only parts that could draw on the same stock are tried together. Combinations are limited to 2,000 a template; beyond that the answer is null, not a guess.
   - A template whose parts all have a minimum of 0 is cookable, as nothing in it is required.
 - **What stock has for a template** (`check_template_stock`, E12), for a multiplier of one person's bowl: a number above 0 with at most 3 decimals, so that every amount, a whole number times it, keeps to the 3 decimals an amount may have.
