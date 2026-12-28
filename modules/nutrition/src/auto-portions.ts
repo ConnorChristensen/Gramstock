@@ -47,8 +47,9 @@ export function autoPortionOperations(deps: AutoPortionDependencies): Pick<Nutri
             return { status: "no_energy_target", person_id, date };
           }
           const result = balance(
-            day.meals.map((meal) => ({ entry_id: meal.entry_id, grams: meal.grams, fixed: meal.fixed, values: valueOf(meal.served).figures.values })),
+            day.meals.map((meal) => ({ entry_id: meal.entry_id, grams: meal.grams, fixed: meal.fixed, share: meal.share, values: valueOf(meal.served).figures.values })),
             amounts,
+            day.skipped_share,
           );
           if (result.status === "balanced") {
             return { status: "balanced", person_id, date, portions: [...result.grams].map(([entry_id, grams]) => ({ entry_id, grams })) };

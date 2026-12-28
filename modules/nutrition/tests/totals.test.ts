@@ -24,7 +24,7 @@ const meal = (served: { food: FoodId } | { recipe: RecipeId }, grams: number) =>
   grams,
 });
 
-const dayOf = (person_id: PersonId, meals: TotalsInput["days"][number]["meals"], date = today) => ({ person_id, date, meals });
+const dayOf = (person_id: PersonId, meals: TotalsInput["days"][number]["meals"], date = today, skipped_share = 0, skipped_meals = 0) => ({ person_id, date, meals, skipped_share, skipped_meals });
 
 describe("totals (F6)", () => {
   async function household() {
@@ -85,6 +85,33 @@ describe("totals (F6)", () => {
     expect((await ask()).days[0]?.marks.energy_kcal).toMatchObject({ status: "close", side: "over" });
     await setEnergy(fixture, fixture.me, 1000, { on_target_percent: 30, close_percent: 40 });
     expect((await ask()).days[0]?.marks.energy_kcal).toMatchObject({ status: "on" });
+  });
+
+  test("lowers a day's targets for a skipped meal, and counts it in the week (F2a)", async () => {
+    const fixture = await household();
+    const { nutrition, home, me, oats } = fixture;
+    await setEnergy(fixture, me, 2000);
+    const tomorrow = LocalDate.parse("2026-03-05");
+    // 2,000 of 2,000, and 1,400 with 30 % skipped.
+    const days = [dayOf(me, [meal({ food: oats }, 500)]), dayOf(me, [meal({ food: oats }, 350)], tomorrow, 0.3, 1)];
+    const result = await nutrition.totals(home, { days });
+    expect(result.days.map((day) => day.marks.energy_kcal)).toEqual([
+      { status: "on", side: null, could_be: false },
+      { status: "on", side: null, could_be: false },
+    ]);
+    expect(result.weeks[0]?.skipped_meals).toBe(1);
+    expect(result.weeks[0]?.nutrients.energy_kcal).toMatchObject({ days: 2, target: 3400, average_target: 1700, total: { avg: 3400 }, average: { avg: 1700 } });
+    // 1,750 is a quarter over 1,400.
+    const over = await nutrition.totals(home, { days: [dayOf(me, [meal({ food: oats }, 437.5)], today, 0.3, 1)] });
+    expect(over.days[0]?.marks.energy_kcal).toEqual({ status: "off", side: "over", could_be: false });
+  });
+
+  test("a wholly skipped day has no marks, and skipped meals alone make no week", async () => {
+    const fixture = await household();
+    await setEnergy(fixture, fixture.me, 2000);
+    const { days, weeks } = await fixture.nutrition.totals(fixture.home, { days: [dayOf(fixture.me, [], today, 1, 4)] });
+    expect(days[0]?.marks).toEqual({});
+    expect(weeks).toEqual([]);
   });
 
   test("a day with nothing planned has no mark, and nutrition off is refused (A4)", async () => {

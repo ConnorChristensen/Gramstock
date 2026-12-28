@@ -13,16 +13,16 @@ const A = [100, 5, 15, 2] as const;
 const B = [200, 20, 10, 9] as const;
 const C = [150, 3, 30, 2] as const;
 
-function meal(per100: readonly [number, number, number, number], options: { grams?: number; fixed?: boolean; entry_id?: PlanEntryId } = {}): PortionMeal {
+function meal(per100: readonly [number, number, number, number], options: { grams?: number; fixed?: boolean; share?: number; entry_id?: PlanEntryId } = {}): PortionMeal {
   const [kcal, protein, carbs, fat] = per100;
   const values = { ...eachNutrient(() => exact(0)), energy_kcal: exact(kcal), protein: exact(protein), carbohydrate: exact(carbs), fat: exact(fat) };
-  return { entry_id: options.entry_id ?? newId(PlanEntryId), grams: options.grams ?? 0, fixed: options.fixed ?? false, values };
+  return { entry_id: options.entry_id ?? newId(PlanEntryId), grams: options.grams ?? 0, fixed: options.fixed ?? false, share: options.share ?? null, values };
 }
 
 const ALL = { energy_kcal: 2000, protein: 120, carbohydrate: 250, fat: 60 };
 
-function sized(meals: readonly PortionMeal[], targets: Partial<Record<TargetNutrient, number>>) {
-  const result = balance(meals, targets);
+function sized(meals: readonly PortionMeal[], targets: Partial<Record<TargetNutrient, number>>, skipped = 0) {
+  const result = balance(meals, targets, skipped);
   if (result.status !== "balanced") {
     return result.status;
   }
@@ -67,5 +67,40 @@ describe("automatic portions (F3)", () => {
     expect(balance([meal(B), unknown], ALL)).toEqual({ status: "unknown_value", lacking: [{ entry_id: unknown.entry_id, codes: ["protein"], missing: [pesto] }] });
     // Without a protein target its value doesn't matter.
     expect(balance([meal(B), unknown], { energy_kcal: 2000 }).status).toBe("balanced");
+  });
+});
+
+const ENERGY = { energy_kcal: 2000 };
+
+/** Breakfast, lunch and dinner 30 % each, snacks 10 %. */
+const breakfast = meal(A, { share: 0.3 });
+const lunch = meal(B, { share: 0.3 });
+const dinner = meal(C, { share: 0.3 });
+const snack = meal(A, { share: 0.1 });
+const typedLunch = meal(B, { share: 0.3, grams: 400, fixed: true });
+
+describe("meal shares and skipped meals (F2a, F3a)", () => {
+  test.each([
+    ["all four meals", [breakfast, lunch, dinner, snack], ENERGY, 0, [600, 300, 400, 200]],
+    ["all four meals and all four targets", [breakfast, lunch, dinner, snack], ALL, 0, [600, 320, 390, 200]],
+    ["dinner skipped", [breakfast, lunch, snack], ENERGY, 0.3, [600, 300, 200]],
+    ["dinner skipped, all four targets", [breakfast, lunch, snack], ALL, 0.3, [620, 280, 200]],
+    ["dinner left empty", [breakfast, lunch, snack], ENERGY, 0, [860, 430, 290]],
+    ["lunch typed and dinner skipped", [breakfast, typedLunch, snack], ENERGY, 0.3, [450, 150]],
+    ["breakfast and lunch skipped", [dinner, snack], ENERGY, 0.6, [400, 200]],
+  ] as const)("%s", (_name, meals, targets, skipped, grams) => {
+    expect(sized(meals, targets, skipped)).toEqual([...grams]);
+  });
+
+  test("with no shares set, a skipped part of the day still lowers the targets", () => {
+    expect(sized([meal(A)], ENERGY, 0.25)).toEqual([1500]);
+  });
+
+  test("a meal with share 0 keeps its grams and counts as fixed", () => {
+    expect(sized([meal(A, { share: 0.5 }), meal(B, { share: 0, grams: 200 })], ENERGY)).toEqual([1600, undefined]);
+  });
+
+  test("nothing is sized when the whole day is skipped", () => {
+    expect(sized([meal(A)], ENERGY, 1)).toEqual([undefined]);
   });
 });

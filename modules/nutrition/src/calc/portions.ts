@@ -1,7 +1,8 @@
 // Automatic portions of one person's day (F3, docs/decisions/nutrition-and-planning.md, "How automatic portions are
 // worked out"): the grams of the meals to size are chosen together so that the day comes as close as it can to the
 // targets for kcal, protein, carbs and fat, kcal counting four times. A small pull towards an equal share of the
-// energy settles what the targets leave open.
+// energy settles what the targets leave open. With meal shares (F3a) the pull is towards each meal's share and counts
+// much more. A skipped meal (F2a) lowers every target by its share.
 import type { LackingMeal } from "@gramstock/nutrition-contract/inputs";
 import { TARGET_NUTRIENTS } from "@gramstock/nutrition-contract/nutrients";
 import type { TargetNutrient } from "@gramstock/nutrition-contract/nutrients";
@@ -13,6 +14,8 @@ export interface PortionMeal {
   /** The grams saved; 0 for a meal that never had any. */
   readonly grams: number;
   readonly fixed: boolean;
+  /** The part of the day this meal is given; null when the person has set no shares. */
+  readonly share: number | null;
   /** Per 100 g. */
   readonly values: NutrientValues;
 }
@@ -24,7 +27,12 @@ export type Balance =
   | { readonly status: "unknown_value"; readonly lacking: readonly LackingMeal[] };
 
 const WEIGHTS: Readonly<Record<TargetNutrient, number>> = { energy_kcal: 4, protein: 1, carbohydrate: 1, fat: 1 };
-const SHARE_WEIGHT = 0.01;
+/** How hard an equal share of the energy pulls, when no shares are set. */
+const EQUAL_WEIGHT = 0.01;
+/** And a meal's own share, when they are: hard enough that the meals keep close to it. */
+const SHARE_WEIGHT = 1;
+/** A day with less than this left of it has nothing to balance. */
+const NOTHING = 1e-9;
 const STEP = 10;
 /** Grams. */
 const SETTLED = 0.001;
@@ -35,12 +43,21 @@ interface Sized {
   /** Per gram, for each nutrient with a target. */
   readonly per_gram: readonly number[];
   readonly energy: number;
+  readonly share: number;
 }
 
-export function balance(meals: readonly PortionMeal[], targets: Partial<Readonly<Record<TargetNutrient, number>>>): Balance {
-  const energy = targets.energy_kcal;
-  if (energy === undefined) {
+/** A target lowered for what was skipped; none when the whole day was. */
+export function lowered(amount: number, skipped: number): number | undefined {
+  return 1 - skipped <= NOTHING ? undefined : amount * (1 - skipped);
+}
+
+export function balance(meals: readonly PortionMeal[], targets: Partial<Readonly<Record<TargetNutrient, number>>>, skipped = 0): Balance {
+  if (targets.energy_kcal === undefined) {
     return { status: "no_energy_target" };
+  }
+  const energy = lowered(targets.energy_kcal, skipped);
+  if (energy === undefined) {
+    return { status: "balanced", grams: new Map() };
   }
   const codes = TARGET_NUTRIENTS.filter((code) => targets[code] !== undefined);
   // Ordered by ID, so that the answer never depends on the order the meals came in.
@@ -65,21 +82,23 @@ export function balance(meals: readonly PortionMeal[], targets: Partial<Readonly
   const sized: Sized[] = [];
   for (const meal of ordered) {
     const kcal = perGram(meal, "energy_kcal");
-    // A meal with no energy can't be sized by it: it keeps what it had.
-    if (meal.fixed || kcal === 0) {
+    // A meal with no energy can't be sized by it, and one with no share of the day is given none: each keeps what it had.
+    if (meal.fixed || kcal === 0 || meal.share === 0) {
       for (const [index, code] of codes.entries()) {
         fixed[index] = (fixed[index] ?? 0) + perGram(meal, code) * meal.grams;
       }
       fixedEnergy += kcal * meal.grams;
     } else {
-      sized.push({ entry_id: meal.entry_id, per_gram: codes.map((code) => perGram(meal, code)), energy: kcal });
+      sized.push({ entry_id: meal.entry_id, per_gram: codes.map((code) => perGram(meal, code)), energy: kcal, share: meal.share ?? 1 });
     }
   }
   const left = energy - fixedEnergy;
   if (left <= 0) {
     return { status: "balanced", grams: new Map(sized.map((meal) => [meal.entry_id, STEP])) };
   }
-  const shares = sized.map((meal) => left / sized.length / meal.energy);
+  const weight = meals.some((meal) => meal.share !== null) ? SHARE_WEIGHT : EQUAL_WEIGHT;
+  const whole = sized.reduce((total, meal) => total + meal.share, 0);
+  const shares = sized.map((meal) => (left * (meal.share / whole)) / meal.energy);
   const grams = [...shares];
   // The sum of squares is convex, so each meal in turn is set to its own best with the others held. With them held it
   // is a parabola in that meal's grams, whose lowest point, not below 0, is the best.
@@ -87,10 +106,10 @@ export function balance(meals: readonly PortionMeal[], targets: Partial<Readonly
     let moved = 0;
     for (const [at, meal] of sized.entries()) {
       const share = shares[at] ?? 0;
-      let slope = SHARE_WEIGHT / share;
-      let curve = SHARE_WEIGHT / (share * share);
+      let slope = weight / share;
+      let curve = weight / (share * share);
       for (const [index, code] of codes.entries()) {
-        const target = targets[code] ?? 0;
+        const target = (targets[code] ?? 0) * (1 - skipped);
         const own = (meal.per_gram[index] ?? 0) / target;
         const others = sized.reduce((total, other, place) => total + (place === at ? 0 : (other.per_gram[index] ?? 0) * (grams[place] ?? 0)), fixed[index] ?? 0);
         const miss = others / target - 1;

@@ -14,6 +14,7 @@ import type { FoodId, PersonId, RecipeId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { eachNutrient, roundedAll, roundedNumber } from "./calc/figures.ts";
 import { judge } from "./calc/judge.ts";
+import { lowered } from "./calc/portions.ts";
 import { addSpreads, EXACT, mergeAccuracy, recipeFigures, scaledValue, widthOf } from "./calc/recipe.ts";
 import type { Figures } from "./calc/recipe.ts";
 import { sum } from "./calc/sum.ts";
@@ -90,15 +91,20 @@ interface Gathered {
   readonly accuracy: DayTotals["accuracy"][];
   readonly estimated: Set<FoodId>;
   readonly ranged: Map<FoodId, Record<NutrientCode, number>>;
+  skipped: number;
 }
 
 const roundedRange = (range: ValueRange | null): ValueRange | null => (range === null ? null : { min: roundedNumber(range.min), avg: roundedNumber(range.avg), max: roundedNumber(range.max) });
 const roundedOrNull = (number: number | null): number | null => (number === null ? null : roundedNumber(number));
 
-function targetAmounts(targets: readonly Target[]): Partial<Record<TargetNutrient, number>> {
+/** A day's targets, lowered for what was skipped of it (F2a). */
+function targetAmounts(targets: readonly Target[], skipped: number): Partial<Record<TargetNutrient, number>> {
   const amounts: Partial<Record<TargetNutrient, number>> = {};
   for (const target of targets) {
-    amounts[target.code] = target.amount;
+    const amount = lowered(target.amount, skipped);
+    if (amount !== undefined) {
+      amounts[target.code] = amount;
+    }
   }
   return amounts;
 }
@@ -130,8 +136,9 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
       const people = new Map<PersonId, Gathered>();
       const days = asked.map((day): DayTotals => {
         const settings = stored.settings.get(day.person_id);
-        const person: Gathered = people.get(day.person_id) ?? { days: [], accuracy: [], estimated: new Set(), ranged: new Map() };
+        const person: Gathered = people.get(day.person_id) ?? { days: [], accuracy: [], estimated: new Set(), ranged: new Map(), skipped: 0 };
         people.set(day.person_id, person);
+        person.skipped += day.skipped_meals;
         const meals = day.meals.map((meal) => {
           const { figures, estimated } = valueOf(meal.served);
           if (estimated !== null) {
@@ -141,7 +148,7 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
           return { entry_id: meal.entry_id, accuracy: figures.accuracy, values: eachNutrient((code): NutrientValue => scaledValue(figures.values[code], meal.grams / 100)) };
         });
         const values = eachNutrient((code) => sum(meals.map((meal) => meal.values[code])));
-        const targets = targetAmounts(targetsOn(stored.targets.get(day.person_id) ?? [], day.date));
+        const targets = targetAmounts(targetsOn(stored.targets.get(day.person_id) ?? [], day.date), day.skipped_share);
         const marks: Partial<Record<TargetNutrient, Mark>> = {};
         for (const code of TARGET_NUTRIENTS) {
           const amount = targets[code];
@@ -163,7 +170,9 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
         return { person_id: day.person_id, date: day.date, values: roundedAll(values), marks, accuracy, causes };
       });
 
-      const weeks = [...people].map(([person_id, person]): WeekTotals => {
+      // A week is of the days with a meal: skipped meals alone make none.
+      const planned = [...people].filter(([, person]) => person.days.length > 0);
+      const weeks = planned.map(([person_id, person]): WeekTotals => {
         const percents = stored.settings.get(person_id) ?? { on_target_percent: DEFAULT_ON_TARGET_PERCENT, close_percent: DEFAULT_CLOSE_PERCENT };
         const of = (code: TargetNutrient) => weekNutrient(code, person.days, percents);
         const nutrients = { energy_kcal: of("energy_kcal"), protein: of("protein"), carbohydrate: of("carbohydrate"), fat: of("fat") };
@@ -184,6 +193,7 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
             .sort((a, b) => b.adds.energy_kcal - a.adds.energy_kcal || (a.food_id < b.food_id ? -1 : 1)),
           accuracy: mergeAccuracy(person.accuracy),
           estimated: [...person.estimated],
+          skipped_meals: person.skipped,
         };
       });
 

@@ -229,6 +229,9 @@ export const Served = z.discriminatedUnion("kind", [
 ]);
 export type Served = z.infer<typeof Served>;
 
+/** 0 to 1, where 1 is every meal of the day. */
+const skippedShare = z.number().min(0).max(1).default(0);
+
 /** F6: each person's meals on each day, with the grams (ml for a liquid food) they eat of each. */
 export const TotalsInput = z.object({
   days: z.array(
@@ -236,6 +239,10 @@ export const TotalsInput = z.object({
       person_id: PersonId,
       date: LocalDate,
       meals: z.array(z.object({ entry_id: PlanEntryId, served: Served, grams: z.number().positive() })),
+      /** F2a: how much of the day the person eats without logging it. It lowers every target by that much. */
+      skipped_share: skippedShare,
+      /** How many meals that is. */
+      skipped_meals: z.int().nonnegative().default(0),
     }),
   ),
 });
@@ -243,14 +250,17 @@ export type TotalsInput = z.input<typeof TotalsInput>;
 
 /**
  * F3: the days to size portions for, each with every meal the person eats on it. `fixed`: its grams stay, and count
- * against the targets. `grams` are those saved, 0 for a meal that never had any.
+ * against the targets. `grams` are those saved, 0 for a meal that never had any. `share` is the part of the day the
+ * person gives this meal (F3a), null when they have set no shares; a meal with share 0 keeps its grams.
  */
 export const AutoPortionsInput = z.object({
   days: z.array(
     z.object({
       person_id: PersonId,
       date: LocalDate,
-      meals: z.array(z.object({ entry_id: PlanEntryId, served: Served, grams: z.number().nonnegative(), fixed: z.boolean() })),
+      meals: z.array(z.object({ entry_id: PlanEntryId, served: Served, grams: z.number().nonnegative(), fixed: z.boolean(), share: z.number().min(0).max(1).nullable().default(null) })),
+      /** F2a: how much of the day the person eats without logging it. */
+      skipped_share: skippedShare,
     }),
   ),
 });
@@ -324,6 +334,8 @@ export const WeekTotals = z.object({
   accuracy: Accuracy,
   /** The dishes among the meals whose finished weight is estimated (F11). */
   estimated: z.array(FoodId),
+  /** F2a: the meals of these days that weren't logged; the targets are lowered for them. */
+  skipped_meals: z.int().nonnegative(),
 });
 export type WeekTotals = z.infer<typeof WeekTotals>;
 
