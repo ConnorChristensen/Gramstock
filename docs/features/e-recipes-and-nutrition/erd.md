@@ -179,7 +179,21 @@ A batch's nutrition per 100 g, saved when it's cooked (E4, D12), so leftovers ke
 
 The values are the recipe's at the start of the cook, **before stock is deducted**, since using up a package can change a category's range; they use the finished weight as the cook leaves it (E2). A batch cooked before nutrition was installed has no rows, and its leftovers take the recipe's live values.
 
-Plus what the values rest on, in `nutrition_cook` (`cook_id`, and `weight_estimated`, `has_generic`, `excluded_to_taste`, `assumed_density` and `missing` as in [`nutrition_snapshot_dish`](../f-week-planner/erd.md#nutrition_snapshot_dish)), and the batch's food-group grams per 100 g, in `nutrition_cook_group` (`cook_id`, `food_group_id`, `min`, `avg`, `max`; a category holding foods in and out of the group gives a range).
+Every batch cooked while nutrition is installed keeps them, whether or not anyone has nutrition on.
+
+### nutrition_cook
+What a batch's values rest on. It names foods by ID, not by name as [a saved day](../f-week-planner/erd.md#nutrition_snapshot_dish) does, since leftovers are still planned and balanced like anything else ([decision](../../decisions/nutrition-and-planning.md#2026-12-29-a-cooked-batch-names-the-foods-behind-its-values-by-id)).
+| Field | Type | Notes |
+|---|---|---|
+| cook_id | ref → recipes.cook | primary key |
+| weight_estimated | bool | F11: finished weight was the ingredient sum |
+| generic | json | F11: the categories that make it a range |
+| spreads | json | E1a, F11: for each of those in the recipe, how wide it makes each nutrient, per 100 g |
+| assumed_density | json | F11: ingredients counted with an assumed density (B8a) |
+| excluded_to_taste | json | F11: ingredients without an amount (E1c), left out of the values |
+| missing | json | E6: per nutrient, the foods with no value for it; empty when all is known |
+
+The batch's food-group grams per 100 g are in `nutrition_cook_group` (`cook_id`, `food_group_id`, `min`, `avg`, `max`; a category holding foods in and out of the group gives a range), empty until food groups are built.
 
 **Deleted when no longer needed,** so these rows don't pile up: at the day-end workflow, nutrition deletes a cook's rows once (1) stock has no live package from that cook (all eaten or binned) and (2) every plan day that ate from it has been saved (F10 copies the values into the day's snapshot). No new foods are created per cook: every batch of a recipe is the same output product; only these values are per cook.
 

@@ -7,7 +7,7 @@ import { CookId, FoodId, PersonId, PlanEntryId, RecipeId, RecipeTemplateId, Reci
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { Per100, TargetNutrient } from "./nutrients.ts";
 import { EnergyUnit, FoodValueSource, TargetKind } from "./records.ts";
-import { Accuracy, Mark, NutrientValue, NutrientValues, ValueRange } from "./values.ts";
+import { Accuracy, Mark, NutrientValue, NutrientValues, Spread, ValueRange } from "./values.ts";
 
 export const SettingsView = z.object({
   tracking: z.boolean(),
@@ -133,10 +133,6 @@ export type FoodNutrition = z.infer<typeof FoodNutrition>;
 export const GetRecipeNutritionInput = z.object({ recipe_id: RecipeId });
 export type GetRecipeNutritionInput = z.input<typeof GetRecipeNutritionInput>;
 
-/** How wide a range each nutrient gets from one cause, in the figures' own basis. A nutrient that isn't known adds nothing. */
-export const Spread = z.record(NutrientCode, z.number().nonnegative());
-export type Spread = z.infer<typeof Spread>;
-
 /** E1a: a generic ingredient, and what it adds to the recipe's range. */
 export const RangeShare = z.object({
   food_id: FoodId,
@@ -219,7 +215,7 @@ export type Gaps = z.infer<typeof Gaps>;
 export const Tracking = z.object({ person_ids: z.array(PersonId) });
 export type Tracking = z.infer<typeof Tracking>;
 
-/** What a meal serves. A cooked batch is valued from its recipe until its own values are kept (D12). */
+/** What a meal serves. A cooked batch is valued as it was cooked (D12), and from its recipe where nothing was kept of it. */
 export const Served = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("food"), food_id: FoodId }),
   z.object({ kind: z.literal("recipe"), recipe_id: RecipeId }),
@@ -228,6 +224,30 @@ export const Served = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("lines"), lines: z.array(z.object({ food_id: FoodId, amount: z.number().positive() })).min(1), finished_g: z.number().positive() }),
 ]);
 export type Served = z.infer<typeof Served>;
+
+/**
+ * E4, D12: what is kept of a cooked batch, per 100 g of finished dish: its recipe's figures at the start of the cook, and
+ * what they rest on. `spreads` is how much each generic food adds to a range.
+ */
+export const CookNutrition = z.object({
+  values: NutrientValues,
+  weight_estimated: z.boolean(),
+  generic: z.array(FoodId),
+  spreads: z.array(z.object({ food_id: FoodId, adds: Spread })),
+  assumed_density: z.array(FoodId),
+  to_taste: z.array(FoodId),
+});
+export type CookNutrition = z.infer<typeof CookNutrition>;
+
+/** `finished_weight_g` is the recipe's finished weight as the cook leaves it (E2); null while the cook doesn't set one. */
+export const PrepareCookInput = z.object({ recipe_id: RecipeId, finished_weight_g: z.number().positive().nullable().default(null) });
+export type PrepareCookInput = z.input<typeof PrepareCookInput>;
+
+export const SaveCookInput = z.object({ cook_id: CookId, nutrition: CookNutrition });
+export type SaveCookInput = z.input<typeof SaveCookInput>;
+
+export const RemoveCookInput = z.object({ cook_id: CookId });
+export type RemoveCookInput = z.input<typeof RemoveCookInput>;
 
 /** 0 to 1, where 1 is every meal of the day. */
 const skippedShare = z.number().min(0).max(1).default(0);

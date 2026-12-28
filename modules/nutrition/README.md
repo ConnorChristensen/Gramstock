@@ -15,16 +15,17 @@ Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-hou
 - **On or off** (A4): each person turns nutrition on for themselves. While it is off, every read or write of a figure for them is refused with `nutrition_off`. The household can ask who has it on.
 - **Energy unit** (L5): kcal or kJ per person; until one is chosen, the usual one of the household's country.
 - **Targets** (I1): each person's own kcal, protein, carbs and fat to aim for, from the household's today on, and how close counts for their marks (10 % and 20 % until changed). Someone with nutrition off sets none, and theirs aren't shown.
-- **Totals** (F6, F6a, F11): given each person's meals and grams, every nutrient's exact value per day, a mark against each target by the person's own percentages, and the week over its complete days, with what makes it a range and what it rests on. A cooked meal is valued from its recipe.
+- **Totals** (F6, F6a, F11): given each person's meals and grams, every nutrient's exact value per day, a mark against each target by the person's own percentages, and the week over its complete days, with what makes it a range and what it rests on. A cooked batch is valued as it was cooked.
 - **Automatic portions** (F3): for one person and day, the grams of the meals that aren't fixed, chosen together toward their targets and rounded to 10 g; or why the day can't be balanced, naming the meals and foods that lack a value. With meal shares (F3a) each meal keeps close to its share of the day.
 - **Skipped meals** (F2a): a day is given how much of it isn't logged, which lowers every target for portions, marks and the week.
 - **A food's values** (B3): per 100 g or ml of a product, saved as a whole, each with where it came from. A nutrient with no value is unknown, never 0. A dish and a category take none. For a food measured in grams, at most 100 g of a nutrient and 900 kcal.
 - **A category's range** (B5, B5a): for any food, its figures per 100 g or ml. A category's are, for each nutrient on its own, the lowest, highest and mean over the products inside it, at any depth and not archived, that have it: those in stock, or all of them when none in stock does or stock isn't installed; with none, unknown. A product measured the other way counts through its density (its own or its categories'), never the assumed one, and is left out and named without it. A dish inside one counts with its recipe's values.
 - **A recipe** (E4, E6): per 100 g of finished dish, through sub-recipes to any depth, each nutrient on its own, with what each generic ingredient adds to the range (E1a). One in a loop, unconverted or without ingredients says which.
 - **A template's bowl** (E12): a range over the foods each part could take today, per bowl times a multiplier: those in the house up to the part's maximum, and any it allows for what is short of its minimum.
+- **A cooked batch** (E4, D12): its values per 100 g as the recipe had them when the cook started, with what they rest on, kept by the cook's ID and deleted when the cook is undone. Its leftovers count with them; anywhere else the dish has its recipe's live values, and so does a batch with none saved.
 - **Data gaps** (B11): the products, not archived and not a dish, that lack a value, and which nutrients. Worked out on each read.
 - **Who may:** reading needs `nutrition:read`, writing `nutrition:write`. A person changes only their own settings.
-- **Events:** `nutrition.food_values.changed` (the food) and `nutrition.settings.changed` (the person), kept 30 days.
+- **Events:** `nutrition.food_values.changed` (the food), `nutrition.cook_values.changed` (the cook) and `nutrition.settings.changed` (the person), kept 30 days.
 
 ## Not built yet
-The USDA import and category estimates, saved values for cooked batches and past days, and food groups.
+The USDA import and category estimates, saved values for past days, deleting a cooked batch's values once its leftovers are gone, and food groups.

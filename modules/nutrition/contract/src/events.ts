@@ -2,10 +2,12 @@
 // Written with the change, in the same transaction (`nutrition_event`), and kept 30 days.
 import { z } from "zod";
 import { EventData, eventSchema } from "@gramstock/shared/events";
-import { FoodId, PersonId } from "@gramstock/shared/ids";
+import { CookId, FoodId, PersonId } from "@gramstock/shared/ids";
 
 export const NutritionEvent = z.discriminatedUnion("type", [
   eventSchema("nutrition", "nutrition.food_values.changed", FoodId, EventData),
+  /** A cooked batch's values were saved or deleted (D12, F8a). */
+  eventSchema("nutrition", "nutrition.cook_values.changed", CookId, EventData),
   /** Whether the person has nutrition on, their energy unit, targets or percentages. */
   eventSchema("nutrition", "nutrition.settings.changed", PersonId, EventData),
 ]);

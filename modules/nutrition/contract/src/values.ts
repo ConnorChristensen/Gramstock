@@ -22,6 +22,10 @@ export type NutrientValue = z.infer<typeof NutrientValue>;
 export const NutrientValues = z.record(NutrientCode, NutrientValue);
 export type NutrientValues = z.infer<typeof NutrientValues>;
 
+/** How wide a range each nutrient gets from one cause, in the figures' own basis. A nutrient that isn't known adds nothing. */
+export const Spread = z.record(NutrientCode, z.number().nonnegative());
+export type Spread = z.infer<typeof Spread>;
+
 /** What makes a figure less than exact (F11): the foods behind each cause. */
 export const Accuracy = z.object({
   weight_estimated: z.boolean(),

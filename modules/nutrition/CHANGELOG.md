@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.8.0: `prepareCook`, `saveCook` and `removeCook`, called in process by the cook workflow: a batch keeps the values it was cooked with (E4, D12). A meal of a cook with saved values is valued from them. Event `nutrition.cook_values.changed`; storage gains the cook's rows.
 - A template's bowl counts every food in the house for a part with no maximum (E12).
 - A template's bowl reads a part's rows and ticks, as recipes 0.19.0 stores them (E12).
 - A template's bowl counts the foods in the house up to each part's maximum, and any other the part allows for what is short of its minimum (E12).

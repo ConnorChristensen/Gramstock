@@ -4,7 +4,7 @@
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { NutritionEvent } from "./events.ts";
-import type { AutoPortions, AutoPortionsInput, FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import type { AutoPortions, AutoPortionsInput, CookNutrition, PrepareCookInput, RemoveCookInput, SaveCookInput, FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
 
 export interface Nutrition {
   /** A4, L5: the asking person's own settings. */
@@ -29,6 +29,17 @@ export interface Nutrition {
    * read. Not refused with `nutrition_off`, as the grams of an automatic portion are for everyone to see.
    */
   autoPortions(context: RequestContext, input: AutoPortionsInput): Promise<AutoPortions>;
+
+  /**
+   * E4: a batch's figures per 100 g of finished dish as they are now. Writes nothing. No HTTP route: the cook workflow
+   * asks before stock changes. Like \`saveCook\` and \`removeCook\`, not refused with \`nutrition_off\`: a batch keeps its
+   * figures for whoever has nutrition on later.
+   */
+  prepareCook(context: RequestContext, input: PrepareCookInput): Promise<CookNutrition>;
+  /** D12: keeps them for the cook, which keeps the first ones it was given. No HTTP route. */
+  saveCook(context: RequestContext, input: SaveCookInput): Promise<void>;
+  /** F8a: deletes them; nothing to delete is fine. No HTTP route. */
+  removeCook(context: RequestContext, input: RemoveCookInput): Promise<void>;
 
   /** B3: a food's own values. */
   getFoodValues(context: RequestContext, input: GetFoodValuesInput): Promise<FoodValues>;

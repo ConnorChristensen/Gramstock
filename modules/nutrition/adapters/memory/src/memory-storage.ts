@@ -2,14 +2,17 @@
 // Transactions run one at a time; one that throws changes nothing, since it works on a copy.
 import { StorageConflict, StorageNotFound } from "@gramstock/nutrition-contract/storage";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
-import type { FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
+import { CookRecord } from "@gramstock/nutrition-contract/records";
+import type { CookValueRecord, FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 
-/** Every table, a Map from the row's key to the row. Rows are flat (an event's data aside), so `{ ...row }` copies one. */
+/** Every table, a Map from the row's key to the row. Rows are flat (an event's data and a cook's lists aside), so `{ ...row }` copies one. */
 interface Tables {
   foods: Map<string, FoodRecord>;
   values: Map<string, FoodValueRecord>;
+  cooks: Map<string, CookRecord>;
+  cookValues: Map<string, CookValueRecord>;
   people: Map<string, PersonSettingsRecord>;
   targets: Map<string, TargetRecord>;
   events: Map<string, EventRecord>;
@@ -63,6 +66,40 @@ function transactionOver(tables: Tables): NutritionTransaction {
         }
       }),
 
+    getCook: (id) =>
+      Promise.resolve().then(() => {
+        const row = tables.cooks.get(id);
+        // Parsing copies the lists too.
+        return row === undefined ? null : CookRecord.parse(row);
+      }),
+    insertCook: (row) =>
+      done(() => {
+        if (tables.cooks.has(row.cook_id)) {
+          throw new StorageConflict("nutrition_cook");
+        }
+        tables.cooks.set(row.cook_id, CookRecord.parse(row));
+      }),
+    listCookValues: (cook) => Promise.resolve(sorted(tables.cookValues).filter((row) => row.cook_id === cook)),
+    insertCookValues: (rows) =>
+      done(() => {
+        for (const row of rows) {
+          const key = `${row.cook_id} ${row.nutrient_code}`;
+          if (tables.cookValues.has(key)) {
+            throw new StorageConflict("nutrition_cook_value");
+          }
+          tables.cookValues.set(key, { ...row });
+        }
+      }),
+    deleteCook: (id) =>
+      Promise.resolve().then(() => {
+        for (const [key, row] of tables.cookValues) {
+          if (row.cook_id === id) {
+            tables.cookValues.delete(key);
+          }
+        }
+        return tables.cooks.delete(id);
+      }),
+
     getPersonSettings: (person) => Promise.resolve(copyOrNull(tables.people.get(person))),
     listPersonSettings: () => Promise.resolve(sorted(tables.people)),
     putPersonSettings: (row) => done(() => void tables.people.set(row.person_id, { ...row })),
@@ -99,14 +136,14 @@ function transactionOver(tables: Tables): NutritionTransaction {
 
 /** A new, empty in-memory storage. */
 export function createMemoryStorage(): NutritionStorage {
-  let tables: Tables = { foods: new Map(), values: new Map(), people: new Map(), targets: new Map(), events: new Map() };
+  let tables: Tables = { foods: new Map(), values: new Map(), cooks: new Map(), cookValues: new Map(), people: new Map(), targets: new Map(), events: new Map() };
   // Transactions queue up, so two calls never interleave their reads and writes.
   let queue: Promise<unknown> = Promise.resolve();
 
   return {
     transaction<Result>(work: (tx: NutritionTransaction) => Promise<Result>): Promise<Result> {
       const run = async (): Promise<Result> => {
-        const working: Tables = { foods: copied(tables.foods), values: copied(tables.values), people: copied(tables.people), targets: copied(tables.targets), events: copied(tables.events) };
+        const working: Tables = { foods: copied(tables.foods), values: copied(tables.values), cooks: copied(tables.cooks), cookValues: copied(tables.cookValues), people: copied(tables.people), targets: copied(tables.targets), events: copied(tables.events) };
         const result = await work(transactionOver(working));
         tables = working; // only reached if `work` didn't throw
         return result;

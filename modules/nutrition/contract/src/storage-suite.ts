@@ -4,9 +4,9 @@
 // `create` must return an empty storage each time it is called. Failures throw `SuiteFailure`.
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { EventId, FoodId, newId, PersonId, TargetId } from "@gramstock/shared/ids";
+import { CookId, EventId, FoodId, newId, PersonId, TargetId } from "@gramstock/shared/ids";
 import { Per100, PerDay } from "./nutrients.ts";
-import type { FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
+import type { CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
 import { StorageConflict, StorageNotFound } from "./storage.ts";
 import type { NutritionStorage } from "./storage.ts";
 
@@ -105,6 +105,47 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
       await tx.setValues(mine.food_id, []);
       expectData(await tx.listValues(mine.food_id), [], "cleared");
       expectData(await tx.listValues(other.food_id), [value(other, "fat", 1)], "the other's stay");
+    });
+  });
+
+  add("a cook is inserted once with its values, and deleted with them", async (storage) => {
+    const [mine, other] = [newId(CookId), newId(CookId)];
+    const flour = newId(FoodId);
+    const cook = (cook_id: CookRecord["cook_id"]): CookRecord => ({
+      cook_id,
+      weight_estimated: true,
+      generic: [flour],
+      spreads: [{ food_id: flour, adds: { energy_kcal: 12.5, protein: 0, carbohydrate: 0, fat: 0, fibre: 0, sugars: 0, saturated_fat: 0, salt: 0 } }],
+      assumed_density: [],
+      excluded_to_taste: [],
+      missing: { salt: [flour] },
+      ...stamps,
+    });
+    const cookValue = (cook_id: CookRecord["cook_id"], nutrient_code: CookValueRecord["nutrient_code"], partial: boolean): CookValueRecord => ({
+      cook_id,
+      nutrient_code,
+      min: Per100.parse(0),
+      avg: Per100.parse(500),
+      max: Per100.parse(1000),
+      partial,
+      ...stamps,
+    });
+    await storage.transaction(async (tx) => {
+      expectData(await tx.getCook(mine), null, "none yet");
+      await tx.insertCook(cook(mine));
+      await tx.insertCook(cook(other));
+      await tx.insertCookValues([cookValue(mine, "protein", false), cookValue(mine, "energy_kcal", true)]);
+      await tx.insertCookValues([cookValue(other, "fat", false)]);
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.insertCook(cook(mine))), StorageConflict, "twice");
+    await storage.transaction(async (tx) => {
+      expectData(await tx.getCook(mine), cook(mine), "as inserted");
+      expectData(await tx.listCookValues(mine), [cookValue(mine, "energy_kcal", true), cookValue(mine, "protein", false)], "by nutrient");
+      check(await tx.deleteCook(mine), "deleted");
+      check(!(await tx.deleteCook(mine)), "gone already");
+      expectData(await tx.getCook(mine), null, "no row");
+      expectData(await tx.listCookValues(mine), [], "no values");
+      expectData(await tx.listCookValues(other), [cookValue(other, "fat", false)], "the other's stay");
     });
   });
 

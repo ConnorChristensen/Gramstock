@@ -2,9 +2,10 @@
 // row has created_at / updated_at (ERD rule 6.4). A nutrient that is unknown has no value row, never a 0 (E6).
 import { z } from "zod";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { FoodId, PersonId, TargetId } from "@gramstock/shared/ids";
+import { CookId, FoodId, PersonId, TargetId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { Per100, PerDay } from "./nutrients.ts";
+import { Spread } from "./values.ts";
 
 /** Where a value came from. */
 export const FoodValueSource = z.enum(["open_food_facts", "usda_fdc", "label", "manual"]);
@@ -28,6 +29,37 @@ export const FoodValueRecord = z.object({
   updated_at: Timestamp,
 });
 export type FoodValueRecord = z.infer<typeof FoodValueRecord>;
+
+/**
+ * nutrition_cook: what a cooked batch's values rest on (E4, D12). \`missing\` names, per nutrient, the foods with no value
+ * for it.
+ */
+export const CookRecord = z.object({
+  cook_id: CookId,
+  weight_estimated: z.boolean(),
+  generic: z.array(FoodId),
+  spreads: z.array(z.object({ food_id: FoodId, adds: Spread })),
+  assumed_density: z.array(FoodId),
+  excluded_to_taste: z.array(FoodId),
+  missing: z.partialRecord(NutrientCode, z.array(FoodId).min(1)),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type CookRecord = z.infer<typeof CookRecord>;
+
+/** nutrition_cook_value: per 100 g of the finished dish. No row for a nutrient of which nothing is known. */
+export const CookValueRecord = z.object({
+  cook_id: CookId,
+  nutrient_code: NutrientCode,
+  min: Per100,
+  avg: Per100,
+  max: Per100,
+  /** The known part only. */
+  partial: z.boolean(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type CookValueRecord = z.infer<typeof CookValueRecord>;
 
 /** How close to a target counts as on it and as close, in whole percent, until a person changes them (I1). */
 export const DEFAULT_ON_TARGET_PERCENT = 10;

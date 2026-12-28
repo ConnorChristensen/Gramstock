@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock nutrition",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "servers": [
     {
@@ -5741,6 +5741,50 @@
                           },
                           "type": {
                             "const": "nutrition.food_values.changed"
+                          },
+                          "subject": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "time": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "data": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "specversion",
+                          "id",
+                          "source",
+                          "type",
+                          "subject",
+                          "time",
+                          "data"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "specversion": {
+                            "const": "1.0"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "source": {
+                            "const": "nutrition"
+                          },
+                          "type": {
+                            "const": "nutrition.cook_values.changed"
                           },
                           "subject": {
                             "type": "string",

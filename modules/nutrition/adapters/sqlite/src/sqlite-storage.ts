@@ -6,13 +6,13 @@
 import { asc, eq, gt, lt, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
+import { CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/nutrition-contract/storage";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { nutritionEvent, nutritionFood, nutritionFoodValue, nutritionPersonSettings, nutritionTarget } from "./schema.ts";
+import { nutritionCook, nutritionCookGroup, nutritionCookValue, nutritionEvent, nutritionFood, nutritionFoodValue, nutritionPersonSettings, nutritionTarget } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -20,6 +20,23 @@ export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
 export interface SqliteStorageOptions {
   /** Makes transactions wait for each other. Give every adapter that shares this connection the same one. */
   readonly serialize?: Serializer;
+}
+
+/** The columns of a cook that hold JSON. */
+const CookRow = z.object({ generic: z.string(), spreads: z.string(), assumed_density: z.string(), excluded_to_taste: z.string(), missing: z.string() }).loose();
+
+const fromJson = (text: string): unknown => JSON.parse(text);
+
+function cookOf(stored: unknown): CookRecord {
+  const row = CookRow.parse(stored);
+  return CookRecord.parse({
+    ...row,
+    generic: fromJson(row.generic),
+    spreads: fromJson(row.spreads),
+    assumed_density: fromJson(row.assumed_density),
+    excluded_to_taste: fromJson(row.excluded_to_taste),
+    missing: fromJson(row.missing),
+  });
 }
 
 const ForeignKeysPragma = z.array(z.object({ foreign_keys: z.number() }));
@@ -61,6 +78,44 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         if (rows.length > 0) {
           db.insert(nutritionFoodValue).values([...rows]).run();
         }
+      }),
+
+    getCook: (id) =>
+      run(() => {
+        const row = db.select().from(nutritionCook).where(eq(nutritionCook.cook_id, id)).get();
+        return row === undefined ? null : cookOf(row);
+      }),
+    insertCook: (row) =>
+      write(
+        () =>
+          db
+            .insert(nutritionCook)
+            .values({
+              ...row,
+              generic: JSON.stringify(row.generic),
+              spreads: JSON.stringify(row.spreads),
+              assumed_density: JSON.stringify(row.assumed_density),
+              excluded_to_taste: JSON.stringify(row.excluded_to_taste),
+              missing: JSON.stringify(row.missing),
+            })
+            .onConflictDoNothing()
+            .returning()
+            .all(),
+        () => new StorageConflict("nutrition_cook"),
+      ),
+    listCookValues: (cook) =>
+      run(() => db.select().from(nutritionCookValue).where(eq(nutritionCookValue.cook_id, cook)).orderBy(asc(nutritionCookValue.nutrient_code)).all().map((row) => CookValueRecord.parse(row))),
+    insertCookValues: (rows) =>
+      run(() => {
+        if (rows.length > 0) {
+          db.insert(nutritionCookValue).values([...rows]).run();
+        }
+      }),
+    deleteCook: (id) =>
+      run(() => {
+        db.delete(nutritionCookValue).where(eq(nutritionCookValue.cook_id, id)).run();
+        db.delete(nutritionCookGroup).where(eq(nutritionCookGroup.cook_id, id)).run();
+        return db.delete(nutritionCook).where(eq(nutritionCook.cook_id, id)).returning().all().length > 0;
       }),
 
     getPersonSettings: (person) =>

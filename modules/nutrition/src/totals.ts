@@ -20,6 +20,7 @@ import type { Figures } from "./calc/recipe.ts";
 import { sum } from "./calc/sum.ts";
 import { mixOf, perDay, weekNutrient } from "./calc/week.ts";
 import type { WeekDayValues } from "./calc/week.ts";
+import { savedFigures } from "./cooks.ts";
 import { viaRecipes } from "./recipes-access.ts";
 import { requireTracking, usualEnergyUnit } from "./settings.ts";
 import { fail, parseInput, requirePermission } from "./support.ts";
@@ -52,6 +53,8 @@ export async function valueMeals(deps: TreeDependencies, context: RequestContext
     }
     views.set(item.recipe_id, await viaRecipes(() => recipes.getRecipe(context, { id: item.recipe_id })));
   }
+  // D12: a batch counts as it was cooked, where that was kept.
+  const cooked = await savedFigures(deps.storage, served.flatMap((item) => (item.kind === "cook" ? [item.cook_id] : [])));
   // A deleted recipe still says what it held: what was cooked from it is still eaten.
   const lines = new Map([...views].map(([id, view]) => [id, linesOf({ ...view, recipe: { ...view.recipe, archived_at: null } })]));
   const loose = served.flatMap((item) => (item.kind === "lines" ? item.lines : []));
@@ -81,7 +84,12 @@ export async function valueMeals(deps: TreeDependencies, context: RequestContext
       const figures = recipeFigures(item.lines.map((line) => ({ amount: line.amount, figures: tree.figures(line.food_id) })), item.finished_g, true);
       return { figures, estimated: null };
     }
-    return byRecipe.get(item.recipe_id) ?? fail({ code: "recipe_not_found", recipe_id: item.recipe_id });
+    const live = byRecipe.get(item.recipe_id) ?? fail({ code: "recipe_not_found", recipe_id: item.recipe_id });
+    const saved = item.kind === "cook" ? cooked.get(item.cook_id) : undefined;
+    if (saved === undefined) {
+      return live;
+    }
+    return { figures: saved, estimated: saved.accuracy.weight_estimated ? (views.get(item.recipe_id)?.recipe.output_food_id ?? null) : null };
   };
 }
 

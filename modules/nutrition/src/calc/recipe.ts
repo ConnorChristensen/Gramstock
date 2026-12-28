@@ -1,8 +1,7 @@
 // A recipe's figures per 100 g of finished dish (E4), each nutrient on its own (E6): the sum over its lines of each
 // food's value per 100 × amount ÷ finished weight. A sub-recipe's dish is a line like any other, its figures worked
 // out first. What a generic ingredient adds to the range is followed up through every level (E1a).
-import type { Spread } from "@gramstock/nutrition-contract/inputs";
-import type { Accuracy, NutrientValue, NutrientValues } from "@gramstock/nutrition-contract/values";
+import type { Accuracy, NutrientValue, NutrientValues, Spread } from "@gramstock/nutrition-contract/values";
 import type { FoodId } from "@gramstock/shared/ids";
 import { eachNutrient } from "./figures.ts";
 import { sum } from "./sum.ts";

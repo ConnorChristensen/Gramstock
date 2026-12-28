@@ -6,8 +6,8 @@
 // their key (values by nutrient code).
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { EventId, FoodId, PersonId } from "@gramstock/shared/ids";
-import type { FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
+import type { CookId, EventId, FoodId, PersonId } from "@gramstock/shared/ids";
+import type { CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
 
 /** An insert would duplicate a key. */
 export class StorageConflict extends Error {
@@ -38,6 +38,15 @@ export interface NutritionTransaction {
   listValues(food: FoodId): Promise<FoodValueRecord[]>;
   /** Replaces the food's values with these. */
   setValues(food: FoodId, rows: readonly FoodValueRecord[]): Promise<void>;
+
+  getCook(id: CookId): Promise<CookRecord | null>;
+  insertCook(row: CookRecord): Promise<void>;
+  /** The values of a cook that has its row. */
+  listCookValues(cook: CookId): Promise<CookValueRecord[]>;
+  /** Adds values to a cook that has its row and none yet. */
+  insertCookValues(rows: readonly CookValueRecord[]): Promise<void>;
+  /** Deletes the cook's row with its values and food groups, and says whether there was one. */
+  deleteCook(id: CookId): Promise<boolean>;
 
   getPersonSettings(person: PersonId): Promise<PersonSettingsRecord | null>;
   listPersonSettings(): Promise<PersonSettingsRecord[]>;

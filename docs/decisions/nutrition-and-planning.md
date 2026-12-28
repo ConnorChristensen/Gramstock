@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-29: A cooked batch names the foods behind its values by ID
+- **Decision:** what is kept with a cooked batch names the foods that lack a value or make it a range by their ID, and keeps how wide each generic ingredient makes each nutrient.
+- **Alternatives:** keep their names and a yes or no for "has a generic ingredient", as a saved day does.
+- **Why:** leftovers are planned like any meal. Their badges name the food that lacks a value and the week says which generic food makes it a range, the same as for a recipe not yet cooked. A renamed food is shown by its new name. A saved day keeps names because it is history, shown as it was.
+- **Given up:** a few more columns, and a food deleted since is named only as long as the catalog still knows its ID.
+- **Affects:** D12, E4, E6, F11; `nutrition_cook`.
+
 ## 2026-12-28: Choices made while building meal shares and skipping, not yet confirmed
 - **Shares are followed closely, not exactly:** a meal may move by a few percent of the day to fit protein, carbs and fat.
 - **With no shares set,** portions are as without them, and a skip counts as an equal part of the day.

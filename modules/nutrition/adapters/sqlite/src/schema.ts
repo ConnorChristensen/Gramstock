@@ -26,6 +26,55 @@ export const nutritionFoodValue = sqliteTable(
   (table) => [primaryKey({ columns: [table.food_id, table.nutrient_code] })],
 );
 
+/** What a cooked batch's values rest on; the lists are JSON. */
+export const nutritionCook = sqliteTable("nutrition_cook", {
+  /** A cook of recipes: no foreign key across modules. */
+  cook_id: text("cook_id").primaryKey(),
+  weight_estimated: integer("weight_estimated", { mode: "boolean" }).notNull(),
+  generic: text("generic").notNull(),
+  spreads: text("spreads").notNull(),
+  assumed_density: text("assumed_density").notNull(),
+  excluded_to_taste: text("excluded_to_taste").notNull(),
+  missing: text("missing").notNull(),
+  created_at: text("created_at").notNull(),
+  updated_at: text("updated_at").notNull(),
+});
+
+/** Per 100 g of the finished dish, in whole thousandths. */
+export const nutritionCookValue = sqliteTable(
+  "nutrition_cook_value",
+  {
+    cook_id: text("cook_id")
+      .notNull()
+      .references(() => nutritionCook.cook_id),
+    nutrient_code: text("nutrient_code").notNull(),
+    min: integer("min", { mode: "number" }).notNull(),
+    avg: integer("avg", { mode: "number" }).notNull(),
+    max: integer("max", { mode: "number" }).notNull(),
+    partial: integer("partial", { mode: "boolean" }).notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.cook_id, table.nutrient_code] })],
+);
+
+/** A batch's grams of each food group per 100 g. Empty until food groups are built. */
+export const nutritionCookGroup = sqliteTable(
+  "nutrition_cook_group",
+  {
+    cook_id: text("cook_id")
+      .notNull()
+      .references(() => nutritionCook.cook_id),
+    food_group_id: text("food_group_id").notNull(),
+    min: integer("min", { mode: "number" }).notNull(),
+    avg: integer("avg", { mode: "number" }).notNull(),
+    max: integer("max", { mode: "number" }).notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.cook_id, table.food_group_id] })],
+);
+
 export const nutritionPersonSettings = sqliteTable("nutrition_person_settings", {
   person_id: text("person_id").primaryKey(),
   tracking: integer("tracking", { mode: "boolean" }).notNull(),
