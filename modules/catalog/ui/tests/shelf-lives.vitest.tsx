@@ -115,7 +115,7 @@ test("deleting one that products use waits for what they use instead", async () 
   expect(yes).toHaveProperty("disabled", true);
   await user.click(screen.getByRole("radio", { name: "Another shelf life" }));
   expect(yes).toHaveProperty("disabled", true);
-  await user.click(screen.getByRole("button", { name: "Choose a shelf life" }));
+  await user.click(screen.getByRole("combobox", { name: "Shelf life" }));
   await user.click(screen.getByRole("option", { name: /Test Milk/ }));
   await user.click(yes);
   expect(await screen.findByText("Test Tins is deleted. 1 product now uses Test Milk.")).toBeTruthy();

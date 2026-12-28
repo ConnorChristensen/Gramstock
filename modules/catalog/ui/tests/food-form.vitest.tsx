@@ -292,7 +292,7 @@ test("a shelf life is picked from the household's, and Save waits for the choice
   await user.type(screen.getByLabelText(/^Package size/), "400");
   await user.click(screen.getByRole("radio", { name: "Use a shelf life" }));
   expect(screen.getByRole("button", { name: "Save food" })).toHaveProperty("disabled", true);
-  await user.click(screen.getByRole("button", { name: "Choose a shelf life" }));
+  await user.click(screen.getByRole("combobox", { name: "Shelf life" }));
   await user.click(await screen.findByRole("option", { name: /Test Canned goods/ }));
   await pressSave(user);
   expect(await screen.findByText("Test Beans was saved.")).toBeTruthy();
@@ -847,7 +847,7 @@ test("C2a: a new product starts with what products with like Open Food Facts cat
   showFromBarcode(host.api, "en", () => Promise.resolve(SUGGESTION));
   expect(await screen.findByText("Like Test Milk 1 L.")).toBeTruthy();
   expect(screen.getByRole("radio", { name: "Use a shelf life" })).toHaveProperty("checked", true);
-  expect(screen.getByRole("button", { name: "Shelf life: Test Canned goods" })).toBeTruthy();
+  expect(screen.getByRole("combobox", { name: "Shelf life" })).toHaveProperty("value", "Test Canned goods");
   await pressSave(user);
   await waitFor(() => { expect(host.calls.find((call) => call.path === "setFoodShelfLife")?.input["pick"]).toEqual({ kind: "shelf_life", shelf_life_id: CANNED }); });
 });
@@ -865,4 +865,20 @@ test("C2a: a category put on the form suggests what most of it uses, until the p
   await user.click(screen.getByRole("radio", { name: "Ask for a date each time" }));
   expect(screen.queryByText("Most of Test Dairy uses this.")).toBeNull();
   expect(screen.getByRole("radio", { name: "Ask for a date each time" })).toHaveProperty("checked", true);
+});
+
+test("C2: a shelf life is found by typing part of its name", async () => {
+  const user = userEvent.setup();
+  const fresh = { ...CANNED_ROW, id: "01900000-0000-7000-8000-000000000022", name: "Test Fresh" };
+  const host = fakeHost({ shelfLives: [CANNED_ROW, fresh] });
+  show(host.api, "en");
+  await user.click(await screen.findByRole("radio", { name: "Use a shelf life" }));
+  const box = screen.getByRole("combobox", { name: "Shelf life" });
+  await user.type(box, "fre");
+  expect(screen.getAllByRole("option")).toHaveLength(1);
+  await user.keyboard("{Enter}");
+  expect(box).toHaveProperty("value", "Test Fresh");
+  await user.clear(box);
+  await user.type(box, "zzz");
+  expect(screen.getByText("No shelf life has that name.")).toBeTruthy();
 });

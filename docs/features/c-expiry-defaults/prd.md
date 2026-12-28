@@ -18,7 +18,7 @@ Every product has a **date type**: **best before** (quality: past it the package
 **A shelf life has a name and holds everything about how a food keeps** ([decision](../../decisions/stock.md#2026-12-28-a-product-picks-one-named-shelf-life)): the date type (C1); how long it lasts **sealed**, **opened**, **frozen** and **after thawing**; and whether the food is usually stored frozen (e.g. frozen peas). Each length is in days, months or years, and is shown as it was typed ([decision](../../decisions/stock.md#2026-12-28-a-shelf-lifes-lengths-keep-the-unit-they-were-typed-in)). One that doesn't expire has no lengths, and any other has at least one. **No two can share a name,** ignoring case and extra spaces, **or have the same values** ([decision](../../decisions/stock.md#2026-12-28-never-expires-is-a-shelf-life-too-and-no-two-are-the-same)).
 
 **Each product picks one of these,** on its form:
-- **a shelf life** the household has made, from a list that shows each one's values under its name;
+- **a shelf life** the household has made, from a list searched by typing its name, which shows each one's values under it;
 - **ask for the date each time,** with best before or use by. Opening, freezing or thawing then leaves the date as it is;
 - **values of its own:** the same as a shelf life's, without a name and for this product only. They can be given a name there, which makes them a shelf life for others to use. If a shelf life already has these values, the form offers that one instead.
 

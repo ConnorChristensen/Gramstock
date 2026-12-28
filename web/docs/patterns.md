@@ -32,6 +32,8 @@ A box for the digits as printed, in the household's order, with separators allow
 ## Shelf life
 **Settled** ([C2 to C2b](../../docs/features/c-expiry-defaults/prd.md#c2-a-product-picks-its-shelf-life)): the [list and its editor](<design/Desktop/Shelf lives, with the editor.png>), [deleting one](<design/Desktop/Delete a shelf life that products use.png>) and the [field on a product's form](<design/Desktop/Food form, product from an unknown barcode.png>). Two things differ from the designs: [31 and 32](README.md#where-the-food-forms-designs-disagree-with-the-requirements).
 
+A product picks a shelf life in a select searched by typing its name, with each one's values under it, and so does deleting one that is in use. The designs show a plain list.
+
 The editor is a panel beside the list, and a modal on a phone, as other [details](#details-beside-or-over-the-list). The same boxes stand on a product's form for values of its own.
 
 ## Estimated dates

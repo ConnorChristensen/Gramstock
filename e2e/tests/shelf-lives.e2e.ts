@@ -26,7 +26,7 @@ test("a shelf life made on its page can be picked on a product's form (C2)", asy
 
   await page.goto(`/foods/${product}`);
   await page.getByRole("radio", { name: t("life_mode_type") }).check();
-  await page.getByRole("button", { name: t("life_choose") }).click();
+  await page.getByRole("combobox", { name: t("life_legend") }).fill(cans);
   await page.getByRole("option", { name: new RegExp(cans, "u") }).click();
   await page.getByRole("button", { name: t("save_edit") }).click();
   await expect(page.getByRole("button", { name: t("saved_button") })).toBeVisible();

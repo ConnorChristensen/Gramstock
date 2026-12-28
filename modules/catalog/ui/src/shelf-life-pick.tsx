@@ -2,9 +2,9 @@
 // be named there to become a shelf life for others. A named one is saved at once, being its own thing.
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
+import { SearchSelect } from "@gramstock/ui/components/search-select";
 import { newId, ShelfLifeId } from "@gramstock/shared/ids";
 import type { ShelfLifeListItem } from "@gramstock/stock-contract/inputs";
 import type { CatalogApi } from "./api.tsx";
@@ -68,52 +68,23 @@ export function ShelfLifePick(props: {
   );
 }
 
-/** The shelf lives, each with its values under its name. */
+/** The shelf lives, searched by name, each with its values under it. */
 export function ShelfLifePicker(props: { t: CatalogMessages; rows: readonly ShelfLifeListItem[]; chosen: PickDraft["typeId"]; onChoose: (id: ShelfLifeId) => void }) {
-  const { t } = props;
-  const [open, setOpen] = useState(false);
-  const current = props.rows.find((row) => row.id === props.chosen);
+  const { t, rows } = props;
   return (
-    <div
-      className="flex flex-col gap-1"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && open) {
-          event.stopPropagation();
-          setOpen(false);
+    <SearchSelect
+      label={t("life_legend")}
+      placeholder={t("life_choose")}
+      empty={t(rows.length === 0 ? "life_list_empty" : "life_list_no_match")}
+      choices={rows.map((row) => ({ value: row.id, label: row.name ?? "", detail: describeShelfLife(t, row) }))}
+      chosen={props.chosen === "" ? null : props.chosen}
+      choose={(value) => {
+        const row = rows.find((each) => each.id === value);
+        if (row !== undefined) {
+          props.onChoose(row.id);
         }
       }}
-    >
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={current === undefined ? t("life_choose") : t("life_chosen", { name: current.name ?? "" })}
-        className="flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-start"
-        onClick={() => { setOpen(!open); }}
-      >
-        {current === undefined ? <span>{t("life_choose")}</span> : <Described t={t} row={current} />}
-        <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
-      </button>
-      {open ? (
-        <div role="listbox" aria-label={t("life_list")} className="flex max-h-64 flex-col overflow-y-auto rounded-lg border">
-          {props.rows.length === 0 ? <p className="p-3 text-muted-foreground">{t("life_list_empty")}</p> : null}
-          {props.rows.map((row) => (
-            <button key={row.id} type="button" role="option" aria-selected={row.id === props.chosen} className="px-3 py-2 text-start hover:bg-muted aria-selected:bg-muted" onClick={() => { props.onChoose(row.id); setOpen(false); }}>
-              <Described t={t} row={row} />
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function Described(props: { t: CatalogMessages; row: ShelfLifeListItem }) {
-  return (
-    <span className="flex flex-col">
-      <span className="font-medium">{props.row.name}</span>
-      <span className="text-muted-foreground">{describeShelfLife(props.t, props.row)}</span>
-    </span>
+    />
   );
 }
 

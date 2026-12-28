@@ -7,6 +7,7 @@ import type { SlotRecord } from "@gramstock/planner-contract/records";
 import type { UsualPortionWire } from "@gramstock/planner-contract/wire";
 import { LocalDate } from "@gramstock/shared/dates";
 import { FoodId, newId, PlanDishId, PlanEntryId, RecipeId, RecipeTemplateId, type MealSlotId } from "@gramstock/shared/ids";
+import { SearchSelect, type Choice } from "@gramstock/ui/components/search-select";
 import { Button } from "@gramstock/ui/components/button";
 import { DialogFooter, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
 import { Input } from "@gramstock/ui/components/input";
@@ -22,7 +23,6 @@ import { MakeAbout, makeOf } from "./make-about.tsx";
 import type { PlannerMessages } from "./messages.ts";
 import { Panel } from "./panel.tsx";
 import { Eaters, Portions, portionsToSend, typedTotal, type PortionRows } from "./portions.tsx";
-import { SearchSelect, type Choice } from "./search-select.tsx";
 
 type Kind = "recipe" | "leftovers" | "food";
 
