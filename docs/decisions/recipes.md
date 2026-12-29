@@ -4,6 +4,27 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-29: What was used decides a batch's nutrition
+- **Decision:** logging a cook says what was used, filled in from the recipe: amounts and products can be changed, a food swapped or left out, and others added. It asks which product only where more than one in stock fits a category ingredient; with one, it is filled in. What was used is what is taken from stock and what the nutrition of that batch and its leftovers is worked out from. The recipe and its figures never change.
+- **Alternatives:** never ask and let stock pick; let what was used change stock only, and keep the recipe's figures for the batch; save a swap back into the recipe.
+- **Why:** the person knows what went in at the moment of cooking, and history built from it is exact where the recipe could only give a range. Asking only where the answer isn't already known keeps it to a tap or two. A recipe is what is meant to be made, not what happened once.
+- **Given up:** a question on a cook where two kinds of something are in the house; two batches of one recipe can have different figures, and the recipe's own says neither.
+- **Affects:** D7, E1b, E4, F8, F15, `nutrition_cook_value`.
+
+## 2026-12-29: Logging a meal is one page, and stock changes when it is saved
+- **Decision:** one page, Log a meal, is both the cook confirmation and the way to log a meal that wasn't planned. It takes from stock when saved, also for a meal not yet eaten. A batch nobody ate is cooked and kept as leftovers without a new meal on the plan; a planned meal stays, marked cooked. The finished-weight tick stays under "How much was made", and food past its date is asked about before the page opens (D7a).
+- **Alternatives:** a confirmation on the recipe and a separate logging form; deducting a logged meal only when it is later marked cooked; a meal on the plan that nobody eats.
+- **Why:** both say the same things about the same event, and two screens would drift apart. A meal is logged once it has been made, so waiting to deduct would leave stock wrong. A meal nobody eats counts for nobody.
+- **Given up:** a day can't be set up at its start by logging it; that is planning (F1). Food cooked ahead shows on the day's plan only if someone ate some.
+- **Affects:** F8, F15, D7a.
+
+## 2026-12-29: A recipe is scaled by a multiplier
+- **Decision:** a recipe's page scales by a multiplier of its amounts, with what that makes beside it, not by a target weight. The buttons go by whole numbers and never below 1; any number above 0 can be typed. It is the same on a recipe with no cooking, whose amounts stay grams.
+- **Alternatives:** a box for the target weight; the box for cooked recipes and a multiplier of 1x to 6x for the rest; portions on a recipe with no cooking.
+- **Why:** "double it" is how cooking is scaled, and one control for every recipe is one thing to learn. A template's page scales the same way. Portions would be the only thing in the app not in grams.
+- **Given up:** "make 2 kg" takes working out, or typing 1.33.
+- **Affects:** E7, E11, F8.
+
 ## 2026-12-28: A recipe and a template have one type, chosen when saved
 - **Decision:** every recipe and template has one **type**: Main, Side, Snack or Ingredient. Both editors require it on a save. A pasted recipe starts with none, as does one saved before types; it gets one the next time it is saved in an editor, and until then the list shows "No type" and only "All types" holds it. The recipe made for one meal from a template has none, as it isn't listed. The list filters by type beside "Cookable now", and each filter's counts are of what the other one shows. A type replaces the main/side tag; the meal slot tag stays.
 - **Alternatives:** (1) keep a main/side tag beside the type. (2) Ask for the type on the paste screen. (3) Give pasted and stored recipes Main until changed. (4) Leave the type optional.
@@ -194,7 +215,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** a recipe on a web page is copied by hand, in two parts. A pasted recipe can't be cooked in a hurry without converting it. Plans made before then rest on suggestions, which 1 g/ml can put well off for flour or syrup.
 - **Affects:** B7, B8, B8a, E9, E9a, E11, J5, `recipes_recipe`, `recipes_step`, `recipes_ingredient`.
 
-## 2026-12-24: Portions on a "no cooking" recipe are only a multiplier
+## 2026-12-24: Portions on a "no cooking" recipe are only a multiplier (superseded by [a multiplier on every recipe](#2026-12-29-a-recipe-is-scaled-by-a-multiplier))
 - **Decision:** a recipe with no cooking may be scaled 1x to 6x, which multiplies its amounts. Nothing is stored, calculated or eaten in portions.
 - **Alternatives:** as designed: a number of portions on the recipe, with nutrition per portion and portions counted when it is made and eaten.
 - **Why:** it keeps "no servings" (below) without exceptions, while making three sandwiches stays one tap.
@@ -436,7 +457,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 - **Given up:** if a batch is scaled, or water isn't weighed, nutrition per gram can be off by roughly the weight difference (a 10% heavier batch means about 10% less per gram) until the user re-weighs.
 - **Affects:** E2, E7.
 
-## 2026-12-19: The app never asks which product a generic ingredient used
+## 2026-12-19: The app never asks which product a generic ingredient used (superseded by [what was used decides](#2026-12-29-what-was-used-decides-a-batchs-nutrition))
 - **Decision:** for a category ingredient ("Chocolate"), the app never asks which product to use and never prompts the user to make a recipe more specific, in the recipe or when cooking. Stock deductions pick products automatically (opened first, then soonest-dated). Cooking never changes a recipe's nutrition.
 - **Alternatives:** ask at cooking time; switch a cooked meal to the exact products deducted; suggest narrowing when a range straddles a target.
 - **Why:** the user decides how strictly to write a recipe and how closely to follow it. Asking would be nagging, which goes against "accuracy is the user's choice".

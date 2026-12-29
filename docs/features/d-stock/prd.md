@@ -40,7 +40,7 @@ A product's stock = the sum of its packages' remaining amounts, shown in g/ml (e
 ### D7. Automatic deductions
 **M** · For: [Organiser]
 
-Cooking (F8) subtracts amounts, taking from opened packages first, then the soonest-dated, and moving on to the next package when one runs out. A sealed package that is left with some in it is **opened** (D5). Frozen packages are skipped unless no other stock in date is left. For a **category** ingredient, the same order applies across all packages of every product inside it. The app picks the products itself and **never asks which one was used**; they are listed with the other deductions (F8). Packages past their date come last, and only with the person's yes (D7a). Which product was used changes stock only, not the meal's nutrition (E1b).
+Cooking (F8) subtracts amounts, taking from opened packages first, then the soonest-dated, and moving on to the next package when one runs out. A sealed package that is left with some in it is **opened** (D5). Frozen packages are skipped unless no other stock in date is left. For a **category** ingredient, the same order applies across all packages of every product inside it. The app picks the packages itself. Where more than one product in stock fits a category, logging the cook asks which was used (F8), and the deductions come from that product's packages. Packages past their date come last, and only with the person's yes (D7a).
 
 ### D7a. Ask before using food past its date
 **M** · For: [Organiser], [Member]

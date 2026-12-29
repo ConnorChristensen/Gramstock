@@ -64,7 +64,14 @@ Guideline flags per person **for the week**, from the built-in guideline (I2) (s
 ### F8. Mark an entry cooked
 **M** · For: [Organiser], [Member]
 
-Confirm the ingredient deductions (adjustable, e.g. "used 100 g of eggs, not 150 g"), which are taken from stock (D7). Packages past their date are taken only if the person said yes before cooking (D7a). Optional ingredients are deducted too, and one that isn't in stock is no shortfall (D11). The batch weight is the recipe's finished weight scaled to what was cooked: it is filled in and can be changed, and nobody has to weigh ([decision](../../decisions/recipes.md#2026-12-24-what-the-cook-confirmation-asks-before-the-planner-exists)). The meal's portions are served from it; **the remainder goes into stock as leftovers** (D12). A planned meal's confirmation asks **who ate**: grams for each person, filled in from the plan, which become the meal's portions; an empty box means they didn't eat. A meal of a later day can be cooked too, and stays on its day. A meal of leftovers or of a single food is marked **eaten** instead, which just takes its grams from stock, asking first if that relies on a package past its date (D7a). What stock doesn't have is a shortfall (D11). Leftovers can be marked eaten only once their batch is cooked.
+**Cooked** (on a recipe, at the end of cook mode, or on a planned meal) opens **Log a meal** (F15), the cook confirmation, filled in with the recipe, the batch and the planned meal. It says **what was used**, which is taken from stock (D7) when saved:
+- each ingredient with its amount, scaled to the batch, and the product it comes from; both can be changed ("used 100 g of eggs, not 150 g"). The product is asked for only when a category ingredient has **more than one product in stock**; with one, it is filled in;
+- a food **swapped** for another product or recipe, or **left out**;
+- **anything else** that went in, such as a second cheese.
+
+These change the nutrition of this batch and its leftovers (E4), **never the recipe**. Optional ingredients are deducted too, and one that isn't in stock is no shortfall (D11). Using more than stock has is a shortfall, never a refusal. Packages past their date are taken only if the person said yes (D7a).
+
+The batch weight is the recipe's finished weight scaled to what was cooked: it is filled in and can be changed, and nobody has to weigh ([decision](../../decisions/recipes.md#2026-12-24-what-the-cook-confirmation-asks-before-the-planner-exists)). The meal's portions are served from it; **the remainder goes into stock as leftovers** (D12). The page asks **who ate**: grams for each person, filled in from the plan, which become the meal's portions; an empty box means they didn't eat. A meal of a later day can be cooked too, and stays on its day. A meal of leftovers or of a single food is marked **eaten** instead, which just takes its grams from stock, asking first if that relies on a package past its date (D7a). What stock doesn't have is a shortfall (D11). Leftovers can be marked eaten only once their batch is cooked.
 
 ### F8a. Undo cooked
 **M** · For: [Organiser], [Member]
@@ -99,7 +106,12 @@ Adding a template (E12) to a meal fills each part with its allowed foods that ar
 ### F15. Log a meal for today
 **M** · For: [Organiser], [Member], [Nutrition tracker]
 
-**Log a meal** on Home adds a meal to today's plan: late planning, whether the day is being set at its start or something was eaten that wasn't planned. It is planned like any meal: a meal slot, a recipe, leftovers (F5) or a template (F14), and who eats, with portions as in F3. **Logging takes its grams out of stock** at once; a food that isn't in the house is taken from nothing and doesn't go on the shopping list. Once logged it is part of the plan, so it counts in each person's totals (F6) and becomes history with the rest of the day (F10).
+**Log a meal**, in the navigation and on Home, records something that was cooked or put together: one save cooks it (F8) and puts it on today's plan. It asks:
+- **what it was:** a recipe, a template (F14) or any name. A recipe or template fills in its foods; for anything else the foods are added one by one;
+- **which meal:** a meal slot. When that recipe is already planned today, the planned meal is marked cooked instead of added again;
+- **what was used** (F8), how much was made, **who ate** how much (F3) and the leftovers.
+
+**Stock changes when it is saved;** a food that isn't in the house is taken from nothing and doesn't go on the shopping list. Once logged it is part of the plan, so it counts in each person's totals (F6) and becomes history with the rest of the day (F10). If nobody ate any of it, the cook and its leftovers are saved and nothing new goes on the plan; a planned meal stays, marked cooked. Leftovers and single foods already in stock are logged by adding them on the plan (F5) and marking them eaten (F8).
 
 ### F12. Copy a week, reuse favourites
 **L** (re-check before building) · For: [Organiser]
@@ -110,9 +122,6 @@ Copy a previous week; reuse favourite meals.
 **L** (re-check before building) · For: [Nutrition tracker]
 
 Trends over weeks from the plan history (e.g. average protein vs target, weeks meeting guideline goals).
-
-## Open questions
-1. **When does a logged meal (F15) leave stock?** The log design takes its grams out at once, which suits a meal already eaten; a day planned at its start would rather deduct when each meal is marked cooked (F8).
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md

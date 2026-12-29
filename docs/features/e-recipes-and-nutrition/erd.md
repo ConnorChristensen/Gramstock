@@ -157,14 +157,14 @@ Built so far without `scale`, `weighed_gross_g`, `container_id` and `plan_entry_
 The cook's deductions are the `stock_movement` rows with its `cook_id`; its leftovers are the `stock_package` with its `cook_id`.
 
 ## Cooking, step by step (E5, F8, D7)
-1. Recipes expands the recipe tree for the batch size. For each sub-recipe ingredient, it asks stock how much of that output product is available; that part comes from leftovers (the required lines before the optional ones), the rest is expanded into its own ingredients, scaled, level by level. Everything made for an optional sub-recipe is optional. A dish never kept in stock (B9a) is neither deducted nor expanded, and one with no recipe or ingredients is asked for in full. `plan_cook` gives the result as one entry per package.
-2. Recipes asks stock for a dry run of the deductions and shows the whole tree to confirm (adjustable). If it needs packages past their date, the person was asked before cooking started, and the dry run leaves out those they won't use (D7a).
-3. On confirm: stock applies the deductions and records shortfalls, recipes writes the `recipes_cook`, and stock adds the leftovers package (batch minus the portions served). Optional ingredients are deducted, but a missing one is no shortfall ([decision](../../decisions/recipes.md#2026-12-24-optional-ingredients-are-deducted-and-a-missing-one-is-no-shortfall)). If stock refuses because a package changed, nothing is written and it is planned again ([decision](../../decisions/recipes.md#2026-12-24-a-cook-takes-from-stock-before-it-is-recorded)).
-4. Without the stock module, steps 1–3 skip stock: the cook is recorded and nothing is deducted.
+1. Recipes gives the lines of the log: each ingredient with its scaled amount and, for a category with one product in stock, that product. The person changes them: amounts, products, lines left out and extra ones (F8). Nothing about the recipe changes.
+2. Recipes expands **the lines** like a recipe's ingredients. For each sub-recipe line, it asks stock how much of that output product is available; that part comes from leftovers (the required lines before the optional ones), the rest is expanded into its own ingredients, scaled, level by level. Everything made for an optional sub-recipe is optional. A dish never kept in stock (B9a) is neither deducted nor expanded, and one with no recipe or ingredients is asked for in full. It then asks stock for a dry run of the deductions. `plan_cook` gives the lines, one entry per package and what is short. If it needs packages past their date, the person is asked, and the dry run leaves out those they won't use (D7a).
+3. On confirm: stock applies the deductions and records shortfalls, recipes writes the `recipes_cook`, nutrition saves the batch's values from the lines, and stock adds the leftovers package (batch minus the portions served). The planner then adds the meal to today's plan, or marks the planned one cooked. Optional ingredients are deducted, but a missing one is no shortfall ([decision](../../decisions/recipes.md#2026-12-24-optional-ingredients-are-deducted-and-a-missing-one-is-no-shortfall)). If stock refuses because a package changed, nothing is written and it is planned again ([decision](../../decisions/recipes.md#2026-12-24-a-cook-takes-from-stock-before-it-is-recorded)).
+4. Without the stock module, steps 1–3 skip stock: the cook is recorded and nothing is deducted. Without the planner, no meal is added.
 
 Before step 3 writes anything, recipes checks what a later step could refuse (the recipe, the amounts, the leftovers' date), as a workflow can't refuse halfway.
 
-Step 3 runs as the host's **cook workflow** ([overview](../../erd.md#12-running-across-processes-events-request-context-workflows)): the cook's ID is created first, every step carries it, and a step repeated after a crash changes nothing. Stock applies a cook's deductions only once per `cook_id`. Undoing (F8a) is a workflow too: stock puts back and takes the leftovers, or refuses; then recipes marks the cook undone. A cook still being saved can't be undone yet.
+Step 3 runs as the host's **cook workflow** ([overview](../../erd.md#12-running-across-processes-events-request-context-workflows)): the cook's ID and the meal's are created first, every step carries it, and a step repeated after a crash changes nothing. Stock applies a cook's deductions only once per `cook_id`. Undoing (F8a) is a workflow too: stock puts back and takes the leftovers, or refuses; then recipes marks the cook undone. A cook still being saved can't be undone yet.
 
 ## nutrition tables
 
@@ -177,7 +177,7 @@ A batch's nutrition per 100 g, saved when it's cooked (E4, D12), so leftovers ke
 | min, avg, max | decimal | per 100 g of the finished dish; equal when exact |
 | partial | bool | true when some ingredient has no value for this nutrient: the numbers are the known part only; no row when nothing is known |
 
-The values are the recipe's at the start of the cook, **before stock is deducted**, since using up a package can change a category's range; they use the finished weight as the cook leaves it (E2). A batch cooked before nutrition was installed has no rows, and its leftovers take the recipe's live values.
+The values are worked out from **what was used** (the lines of the log, F8), at the start of the cook, **before stock is deducted**, since using up a package can change a category's range; they use the finished weight as the cook leaves it (E2). A batch cooked before nutrition was installed has no rows, and its leftovers take the recipe's live values.
 
 Every batch cooked while nutrition is installed keeps them, whether or not anyone has nutrition on.
 

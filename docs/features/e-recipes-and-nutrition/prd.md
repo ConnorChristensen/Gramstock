@@ -22,7 +22,7 @@ Using a category is always allowed. The category's **min–max range** (B5) is c
 ### E1b. The user decides how specific a recipe is
 **M** · For: [Organiser], [Nutrition tracker]
 
-The app never asks which product to use and never prompts to make a recipe more specific, neither in the recipe nor when cooking. To narrow a range, the user edits the ingredient to a narrower category or a product, whenever they choose. Once every ingredient is a product (or a sub-recipe made of products), the recipe's nutrition is a single exact value. How closely they follow the recipe when cooking is also theirs: cooking never changes the recipe's nutrition.
+The app never prompts to make a recipe more specific. To narrow a range, the user edits the ingredient to a narrower category or a product, whenever they choose. Once every ingredient is a product (or a sub-recipe made of products), the recipe's nutrition is a single exact value. How closely they follow the recipe when cooking is also theirs: cooking **never changes the recipe**, nor its nutrition. What was really used (F8) decides the nutrition of the batch that was cooked, so logging asks which product only where more than one in stock fits ([decision](../../decisions/recipes.md#2026-12-29-what-was-used-decides-a-batchs-nutrition)).
 
 ### E1c. Ingredients without an amount
 **M** · For: [Organiser], [Nutrition tracker]
@@ -42,7 +42,7 @@ Until it's weighed, the finished weight is the sum of the ingredients, optional 
 ### E4. Nutrition per 100 g of finished dish
 **M** · For: [Nutrition tracker]
 
-Nutrition **per 100 g of finished dish** = the ingredients' nutrients ÷ the finished weight. **Optional ingredients count,** as cooking takes them out of stock too (F8). Calculated live, through sub-recipes, and updated (for today and future plan entries; past days keep their saved values, F10) when a product, a category, a recipe or the stock behind a generic ingredient's range (B5) changes. A range from any generic ingredient carries through as a min–max. **A batch's nutrition is saved when it's cooked**, so its leftovers keep it (D12); the saved values are deleted once the leftovers are gone and every day that ate them has been saved.
+Nutrition **per 100 g of finished dish** = the ingredients' nutrients ÷ the finished weight. **Optional ingredients count,** as cooking takes them out of stock too (F8). Calculated live, through sub-recipes, and updated (for today and future plan entries; past days keep their saved values, F10) when a product, a category, a recipe or the stock behind a generic ingredient's range (B5) changes. A range from any generic ingredient carries through as a min–max. **A batch's nutrition is worked out from what was used and saved when it's cooked** (F8), so its leftovers keep it (D12); the saved values are deleted once the leftovers are gone and every day that ate them has been saved.
 
 ### E5. Recipes nest
 **M** · For: [Organiser]
@@ -61,10 +61,10 @@ A dish can be in categories like any product (e.g. "Tomato sauce (homemade)" ins
 
 **Each nutrient is calculated on its own.** A recipe's kcal is known when every ingredient (with an amount, E1c) has kcal, even if one lacks fibre. A nutrient some ingredient lacks is shown as **unknown, naming the ingredients that lack it** ("fibre: unknown, no value for Brand X pesto"), never as zero. The part that is known still counts where the dish is eaten, as "at least" (F6, F7) ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-the-known-part-of-a-dish-counts-in-totals-as-at-least)). A missing density never makes an ingredient's nutrition unknown: its amount uses the assumed density (B8a), so its nutrients count as a range. When the recipe can't be calculated at all (a loop, E5, or a pasted ingredient with no weight yet, E9a), it says exactly which ingredient is missing what.
 
-### E7. Scale to a target weight
+### E7. Scale a recipe
 **M** · For: [Organiser]
 
-**Scale by target finished weight** ("make about 1.5 kg"): ingredients scale by target ÷ finished weight. A "no cooking" recipe (E3) may offer the same as a multiplier of its amounts (1x to 6x). A "portion" there is only that multiplier: nothing is stored or counted in portions.
+**Scale by a multiplier** of the recipe's amounts ("2 x", "0.5 x"): every ingredient scales by it, and the page says what that makes ("Makes 3,000 g"). The buttons go by whole numbers and stop at 1; any number above 0 can be typed. A multiplier is not a portion: nothing is stored or counted in portions, and recipes with "no cooking" (E3) scale the same way ([decision](../../decisions/recipes.md#2026-12-29-a-recipe-is-scaled-by-a-multiplier)).
 
 ### E8. Cookable now
 **M** · For: [Organiser]

@@ -211,7 +211,7 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 - **Given up:** "gram" is common in cannabis apps and Instagram-style names, and Gramstock sounds less warm than Gramfare. The search was only for existing apps; a trademark check is still needed before a public release.
 - **Affects:** all docs.
 
-## By 2026-12-19: The plan is the record
+## By 2026-12-19: The plan is the record (setting a day up by logging is superseded by [one page to log a meal](recipes.md#2026-12-29-logging-a-meal-is-one-page-and-stock-changes-when-it-is-saved))
 - **Decision:** what was planned, with each person's portions, is the nutrition history. No separate food diary: a meal that wasn't planned is logged into today's plan as late planning (F15), so it is counted like any planned meal.
 - **Alternative:** a diary of what was actually eaten, beside the plan; or leaving unplanned eating uncounted.
 - **Why:** one record instead of two, and no daily logging chore for meals that were planned. Logging a meal is the same act as planning one, done on the day, whether to set the day at its start or to add a snack that happened.
