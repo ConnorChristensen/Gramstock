@@ -314,6 +314,8 @@ export const TotalsInput = z.object({
       skipped_meals: z.int().nonnegative().default(0),
     }),
   ),
+  /** F10: days gone by, answered from what was saved of them, for everyone with nutrition on. */
+  past: z.array(LocalDate).default([]),
 });
 export type TotalsInput = z.input<typeof TotalsInput>;
 
@@ -442,5 +444,44 @@ export const Totals = z.object({
   reader: z.object({ energy_unit: EnergyUnit, on_target_percent: z.int(), close_percent: z.int() }),
   days: z.array(DayTotals),
   weeks: z.array(WeekTotals),
+  /** Of the days in `past`, those of which nothing was saved for a person. */
+  not_saved: z.array(z.object({ person_id: PersonId, date: LocalDate })),
+  /** What the foods of the saved days were called then. */
+  names: z.array(z.object({ food_id: FoodId, name: z.string() })),
 });
 export type Totals = z.infer<typeof Totals>;
+
+/** F10: the household's today, the day saving past days starts to count from. */
+export const StartSavingInput = z.object({ today: LocalDate });
+export type StartSavingInput = z.input<typeof StartSavingInput>;
+
+/** `until` is the last day that has ended. */
+export const DaysToSaveInput = z.object({ until: LocalDate });
+export type DaysToSaveInput = z.input<typeof DaysToSaveInput>;
+
+/** The days still to save, oldest first. */
+export const DaysToSave = z.object({ dates: z.array(LocalDate) });
+export type DaysToSave = z.infer<typeof DaysToSave>;
+
+const portions = z.array(z.object({ person_id: PersonId, grams: z.number().positive() }));
+const skips = z.array(z.object({ person_id: PersonId, skipped_share: skippedShare, skipped_meals: z.int().nonnegative().default(0) }));
+
+/** F10: a day that has ended: every meal with who ate how many grams, and what each person skipped. */
+export const SnapshotInput = z.object({
+  date: LocalDate,
+  entries: z.array(z.object({ entry_id: PlanEntryId, served: Served, portions })),
+  skipped: skips,
+});
+export type SnapshotInput = z.input<typeof SnapshotInput>;
+
+/** F10: meals of a saved day with who ate them now; `skipped` as the plan has it now. */
+export const CorrectSnapshotInput = z.object({
+  date: LocalDate,
+  entries: z.array(z.object({ entry_id: PlanEntryId, portions })),
+  skipped: skips,
+});
+export type CorrectSnapshotInput = z.input<typeof CorrectSnapshotInput>;
+
+/** The cooked batches that have their values kept (D12). */
+export const KeptCooks = z.object({ cook_ids: z.array(CookId) });
+export type KeptCooks = z.infer<typeof KeptCooks>;

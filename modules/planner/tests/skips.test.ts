@@ -20,7 +20,7 @@ function fakeNutrition() {
     },
     totals: (_context, input) => {
       added.push(input);
-      return Promise.resolve({ reader: { energy_unit: "kcal", on_target_percent: 10, close_percent: 20 }, days: [], weeks: [] });
+      return Promise.resolve({ reader: { energy_unit: "kcal", on_target_percent: 10, close_percent: 20 }, days: [], weeks: [], not_saved: [], names: [] });
     },
   };
   return { port, tracking, sized, added };

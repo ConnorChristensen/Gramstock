@@ -2,7 +2,7 @@
 // Drizzle: the queries' types and the migrations (`drizzle/`, made by drizzle-kit from this file) both come from it.
 // Values per 100 are whole thousandths in integers; dates and timestamps are text that sorts.
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const nutritionFood = sqliteTable("nutrition_food", {
   /** A food of the catalog: no foreign key across modules (ERD section 6). */
@@ -127,6 +127,114 @@ export const nutritionFoodGroupTag = sqliteTable(
     updated_at: text("updated_at").notNull(),
   },
   (table) => [primaryKey({ columns: [table.food_id, table.food_group_code] })],
+);
+
+/** The instance's one row (`id` 1). */
+export const nutritionHouseholdSettings = sqliteTable("nutrition_household_settings", {
+  id: integer("id", { mode: "number" }).primaryKey(),
+  saving_since: text("saving_since").notNull(),
+  created_at: text("created_at").notNull(),
+  updated_at: text("updated_at").notNull(),
+});
+
+/** A day that has ended and was saved. */
+export const nutritionSnapshotDay = sqliteTable("nutrition_snapshot_day", {
+  date: text("date").primaryKey(),
+  guideline_version: text("guideline_version").notNull(),
+  created_at: text("created_at").notNull(),
+  updated_at: text("updated_at").notNull(),
+});
+
+export const nutritionSnapshotPerson = sqliteTable(
+  "nutrition_snapshot_person",
+  {
+    date: text("date")
+      .notNull()
+      .references(() => nutritionSnapshotDay.date),
+    person_id: text("person_id").notNull(),
+    skipped_share: real("skipped_share").notNull(),
+    skipped_meals: integer("skipped_meals", { mode: "number" }).notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.date, table.person_id] })],
+);
+
+/** A meal of a saved day; the lists are JSON. */
+export const nutritionSnapshotDish = sqliteTable(
+  "nutrition_snapshot_dish",
+  {
+    id: text("id").primaryKey(),
+    date: text("date")
+      .notNull()
+      .references(() => nutritionSnapshotDay.date),
+    /** A meal of the planner: no foreign key across modules. */
+    plan_entry_id: text("plan_entry_id").notNull(),
+    label: text("label").notNull(),
+    food_id: text("food_id").notNull(),
+    weight_estimated: integer("weight_estimated", { mode: "boolean" }).notNull(),
+    generic: text("generic").notNull(),
+    spreads: text("spreads").notNull(),
+    assumed_density: text("assumed_density").notNull(),
+    excluded_to_taste: text("excluded_to_taste").notNull(),
+    missing: text("missing").notNull(),
+    group_missing: text("group_missing").notNull(),
+    guessed: text("guessed").notNull(),
+    names: text("names").notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [uniqueIndex("nutrition_snapshot_dish_by_entry").on(table.plan_entry_id), index("nutrition_snapshot_dish_by_date").on(table.date)],
+);
+
+/** Per 100 g of the dish, in whole thousandths. */
+export const nutritionSnapshotValue = sqliteTable(
+  "nutrition_snapshot_value",
+  {
+    dish_id: text("dish_id")
+      .notNull()
+      .references(() => nutritionSnapshotDish.id),
+    nutrient_code: text("nutrient_code").notNull(),
+    min: integer("min", { mode: "number" }).notNull(),
+    avg: integer("avg", { mode: "number" }).notNull(),
+    max: integer("max", { mode: "number" }).notNull(),
+    partial: integer("partial", { mode: "boolean" }).notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.dish_id, table.nutrient_code] })],
+);
+
+export const nutritionSnapshotGroup = sqliteTable(
+  "nutrition_snapshot_group",
+  {
+    dish_id: text("dish_id")
+      .notNull()
+      .references(() => nutritionSnapshotDish.id),
+    food_group_id: text("food_group_id").notNull(),
+    min: integer("min", { mode: "number" }).notNull(),
+    avg: integer("avg", { mode: "number" }).notNull(),
+    max: integer("max", { mode: "number" }).notNull(),
+    partial: integer("partial", { mode: "boolean" }).notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.dish_id, table.food_group_id] })],
+);
+
+/** Grams are whole thousandths. */
+export const nutritionSnapshotEaten = sqliteTable(
+  "nutrition_snapshot_eaten",
+  {
+    dish_id: text("dish_id")
+      .notNull()
+      .references(() => nutritionSnapshotDish.id),
+    person_id: text("person_id").notNull(),
+    grams: integer("grams", { mode: "number" }).notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.dish_id, table.person_id] })],
 );
 
 /** The module's events (ERD section 12): saved in the transaction of the change, kept 30 days. */

@@ -47,6 +47,9 @@ export type RecipeTemplatePartId = z.infer<typeof RecipeTemplatePartId>;
 export const TargetId = z.uuidv7().brand<"TargetId">();
 export type TargetId = z.infer<typeof TargetId>;
 
+export const SnapshotDishId = z.uuidv7().brand<"SnapshotDishId">();
+export type SnapshotDishId = z.infer<typeof SnapshotDishId>;
+
 export const CookId = z.uuidv7().brand<"CookId">();
 export type CookId = z.infer<typeof CookId>;
 export const ShelfLifeId = z.uuidv7().brand<"ShelfLifeId">();

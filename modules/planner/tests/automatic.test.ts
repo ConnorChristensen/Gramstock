@@ -14,7 +14,7 @@ function fakeNutrition() {
   const state: { tracking: PersonId[]; size: number; lacking: FoodId | null; asked: AutoPortionsInput[] } = { tracking: [], size: 700, lacking: null, asked: [] };
   const port: NutritionForPlanner = {
     listTracking: () => Promise.resolve({ person_ids: state.tracking }),
-    totals: () => Promise.resolve({ reader: { energy_unit: "kcal", on_target_percent: 10, close_percent: 20 }, days: [], weeks: [] }),
+    totals: () => Promise.resolve({ reader: { energy_unit: "kcal", on_target_percent: 10, close_percent: 20 }, days: [], weeks: [], not_saved: [], names: [] }),
     autoPortions: (_context, input) => {
       state.asked.push(input);
       return Promise.resolve({

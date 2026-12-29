@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock nutrition",
-    "version": "0.11.0"
+    "version": "0.12.0"
   },
   "servers": [
     {
@@ -7287,6 +7287,50 @@
                           "subject": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "time": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "data": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "specversion",
+                          "id",
+                          "source",
+                          "type",
+                          "subject",
+                          "time",
+                          "data"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "specversion": {
+                            "const": "1.0"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "source": {
+                            "const": "nutrition"
+                          },
+                          "type": {
+                            "const": "nutrition.day.changed"
+                          },
+                          "subject": {
+                            "type": "string",
+                            "format": "date"
                           },
                           "time": {
                             "type": "string",

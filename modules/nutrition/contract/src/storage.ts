@@ -3,12 +3,12 @@
 // Everything goes through `transaction`, so a call that writes several rows is all or nothing. Rules every adapter
 // follows: an `insert` of a row that exists (same key) throws `StorageConflict`; an `update` of a missing row throws
 // `StorageNotFound`; rows returned are copies, so changing one changes nothing stored; lists come back ordered by
-// their key (values by nutrient code).
-import type { Timestamp } from "@gramstock/shared/dates";
+// their key (values by nutrient code, a day's people and a dish's eaters by person, a day's dishes by ID).
+import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { CookId, EventId, FoodId, PersonId } from "@gramstock/shared/ids";
+import type { CookId, EventId, FoodId, PersonId, SnapshotDishId } from "@gramstock/shared/ids";
 import type { FoodGroupCode } from "./limits.ts";
-import type { CookGroupRecord, CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
+import type { CookGroupRecord, CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, NutritionHouseholdRecord, PersonSettingsRecord, SnapshotDayRecord, SnapshotDishRecord, SnapshotEatenRecord, SnapshotGroupRecord, SnapshotPersonRecord, SnapshotValueRecord, TargetRecord } from "./records.ts";
 
 /** An insert would duplicate a key. */
 export class StorageConflict extends Error {
@@ -52,6 +52,32 @@ export interface NutritionTransaction {
   insertCookGroups(rows: readonly CookGroupRecord[]): Promise<void>;
   /** Deletes the cook's row with its values and food groups, and says whether there was one. */
   deleteCook(id: CookId): Promise<boolean>;
+  /** The cooks that have a row. */
+  listCooks(): Promise<CookId[]>;
+
+  /** The instance's one row, or null before saving past days began. */
+  getHouseholdSettings(): Promise<NutritionHouseholdRecord | null>;
+  insertHouseholdSettings(row: NutritionHouseholdRecord): Promise<void>;
+
+  getSnapshotDay(date: LocalDate): Promise<SnapshotDayRecord | null>;
+  /** The latest day saved, or null. */
+  lastSnapshotDay(): Promise<SnapshotDayRecord | null>;
+  insertSnapshotDay(row: SnapshotDayRecord): Promise<void>;
+  listSnapshotPeople(date: LocalDate): Promise<SnapshotPersonRecord[]>;
+  /** Inserts or replaces the person's row of that day. */
+  putSnapshotPerson(row: SnapshotPersonRecord): Promise<void>;
+  listSnapshotDishes(date: LocalDate): Promise<SnapshotDishRecord[]>;
+  /** One per meal: a second of the same entry is a conflict. */
+  insertSnapshotDish(row: SnapshotDishRecord): Promise<void>;
+  listSnapshotValues(dish: SnapshotDishId): Promise<SnapshotValueRecord[]>;
+  /** Adds values to a dish that has its row and none yet. */
+  insertSnapshotValues(rows: readonly SnapshotValueRecord[]): Promise<void>;
+  listSnapshotGroups(dish: SnapshotDishId): Promise<SnapshotGroupRecord[]>;
+  /** Adds food groups to a dish that has its row and none yet. */
+  insertSnapshotGroups(rows: readonly SnapshotGroupRecord[]): Promise<void>;
+  listSnapshotEaten(dish: SnapshotDishId): Promise<SnapshotEatenRecord[]>;
+  /** Replaces who ate the dish. */
+  setSnapshotEaten(dish: SnapshotDishId, rows: readonly SnapshotEatenRecord[]): Promise<void>;
 
   getPersonSettings(person: PersonId): Promise<PersonSettingsRecord | null>;
   listPersonSettings(): Promise<PersonSettingsRecord[]>;

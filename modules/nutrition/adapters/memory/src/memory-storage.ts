@@ -2,8 +2,8 @@
 // Transactions run one at a time; one that throws changes nothing, since it works on a copy.
 import { StorageConflict, StorageNotFound } from "@gramstock/nutrition-contract/storage";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
-import { CookRecord } from "@gramstock/nutrition-contract/records";
-import type { CookGroupRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
+import { CookRecord, SnapshotDishRecord } from "@gramstock/nutrition-contract/records";
+import type { CookGroupRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, NutritionHouseholdRecord, PersonSettingsRecord, SnapshotDayRecord, SnapshotEatenRecord, SnapshotGroupRecord, SnapshotPersonRecord, SnapshotValueRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 
@@ -17,6 +17,13 @@ interface Tables {
   people: Map<string, PersonSettingsRecord>;
   targets: Map<string, TargetRecord>;
   groupTags: Map<string, GroupTagRecord>;
+  household: Map<string, NutritionHouseholdRecord>;
+  days: Map<string, SnapshotDayRecord>;
+  dayPeople: Map<string, SnapshotPersonRecord>;
+  dishes: Map<string, SnapshotDishRecord>;
+  dishValues: Map<string, SnapshotValueRecord>;
+  dishGroups: Map<string, SnapshotGroupRecord>;
+  eaten: Map<string, SnapshotEatenRecord>;
   events: Map<string, EventRecord>;
 }
 
@@ -27,6 +34,17 @@ function copied<Row extends object>(table: ReadonlyMap<string, Row>): Map<string
 /** The rows, in the order of their keys. */
 function sorted<Row extends object>(table: ReadonlyMap<string, Row>): Row[] {
   return [...table].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, row]) => ({ ...row }));
+}
+
+/** Adds rows under their keys, refusing one that is there. */
+function insertAll<Row extends object>(table: Map<string, Row>, rows: readonly Row[], keyOf: (row: Row) => string, name: string): void {
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (table.has(key)) {
+      throw new StorageConflict(name);
+    }
+    table.set(key, { ...row });
+  }
 }
 
 /** Runs a change; a refusal thrown inside arrives as a rejection, as the port promises. */
@@ -118,6 +136,44 @@ function transactionOver(tables: Tables): NutritionTransaction {
         return tables.cooks.delete(id);
       }),
 
+    listCooks: () => Promise.resolve(sorted(tables.cooks).map((row) => row.cook_id)),
+
+    getHouseholdSettings: () => Promise.resolve(copyOrNull(tables.household.get("1"))),
+    insertHouseholdSettings: (row) => done(() => { insertAll(tables.household, [row], () => "1", "nutrition_household_settings"); }),
+
+    getSnapshotDay: (date) => Promise.resolve(copyOrNull(tables.days.get(date))),
+    lastSnapshotDay: () => Promise.resolve(sorted(tables.days).at(-1) ?? null),
+    insertSnapshotDay: (row) => done(() => { insertAll(tables.days, [row], (each) => each.date, "nutrition_snapshot_day"); }),
+    listSnapshotPeople: (date) => Promise.resolve(sorted(tables.dayPeople).filter((row) => row.date === date)),
+    putSnapshotPerson: (row) => done(() => void tables.dayPeople.set(`${row.date} ${row.person_id}`, { ...row })),
+    listSnapshotDishes: (date) =>
+      Promise.resolve().then(() =>
+        sorted(tables.dishes)
+          .filter((row) => row.date === date)
+          .map((row) => SnapshotDishRecord.parse(row)),
+      ),
+    insertSnapshotDish: (row) =>
+      done(() => {
+        if ([...tables.dishes.values()].some((each) => each.plan_entry_id === row.plan_entry_id)) {
+          throw new StorageConflict("nutrition_snapshot_dish");
+        }
+        insertAll(tables.dishes, [SnapshotDishRecord.parse(row)], (each) => each.id, "nutrition_snapshot_dish");
+      }),
+    listSnapshotValues: (dish) => Promise.resolve(sorted(tables.dishValues).filter((row) => row.dish_id === dish)),
+    insertSnapshotValues: (rows) => done(() => { insertAll(tables.dishValues, rows, (row) => `${row.dish_id} ${row.nutrient_code}`, "nutrition_snapshot_value"); }),
+    listSnapshotGroups: (dish) => Promise.resolve(sorted(tables.dishGroups).filter((row) => row.dish_id === dish)),
+    insertSnapshotGroups: (rows) => done(() => { insertAll(tables.dishGroups, rows, (row) => `${row.dish_id} ${row.food_group_id}`, "nutrition_snapshot_group"); }),
+    listSnapshotEaten: (dish) => Promise.resolve(sorted(tables.eaten).filter((row) => row.dish_id === dish)),
+    setSnapshotEaten: (dish, rows) =>
+      done(() => {
+        for (const [key, row] of tables.eaten) {
+          if (row.dish_id === dish) {
+            tables.eaten.delete(key);
+          }
+        }
+        insertAll(tables.eaten, rows, (row) => `${row.dish_id} ${row.person_id}`, "nutrition_snapshot_eaten");
+      }),
+
     getPersonSettings: (person) => Promise.resolve(copyOrNull(tables.people.get(person))),
     listPersonSettings: () => Promise.resolve(sorted(tables.people)),
     putPersonSettings: (row) => done(() => void tables.people.set(row.person_id, { ...row })),
@@ -160,14 +216,14 @@ function transactionOver(tables: Tables): NutritionTransaction {
 
 /** A new, empty in-memory storage. */
 export function createMemoryStorage(): NutritionStorage {
-  let tables: Tables = { foods: new Map(), values: new Map(), cooks: new Map(), cookValues: new Map(), cookGroups: new Map(), people: new Map(), targets: new Map(), groupTags: new Map(), events: new Map() };
+  let tables: Tables = { foods: new Map(), values: new Map(), cooks: new Map(), cookValues: new Map(), cookGroups: new Map(), people: new Map(), targets: new Map(), groupTags: new Map(), household: new Map(), days: new Map(), dayPeople: new Map(), dishes: new Map(), dishValues: new Map(), dishGroups: new Map(), eaten: new Map(), events: new Map() };
   // Transactions queue up, so two calls never interleave their reads and writes.
   let queue: Promise<unknown> = Promise.resolve();
 
   return {
     transaction<Result>(work: (tx: NutritionTransaction) => Promise<Result>): Promise<Result> {
       const run = async (): Promise<Result> => {
-        const working: Tables = { foods: copied(tables.foods), values: copied(tables.values), cooks: copied(tables.cooks), cookValues: copied(tables.cookValues), cookGroups: copied(tables.cookGroups), people: copied(tables.people), targets: copied(tables.targets), groupTags: copied(tables.groupTags), events: copied(tables.events) };
+        const working: Tables = { foods: copied(tables.foods), values: copied(tables.values), cooks: copied(tables.cooks), cookValues: copied(tables.cookValues), cookGroups: copied(tables.cookGroups), people: copied(tables.people), targets: copied(tables.targets), groupTags: copied(tables.groupTags), household: copied(tables.household), days: copied(tables.days), dayPeople: copied(tables.dayPeople), dishes: copied(tables.dishes), dishValues: copied(tables.dishValues), dishGroups: copied(tables.dishGroups), eaten: copied(tables.eaten), events: copied(tables.events) };
         const result = await work(transactionOver(working));
         tables = working; // only reached if `work` didn't throw
         return result;

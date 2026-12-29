@@ -166,6 +166,13 @@ export class World {
   /** The category picked for a food whose categories disagree. */
   readonly choices = new Map<FoodId, FoodId>();
 
+  rename(id: FoodId, name: string): void {
+    const found = this.foods.get(id);
+    if (found !== undefined) {
+      this.foods.set(id, { ...found, food: { ...found.food, name: FoodRecord.shape.name.parse(name) } });
+    }
+  }
+
   archive(id: FoodId): void {
     this.archived.add(id);
     const found = this.foods.get(id);

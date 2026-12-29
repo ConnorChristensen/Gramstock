@@ -4,7 +4,7 @@
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { NutritionEvent } from "./events.ts";
-import type { ClearFoodGroupInput, FoodGroupView, GetFoodGroupInput, SetFoodGroupInput, AutoPortions, AutoPortionsInput, CookNutrition, PrepareCookInput, RemoveCookInput, SaveCookInput, FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import type { CorrectSnapshotInput, DaysToSave, DaysToSaveInput, KeptCooks, SnapshotInput, StartSavingInput, ClearFoodGroupInput, FoodGroupView, GetFoodGroupInput, SetFoodGroupInput, AutoPortions, AutoPortionsInput, CookNutrition, PrepareCookInput, RemoveCookInput, SaveCookInput, FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
 
 export interface Nutrition {
   /** A4, L5: the asking person's own settings. */
@@ -40,6 +40,24 @@ export interface Nutrition {
   saveCook(context: RequestContext, input: SaveCookInput): Promise<void>;
   /** F8a: deletes them; nothing to delete is fine. No HTTP route. */
   removeCook(context: RequestContext, input: RemoveCookInput): Promise<void>;
+
+  /** D12: the cooks whose values are kept. No HTTP route. */
+  listCooks(context: RequestContext): Promise<KeptCooks>;
+
+  /**
+   * F10: notes the day saving past days was first installed, once. No HTTP route, as for the three after it: the host
+   * calls them. None is refused with `nutrition_off`.
+   */
+  startSaving(context: RequestContext, input: StartSavingInput): Promise<void>;
+  /**
+   * F10: the days up to `until` still to save: from the day after the last saved one, but none before someone's
+   * nutrition was turned on or before saving was installed. None while nobody has nutrition on.
+   */
+  daysToSave(context: RequestContext, input: DaysToSaveInput): Promise<DaysToSave>;
+  /** F10: saves a day as it is now, for those with nutrition on. A day already saved is left as it is. */
+  snapshot(context: RequestContext, input: SnapshotInput): Promise<void>;
+  /** F10: changes who ate the meals of a saved day, and how much; their values stay. Nothing happens to a day not saved. */
+  correctSnapshot(context: RequestContext, input: CorrectSnapshotInput): Promise<void>;
 
   /** I3: whether a product or category counts in a food group, and who says so. */
   getFoodGroup(context: RequestContext, input: GetFoodGroupInput): Promise<FoodGroupView>;

@@ -10,7 +10,7 @@ import type { PersonId } from "@gramstock/shared/ids";
 import { balance } from "./calc/portions.ts";
 import { parseInput, requirePermission } from "./support.ts";
 import { targetsOn } from "./target-rows.ts";
-import { valueMeals } from "./totals.ts";
+import { valueMeals } from "./value-meals.ts";
 import type { TreeDependencies } from "./tree.ts";
 
 export interface AutoPortionDependencies extends TreeDependencies {

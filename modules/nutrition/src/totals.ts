@@ -1,100 +1,34 @@
 // What each person's planned days and week add up to, against their targets (F6, F6a, F11). Worked out on each read.
 import type { Nutrition } from "@gramstock/nutrition-contract/api";
 import { TotalsInput } from "@gramstock/nutrition-contract/inputs";
-import type { DayTotals, MealCause, Served, Target, Totals, WeekTotals } from "@gramstock/nutrition-contract/inputs";
+import type { DayTotals, MealCause, Target, Totals, WeekTotals } from "@gramstock/nutrition-contract/inputs";
 import { TARGET_NUTRIENTS } from "@gramstock/nutrition-contract/nutrients";
 import type { TargetNutrient } from "@gramstock/nutrition-contract/nutrients";
 import type { IdentityForNutrition } from "@gramstock/nutrition-contract/ports";
 import { DEFAULT_CLOSE_PERCENT, DEFAULT_ON_TARGET_PERCENT } from "@gramstock/nutrition-contract/records";
 import type { PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import type { Mark, NutrientValue, ValueRange } from "@gramstock/nutrition-contract/values";
-import { toNumber } from "@gramstock/shared/amounts/shared";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
-import type { FoodId, PersonId, RecipeId } from "@gramstock/shared/ids";
-import type { RequestContext } from "@gramstock/shared/request-context";
+import type { FoodId, PersonId } from "@gramstock/shared/ids";
 import { eachNutrient, rounded, roundedAll, roundedNumber } from "./calc/figures.ts";
 import { flagsOf } from "./calc/flags.ts";
 import type { FlagDay } from "./calc/flags.ts";
 import { judge } from "./calc/judge.ts";
 import { lowered } from "./calc/portions.ts";
-import { addSpreads, mergeAccuracy, nothingKnown, recipeFigures, scaledValue, widthOf } from "./calc/recipe.ts";
-import type { Figures } from "./calc/recipe.ts";
+import { addSpreads, mergeAccuracy, scaledValue, widthOf } from "./calc/recipe.ts";
 import { sum } from "./calc/sum.ts";
 import { mixOf, perDay, weekNutrient } from "./calc/week.ts";
 import type { WeekDayValues } from "./calc/week.ts";
-import { savedFigures } from "./cooks.ts";
-import { viaRecipes } from "./recipes-access.ts";
+import { savedDays } from "./saved-days.ts";
+import type { ValuedDay } from "./saved-days.ts";
 import { requireTracking, usualEnergyUnit } from "./settings.ts";
-import { fail, parseInput, requirePermission } from "./support.ts";
+import { parseInput, requirePermission } from "./support.ts";
 import { limitsOn, targetsOn } from "./target-rows.ts";
-import { linesOf, openTree } from "./tree.ts";
+import { valueMeals } from "./value-meals.ts";
 import type { TreeDependencies } from "./tree.ts";
 
 export interface TotalsDependencies extends TreeDependencies {
   readonly identity: IdentityForNutrition;
-}
-
-interface Valued {
-  readonly figures: Figures;
-  /** Its own dish, when the finished weight behind it is estimated (F11). */
-  readonly estimated: FoodId | null;
-}
-
-/** The figures per 100 of everything the meals serve, each read once. */
-export async function valueMeals(deps: TreeDependencies, context: RequestContext, served: readonly Served[]): Promise<(item: Served) => Valued> {
-  const { recipes } = deps;
-  const tree = openTree(deps, context);
-  const foods = served.flatMap((item) => (item.kind === "food" ? [item.food_id] : []));
-  const views = new Map<RecipeId, Awaited<ReturnType<NonNullable<typeof recipes>["getRecipe"]>>>();
-  for (const item of served) {
-    if (item.kind === "food" || item.kind === "lines" || views.has(item.recipe_id)) {
-      continue;
-    }
-    if (recipes === null) {
-      return fail({ code: "recipe_not_found", recipe_id: item.recipe_id });
-    }
-    views.set(item.recipe_id, await viaRecipes(() => recipes.getRecipe(context, { id: item.recipe_id })));
-  }
-  // D12: a batch counts as it was cooked, where that was kept.
-  const cooked = await savedFigures(deps.storage, served.flatMap((item) => (item.kind === "cook" ? [item.cook_id] : [])));
-  // A deleted recipe still says what it held: what was cooked from it is still eaten.
-  const lines = new Map([...views].map(([id, view]) => [id, linesOf({ ...view, recipe: { ...view.recipe, archived_at: null } })]));
-  const loose = served.flatMap((item) => (item.kind === "lines" ? item.lines : []));
-  await tree.load([...foods, ...[...[...lines.values()].flat(), ...loose].map((line) => line.food_id)]);
-  const byRecipe = new Map<RecipeId, Valued>();
-  for (const [id, view] of views) {
-    const held = lines.get(id) ?? [];
-    const finished = view.finished.weight_g;
-    if (held.length === 0 || finished === null) {
-      byRecipe.set(id, { figures: nothingKnown(view.recipe.output_food_id), estimated: null });
-      continue;
-    }
-    const figures = recipeFigures(
-      held.map((line) => ({ amount: line.amount, figures: tree.figures(line.food_id) })),
-      toNumber(finished),
-      view.finished.estimated,
-    );
-    byRecipe.set(id, { figures, estimated: figures.accuracy.weight_estimated ? view.recipe.output_food_id : null });
-  }
-  return (item) => {
-    if (item.kind === "food") {
-      const figures = tree.figures(item.food_id);
-      return { figures, estimated: figures.accuracy.weight_estimated ? item.food_id : null };
-    }
-    if (item.kind === "lines") {
-      // A bowl has no weighed weight: what goes in is what it makes.
-      const figures = recipeFigures(item.lines.map((line) => ({ amount: line.amount, figures: tree.figures(line.food_id) })), item.finished_g, true);
-      return { figures, estimated: null };
-    }
-    const live = byRecipe.get(item.recipe_id) ?? fail({ code: "recipe_not_found", recipe_id: item.recipe_id });
-    const saved = item.kind === "cook" ? cooked.get(item.cook_id) : undefined;
-    if (saved === undefined) {
-      return live;
-    }
-    // A batch from before food groups were kept counts them as its recipe has them now.
-    const figures = { ...saved, group: saved.group ?? live.figures.group, guessed: saved.group === undefined ? live.figures.guessed : (saved.guessed ?? []) };
-    return { figures, estimated: saved.accuracy.weight_estimated ? (views.get(item.recipe_id)?.recipe.output_food_id ?? null) : null };
-  };
 }
 
 /** What is gathered of a person's days, for the week. */
@@ -146,9 +80,15 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
       });
       const asked = input.days.filter((day) => stored.settings.has(day.person_id));
       const valueOf = await valueMeals(deps, context, asked.flatMap((day) => day.meals.map((meal) => meal.served)));
+      // F10: days gone by are read as they were saved, and come first, being earlier.
+      const saved = await savedDays(storage, [...new Set(input.past)].sort(), [...stored.settings.keys()]);
+      const all: ValuedDay[] = [
+        ...saved.days,
+        ...asked.map((day) => ({ ...day, meals: day.meals.map((meal) => ({ entry_id: meal.entry_id, grams: meal.grams, ...valueOf(meal.served) })) })),
+      ];
 
       const people = new Map<PersonId, Gathered>();
-      const days = asked.map((day): DayTotals => {
+      const days = all.map((day): DayTotals => {
         const settings = stored.settings.get(day.person_id);
         const person: Gathered = people.get(day.person_id) ?? { days: [], accuracy: [], estimated: new Set(), ranged: new Map(), flagged: [], skipped: 0, skippedDays: 0 };
         people.set(day.person_id, person);
@@ -156,7 +96,7 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
         const skipped = day.skipped_share > 0 || day.skipped_meals > 0;
         person.skippedDays += skipped ? 1 : 0;
         const meals = day.meals.map((meal) => {
-          const { figures, estimated } = valueOf(meal.served);
+          const { figures, estimated } = meal;
           if (estimated !== null) {
             person.estimated.add(estimated);
           }
@@ -228,6 +168,8 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
         },
         days,
         weeks,
+        not_saved: saved.notSaved,
+        names: saved.names,
       };
     },
   };

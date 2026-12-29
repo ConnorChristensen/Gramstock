@@ -2,7 +2,8 @@
 // row has created_at / updated_at (ERD rule 6.4). A nutrient that is unknown has no value row, never a 0 (E6).
 import { z } from "zod";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, PersonId, TargetId } from "@gramstock/shared/ids";
+import { Grams } from "@gramstock/shared/amounts/gram";
+import { CookId, FoodId, PersonId, PlanEntryId, SnapshotDishId, TargetId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { FoodGroupCode, LimitUnit } from "./limits.ts";
 import { Per100, PerDay } from "./nutrients.ts";
@@ -32,11 +33,10 @@ export const FoodValueRecord = z.object({
 export type FoodValueRecord = z.infer<typeof FoodValueRecord>;
 
 /**
- * nutrition_cook: what a cooked batch's values rest on (E4, D12). \`missing\` names, per nutrient, the foods with no value
- * for it.
+ * What kept values rest on (F11), of a cooked batch or a saved day's dish. `missing` names, per nutrient, the foods with
+ * no value for it.
  */
-export const CookRecord = z.object({
-  cook_id: CookId,
+const basis = {
   weight_estimated: z.boolean(),
   generic: z.array(FoodId),
   spreads: z.array(z.object({ food_id: FoodId, adds: Spread })),
@@ -47,9 +47,10 @@ export const CookRecord = z.object({
   group_missing: z.array(FoodId),
   /** The foods counted as fruit and vegetables on an unconfirmed guess. */
   guessed: z.array(FoodId),
-  created_at: Timestamp,
-  updated_at: Timestamp,
-});
+};
+
+/** nutrition_cook: what a cooked batch's values rest on (E4, D12). */
+export const CookRecord = z.object({ cook_id: CookId, ...basis, created_at: Timestamp, updated_at: Timestamp });
 export type CookRecord = z.infer<typeof CookRecord>;
 
 /** nutrition_cook_value: per 100 g of the finished dish. No row for a nutrient of which nothing is known. */
@@ -144,3 +145,70 @@ export const GroupTagRecord = z.object({
   updated_at: Timestamp,
 });
 export type GroupTagRecord = z.infer<typeof GroupTagRecord>;
+
+/** nutrition_household_settings: the instance's one household has one row. */
+export const NutritionHouseholdRecord = z.object({
+  /** F10: the day saving past days was first installed. Set once. */
+  saving_since: LocalDate,
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type NutritionHouseholdRecord = z.infer<typeof NutritionHouseholdRecord>;
+
+/** nutrition_snapshot_day: a day that has ended and was saved (F10). `created_at` is when. */
+export const SnapshotDayRecord = z.object({
+  date: LocalDate,
+  /** The built-in guideline's version in force then. */
+  guideline_version: z.string(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type SnapshotDayRecord = z.infer<typeof SnapshotDayRecord>;
+
+/** nutrition_snapshot_person: someone with nutrition on when the day was saved, and what they skipped of it (F2a). */
+export const SnapshotPersonRecord = z.object({
+  date: LocalDate,
+  person_id: PersonId,
+  /** 0 to 1, as their meal shares were that day. */
+  skipped_share: z.number().min(0).max(1),
+  skipped_meals: z.int().nonnegative(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type SnapshotPersonRecord = z.infer<typeof SnapshotPersonRecord>;
+
+/**
+ * nutrition_snapshot_dish: a meal of a saved day. `label` is what it was called, and `names` what each food named here
+ * was called, so that history is shown as it was.
+ */
+export const SnapshotDishRecord = z.object({
+  id: SnapshotDishId,
+  date: LocalDate,
+  plan_entry_id: PlanEntryId,
+  label: z.string(),
+  /** The dish of its recipe, or the food eaten. */
+  food_id: FoodId,
+  ...basis,
+  names: z.array(z.object({ food_id: FoodId, name: z.string() })),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type SnapshotDishRecord = z.infer<typeof SnapshotDishRecord>;
+
+/** nutrition_snapshot_value: per 100 g of the dish. No row for a nutrient of which nothing was known. */
+export const SnapshotValueRecord = CookValueRecord.omit({ cook_id: true }).extend({ dish_id: SnapshotDishId });
+export type SnapshotValueRecord = z.infer<typeof SnapshotValueRecord>;
+
+/** nutrition_snapshot_group: the dish's grams of a food group per 100 g. */
+export const SnapshotGroupRecord = CookGroupRecord.omit({ cook_id: true }).extend({ dish_id: SnapshotDishId });
+export type SnapshotGroupRecord = z.infer<typeof SnapshotGroupRecord>;
+
+/** nutrition_snapshot_eaten: what someone with nutrition on ate of the dish. */
+export const SnapshotEatenRecord = z.object({
+  dish_id: SnapshotDishId,
+  person_id: PersonId,
+  grams: Grams,
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type SnapshotEatenRecord = z.infer<typeof SnapshotEatenRecord>;

@@ -4,9 +4,10 @@
 // `create` must return an empty storage each time it is called. Failures throw `SuiteFailure`.
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { CookId, EventId, FoodId, newId, PersonId, TargetId } from "@gramstock/shared/ids";
+import { Grams } from "@gramstock/shared/amounts/gram";
+import { CookId, EventId, FoodId, newId, PersonId, PlanEntryId, SnapshotDishId, TargetId } from "@gramstock/shared/ids";
 import { Per100, PerDay } from "./nutrients.ts";
-import type { CookGroupRecord, CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
+import type { CookGroupRecord, CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, SnapshotDayRecord, SnapshotDishRecord, SnapshotEatenRecord, SnapshotPersonRecord, SnapshotValueRecord, TargetRecord } from "./records.ts";
 import { StorageConflict, StorageNotFound } from "./storage.ts";
 import type { NutritionStorage } from "./storage.ts";
 
@@ -154,6 +155,76 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
       expectData(await tx.getCook(mine), null, "no row");
       expectData(await tx.listCookValues(mine), [], "no values");
       expectData(await tx.listCookValues(other), [cookValue(other, "fat", false)], "the other's stay");
+    });
+  });
+
+  add("cooks are listed, and saving begins once", async (storage) => {
+    const cook_id = newId(CookId);
+    const household = { saving_since: LocalDate.parse("2026-01-01"), ...stamps };
+    await storage.transaction(async (tx) => {
+      expectData(await tx.listCooks(), [], "no cook");
+      await tx.insertCook({ cook_id, weight_estimated: false, generic: [], spreads: [], assumed_density: [], excluded_to_taste: [], missing: {}, group_missing: [], guessed: [], ...stamps });
+      expectData(await tx.listCooks(), [cook_id], "one");
+      expectData(await tx.getHouseholdSettings(), null, "not begun");
+      await tx.insertHouseholdSettings(household);
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.insertHouseholdSettings(household)), StorageConflict, "twice");
+    await storage.transaction(async (tx) => {
+      expectData(await tx.getHouseholdSettings(), household, "as inserted");
+    });
+  });
+
+  add("a saved day is inserted once, with its people, dishes, values and who ate", async (storage) => {
+    const day = (date: string): SnapshotDayRecord => ({ date: LocalDate.parse(date), guideline_version: "test-1", ...stamps });
+    const [monday, tuesday] = [day("2026-01-05"), day("2026-01-06")];
+    const flour = newId(FoodId);
+    const dish: SnapshotDishRecord = {
+      id: newId(SnapshotDishId),
+      date: monday.date,
+      plan_entry_id: newId(PlanEntryId),
+      label: "Test porridge",
+      food_id: newId(FoodId),
+      weight_estimated: true,
+      generic: [flour],
+      spreads: [{ food_id: flour, adds: { energy_kcal: 12.5, protein: 0, carbohydrate: 0, fat: 0, fibre: 0, sugars: 0, saturated_fat: 0, salt: 0 } }],
+      assumed_density: [],
+      excluded_to_taste: [],
+      missing: { salt: [flour] },
+      group_missing: [flour],
+      guessed: [],
+      names: [{ food_id: flour, name: "Test flour" }],
+      ...stamps,
+    };
+    const skipped: SnapshotPersonRecord = { date: monday.date, person_id: newId(PersonId), skipped_share: 1 / 3, skipped_meals: 1, ...stamps };
+    const value: SnapshotValueRecord = { dish_id: dish.id, nutrient_code: "protein", min: Per100.parse(0), avg: Per100.parse(500), max: Per100.parse(1000), partial: true, ...stamps };
+    const group = { dish_id: dish.id, food_group_id: "fruit_veg" as const, min: Per100.parse(0), avg: Per100.parse(0), max: Per100.parse(0), partial: false, ...stamps };
+    const eaten: SnapshotEatenRecord = { dish_id: dish.id, person_id: skipped.person_id, grams: Grams.parse(350_000), ...stamps };
+    await storage.transaction(async (tx) => {
+      expectData(await tx.lastSnapshotDay(), null, "none saved");
+      await tx.insertSnapshotDay(tuesday);
+      await tx.insertSnapshotDay(monday);
+      await tx.putSnapshotPerson({ ...skipped, skipped_meals: 2 });
+      await tx.putSnapshotPerson(skipped);
+      await tx.insertSnapshotDish(dish);
+      await tx.insertSnapshotValues([value]);
+      await tx.insertSnapshotGroups([group]);
+      await tx.setSnapshotEaten(dish.id, [eaten]);
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.insertSnapshotDay(monday)), StorageConflict, "a day twice");
+    await expectThrows(() => storage.transaction((tx) => tx.insertSnapshotDish({ ...dish, id: newId(SnapshotDishId) })), StorageConflict, "a meal twice");
+    await storage.transaction(async (tx) => {
+      expectData(await tx.getSnapshotDay(monday.date), monday, "the day");
+      expectData(await tx.lastSnapshotDay(), tuesday, "the latest");
+      expectData(await tx.listSnapshotPeople(monday.date), [skipped], "replaced");
+      expectData(await tx.listSnapshotDishes(monday.date), [dish], "the dish");
+      expectData(await tx.listSnapshotDishes(tuesday.date), [], "none that day");
+      expectData(await tx.listSnapshotValues(dish.id), [value], "values");
+      expectData(await tx.listSnapshotGroups(dish.id), [group], "groups");
+      expectData(await tx.listSnapshotEaten(dish.id), [eaten], "eaten");
+      await tx.setSnapshotEaten(dish.id, [{ ...eaten, grams: Grams.parse(100_000), updated_at: T2 }]);
+      expectData(await tx.listSnapshotEaten(dish.id), [{ ...eaten, grams: Grams.parse(100_000), updated_at: T2 }], "corrected");
+      await tx.setSnapshotEaten(dish.id, []);
+      expectData(await tx.listSnapshotEaten(dish.id), [], "nobody");
     });
   });
 

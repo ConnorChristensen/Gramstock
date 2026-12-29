@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-29: A saved day keeps each named food with its name
+- **Decision:** a saved dish keeps the same things a cooked batch does (the foods that lack a value or make it a range by ID, and how wide each makes it), and beside them what each of those foods was called.
+- **Alternatives:** names only, with a yes or no for "has a generic ingredient"; IDs only, as a cooked batch has.
+- **Why:** history is shown as it was, so a later rename must not show. A week can hold saved days and days to come, and both must add up the same way: by ID, with the generic food that makes the week a range and by how much.
+- **Given up:** a name is stored once for every dish that names it, and a week that mentions a renamed food shows the old name.
+- **Affects:** F6a, F10, F11; `nutrition_snapshot_dish`.
+
 ## 2026-12-29: Food groups are matched by Open Food Facts category codes, not by name
 - **Decision:** the built-in match rules list Open Food Facts category codes only. Fruit and vegetables are the fresh, frozen, canned and dried fruit and vegetable categories; potatoes, sweet potatoes, cassava, taro and juices are excluded. There are no rules on words in a food's name.
 - **Alternatives:** name words from Open Food Facts' category taxonomy, which has them in English and Dutch; words written by hand.

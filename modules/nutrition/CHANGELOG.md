@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.12.0: past days (F10): `startSaving`, `daysToSave`, `snapshot` and `correctSnapshot`, called in process by the host, event `nutrition.day.changed`, and `listCooks`. `totals` takes `past`, the days to read as they were saved, and answers `not_saved` and `names` too. Storage gains the saved days and `listCooks`, and the SQLite adapter a migration.
 - Contract version 0.11.0: grams of fruit and vegetables through categories, recipes and cooked batches, and the week's flags against each limit and minimum (F7). A week of `totals` has `flags` and `skipped_days`, and its `per_day` leaves out days with a skipped meal and is null when none is left. A day has `fruit_veg`, and `CookNutrition` it and `guessed`.
 - Contract version 0.10.0: food groups (I3): `getFoodGroup`, `setFoodGroup`, `clearFoodGroup`, event `nutrition.food_group.changed`, and `listGaps` lists the unconfirmed guesses. The catalog port also needs `ancestors`, `inheritanceChoices` and `externalRefs`; storage gains the answers.
 - Contract version 0.9.0: limits and minima (salt, saturated fat, total fat, fibre, fruit and vegetables, sugars) beside the targets, in `getTargets` and `setTargets` (I1, I2). Turning nutrition on fills in WHO's; `fillGuidelines`, called by the host at start, does so for people who already had it on. A target row is about a nutrient or a food group, with a unit and an origin; the SQLite table is rebuilt.
