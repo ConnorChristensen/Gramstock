@@ -5,14 +5,14 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 ## The screens and their addresses
 | Address | Screen | Module | Built | Design |
 |---|---|---|---|---|
-| `/` | Redirects to the home screen: `/stock` now, `/today` once H is built | shell | Yes | |
-| `/today` | Home: today's meals, portions, what needs attention (H) | planner | No | [Home](<design/Desktop/Home.png>) |
-| `/stock` | Stock view, with Add package | stock | Yes | [Stock](<design/Desktop/Stock, by smallest category (default).png>) |
+| `/` | Redirects to Home, `/today` | shell | Yes | |
+| `/today` | Home: today's meals and portions (left out without a planner), what needs attention (H) | none: the modules fill it ([`modules/today/`](../../modules/today/README.md)) | Yes, without shopping | [Home](<design/Desktop/Home.png>), [nothing planned](<design/Desktop/Home, nothing planned.png>), [on a phone](<design/Phone/Home.png>) |
+| `/stock` | Stock view, with Add package; `?filter=expired`, `overdue` or `expiring_soon` opens it on that status, product by product | stock | Yes | [Stock](<design/Desktop/Stock, by smallest category (default).png>) |
 | `/scan` | Scan in, scan out, open, bin; what was scanned in during the last hour (D16) | stock | Yes | [Scan](<design/Desktop/Scan.png>), [unknown barcode](<design/Desktop/Scan, add an unknown barcode.png>), [last hour's list](<design/Desktop/Scanned in, last hour (kitchen screen).png>) |
 | `/foods` | The food list | catalog | Yes | [Foods list](<design/Desktop/Foods list.png>) |
 | `/foods/new`, `/foods/<id>` | The food form; `?barcode=` fills the barcode | catalog | Yes | [Food form](<design/Desktop/Food form, product from an unknown barcode.png>) |
 | `/foods/shelf-lives` | The shelf lives and their editor (C2b), opened from the food list; only with stock installed | catalog | No | [Shelf lives](<design/Desktop/Shelf lives, with the editor.png>), [on a phone](<design/Phone/Shelf lives.png>) |
-| `/recipes`, `/recipes/<id>`, `/recipes/new`, `/recipes/<id>/edit`, `/recipes/import` | Recipe list, view, editor, pasting a recipe; `/recipes/<id>/edit?meal=&date=`, from a planned meal's Cook, returns to that meal once the recipe is converted (E9a) | recipes | Yes | [Recipes](<design/Desktop/Recipes.png>) |
+| `/recipes`, `/recipes/<id>`, `/recipes/new`, `/recipes/<id>/edit`, `/recipes/import` | Recipe list, view, editor, pasting a recipe; `/recipes/<id>/edit?meal=&date=`, from a planned meal's Cook, returns to that meal once the recipe is converted (E9a); `?filter=cookable` opens the list on "Cookable now" | recipes | Yes | [Recipes](<design/Desktop/Recipes.png>) |
 | `/recipes/<id>/cook` | Cook mode (E11); `?make=` as above; `?meal=&date=`, a planned meal, is carried to Log a meal | recipes | Yes | [Gathering](<design/Desktop/Cook mode, gather the ingredients.png>), [the steps](<design/Desktop/Cook mode, cooking the steps.png>) |
 | `/log` | Log a meal (F15, F8); `?recipe=` starts with one, `?template=` with a template, `?make=` is the batch in grams; `?meal=&date=` is the planned meal being cooked | recipes | Yes | [Just cooked](<design/Desktop/Log a meal, a recipe you just cooked.png>), [other foods](<design/Desktop/Log a meal, cooked with foods the recipe didn’t have.png>), [not planned](<design/Desktop/Log a meal, not planned.png>), [no recipe](<design/Desktop/Log a meal, not planned and no recipe.png>), [template](<design/Desktop/Log a meal, from a template.png>) ([8](README.md#when-a-design-and-the-requirements-disagree)) |
 | `/recipes/templates/<id>` | A template's page (E12), opened from its name in the recipe list | recipes | Yes | [Template page](<design/Desktop/Template recipe, nutrition off.png>), [on a phone](<design/Phone/Template recipe, phone.png>) |
@@ -40,7 +40,7 @@ Rejected: a hamburger menu for everything (hides the daily jobs behind a tap); a
 - **A floating button for the screen's main action** where the screen has one: Save on a form, Add on a list. It sits at the bottom end, above the phone's bottom bar.
 
 ## Before the other modules and sign-in are built
-The side bar has no signed-in person at its foot, since nobody is signed in until sign-in is built. **Built, not reviewed:** Home and Shopping don't exist, so the phone's bar has Stock, Plan, Scan, Recipes and More, and the sheet behind More has Log a meal, Foods and Settings ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-24-choices-made-while-building-the-plan-not-yet-confirmed)).
+The side bar has no signed-in person at its foot, since nobody is signed in until sign-in is built. **Built, not reviewed:** Shopping doesn't exist, so the phone's bar has Home, Plan, Scan, Stock and More, and the sheet behind More has Log a meal, Recipes, Foods and Settings ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-24-choices-made-while-building-the-plan-not-yet-confirmed)).
 
 ## Gaps between the designs and the code
 - The food form still has "Back to stock" in its header and after saving (principle 1).

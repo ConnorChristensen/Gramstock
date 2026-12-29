@@ -13,7 +13,7 @@ async function fits(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 }
 
-test("types a recipe with a category made in place, scales it, finds it by ingredient and opens its dish", async ({ page, locale }) => {
+test("types a recipe with a category made in place, scales it, finds it by ingredient and opens its dish", async ({ page, locale, isMobile }) => {
   const language = languageOf(locale);
   const t = recipesMessages(language);
   const onions = uniqueName("Onions");
@@ -22,6 +22,10 @@ test("types a recipe with a category made in place, scales it, finds it by ingre
   await seedProduct(onions, "g");
 
   await page.goto("/stock");
+  // A phone has Recipes behind More.
+  if (isMobile) {
+    await page.getByRole("button", { name: stockMessages(languageOf(locale))("nav_more"), exact: true }).click();
+  }
   await page.getByRole("link", { name: t("title"), exact: true }).filter({ visible: true }).click();
   // The empty editor is drawn by the server: its request for the foods says the browser has taken it over, and typing will stay.
   const ready = page.waitForResponse(/\/api\/catalog\/foods$/u);

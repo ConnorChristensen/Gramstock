@@ -6,6 +6,7 @@ The reference web app: a Next.js shell (React, server-side rendering) that shows
 
 | File | What it does |
 |---|---|
+| `src/app/today/` | Home: the shell puts stock's, recipes' and the planner's parts into the today screen's places (`/` redirects here) |
 | `src/app/stock/page.tsx` | Fetches what the stock view shows on the server, then hands it to TanStack Query in the browser |
 | `src/app/foods/page.tsx` | The food tree, read in the browser |
 | `src/app/plan/page.tsx` | The week plan; `?add=<recipe id>` or `?template=<template id>` opens it to plan that recipe or template, `?date=` on that day's week |

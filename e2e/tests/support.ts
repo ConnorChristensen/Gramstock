@@ -15,6 +15,7 @@ import { LocalDate } from "@gramstock/shared/dates";
 import { FoodId, newId, PackageId, PersonId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { stockMessages } from "@gramstock/stock-ui/messages";
+import { todayMessages } from "@gramstock/today-ui/messages";
 import { HOST_URL } from "../playwright.config.ts";
 
 const catalog: ContractRouterClient<typeof catalogContract> = createORPCClient(new OpenAPILink(catalogContract, { url: `${HOST_URL}/catalog` }));
@@ -24,7 +25,7 @@ const recipes: ContractRouterClient<typeof recipesContract> = createORPCClient(n
 
 const planner: ContractRouterClient<typeof plannerContract> = createORPCClient(new OpenAPILink(plannerContract, { url: `${HOST_URL}/planner` }));
 
-export { catalogMessages, identityMessages, plannerMessages, recipesMessages, stockMessages };
+export { catalogMessages, identityMessages, plannerMessages, recipesMessages, stockMessages, todayMessages };
 
 /** "Thursday 24", as the screens name a day: the weekday before the number in every language. */
 export function dayName(date: string, language: string): string {

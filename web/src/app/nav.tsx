@@ -3,7 +3,7 @@
 // phone, with the screens' own titles as labels (so it adds no words of its own). Only the screens of the installed modules are listed.
 // The side bar has the household's name under the app's.
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Carrot, CookingPot, Ellipsis, Package, Scale, ScanBarcode, Settings, Utensils, WifiOff, type LucideIcon } from "lucide-react";
+import { CalendarDays, Carrot, CookingPot, Ellipsis, House, Package, Scale, ScanBarcode, Settings, Utensils, WifiOff, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { catalogMessages } from "@gramstock/catalog-ui/messages";
@@ -11,6 +11,7 @@ import { useIdentityApi } from "@gramstock/identity-ui/api";
 import { plannerMessages } from "@gramstock/planner-ui/messages";
 import { recipesMessages } from "@gramstock/recipes-ui/messages";
 import { stockMessages, type Locale } from "@gramstock/stock-ui/messages";
+import { todayMessages } from "@gramstock/today-ui/messages";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
 import { useLiveStatus } from "../live/live-updates.tsx";
 
@@ -32,6 +33,7 @@ function useDestinations(locale: Locale): Destination[] {
   const links = [
     { href: "/scan", label: stock("scan_title"), icon: ScanBarcode },
     { href: "/log", label: recipesMessages(locale)("log_title"), icon: Utensils },
+    { href: "/today", label: todayMessages(locale)("title"), icon: House },
     { href: "/plan", label: plannerMessages(locale)("title"), icon: CalendarDays },
     { href: "/stock", label: stock("title"), icon: Package },
     { href: "/recipes", label: recipesMessages(locale)("title"), icon: CookingPot },
@@ -73,7 +75,7 @@ export function SideBar(props: { locale: Locale }) {
 }
 
 /** The phone bar's places, Scan in the middle; the rest are in the sheet behind More. */
-const ON_THE_BAR = ["/stock", "/plan", "/scan", "/recipes"];
+const ON_THE_BAR = ["/today", "/plan", "/scan", "/stock"];
 
 const BAR_ITEM = "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
