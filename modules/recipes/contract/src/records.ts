@@ -42,6 +42,8 @@ export const RecipeRecord = z.object({
   output_food_id: FoodId,
   /** F14: set on the recipe made for one meal from a template. It isn't listed, and is deleted with its meal. */
   from_template_id: RecipeTemplateId.nullable(),
+  /** F15: true on the recipe of a meal logged by name, which isn't listed either and is deleted with its meal. */
+  of_meal: z.boolean(),
   name: RecipeName,
   /** Null until it is first saved with one: a pasted recipe, the recipe of a meal (F14), or one from before types. */
   type: RecipeType.nullable(),

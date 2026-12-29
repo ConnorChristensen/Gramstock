@@ -7,11 +7,11 @@ import type { RecipesError } from "./errors.ts";
 import { RecipesError as RecipesErrorSchema } from "./errors.ts";
 import { RecipesEvent } from "./events.ts";
 import { refusalNameOf as stockRefusalNameOf } from "@gramstock/stock-contract/routes";
-import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, ImportRecipeInput, OutputFoodInput, PastedRead, ReadPastedInput, PlanCookInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
-import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire, TemplateStockWire } from "./wire.ts";
+import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, ImportRecipeInput, OutputFoodInput, PastedRead, ReadPastedInput, PlanCookInput, PlanMealInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
+import { CookPlanWire, MealPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire, TemplateStockWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.26.0";
+export const RECIPES_CONTRACT_VERSION = "0.27.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -128,6 +128,10 @@ export const recipesContract = {
     .route({ method: "POST", path: "/{id}/cook-plan", tags, summary: "What cooking a batch would use and take from stock, for the person to confirm (F8, E5). Changes nothing." })
     .input(PlanCookInput)
     .output(CookPlanWire),
+  planMeal: procedure
+    .route({ method: "POST", path: "/meal-plan", tags, summary: "What taking the foods of a meal without a recipe would take from stock (F15). Changes nothing." })
+    .input(PlanMealInput)
+    .output(MealPlanWire),
   cookRecipe: procedure
     .route({ method: "POST", path: "/cooks", tags, summary: "Take from stock, record the cook and keep the leftovers (F8, D11, D12). The host's workflow: repeat-safe by id." })
     .input(CookRequest)

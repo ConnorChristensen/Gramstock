@@ -1,0 +1,1 @@
+ALTER TABLE `recipes_recipe` ADD `of_meal` integer DEFAULT false NOT NULL;

@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
 import { PackageWire } from "@gramstock/stock-contract/wire";
-import { BowlPartView, CookPlan, CookStockPlan, FilledTemplate, FinishedWeight, LineStock, PlannedPackage, RecipeSummary, RecipeView, ScaledRecipe, StockCheck, TemplateFoodStock, TemplateStock } from "./inputs.ts";
+import { BowlPartView, CookPlan, MealPlan, CookStockPlan, FilledTemplate, FinishedWeight, LineStock, PlannedPackage, RecipeSummary, RecipeView, ScaledRecipe, StockCheck, TemplateFoodStock, TemplateStock } from "./inputs.ts";
 import { CookRecord, IngredientRecord, RecipeRecord } from "./records.ts";
 
 export const RecipeWire = RecipeRecord.extend({ finished_weight_g: WireAmount.nullable() });
@@ -77,15 +77,17 @@ const CookStockPlanWire = CookStockPlan.extend({
   shortfalls: z.array(CookStockPlan.shape.shortfalls.element.extend({ amount: WireAmount })),
 });
 export type CookStockPlanWire = z.infer<typeof CookStockPlanWire>;
-const RowWire = CookPlan.shape.rows.element;
+const RowWire = MealPlan.shape.rows.element;
 const RowLineWire = RowWire.shape.fill.unwrap().extend({ amount: WireAmount });
-export const CookPlanWire = CookPlan.extend({
+export const MealPlanWire = MealPlan.extend({
   target_g: WireAmount.nullable(),
   finished: FinishedWeightWire,
   rows: z.array(RowWire.extend({ amount: WireAmount, optional_amount: WireAmount, fill: RowLineWire.nullable(), choices: z.array(RowLineWire) })),
-  held: z.array(CookPlan.shape.held.element.extend({ amount: WireAmount })),
+  held: z.array(MealPlan.shape.held.element.extend({ amount: WireAmount })),
   stock: CookStockPlanWire.nullable(),
 });
+export type MealPlanWire = z.infer<typeof MealPlanWire>;
+export const CookPlanWire = MealPlanWire.extend({ recipe_id: CookPlan.shape.recipe_id });
 export type CookPlanWire = z.infer<typeof CookPlanWire>;
 
 export function cookToWire(cook: CookRecord): CookWire {
@@ -93,6 +95,10 @@ export function cookToWire(cook: CookRecord): CookWire {
 }
 
 export function cookPlanToWire(plan: CookPlan): CookPlanWire {
+  return { recipe_id: plan.recipe_id, ...mealPlanToWire(plan) };
+}
+
+export function mealPlanToWire(plan: MealPlan): MealPlanWire {
   const { stock } = plan;
   return {
     ...plan,

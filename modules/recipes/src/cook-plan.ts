@@ -60,6 +60,12 @@ export async function leftoverPlan(context: RequestContext, stock: StockForRecip
   };
 }
 
+/** F15: the leftovers of a dish that isn't made yet, which has no shelf life to work a date out of. */
+async function newDishLeftovers(context: RequestContext, stock: StockForRecipes, now: Timestamp): Promise<LeftoverPlan> {
+  const settings = await viaStock(() => stock.householdSettings(context));
+  return { not_stocked: false, date_type: "best_before", sealed_days: null, frozen_days: null, usually_frozen: false, today: localDateOf(now, context.time_zone), date_order: settings.printed_date_order };
+}
+
 /** D7a: whether the batch can be made without a package past its date, leaving optional ingredients aside. */
 export function reliesOnNothingOld(plan: CookStockPlan): boolean {
   return plan.shortfalls.length === 0 && !plan.packages.some((entry) => entry.past !== null && !entry.optional);
@@ -70,7 +76,7 @@ export async function cookStockPlan(
   context: RequestContext,
   stock: StockForRecipes,
   kitchen: Kitchen,
-  recipe: RecipeRecord,
+  recipe: RecipeRecord | null,
   ingredients: readonly UsableLine[],
   without: readonly PackageId[],
   now: Timestamp,
@@ -116,6 +122,6 @@ export async function cookStockPlan(
     packages: Array.from(packages.values(), (entry) => ({ ...entry, date_type: dateTypes.get(entry.package.product_id) ?? null })),
     nothing,
     shortfalls,
-    leftovers: await leftoverPlan(context, stock, recipe, now),
+    leftovers: recipe === null ? await newDishLeftovers(context, stock, now) : await leftoverPlan(context, stock, recipe, now),
   };
 }

@@ -222,7 +222,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
         <div className="flex flex-wrap gap-2">
           {props.action}
           {/* The recipe of one planned meal is changed by planning the meal again (F14). */}
-          {view.recipe.from_template_id !== null ? null : (
+          {view.recipe.from_template_id !== null || view.recipe.of_meal ? null : (
             <Button asChild variant="outline" className="h-11 px-4">
               <a href={`/recipes/${view.recipe.id}/edit`}>
                 <Pencil className="size-4" aria-hidden="true" />

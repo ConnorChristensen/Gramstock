@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.27.0: `planMeal` (`POST /meal-plan`) says what a meal without a recipe would take from stock. A recipe record carries `of_meal`, true on such a recipe, which is treated as the recipe of a meal from a template is; `archiveBowl` is `archiveMealRecipe` and `createMealRecipe` is new. A migration adds the column (F15).
 - Contract version 0.26.0, breaking: a cook says what was `used`, which is required, and `deductions` and `shortfalls` are gone from `cookRecipe` (F8).
 - Screens: "Log a meal" at `/log` takes the place of the cook confirmation: what it was, the day and meal, what came out of stock with the question which product and "Anything else?", how much was made, who ate with "The rest", and the leftovers. A meal that wasn't planned goes on today's plan (F15).
 - Contract version 0.25.0: a cook's `meal` can carry `add` (day and slot), which puts it on the plan; `meal_refused` also says `slot_not_found`, `day_past` and `entry_exists` (F15).

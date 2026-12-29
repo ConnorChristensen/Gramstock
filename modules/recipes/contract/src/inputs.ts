@@ -291,6 +291,13 @@ export const UsedLine = z.object({
 });
 export type UsedLine = z.infer<typeof UsedLine>;
 
+/** F15: what taking these foods would do, for a meal that has no recipe yet. */
+export const PlanMealInput = z.object({
+  used: z.array(UsedLine.pick({ food_id: true, amount: true })).max(500),
+  without: z.array(PackageId).max(2_000).default([]),
+});
+export type PlanMealInput = z.input<typeof PlanMealInput>;
+
 /** F8: what cooking a batch would do, for the person to confirm. */
 export const PlanCookInput = z.object({
   id: RecipeId,
@@ -350,8 +357,7 @@ export const CookStockPlan = z.object({
 });
 export type CookStockPlan = z.infer<typeof CookStockPlan>;
 
-export const CookPlan = z.object({
-  recipe_id: RecipeId,
+export const MealPlan = z.object({
   /** The batch the amounts are for: the asked target, else the finished weight; null when the recipe has none. */
   target_g: Grams.nullable(),
   finished: FinishedWeight,
@@ -373,6 +379,9 @@ export const CookPlan = z.object({
   /** What taking `used`, or else the recipe's amounts, would do. Null without the stock module: a cook is then only recorded. */
   stock: CookStockPlan.nullable(),
 });
+export type MealPlan = z.infer<typeof MealPlan>;
+
+export const CookPlan = MealPlan.extend({ recipe_id: RecipeId });
 export type CookPlan = z.infer<typeof CookPlan>;
 
 /** F8: a confirmed cook. The caller chooses the IDs, so sending it twice cooks once. */
@@ -635,3 +644,15 @@ export const BowlRecipe = z.object({
 });
 export type BowlRecipe = z.infer<typeof BowlRecipe>;
 export type CreateBowlInput = z.input<typeof BowlRecipe>;
+
+/** F15: the recipe of a meal logged by name. */
+export const MealRecipe = z.object({
+  recipe_id: RecipeId,
+  output_food_id: FoodId,
+  /** As typed, which the plan shows. */
+  name: RecipeName,
+  /** The day of the meal, which the dish's name carries. */
+  date: LocalDate,
+  ingredients: z.array(UsedLine.pick({ food_id: true, amount: true })).min(1).max(500),
+});
+export type MealRecipeInput = z.input<typeof MealRecipe>;

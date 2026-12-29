@@ -22,9 +22,9 @@ export interface StandingRecipe {
   readonly ingredients: UsableRow[];
 }
 
-/** F14: made for one meal from a template. It is no recipe of the household: not listed, and nothing is made from it. */
-export function isBowl(recipe: RecipeRecord): boolean {
-  return recipe.from_template_id !== null;
+/** F14, F15: made for one meal, from a template or from what was logged. It is no recipe of the household: not listed, and nothing is made from it. */
+export function isMealRecipe(recipe: RecipeRecord): boolean {
+  return recipe.from_template_id !== null || recipe.of_meal;
 }
 
 /** The dishes that can be made, by their food. */
@@ -63,7 +63,7 @@ export function wantedMeals(meals: readonly MealToCheck[]): WantedMeal[] {
 /** The household's own recipes, and the bowls these meals cook. */
 export function recipesFor(meals: readonly WantedMeal[], stored: readonly StandingRecipe[]): StandingRecipe[] {
   const cooked = new Set(meals.flatMap((meal) => (meal.kind === "recipe" ? [meal.recipe_id] : [])));
-  return stored.filter(({ recipe }) => !isBowl(recipe) || cooked.has(recipe.id));
+  return stored.filter(({ recipe }) => !isMealRecipe(recipe) || cooked.has(recipe.id));
 }
 
 /** What each meal takes: its batch's ingredients or its food. Nothing can be said of a recipe that is deleted, in a loop, or has no ingredients. */

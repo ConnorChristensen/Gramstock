@@ -11,6 +11,9 @@ import type {
   CookIdInput,
   CookPlan,
   CookTakes,
+  MealPlan,
+  MealRecipeInput,
+  PlanMealInput,
   MealCheck,
   CookRequest,
   CreateBowlInput,
@@ -88,13 +91,18 @@ export interface Recipes {
 
   /** F14: the foods that fill a template for a meal, from what stock has left on its day. Writes nothing. Without the stock module every food counts as there. Needs `stock:read` too. */
   fillTemplate(context: RequestContext, input: FillTemplateInput): Promise<FilledTemplate>;
-  // A bowl is made and deleted with its meal, so only the host's workflows call these three (ERD section 12); they are not HTTP routes.
+  // A meal's own recipe is made and deleted with it, so only the host's workflows call these four (ERD section 12); they are not HTTP routes.
   /** F14: checks a bowl and works out its recipe. Writes nothing. */
   prepareBowl(context: RequestContext, input: PrepareBowlInput): Promise<BowlRecipe>;
   /** F14: makes the bowl's recipe, and its dish outside the food list. Repeating it changes nothing. */
   createBowl(context: RequestContext, input: CreateBowlInput): Promise<void>;
-  /** F14: deletes a bowl's recipe and dish. Repeating it changes nothing. */
-  archiveBowl(context: RequestContext, input: RecipeIdInput): Promise<void>;
+  /** F15: makes the recipe of a meal logged by name, and its dish outside the food list. Repeating it changes nothing. */
+  createMealRecipe(context: RequestContext, input: MealRecipeInput): Promise<void>;
+  /** F14, F15: deletes a meal's own recipe and dish. Repeating it changes nothing. */
+  archiveMealRecipe(context: RequestContext, input: RecipeIdInput): Promise<void>;
+
+  /** F15: what taking the foods of a meal without a recipe would do. Changes nothing. Needs `stock:read` too. */
+  planMeal(context: RequestContext, input: PlanMealInput): Promise<MealPlan>;
 
   /** F8: what cooking a batch would take from stock, for the person to confirm. Changes nothing. Needs `stock:read` too. */
   planCook(context: RequestContext, input: PlanCookInput): Promise<CookPlan>;

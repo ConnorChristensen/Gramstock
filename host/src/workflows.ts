@@ -321,7 +321,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
             } catch (error) {
               // Trying again can't help: without its meal the recipe goes too.
               if (error instanceof PlannerFailure) {
-                await recipes.archiveBowl(context, { id: bowl.recipe_id });
+                await recipes.archiveMealRecipe(context, { id: bowl.recipe_id });
                 await drop(run);
               }
               throw error;
@@ -339,7 +339,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
       run,
       [
         ["unplan", () => plannerOf().removeEntry(context, { id: PlanEntryId.parse(run.subject_id) })],
-        ["unmake", () => recipes.archiveBowl(context, { id: recipe_id })],
+        ["unmake", () => recipes.archiveMealRecipe(context, { id: recipe_id })],
       ],
       (error) => (error instanceof PlannerFailure ? error : null),
     );
@@ -424,7 +424,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
             await figures.correctSnapshot(context, { date, entries: entries.filter((entry) => entry.entry_id === changed), removed: change.kind === "remove" ? [change.id] : [], skipped, reskipped });
           },
         ],
-        ["unmake", async () => (bowl === null ? undefined : recipes.archiveBowl(context, { id: bowl }))],
+        ["unmake", async () => (bowl === null ? undefined : recipes.archiveMealRecipe(context, { id: bowl }))],
       ],
       (error) => (error instanceof PlannerFailure ? error : null),
     );
@@ -693,7 +693,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
         if (run === undefined) {
           const recipe_id = await plannerOf().recipeToCook(context, { id });
           const cooks = recipe_id === null ? null : (await recipes.getRecipe(context, { id: recipe_id })).recipe;
-          if (cooks === null || cooks.from_template_id === null) {
+          if (cooks === null || (cooks.from_template_id === null && !cooks.of_meal)) {
             await plannerOf().removeEntry(context, { id });
             return;
           }
@@ -740,7 +740,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
         }
         const recipe_id = await plannerOf().recipeToCook(context, { id });
         const cooks = recipe_id === null ? null : (await recipes.getRecipe(context, { id: recipe_id })).recipe;
-        const bowl = cooks === null || cooks.from_template_id === null ? null : cooks.id;
+        const bowl = cooks === null || (cooks.from_template_id === null && !cooks.of_meal) ? null : cooks.id;
         // The last step needs it, and by then the meal would already be gone.
         if (bowl !== null && !hasPermission(context, "recipes:write")) {
           throw new PlannerFailure({ code: "permission_denied", permission: "recipes:write" });

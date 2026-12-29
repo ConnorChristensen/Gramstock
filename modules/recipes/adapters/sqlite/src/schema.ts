@@ -11,6 +11,8 @@ export const recipesRecipe = sqliteTable(
     output_food_id: text("output_food_id").notNull(),
     /** F14. The template is archived, never deleted, so the row it names stays. */
     from_template_id: text("from_template_id").references(() => recipesTemplate.id),
+    /** F15. */
+    of_meal: integer("of_meal", { mode: "boolean" }).notNull().default(false),
     name: text("name").notNull(),
     type: text("type", { enum: ["main", "side", "snack", "ingredient"] }),
     no_cooking: integer("no_cooking", { mode: "boolean" }).notNull(),

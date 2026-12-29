@@ -180,6 +180,7 @@ export function createImports(options: ImportOptions): Pick<Recipes, "readPasted
           id: input.id,
           output_food_id: input.output_food_id,
           from_template_id: null,
+          of_meal: false,
           name: input.name,
           type: null,
           no_cooking: false,

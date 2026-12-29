@@ -5,7 +5,7 @@ import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import { FoodName } from "@gramstock/catalog-contract/records";
 import type { Recipes } from "@gramstock/recipes-contract/api";
 import type { CatalogForRecipes } from "@gramstock/recipes-contract/catalog-port";
-import { BowlRecipe, CheckTemplateStockInput, FillTemplateInput, PrepareBowlInput, RecipeIdInput } from "@gramstock/recipes-contract/inputs";
+import { BowlRecipe, CheckTemplateStockInput, FillTemplateInput, PrepareBowlInput } from "@gramstock/recipes-contract/inputs";
 import type { BowlPartView } from "@gramstock/recipes-contract/inputs";
 import { AmountEach, StepText } from "@gramstock/recipes-contract/records";
 import type { IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
@@ -20,15 +20,15 @@ import type { FoodId, RecipeId, RecipeTemplateId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { Serializer } from "@gramstock/shared/serializer";
 import { fillBowl, lotsLeft, stockOf } from "./bowl.ts";
-import { foodsById, viaCatalog } from "./catalog-access.ts";
+import { foodsById } from "./catalog-access.ts";
 import { unfilledParts } from "./cookable-template.ts";
-import { dishesOf, isBowl, mealsOf, recipesFor, wantedMeals } from "./dishes.ts";
+import { dishesOf, mealsOf, recipesFor, wantedMeals } from "./dishes.ts";
 import type { StandingRecipe } from "./dishes.ts";
-import { publish } from "./events.ts";
 import { loopFrom } from "./loops.ts";
 import type { Uses } from "./loops.ts";
 import { leftAfter } from "./meals.ts";
-import { giveLeftovers, viaStock } from "./stock-access.ts";
+import { dishNameOf, makeMealRecipe } from "./meal-recipes.ts";
+import { viaStock } from "./stock-access.ts";
 import { fail, parseInput, positiveAmount, positiveGrams, requirePermission } from "./support.ts";
 import { notExpired, stockForParts } from "./template-stock.ts";
 import { allowedIn, foodsIn, partsToFill, requireIn, rowsOfPart, timesEach } from "./templates.ts";
@@ -45,19 +45,11 @@ export interface BowlsOptions {
   readonly standing: () => Promise<StandingRecipe[]>;
   /** Who uses whom, with `proposed` counted in. */
   readonly graph: (context: RequestContext, proposed?: { recipe: RecipeRecord; steps: readonly StepRecord[]; ingredients: readonly IngredientRecord[] }) => Promise<Uses>;
-  readonly archive: (context: RequestContext, recipe: RecipeRecord) => Promise<void>;
 }
 
 
-/** The dish's name: the template's, with the day it is planned for, in the person's language. A long name is cut, never the date. */
-function dishNameOf(name: string, date: LocalDate, locale: string): FoodName {
-  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
-  const longest = 200 - day.length - 2;
-  return FoodName.parse(`${name.length <= longest ? name : name.slice(0, longest).trimEnd()}, ${day}`);
-}
-
-export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplateStock" | "fillTemplate" | "prepareBowl" | "createBowl" | "archiveBowl"> {
-  const { storage, catalog, stock, now, oneSave, standing, graph, archive } = options;
+export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplateStock" | "fillTemplate" | "prepareBowl" | "createBowl"> {
+  const { storage, catalog, stock, now, standing, graph } = options;
 
   /** A template that isn't deleted, and those of its foods still in the food list. */
   async function readTemplate(context: RequestContext, id: RecipeTemplateId) {
@@ -262,53 +254,7 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
     async createBowl(context, raw) {
       requirePermission(context, "recipes:write");
       const input = parseInput(BowlRecipe, raw);
-      await oneSave(async () => {
-        const [existing, other] = await storage.transaction(async (tx) => [await tx.getRecipe(input.recipe_id), await tx.getRecipeByOutput(input.output_food_id)]);
-        if (existing !== null) {
-          if (existing.from_template_id !== input.template_id || existing.output_food_id !== input.output_food_id) {
-            return fail({ code: "id_in_use", id: input.recipe_id });
-          }
-          // Asked again, as the first try may have stopped before this.
-          return giveLeftovers(context, stock, input.output_food_id);
-        }
-        if (other !== null) {
-          return fail({ code: "id_in_use", id: input.output_food_id });
-        }
-        // The foods were checked when the bowl was prepared: one deleted since stays, as in any saved recipe.
-        const foods = await foodsById(catalog, context, input.ingredients.map((line) => line.food_id));
-        await viaCatalog(() => catalog.saveDish(context, { id: input.output_food_id, name: input.dish_name, listed: false }));
-        const stamp = now();
-        const times = { created_at: stamp, updated_at: stamp };
-        await storage.transaction(async (tx) => {
-          await tx.insertRecipe(recordOf(input, stamp));
-          await tx.replaceContents(
-            input.recipe_id,
-            input.steps.map((step, position) => ({ ...step, recipe_id: input.recipe_id, position, original_text: null, ...times })),
-            input.ingredients.map((line, index) => ({
-              ...line,
-              original_text: null,
-              recipe_id: input.recipe_id,
-              position: input.ingredients.slice(0, index).filter((earlier) => earlier.step_id === line.step_id).length,
-              amount: positiveAmount(foods.get(line.food_id)?.food.measure ?? "g", line.amount, `ingredients.${String(index)}.amount`),
-              ...times,
-            })),
-          );
-          await publish(tx, stamp, { type: "recipes.recipe.changed", subject: input.recipe_id, data: {} });
-        });
-        await giveLeftovers(context, stock, input.output_food_id);
-      });
-    },
-
-    async archiveBowl(context, raw) {
-      requirePermission(context, "recipes:write");
-      const { id } = parseInput(RecipeIdInput, raw);
-      await oneSave(async () => {
-        const recipe = await storage.transaction((tx) => tx.getRecipe(id));
-        if (recipe === null || !isBowl(recipe)) {
-          return fail({ code: "recipe_not_found", recipe_id: id });
-        }
-        await archive(context, recipe);
-      });
+      await makeMealRecipe(context, options, { recipe: recordOf(input, now()), dish_name: input.dish_name, steps: input.steps, ingredients: input.ingredients });
     },
   };
 }
@@ -319,6 +265,7 @@ function recordOf(bowl: { recipe_id: RecipeId; output_food_id: FoodId; template_
     id: bowl.recipe_id,
     output_food_id: bowl.output_food_id,
     from_template_id: bowl.template_id,
+    of_meal: false,
     name: bowl.name,
     type: null,
     no_cooking: true,

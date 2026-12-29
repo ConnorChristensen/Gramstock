@@ -58,6 +58,7 @@ function recipe(name: string): RecipeRecord {
     id: newId(RecipeId),
     output_food_id: newId(FoodId),
     from_template_id: null,
+    of_meal: false,
     type: null,
     name: RecipeName.parse(name),
     no_cooking: false,

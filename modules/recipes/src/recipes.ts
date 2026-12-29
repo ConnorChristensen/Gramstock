@@ -11,7 +11,7 @@ import {
   CookRequest,
   CreateRecipeInput,
   OutputFoodInput,
-  PlanCookInput,
+  PlanCookInput, PlanMealInput,
   RecipeIdInput,
   RecordCookInput,
   ScaleRecipeInput,
@@ -43,7 +43,8 @@ import type { Batch } from "./cookable.ts";
 import { createBowls } from "./bowls.ts";
 import { createImports } from "./import.ts";
 import { readLines } from "./paste/lines.ts";
-import { dishesOf, isBowl, mealsOf, recipesFor, scaledTo, wantedMeals } from "./dishes.ts";
+import { createMealRecipes } from "./meal-recipes.ts";
+import { dishesOf, isMealRecipe, mealsOf, recipesFor, scaledTo, wantedMeals } from "./dishes.ts";
 import type { StandingRecipe } from "./dishes.ts";
 import { checkInOrder } from "./meals.ts";
 import { eventOf, publish } from "./events.ts";
@@ -284,13 +285,13 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   }
 
   /** The dishes and stock a batch of one recipe can draw on. */
-  async function kitchenFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: UsableRow[], counting: Counting, also: readonly FoodId[] = []) {
-    const others = (await standing()).filter((row) => row.recipe.id !== recipe.id && !isBowl(row.recipe));
-    return kitchen(context, source, [...others, { recipe, rows: ingredients, ingredients }], counting, also);
+  async function kitchenFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord | null, ingredients: UsableRow[], counting: Counting, also: readonly FoodId[] = []) {
+    const others = (await standing()).filter((row) => row.recipe.id !== recipe?.id && !isMealRecipe(row.recipe));
+    return kitchen(context, source, recipe === null ? others : [...others, { recipe, rows: ingredients, ingredients }], counting, also);
   }
 
   /** What cooking these lines would take, the batch's `ingredients` being what the recipe's own dish is made of. */
-  async function stockPlanFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: UsableRow[], lines: readonly UsableLine[], without: PackageId[]) {
+  async function stockPlanFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord | null, ingredients: UsableRow[], lines: readonly UsableLine[], without: PackageId[]) {
     const also = lines.map((line) => line.food_id);
     const planned = async (dates: "in_date" | "any") => {
       const around = await kitchenFor(context, source, recipe, ingredients, { dates, without }, also);
@@ -300,6 +301,13 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     const fresh = await planned("in_date");
     return reliesOnNothingOld(fresh) ? fresh : await planned("any");
   }
+
+  async function viewsOf(context: RequestContext, source: StockForRecipes, foods: readonly FoodId[], without: PackageId[]) {
+    const views = await viaStock(() => source.availableMany(context, { food_ids: [...new Set(foods)], without }));
+    return new Map(views.map((found) => [found.food_id, found]));
+  }
+
+  const heldOf = (views: Awaited<ReturnType<typeof viewsOf>>) => [...views.values()].flatMap((found) => (found.status === "stocked" ? [{ food_id: found.food_id, amount: found.amount, packages: found.packages }] : []));
 
   /** The recipe's amounts for a batch of `target` grams, or its own. */
   function batchOf(view: RecipeView, target: number | null): { target: Grams | null; ingredients: UsableRow[] } {
@@ -414,7 +422,8 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   return {
     ...createTemplates({ storage, catalog, now }),
     ...createImports({ storage, catalog, stock, now, oneSave, contentsOf, prepare, read }),
-    ...createBowls({ storage, catalog, stock, now, oneSave, standing, graph, archive }),
+    ...createBowls({ storage, catalog, stock, now, oneSave, standing, graph }),
+    ...createMealRecipes({ storage, catalog, stock, now, oneSave, archive }),
 
     async createRecipe(context, raw) {
       requirePermission(context, "recipes:write");
@@ -428,6 +437,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           id: input.id,
           output_food_id: input.output_food_id,
           from_template_id: null,
+          of_meal: false,
           name: input.name,
           type: input.type,
           no_cooking: input.no_cooking,
@@ -473,7 +483,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       return oneSave(async () => {
         const existing = await requireContents(input.id);
         const before = existing.recipe;
-        if (isBowl(before)) {
+        if (isMealRecipe(before)) {
           return fail({ code: "recipe_of_meal", recipe_id: input.id });
         }
         if (before.archived_at !== null) {
@@ -533,7 +543,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       const { id } = parseInput(RecipeIdInput, raw);
       return oneSave(async () => {
         const { recipe } = await requireContents(id);
-        if (isBowl(recipe)) {
+        if (isMealRecipe(recipe)) {
           return fail({ code: "recipe_of_meal", recipe_id: id });
         }
         await archive(context, recipe);
@@ -549,7 +559,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
 
     async listRecipes(context) {
       requirePermission(context, "recipes:read");
-      const stored = (await standing()).filter(({ recipe }) => !isBowl(recipe));
+      const stored = (await standing()).filter(({ recipe }) => !isMealRecipe(recipe));
       const uses = await graph(context);
       const cooks = await storage.transaction((tx) => tx.listCooks(null));
       const byName = new Intl.Collator(context.locale);
@@ -584,7 +594,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       if (stock === undefined) {
         return null;
       }
-      const stored = (await standing()).filter(({ recipe }) => !isBowl(recipe));
+      const stored = (await standing()).filter(({ recipe }) => !isMealRecipe(recipe));
       const uses = await graph(context);
       const saved = await standingTemplates(storage);
       // A deleted food isn't offered when a meal is planned, so what is left of it doesn't count.
@@ -655,14 +665,22 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       if (stock === undefined) {
         return { ...plan, rows: rowViews(rows, new Map()), held: [], stock: null };
       }
-      const viewsOf = async (foods: readonly FoodId[]) => {
-        const views = await viaStock(() => stock.availableMany(context, { food_ids: [...new Set(foods)], without: input.without }));
-        return new Map(views.map((found) => [found.food_id, found]));
-      };
-      const shown = rowViews(rows, await viewsOf(rows.map((row) => row.food_id)));
+      const shown = rowViews(rows, await viewsOf(context, stock, rows.map((row) => row.food_id), input.without));
       const named = [...shown.flatMap((row) => [row.fill, ...row.choices].flatMap((line) => line?.food_id ?? [])), ...lines.map((line) => line.food_id)];
-      const held = [...(await viewsOf(named)).values()].flatMap((found) => (found.status === "stocked" ? [{ food_id: found.food_id, amount: found.amount, packages: found.packages }] : []));
+      const held = heldOf(await viewsOf(context, stock, named, input.without));
       return { ...plan, rows: shown, held, stock: await stockPlanFor(context, stock, view.recipe, ingredients, lines, input.without) };
+    },
+
+    async planMeal(context, raw) {
+      requirePermission(context, "recipes:read");
+      const input = parseInput(PlanMealInput, raw);
+      const lines = usedLines(input.used.map((line) => ({ ...line, for_food: null })), []);
+      const plan = { target_g: null, finished: { weight_g: null, estimated: false }, rows: [] };
+      if (stock === undefined) {
+        return { ...plan, held: [], stock: null };
+      }
+      const held = heldOf(await viewsOf(context, stock, lines.map((line) => line.food_id), input.without));
+      return { ...plan, held, stock: await stockPlanFor(context, stock, null, [], lines, input.without) };
     },
 
     async checkCook(context, raw) {

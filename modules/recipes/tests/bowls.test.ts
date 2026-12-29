@@ -207,12 +207,12 @@ test("a bowl isn't among the recipes, and is changed or deleted only with its me
   expect(await refusal(() => recipes.updateRecipe(home, inputOf(view)))).toEqual({ code: "recipe_of_meal", recipe_id: made.recipe_id });
   expect(await refusal(() => recipes.archiveRecipe(home, { id: made.recipe_id }))).toEqual({ code: "recipe_of_meal", recipe_id: made.recipe_id });
 
-  await recipes.archiveBowl(home, { id: made.recipe_id });
-  await recipes.archiveBowl(home, { id: made.recipe_id });
+  await recipes.archiveMealRecipe(home, { id: made.recipe_id });
+  await recipes.archiveMealRecipe(home, { id: made.recipe_id });
   expect((await recipes.getRecipe(home, { id: made.recipe_id })).recipe.archived_at).not.toBeNull();
   expect(fixture.catalog.foods.get(made.output_food_id)?.food.archived_at).not.toBeNull();
   const chili = await make(fixture, "Test Chili");
-  expect(await refusal(() => recipes.archiveBowl(home, { id: chili.recipe.id }))).toEqual({ code: "recipe_not_found", recipe_id: chili.recipe.id });
+  expect(await refusal(() => recipes.archiveMealRecipe(home, { id: chili.recipe.id }))).toEqual({ code: "recipe_not_found", recipe_id: chili.recipe.id });
 });
 
 test("changing or deleting the template leaves a planned bowl as it is", async () => {
@@ -264,6 +264,6 @@ test("each operation needs its permission", async () => {
   const denied = { code: "permission_denied" as const, permission: "recipes:write" as const };
   expect(await refusal(() => recipes.prepareBowl(reader, input()))).toEqual(denied);
   expect(await refusal(() => recipes.createBowl(reader, made))).toEqual(denied);
-  expect(await refusal(() => recipes.archiveBowl(reader, { id: made.recipe_id }))).toEqual(denied);
+  expect(await refusal(() => recipes.archiveMealRecipe(reader, { id: made.recipe_id }))).toEqual(denied);
   expect(await refusal(() => recipes.fillTemplate(contextFor([]), { template_id: view.template.id, on, people: 1, before: [] }))).toEqual({ code: "permission_denied", permission: "recipes:read" });
 });
