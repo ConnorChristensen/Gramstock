@@ -28,6 +28,8 @@ export const CatalogError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("not_a_product"), food_id: FoodId }),
   /** The food is a recipe's dish: it is renamed and deleted only from its recipe (B17, B18). */
   z.object({ code: z.literal("food_is_dish"), food_id: FoodId }),
+  /** B20: a special category can be renamed, not deleted. */
+  z.object({ code: z.literal("food_is_special"), food_id: FoodId }),
   /** The operation is for a recipe's dish, and the food isn't one. */
   z.object({ code: z.literal("not_a_dish"), food_id: FoodId }),
   /** B2: the edge would put a category inside itself, directly or through other categories. */

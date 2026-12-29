@@ -241,7 +241,7 @@ function Node(props: { t: CatalogMessages; locale: Locale; food: FoodViewWire; d
         <a href={`/foods/${food.food.id}`} className="min-w-0 flex-1 py-1">
           <span className="block truncate font-medium">{label}</span>
           <span className="block truncate text-xs text-muted-foreground">
-            {t(isCategory ? "browse_kind_category" : "browse_kind_product")}
+            {t(food.food.special !== null ? "browse_kind_special" : isCategory ? "browse_kind_category" : "browse_kind_product")}
             {names.length === 0 ? "" : ` · ${t("browse_in_categories", { names: names.join(", ") })}`}
           </span>
         </a>

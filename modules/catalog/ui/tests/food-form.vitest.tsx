@@ -41,6 +41,8 @@ interface Options {
   readonly dish?: boolean;
   /** The food opened is a category, not a product. */
   readonly category?: boolean;
+  /** B20: that category is a special one. */
+  readonly special?: "fruit" | "vegetable";
   /** The name the catalog has a product under already (B15): asked with it, it answers with the milk. */
   readonly have?: string;
   /** Packaged products that `findDuplicates` answers with. */
@@ -69,7 +71,7 @@ function fakeHost(options: Options = {}) {
   const calls: Call[] = [];
   // The milk has two barcodes, the one added first first; the form shows only that one (B3).
   let refused = false;
-  const milk = { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml", density_g_per_ml: null, archived_at: null, created_at: VERSION, updated_at: VERSION }, product: { food_id: MILK, brand: "Test Dairy Co", package_size: 1000, loose: false, prepared: options.dish === true, listed: true, created_at: VERSION, updated_at: VERSION } };
+  const milk = { kind: "product", food: { id: MILK, name: "Test Milk 1 L", measure: "ml", density_g_per_ml: null, special: null, archived_at: null, created_at: VERSION, updated_at: VERSION }, product: { food_id: MILK, brand: "Test Dairy Co", package_size: 1000, loose: false, prepared: options.dish === true, listed: true, created_at: VERSION, updated_at: VERSION } };
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
       const name = path.join(".");
@@ -107,7 +109,7 @@ function fakeHost(options: Options = {}) {
           return Promise.resolve({ kind: body["kind"], food: { id: body["id"], name: body["name"], measure: body["measure"], updated_at: VERSION }, product: {} });
         case "getFood":
           // A copy, as a response over the network is: the screen's earlier read must not change when the stand-in does.
-          return Promise.resolve(structuredClone(options.category === true ? { kind: "category", food: milk.food } : milk));
+          return Promise.resolve(structuredClone(options.category === true ? { kind: "category", food: { ...milk.food, special: options.special ?? null } } : milk));
         case "updateFood":
           return Promise.resolve({ ...milk, food: { ...milk.food, name: body["name"], updated_at: "2026-12-21T09:30:00.000Z" } });
         case "parents":
@@ -674,6 +676,14 @@ test("a recipe's dish shows its name as text and offers no delete", async () => 
   expect(await screen.findByText("A recipe's dish. It is renamed and deleted from its recipe.")).toBeTruthy();
   expect(screen.getByText("Test Milk 1 L")).toBeTruthy();
   expect(screen.queryByDisplayValue("Test Milk 1 L")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Delete food" })).toBeNull();
+});
+
+test("a special category says it can be renamed but not deleted, and offers no delete (B20)", async () => {
+  const { api } = fakeHost({ category: true, special: "vegetable" });
+  show(api, "en", MILK);
+  expect(await screen.findByText(/You can rename it, but not delete it/)).toBeTruthy();
+  expect(screen.getByDisplayValue("Test Milk 1 L")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Delete food" })).toBeNull();
 });
 

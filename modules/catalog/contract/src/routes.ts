@@ -37,7 +37,7 @@ import { ExternalRefRecord, InheritanceChoiceRecord, MembershipRecord } from "./
 import { AncestorWire, BarcodeMatchWire, BarcodeWire, DensityViewWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.16.0";
+export const CATALOG_CONTRACT_VERSION = "0.17.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -68,6 +68,7 @@ export function refusalNameOf(error: CatalogError): keyof typeof catalogRefusals
     case "not_a_category":
     case "not_a_product":
     case "food_is_dish":
+    case "food_is_special":
     case "not_a_dish":
     case "membership_loop":
     case "loose_product_has_no_brand":

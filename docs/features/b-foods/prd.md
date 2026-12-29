@@ -118,6 +118,11 @@ A food can be **deleted** from its own screen, after one confirmation that says 
 
 A product's name says what it is, without its brand or amount ("Dark chocolate 70%"); the brand and package size are its own fields (B3). **Each person chooses how products are shown to them**, everywhere in the app, as a pattern: `{name}`, `{amount}` (the package size) and `{brand}` are filled in for each product, and anything else shows as typed. The default is `{name} - {amount} - ({brand})`, shown as "Dark chocolate 70% - 100 g - (Cacao Lane)". A pattern without `{name}` is refused, so that products can be told apart. **What a product lacks is left out** with the brackets around it and the dash or other text before it (after it, when it would have come first), so a loose product with no brand or package size shows as "Bananas" ([decision](../../decisions/foods.md#2026-12-24-a-product-name-pattern-leaves-out-what-a-product-lacks)). `{amount}` is always the product's package size. Where a screen shows size and brand in places of their own (the stock view's row per product, D13), the name stands alone there. Categories are always shown by their name.
 
+### B20. Special categories
+**M** · For: [Organiser], [Nutrition tracker]
+
+**Every household has two special categories, Fruit and Vegetable,** made for it, named in its language, whether or not anyone has nutrition on. A category it already has with one of those names becomes the special one, with what is in it. **They can be renamed but not deleted,** and the form says so: being inside one, at any depth (B2), is what makes a food count as fruit or a vegetable (I3). There is no fruit or vegetable setting on a food itself. In every other way they are ordinary categories ([decision](../../decisions/foods.md#2026-12-29-fruit-and-vegetable-are-categories-every-household-has)).
+
 ### B12. Merge foods
 **L** (re-check before building) · For: [Organiser]
 

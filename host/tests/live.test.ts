@@ -120,8 +120,8 @@ test("a screen that reconnects with the last event ID it saw gets what it missed
   const { app } = await setup();
   const first = await createFood(app, "Test Rice 1 kg");
   const second = await createFood(app, "Test Oats 500 g");
-  // Without the household, its person and the plan's settings, made at the start.
-  const all = z.array(Event).parse(await (await app.request("/events")).json()).slice(3);
+  // Without the household, its person, the plan's settings and the two special categories, made at the start.
+  const all = z.array(Event).parse(await (await app.request("/events")).json()).slice(5);
   expect(all.map((event) => event.subject)).toEqual([first, second]);
 
   const response = await app.request("/live", { headers: { "last-event-id": all[0]?.id ?? "" } });

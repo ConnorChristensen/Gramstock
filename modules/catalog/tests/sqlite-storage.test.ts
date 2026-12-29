@@ -22,7 +22,7 @@ test("a product without its food is refused by the database, and the refusal cha
   const orphan = { food_id: newId(FoodId), brand: null, package_size: null, loose: false, prepared: false, listed: true, created_at: STAMP, updated_at: STAMP };
   await expect(storage.transaction((tx) => tx.insertProduct(orphan))).rejects.toThrow();
   // The failed transaction was rolled back, so the next one starts clean.
-  const food = { id: orphan.food_id, kind: "product" as const, name: FoodName.parse("Test Rice"), measure: "g" as const, density_g_per_ml: null, density_source: null, archived_at: null, created_at: STAMP, updated_at: STAMP };
+  const food = { id: orphan.food_id, kind: "product" as const, name: FoodName.parse("Test Rice"), measure: "g" as const, density_g_per_ml: null, density_source: null, special: null, archived_at: null, created_at: STAMP, updated_at: STAMP };
   await storage.transaction(async (tx) => {
     await tx.insertFood(food);
     await tx.insertProduct(orphan);
@@ -41,9 +41,9 @@ test("transactions of two adapters on one connection wait for each other when th
   const ids = [newId(FoodId), newId(FoodId)];
   const make = (id: FoodId, name: string) =>
     storage.transaction(async (tx) => {
-      await tx.insertFood({ id, kind: "category", name: FoodName.parse(name), measure: "g", density_g_per_ml: null, density_source: null, archived_at: null, created_at: STAMP, updated_at: STAMP });
+      await tx.insertFood({ id, kind: "category", name: FoodName.parse(name), measure: "g", density_g_per_ml: null, density_source: null, special: null, archived_at: null, created_at: STAMP, updated_at: STAMP });
       await Promise.resolve();
-      await tx.updateFood({ id, kind: "category", name: FoodName.parse(`${name} again`), measure: "g", density_g_per_ml: null, density_source: null, archived_at: null, created_at: STAMP, updated_at: STAMP });
+      await tx.updateFood({ id, kind: "category", name: FoodName.parse(`${name} again`), measure: "g", density_g_per_ml: null, density_source: null, special: null, archived_at: null, created_at: STAMP, updated_at: STAMP });
     });
   await Promise.all([make(ids[0] ?? newId(FoodId), "Test A"), make(ids[1] ?? newId(FoodId), "Test B")]);
   expect<string[]>((await storage.transaction((tx) => tx.listFoods())).map((food) => food.name).sort()).toEqual(["Test A again", "Test B again"]);

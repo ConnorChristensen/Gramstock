@@ -153,7 +153,7 @@ test("the registry lists the modules, at the contract version and migrations the
   const { app } = await createHost(configFor());
   const modules = z.array(z.object({ module: z.string(), contract_version: z.string(), schema_version: z.number() })).parse((await call(app, "GET", "/modules")).json);
   expect(modules).toEqual([
-    { module: "catalog", contract_version: "0.16.0", schema_version: 10 },
+    { module: "catalog", contract_version: "0.17.0", schema_version: 11 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "nutrition", contract_version: "0.14.0", schema_version: 9 },
     { module: "planner", contract_version: "0.18.0", schema_version: 4 },
@@ -179,7 +179,7 @@ test("restarting keeps the data and the registry, over a real socket", async () 
   // A second start on the same file: migrating again changes nothing, and the food is still there.
   const second = await createHost(config);
   expect((await call(second.app, "GET", `/catalog/foods/${milk}`)).status).toBe(200);
-  expect(Events.parse((await call(second.app, "GET", "/events")).json).map((event) => event.type)).toEqual(["identity.household.created", "identity.person.created", "planner.settings.changed", "catalog.food.created"]);
+  expect(Events.parse((await call(second.app, "GET", "/events")).json).map((event) => event.type)).toEqual(["identity.household.created", "identity.person.created", "planner.settings.changed", "catalog.food.created", "catalog.food.created", "catalog.food.created"]);
   expect(z.array(z.object({ module: z.string() })).parse((await call(second.app, "GET", "/modules")).json)).toHaveLength(6);
 });
 

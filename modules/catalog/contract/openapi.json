@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock catalog",
-    "version": "0.16.0"
+    "version": "0.17.0"
   },
   "servers": [
     {
@@ -158,6 +158,22 @@
             "properties": {
               "code": {
                 "const": "food_is_dish"
+              },
+              "food_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "code",
+              "food_id"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "food_is_special"
               },
               "food_id": {
                 "type": "string",
@@ -392,6 +408,21 @@
                     ],
                     "default": null
                   },
+                  "special": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "fruit",
+                          "vegetable"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
                   "archived_at": {
                     "anyOf": [
                       {
@@ -540,6 +571,21 @@
                           "usda_fdc",
                           "fao_infoods",
                           "manual"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "special": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "fruit",
+                          "vegetable"
                         ],
                         "type": "string"
                       },

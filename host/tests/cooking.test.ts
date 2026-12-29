@@ -442,7 +442,7 @@ test("F14: a meal from a template is planned with a recipe of its own, cooked, u
   const planned = await bowlState(host, request);
   expect(planned).toMatchObject({ meals: [[true, "Test Bowl", 300, []]], recipe: "there", dish: "there", dates: ["Leftovers", "use_by"] });
   // Its dish is in no picker, nor is its recipe in the list.
-  expect(planned.foods.toSorted()).toEqual(["Test Beans", "Test Chili", "Test Rice"]);
+  expect(planned.foods.toSorted()).toEqual(["Fruit", "Test Beans", "Test Chili", "Test Rice", "Vegetable"]);
   expect(JSON.stringify(await ok(host, "GET", "/recipes"))).not.toContain("Test Bowl");
   expect(dish).not.toBe(request.output_food_id);
   const other = await call(host, "POST", "/planner/bowls", { ...request, recipe_id: newId(RecipeId) });

@@ -78,6 +78,8 @@ export async function createHost(
   // The plan starts with slots and a week that fit the household as it is now.
   const household = await identity.getHousehold(await contextOf());
   await planner.setUp({ locale: household.locale, country: household.country });
+  // B20: the household has its special categories.
+  await catalog.setUp({ locale: household.locale });
   // What the catalog changed while stock wasn't listening (ERD section 12).
   await stock.followCatalog(await contextOf());
   const workflows = createWorkflows({ db, serialize, recipes, stock, planner, nutrition, checkpoint, now });

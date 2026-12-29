@@ -35,6 +35,8 @@ import type {
   PersonSettingsRecord,
   ProductRecord,
 } from "@gramstock/catalog-contract/records";
+import { FoodName, SpecialCategory } from "@gramstock/catalog-contract/records";
+import { isSpecialName, specialName } from "./special.ts";
 import type { CatalogStorage, CatalogTransaction } from "@gramstock/catalog-contract/storage";
 import { DEFAULT_DENSITY, Density, MAX_DENSITY } from "@gramstock/shared/amounts/density";
 import { gram } from "@gramstock/shared/amounts/gram";
@@ -44,9 +46,8 @@ import type { Measure } from "@gramstock/shared/amounts/shared";
 import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
-import { ExternalRefId, newId } from "@gramstock/shared/ids";
+import { ExternalRefId, FoodId, newId } from "@gramstock/shared/ids";
 import { alikeBy } from "./alike.ts";
-import type { FoodId } from "@gramstock/shared/ids";
 import { resolveInherited } from "@gramstock/shared/inheritance";
 import { DEFAULT_PRODUCT_NAME_FORMAT } from "@gramstock/shared/product-name";
 import { duplicateKey, productKey } from "./duplicates.ts";
@@ -267,6 +268,11 @@ async function archive(tx: CatalogTransaction, food: FoodRecord, now: Timestamp)
 
 /** The catalog, plus what only the host calls: the retention of events (ERD section 12, rule 7). */
 export interface CatalogModule extends Catalog {
+  /**
+   * B20: makes each special category the household hasn't got, under its name in the household's language. A category
+   * with that name already is taken for it, with what is in it. Repeating it changes nothing.
+   */
+  setUp(input: { readonly locale: string }): Promise<void>;
   /** Deletes the events older than 30 days; returns how many. */
   pruneEvents(): Promise<number>;
 }
@@ -287,6 +293,27 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
   const now = options.now ?? systemNow;
 
   return {
+    async setUp({ locale }) {
+      await storage.transaction(async (tx) => {
+        for (const special of SpecialCategory.options) {
+          const foods = await tx.listFoods();
+          if (foods.some((food) => food.special === special)) {
+            continue;
+          }
+          const stamp = now();
+          const named = foods.find((food) => food.kind === "category" && food.archived_at === null && food.special === null && isSpecialName(special, food.name, locale));
+          if (named === undefined) {
+            const id = newId(FoodId);
+            await tx.insertFood({ id, kind: "category", name: FoodName.parse(specialName(special, locale)), measure: "g", density_g_per_ml: null, density_source: null, special, archived_at: null, created_at: stamp, updated_at: stamp });
+            await publish(tx, stamp, { type: "catalog.food.created", subject: id, data: {} });
+          } else {
+            await tx.updateFood({ ...named, special, updated_at: nextVersion(stamp, named.updated_at) });
+            await publish(tx, stamp, { type: "catalog.food.changed", subject: named.id, data: {} });
+          }
+        }
+      });
+    },
+
     async createFood(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(CreateFoodInput, raw);
@@ -305,6 +332,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
           measure: input.measure,
           density_g_per_ml: density,
           density_source: density === null ? null : "manual",
+          special: null,
           archived_at: null,
           created_at: stamp,
           updated_at: stamp,
@@ -351,6 +379,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
               measure: input.measure,
               density_g_per_ml: null,
               density_source: null,
+              special: null,
               archived_at: null,
               created_at: stamp,
               updated_at: stamp,
@@ -425,6 +454,9 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         if ((await tx.getProduct(id))?.prepared === true) {
           return fail({ code: "food_is_dish", food_id: id });
         }
+        if (food.special !== null) {
+          return fail({ code: "food_is_special", food_id: id });
+        }
         return archive(tx, food, now());
       });
     },
@@ -436,7 +468,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         const existing = await tx.getFood(input.id);
         if (existing === null) {
           const stamp = now();
-          await tx.insertFood({ id: input.id, kind: "product", name: input.name, measure: "g", density_g_per_ml: null, density_source: null, archived_at: null, created_at: stamp, updated_at: stamp });
+          await tx.insertFood({ id: input.id, kind: "product", name: input.name, measure: "g", density_g_per_ml: null, density_source: null, special: null, archived_at: null, created_at: stamp, updated_at: stamp });
           await tx.insertProduct({ food_id: input.id, brand: null, package_size: null, loose: true, prepared: true, listed: input.listed, created_at: stamp, updated_at: stamp });
           await publish(tx, stamp, { type: "catalog.food.created", subject: input.id, data: {} });
           return viewOf(tx, await requireFood(tx, input.id));

@@ -54,6 +54,10 @@ export type SettingKey = z.infer<typeof SettingKey>;
 export const DensitySource = z.enum(["usda_fdc", "fao_infoods", "manual"]);
 export type DensitySource = z.infer<typeof DensitySource>;
 
+/** B20: the categories every household has. A food is fruit or a vegetable by being inside one of them (I3). */
+export const SpecialCategory = z.enum(["fruit", "vegetable"]);
+export type SpecialCategory = z.infer<typeof SpecialCategory>;
+
 /** catalog_food */
 export const FoodRecord = z.object({
   id: FoodId,
@@ -64,6 +68,8 @@ export const FoodRecord = z.object({
   /** B8: g per ml, the food's own; null when not set, and then a category's may apply (B6). */
   density_g_per_ml: Density.nullable().default(null),
   density_source: DensitySource.nullable().default(null),
+  /** B20: which special category this is, null for every other food. It never changes, and such a category can't be deleted. */
+  special: SpecialCategory.nullable().default(null),
   /** Set when archived (ERD rule 6.3): the food stays readable but leaves lists and pickers. */
   archived_at: Timestamp.nullable(),
   created_at: Timestamp,

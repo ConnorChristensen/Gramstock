@@ -4,6 +4,13 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-29: Fruit and Vegetable are categories every household has
+- **Decision:** the catalog makes a Fruit and a Vegetable category for each household, marks them as special, and refuses to delete them (B20). Membership of one says a food is fruit or a vegetable ([I3](../features/i-targets-and-guidelines/prd.md#i3-food-groups)). An existing category with the same name is taken for it.
+- **Alternatives:** a yes or no on every food; a tag kept by nutrition that looks like a category; making them only when someone turns nutrition on; a second category beside one the household already has.
+- **Why:** a category is something the household already fills, browses and renames, and one "Apples" category inside Fruit answers for every apple. A yes or no on each product is one more thing to fill in, and a second way of grouping foods to learn. The mark, not the name, carries the meaning, so renaming is safe and only deletion has to be refused.
+- **Given up:** the catalog knows two words from nutrition, so a catalog without nutrition has these categories too. A household that doesn't want them can't remove them. A category taken for its name may hold something that isn't fruit, such as juice, which then counts until it is moved out.
+- **Affects:** B20, I3, `catalog_food.special`.
+
 ## 2026-12-29: A looked-up value is kept as its label has it, and converted when shown
 - **Decision:** each of a food's nutrient values records what it is per 100 of when that isn't the food's measure (`per_measure`), and is converted through the density on each read: a range while the density is assumed (B8a). A typed value is per 100 of the food's measure.
 - **Alternatives:** (1) Convert once when saving. (2) Leave the box empty for the household to type. (3) Change the product's measure to the label's.

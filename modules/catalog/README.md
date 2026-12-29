@@ -12,9 +12,10 @@ The food list ([B](../../docs/features/b-foods/prd.md)): products and categories
 | `tests/` | the module's tests |
 
 ## What it does so far
-Requirements B1, B2, B3, B6, B10, B15 (exact part), B16 and B19, and the version check and archiving of ERD rules 6.3 and 6.12. Every operation takes the request context.
+Requirements B1, B2, B3, B6, B10, B15 (exact part), B16, B19 and B20, and the version check and archiving of ERD rules 6.3 and 6.12. Every operation takes the request context.
 
 - **Foods:** `createFood` makes a product or category, with its parents and any categories made in place, in one transaction. `updateFood` edits with `expected_updated_at`. `archiveFood` never deletes.
+- **Special categories** (B20): `setUp({ locale })`, for the host, makes the household's Fruit and Vegetable categories, or marks ones it has by name; `archiveFood` refuses them (`food_is_special`).
 - **Dishes (E1):** a recipe's output is a `prepared` product. `saveDish` makes or renames it and `archiveDish` archives it, for the recipes module; `updateFood` and `archiveFood` refuse to rename or archive one (`food_is_dish`). The dish of one planned meal (F14) is made with `listed: false`: `listFoods`, `browse` and `findDuplicates` leave it out, and reading it by ID works as for any food.
 - **Tree:** `addMembership` refuses loops of any length; `ancestors` returns every category above a food with its distance (the input of the inheritance rule in `shared/`); `descendants` returns every food inside a category, each once (stock's category totals); `parents` and `browse` list the tree; `getFoods` reads many foods by ID in one call (archived ones too; an unknown ID is left out); `listFoods` lists every food that is not archived, by name, for a food picker; `listMemberships` returns every edge between those foods, so a screen can group hundreds of foods by category with one call (D13).
 - **The same product is refused** (B15): `createFood` and `updateFood` answer `product_exists`; `findSameProduct` says beforehand. `src/duplicates.ts` holds that rule and the softer look-alike one.

@@ -3,7 +3,7 @@
 // can't drift apart. A row that refers to another of this module is tied to it with a foreign key;
 // across modules there are none (rule 6.2).
 // Amounts are whole thousandths in integers, timestamps are UTC text that sorts, booleans 0 and 1.
-import { foreignKey, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { foreignKey, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const catalogFood = sqliteTable(
   "catalog_food",
@@ -14,11 +14,13 @@ export const catalogFood = sqliteTable(
     measure: text("measure", { enum: ["g", "ml"] }).notNull(),
     density_g_per_ml: integer("density_g_per_ml", { mode: "number" }),
     density_source: text("density_source", { enum: ["usda_fdc", "fao_infoods", "manual"] }),
+    special: text("special", { enum: ["fruit", "vegetable"] }),
     archived_at: text("archived_at"),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.id] })],
+  // B20: one of each. SQLite counts no two nulls as the same, so this only holds the special ones.
+  (table) => [primaryKey({ columns: [table.id] }), uniqueIndex("catalog_food_special").on(table.special)],
 );
 
 export const catalogProduct = sqliteTable(

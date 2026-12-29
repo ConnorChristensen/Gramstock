@@ -609,6 +609,8 @@ function FoodFormBody(props: BodyProps) {
   const packaged = product && !form.loose;
   // A recipe's dish (E1): its recipe renames and deletes it, so the form does neither.
   const dish = original?.view.kind === "product" && original.view.product.prepared;
+  /** B20: which special category is being edited. */
+  const special = original?.view.food.special ?? null;
   const unit = form.measure === "g" ? t("unit_g") : t("unit_ml");
   const stock = api.stock !== null;
   // The line beside Save: the first thing that is missing. Save is off while there is one.
@@ -708,6 +710,13 @@ function FoodFormBody(props: BodyProps) {
         <Field required label={t("name_label")} hint={t(product ? "name_hint_product" : "name_hint_category")} error={fieldError(t, shown("name"))}>
           <Input value={form.name} autoFocus={!editing} aria-required="true" aria-invalid={shown("name") !== null} onChange={(event) => { change({ name: event.target.value }); }} />
         </Field>
+      )}
+
+      {special === null ? null : (
+        <Alert>
+          <AlertTitle>{t("special_title")}</AlertTitle>
+          <AlertDescription>{t(special === "fruit" ? "special_fruit" : "special_vegetable")}</AlertDescription>
+        </Alert>
       )}
 
       {namesakes.map((match) => (
@@ -837,7 +846,7 @@ function FoodFormBody(props: BodyProps) {
       <p className="text-sm text-muted-foreground">{t("required_note")}</p>
       {alerts}
       <FoodTree t={t} locale={locale} graph={graph} update={setGraph} mainCard={mainCard} mainName={form.name} mainIsProduct={product} measure={form.measure} foods={foodsQuery.data} errors={graphErrors} same={sameOnCards} />
-      {editing && !dish ? (
+      {editing && !dish && special === null ? (
         confirmingDelete ? (
           <div role="alertdialog" aria-labelledby="delete-title" className="flex flex-col gap-2 rounded-md border border-destructive p-3">
             <p id="delete-title" className="font-medium">{t("delete_confirm_title", { name: nameOf(original.view) })}</p>

@@ -3,6 +3,7 @@
 Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modules: **catalog** (the food list itself), **nutrition** (nutrient values, B3 and B5), **stock** (keep stocked, B9).
 
 ## Design notes
+- **Special categories are marked, not found by name** (B20), so renaming one changes nothing. The host has the catalog make them at each start, which does nothing once they exist. A current category with the household language's word for one (`Fruit`, `Vegetable(s)`; `Fruit`, `Groente(n)`; case and accents ignored) is marked instead of making a second.
 - **One table for both kinds of food.** Products and categories share `catalog_food`, because recipes, the plan, shopping and memberships all point at "a food" without caring which kind. Product-only fields live in `catalog_product`.
 - **Memberships form a graph, not a tree.** `catalog_membership` is an edge from a category to a food (product or category). A food can have several parents (B2). The catalog refuses an edge that would create a loop.
 - **Nutrition is not in the catalog.** Nutrient values live in the nutrition module, so a catalog + stock app carries no nutrition at all. Catalog has no idea what a kcal is.
@@ -59,6 +60,7 @@ erDiagram
 | unit_weight | decimal, null | B7: an average unit, in the food's measure; above 0; inheritable; null = not a unit item, or inherited |
 | unit_weight_source | enum(usda_fdc, manual), null | where the unit weight came from |
 | image_ref | text, null | file or URL |
+| special | enum(fruit, vegetable), null | B20: a special category, else null; unique among those set; never changes, and the food is never archived |
 | archived_at | timestamp, null | archived, never deleted |
 | merged_into_id | id → catalog_food, null | later (B12): references follow it |
 
