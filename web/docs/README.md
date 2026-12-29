@@ -25,7 +25,6 @@ The product owner draws the screens in Claude Design ([decision](../../docs/deci
 ### When a design and the requirements disagree
 The PRDs decide what Gramstock does; the designs decide how it looks. A design that shows something no requirement describes, or that contradicts one, is a question for the owner before it is built. The answer changes the PRD or the design, and is recorded in [decisions/](../../docs/decisions/README.md). Known disagreements:
 
-1. **Expiry caution** in settings and first run is a number of days ("Expiring soon starts 5 days before"), and no requirement sets when "expiring soon" starts.
 2. **Undo** on each line of the scan log and after a stock action has no requirement; D15's history is a later one. The Undo on the last hour's list is required (D16).
 3. **Targets in settings** are energy, protein, carbs and fat; I1 also has limits and two minima. They have no design ([24](#nutrition-without-a-design)).
 4. **The density margin** shows 10 % in settings; B8a's default is 15 %. The setting isn't built.

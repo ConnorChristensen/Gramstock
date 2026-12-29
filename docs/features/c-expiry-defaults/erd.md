@@ -48,6 +48,7 @@ What one product picked (C2). Exactly one of the last two fields is set. A produ
 | Field | Type | Notes |
 |---|---|---|
 | id | int | always 1: the instance's one household has one row |
+| expiring_soon_days | int | how many days before its date a package is expiring soon (D14): 0 to 365, 7 by default |
 | reminder_time | text, null | local time for the daily expiry reminder (D14), e.g. `08:00` |
 | leftovers_shelf_life_id | id → stock_shelf_life, null | E5a; null until the first dish, and again once that shelf life is deleted |
 | printed_date_order | enum(dmy, mdy) | C6; the order a full printed date is typed in; default `dmy` |

@@ -4,6 +4,27 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-29: Home belongs to no module, and works without a planner
+- **Decision:** Home is a UI package of its own, `modules/today/ui`. It draws the date and "Needs attention", and the shell puts each module's part into it. A household with catalog and stock but no planner has Home too, without meals.
+- **Alternatives:** make Home the planner's screen, and send a household without a planner to the stock view.
+- **Why:** what needs using up matters most to a household that only keeps stock, and a module can be left out without taking the home screen with it (ERD section 10).
+- **Given up:** one more package.
+- **Affects:** H1, H2; [H's ERD](../features/h-today/erd.md).
+
+## 2026-12-29: An open package is on Home only once it is due or past
+- **Decision:** "opened products to use up" are the opened packages that are expiring soon, overdue or expired. Their line says how much is open ([H2](../features/h-today/prd.md#h2-what-needs-attention)).
+- **Alternatives:** list every opened package.
+- **Why:** opening moves a package's date closer (D5), so one that needs using soon gets there by itself. A list of every open jar would be long and mostly fine.
+- **Given up:** a package opened with no shelf life for the opened state can be forgotten.
+- **Affects:** H2, D5, D14.
+
+## 2026-12-29: "Check stock" is a line under "Needs attention"
+- **Decision:** a shortfall is a line like the others, naming the food, the recipe and the date. Home's design draws none.
+- **Alternatives:** a card of its own; leave it off until it is drawn.
+- **Why:** H2 and D11 require it, and it is one more thing that needs attention.
+- **Given up:** its words and place are not designed.
+- **Affects:** H2, D11.
+
 ## 2026-12-26: Claude redraws the changed design pictures when asked
 - **Decision:** when the owner says the designs changed, Claude follows [web/docs/design/README.md](../../web/docs/design/README.md): it downloads the changed files from Claude Design, and a script (`bun run designs`) draws them in the browser of the end-to-end tests and replaces only the pictures that differ. A committed list, `designs.json`, holds a fingerprint of what each picture was drawn from. This replaces refreshing the pictures by hand, in the [decision on designs](#2026-12-23-screens-are-designed-in-claude-design-and-kept-as-pictures-in-webdocsdesign).
 - **Alternatives:** (1) **Export every design by hand** and paste the files in. (2) **Update on a schedule** or in CI. (3) **Commit the HTML** and let readers open it. (4) **Share the Claude Design project** with readers.

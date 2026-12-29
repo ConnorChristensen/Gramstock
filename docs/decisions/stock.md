@@ -4,6 +4,13 @@ Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defau
 
 ---
 
+## 2026-12-29: When "expiring soon" starts is a household setting
+- **Decision:** a number of days before a package's date, from 0 to 365, 7 until changed ([D14](../features/d-stock/prd.md#d14-expiry-list-and-reminder)). The stock view and Home both use it.
+- **Alternatives:** keep it fixed at 7 days; a number on each shelf life.
+- **Why:** how much warning is useful depends on how often a household shops and cooks, which only it knows. One number is enough to say that; one per shelf life would be a second thing to fill in on each.
+- **Given up:** bread and tinned food get the same warning.
+- **Affects:** D14, H2; `stock_household_settings`. Supersedes the fixed 7 days in [expiry is a filter of the stock view](#2026-12-22-expiry-is-a-filter-of-the-stock-view-not-a-screen-of-its-own).
+
 ## 2026-12-28: Only the narrowest Open Food Facts category counts
 - **Decision:** a new product is like the products that have its narrowest Open Food Facts category (C2a). Otherwise the household's own categories are tried. The line under the suggestion names the products it is copied from.
 - **Alternatives:** any category in common; the narrowest that any other product has, however broad; that only when two or more agree. For the line: the category's name, "Like your other canned vegetables".
