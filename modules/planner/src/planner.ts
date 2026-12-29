@@ -21,6 +21,7 @@ import { MealSlotId, newId, PlanDishId } from "@gramstock/shared/ids";
 import type { FoodId, PersonId, RecipeId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { weekStartOf } from "./dates.ts";
+import { dayOperations } from "./days.ts";
 import { defaultSlotNames, usualWeekStart } from "./defaults.ts";
 import { eventOf, publish } from "./events.ts";
 import { withAutomatic } from "./automatic.ts";
@@ -248,6 +249,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
   return {
     ...slotShareOperations({ storage, nutrition, now }),
     ...skipOperations({ storage, now, todayOf, currentPeople: async (context) => (await peopleOf(context)).current }),
+    ...dayOperations({ storage, identity, nutrition, now, todayOf }),
 
     async setUp(raw) {
       const input = parseInput(SetUpInput, raw);

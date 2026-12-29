@@ -1,6 +1,7 @@
 // The planner operations as other code sees them (ERD section 3). The module implements it (`createPlanner` in
 // `src/`). Every operation takes the request context. Reads need `planner:read`, writes `planner:write`; only an
 // organiser (the `owner` role) changes the slots, the week start and usual portions.
+import type { LocalDate } from "@gramstock/shared/dates";
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { CookId, RecipeId } from "@gramstock/shared/ids";
@@ -33,7 +34,7 @@ import type {
   UsualPortion,
   WeekNutritionView,
   WeekView,
-} from "./inputs.ts";
+  CooksToComeInput, DayInput, DayToSave } from "./inputs.ts";
 
 export interface Planner {
   /** F1: the meal slots not removed, in order. */
@@ -92,6 +93,16 @@ export interface Planner {
   eatenAs(context: RequestContext, input: EntryIdInput): Promise<CookId | null>;
   /** F8a: returns a meal eaten as this to planned. */
   unmarkEaten(context: RequestContext, input: EatenMealInput): Promise<void>;
+
+  // Days that have ended (F10). Only the host's workflows call these; they are not HTTP routes.
+
+  /** Stores what the day's automatic portions come to, as they are fixed from now on. Repeat-safe. */
+  settleDay(context: RequestContext, input: DayInput): Promise<void>;
+  /** The day as nutrition saves it. Writes nothing. */
+  dayToSave(context: RequestContext, input: DayInput): Promise<DayToSave>;
+  /** The day a meal is on, or null if it isn't there. */
+  mealDay(context: RequestContext, input: EntryIdInput): Promise<LocalDate | null>;
+  cooksToCome(context: RequestContext, input: CooksToComeInput): Promise<CookId[]>;
 
   /** ERD section 12: the events after `after`, oldest first. */
   listEvents(context: RequestContext, input: ListEventsInput): Promise<PlannerEvent[]>;

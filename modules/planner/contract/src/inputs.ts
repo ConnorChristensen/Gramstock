@@ -1,7 +1,7 @@
 // The inputs of the planner operations and what they answer with. IDs are the caller's, so that sending a request
 // again is the same request. Amounts in an input are plain numbers in g or ml; the module checks them.
 import { z } from "zod";
-import { DayTotals, Totals, WeekTotals } from "@gramstock/nutrition-contract/inputs";
+import { DayTotals, Served, Totals, WeekTotals } from "@gramstock/nutrition-contract/inputs";
 import { TargetNutrient } from "@gramstock/nutrition-contract/nutrients";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { Grams } from "@gramstock/shared/amounts/gram";
@@ -299,3 +299,25 @@ export const PortionPreview = z.object({
   ),
 });
 export type PortionPreview = z.infer<typeof PortionPreview>;
+
+/** F10: a day that has ended. Only the host's workflows ask; not routes. */
+export const DayInput = z.object({ date: LocalDate });
+export type DayInput = z.input<typeof DayInput>;
+
+/** F10: a day's meals as they were eaten, and what each person skipped of it. */
+export const DayToSave = z.object({
+  entries: z.array(
+    z.object({
+      entry_id: PlanEntryId,
+      served: Served,
+      /** In grams, or ml for a liquid food; anyone with none is left out. */
+      portions: z.array(z.object({ person_id: PersonId, grams: z.number().positive() })),
+    }),
+  ),
+  skipped: z.array(z.object({ person_id: PersonId, skipped_share: z.number().min(0).max(1), skipped_meals: z.int().nonnegative() })),
+});
+export type DayToSave = z.infer<typeof DayToSave>;
+
+/** Which of these cooks a meal dated `from` or later is eaten from. */
+export const CooksToComeInput = z.object({ from: LocalDate, among: z.array(CookId) });
+export type CooksToComeInput = z.input<typeof CooksToComeInput>;
