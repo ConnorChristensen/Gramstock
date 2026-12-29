@@ -54,6 +54,24 @@ test("cooks a recipe: stock gives the ingredients and takes the leftovers, and u
   expect(await packagesOf(dish)).toEqual([]);
 });
 
+test("F15: Log a meal is in the navigation, and asks what it was", async ({ page, locale }) => {
+  const t = recipesMessages(languageOf(locale));
+  const name = uniqueName("Porridge");
+  await seedRecipe(name, await seedProduct(uniqueName("Rice"), "g"));
+
+  await page.goto("/stock");
+  const link = page.getByRole("link", { name: t("log_title"), exact: true });
+  // On a phone it is in the sheet behind More.
+  if (!(await link.isVisible())) {
+    await page.locator("nav button[aria-haspopup=dialog]").click();
+  }
+  await link.click();
+  await page.getByRole("combobox", { name: t("log_what") }).fill(name);
+  await page.getByRole("option", { name: new RegExp(name, "u") }).click();
+  await expect(page.getByRole("heading", { name: t("log_stock") })).toBeVisible();
+  await fits(page);
+});
+
 test("E11: cooks in cook mode, keeps the ticks over a reload and changes stock only when the cook is saved", async ({ page, locale }) => {
   const t = recipesMessages(languageOf(locale));
   const rice = uniqueName("Rice");

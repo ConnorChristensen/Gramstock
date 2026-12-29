@@ -3,7 +3,7 @@
 // phone, with the screens' own titles as labels (so it adds no words of its own). Only the screens of the installed modules are listed.
 // The side bar has the household's name under the app's.
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Carrot, CookingPot, Ellipsis, Package, Scale, ScanBarcode, Settings, WifiOff, type LucideIcon } from "lucide-react";
+import { CalendarDays, Carrot, CookingPot, Ellipsis, Package, Scale, ScanBarcode, Settings, Utensils, WifiOff, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { catalogMessages } from "@gramstock/catalog-ui/messages";
@@ -31,6 +31,7 @@ function useDestinations(locale: Locale): Destination[] {
   const catalog = catalogMessages(locale);
   const links = [
     { href: "/scan", label: stock("scan_title"), icon: ScanBarcode },
+    { href: "/log", label: recipesMessages(locale)("log_title"), icon: Utensils },
     { href: "/plan", label: plannerMessages(locale)("title"), icon: CalendarDays },
     { href: "/stock", label: stock("title"), icon: Package },
     { href: "/recipes", label: recipesMessages(locale)("title"), icon: CookingPot },

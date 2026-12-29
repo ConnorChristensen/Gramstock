@@ -40,7 +40,7 @@ Rejected: a hamburger menu for everything (hides the daily jobs behind a tap); a
 - **A floating button for the screen's main action** where the screen has one: Save on a form, Add on a list. It sits at the bottom end, above the phone's bottom bar.
 
 ## Before the other modules and sign-in are built
-The side bar has no signed-in person at its foot, since nobody is signed in until sign-in is built. **Built, not reviewed:** Log a meal, Home and Shopping don't exist, so the phone's bar has Stock, Plan, Scan, Recipes and More, and the sheet behind More has Foods and Settings ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-24-choices-made-while-building-the-plan-not-yet-confirmed)).
+The side bar has no signed-in person at its foot, since nobody is signed in until sign-in is built. **Built, not reviewed:** Home and Shopping don't exist, so the phone's bar has Stock, Plan, Scan, Recipes and More, and the sheet behind More has Log a meal, Foods and Settings ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-24-choices-made-while-building-the-plan-not-yet-confirmed)).
 
 ## Gaps between the designs and the code
 - The food form still has "Back to stock" in its header and after saving (principle 1).
