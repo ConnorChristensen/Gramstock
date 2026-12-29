@@ -48,9 +48,10 @@ const MAX_BACKOFF_MS = 3_600_000;
 const SavedCookRequest = CookRequest.extend({ used: CookRequest.shape.used.default([]), deductions: CookTakes.shape.deductions.optional(), shortfalls: CookTakes.shape.shortfalls.optional() });
 const CookRunInput = z.object({ context: RequestContext, request: SavedCookRequest, cooked_at: Timestamp, settled: z.array(SettledPortion).default([]), nutrition: CookNutrition.optional(), takes: CookTakes.optional() });
 /** `added` is the meal the cook put on the plan itself (F15), which undoing it takes off again. */
-/** `own` is the recipe of a meal logged by name, which goes if undoing takes its meal off the plan (F15). */
+/** `own` is the recipe that logging made for this cook, which goes unless its meal stays on the plan (F15). */
 const UndoRunInput = z.object({ context: RequestContext, added: PlanEntryId.nullable().default(null), own: RecipeId.nullable().default(null) });
-const LogMealRunInput = z.object({ context: RequestContext, request: LogMealRequest });
+/** `date` is the meal's day, which the dish's name carries: that of the plan, or today when nothing goes on it. */
+const LogMealRunInput = z.object({ context: RequestContext, request: LogMealRequest, date: LocalDate.optional() });
 /** What stock is asked to take for a meal, worked out before the run is saved. */
 const EatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId, request: z.object({ without: z.array(PackageId), past_date_ok: z.array(PackageId) }), deductions: z.custom<ApplyDeductionsInput["deductions"]>(), shortfalls: z.custom<ApplyDeductionsInput["shortfalls"]>() });
 const UndoEatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId });
@@ -259,7 +260,8 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
         "unmake",
         async () => {
           // A meal that was kept, as others eat from it, keeps its recipe.
-          if (own !== null && added !== null && planner !== undefined && (await planner.mealDay(context, { id: added })) === null) {
+          const kept = added !== null && planner !== undefined && (await planner.mealDay(context, { id: added })) !== null;
+          if (own !== null && !kept) {
             await recipes.archiveMealRecipe(context, { id: own });
           }
         },
@@ -565,13 +567,13 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
 
   /** F15: makes the meal's own recipe, then cooks it. A cook that is refused leaves neither. */
   async function runLogMeal(run: Run): Promise<void> {
-    const { context, request } = LogMealRunInput.parse(run.input);
-    const { recipe_id, output_food_id, name, used, ...rest } = request;
+    const { context, request, date = request.meal?.add.date ?? today(context) } = LogMealRunInput.parse(run.input);
+    const { recipe_id, output_food_id, name, template_id, used, ...rest } = request;
     const cook = CookRequest.parse({ ...rest, recipe_id, used: used.map((line) => ({ for_food: line.food_id, ...line })) });
     await finish(
       run,
       [
-        ["make", () => recipes.createMealRecipe(context, { recipe_id, output_food_id, name, date: request.meal.add.date, ingredients: used })],
+        ["make", () => recipes.createMealRecipe(context, { recipe_id, output_food_id, name, template_id, date, ingredients: used })],
         [
           "cook",
           async () => {
@@ -603,14 +605,14 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
           throw new RecipesFailure({ code: "id_in_use", id: request.id });
         }
         if (run === undefined) {
-          // The meal is where it is found again, so there is none without the plan.
-          if (planner === undefined) {
+          // A meal that only has a name is found again on the plan, and a meal can't go on one that isn't there.
+          if (planner === undefined && (request.template_id === null || request.meal !== null)) {
             throw new RecipesFailure({ code: "invalid_input", field: "meal", reason: "no_planner" });
           }
           if ((await find("cook", request.id)) !== undefined) {
             throw new RecipesFailure({ code: "id_in_use", id: request.id });
           }
-          run = await start("log_meal", request.id, { context, request });
+          run = await start("log_meal", request.id, { context, request, date: request.meal?.add.date ?? today(context) });
         }
         if (run.status !== "done") {
           await runLogMeal(run);
@@ -639,7 +641,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
         }
         const meal = cooking === undefined ? null : CookRunInput.parse(cooking.input).request.meal;
         const added = meal === null || meal.add === null ? null : meal.entry_id;
-        const own = added !== null && (await recipes.getRecipe(context, { id: cook.recipe_id })).recipe.of_meal ? cook.recipe_id : null;
+        const own = (await find("log_meal", cook_id)) === undefined ? null : cook.recipe_id;
         const run = undoing ?? (await start("undo_cook", cook_id, { context, added, own }));
         if (run.status !== "done") {
           await runUndo(run);

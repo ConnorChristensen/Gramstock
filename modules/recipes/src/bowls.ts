@@ -5,14 +5,15 @@ import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import { FoodName } from "@gramstock/catalog-contract/records";
 import type { Recipes } from "@gramstock/recipes-contract/api";
 import type { CatalogForRecipes } from "@gramstock/recipes-contract/catalog-port";
-import { BowlRecipe, CheckTemplateStockInput, FillTemplateInput, PrepareBowlInput } from "@gramstock/recipes-contract/inputs";
-import type { BowlPartView } from "@gramstock/recipes-contract/inputs";
+import { BowlRecipe, CheckTemplateStockInput, FillTemplateInput, PrepareBowlInput, TemplateMealInput } from "@gramstock/recipes-contract/inputs";
+import type { BowlPartView, TemplateMeal } from "@gramstock/recipes-contract/inputs";
 import { AmountEach, StepText } from "@gramstock/recipes-contract/records";
 import type { IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
 import type { StockForRecipes } from "@gramstock/recipes-contract/stock-port";
 import type { RecipesStorage } from "@gramstock/recipes-contract/storage";
 import type { StockOn } from "@gramstock/stock-contract/inputs";
 import { Grams } from "@gramstock/shared/amounts/gram";
+import { toNumber } from "@gramstock/shared/amounts/shared";
 import { localDateOf } from "@gramstock/shared/dates";
 import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { newId, RecipeIngredientId, RecipeStepId } from "@gramstock/shared/ids";
@@ -48,7 +49,7 @@ export interface BowlsOptions {
 }
 
 
-export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplateStock" | "fillTemplate" | "prepareBowl" | "createBowl"> {
+export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplateStock" | "fillTemplate" | "templateMeal" | "prepareBowl" | "createBowl"> {
   const { storage, catalog, stock, now, standing, graph } = options;
 
   /** A template that isn't deleted, and those of its foods still in the food list. */
@@ -182,6 +183,38 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
               };
             }),
           };
+        }),
+      };
+    },
+
+    async templateMeal(context, raw) {
+      requirePermission(context, "recipes:read");
+      const { id, without } = parseInput(TemplateMealInput, raw);
+      const { contents, foods } = await readTemplate(context, id);
+      const parts = offersOf(context, contents, foods);
+      const ids = [...new Set(parts.flatMap(({ offers }) => offers.map((offer) => offer.food_id)))];
+      const views = stock === undefined || ids.length === 0 ? [] : await viaStock(() => stock.availableMany(context, { food_ids: ids, without }));
+      const there = new Map(views.map((view) => [view.food_id, view]));
+
+      return {
+        groups: parts.map(({ part, offers }) => {
+          // By product: a category is one of its products in the house, and two foods can hold the same one.
+          const held = new Map<FoodId, TemplateMeal["groups"][number]["choices"][number]>();
+          for (const { food_id, each } of offers) {
+            const view = there.get(food_id);
+            if (view?.status === "not_stocked") {
+              held.set(food_id, { food_id, amount_each: each, in_stock: null });
+              continue;
+            }
+            for (const holding of view?.holdings ?? []) {
+              if (holding.own_amount > 0 && !held.has(holding.product_id)) {
+                held.set(holding.product_id, { food_id: holding.product_id, amount_each: each, in_stock: toNumber(holding.own_amount) });
+              }
+            }
+          }
+          const choices = held.size > 0 ? [...held.values()] : offers.map(({ food_id, each }) => ({ food_id, amount_each: each, in_stock: stock === undefined ? null : 0 }));
+          const [only, second] = choices;
+          return { part_id: part.id, fill: second === undefined ? (only?.food_id ?? null) : null, choices };
         }),
       };
     },

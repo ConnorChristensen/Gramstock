@@ -6,7 +6,7 @@ import { LogPlan } from "@gramstock/planner-ui/log-plan";
 import { LogMeal } from "@gramstock/recipes-ui/log-meal";
 import type { Locale } from "@gramstock/recipes-ui/messages";
 
-export function Log(props: { locale: Locale; recipeId: string | null; make: string | null; meal: { entry: string; date: string } | null }) {
+export function Log(props: { locale: Locale; recipeId: string | null; templateId: string | null; make: string | null; meal: { entry: string; date: string } | null }) {
   const router = useRouter();
   return (
     <LogPlan locale={props.locale} meal={props.meal}>
@@ -14,6 +14,7 @@ export function Log(props: { locale: Locale; recipeId: string | null; make: stri
         <LogMeal
           locale={props.locale}
           recipeId={props.recipeId}
+          templateId={props.templateId}
           make={props.make}
           entryId={props.meal?.entry ?? null}
           plan={plan}

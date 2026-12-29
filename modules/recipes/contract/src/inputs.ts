@@ -433,22 +433,54 @@ export const CookRequest = z.object({
 export type CookRequest = z.input<typeof CookRequest>;
 export type CookCommand = z.output<typeof CookRequest>;
 
-/**
- * F15: a meal logged by name, which is a cook of a recipe made for it from what was used, put on the plan. The caller
- * chooses the recipe's and its dish's IDs too.
- */
-export const LogMealRequest = CookRequest.pick({ id: true, recipe_id: true, made_g: true, eaten_g: true, without: true, past_date_ok: true, leftovers: true }).extend({
-  output_food_id: FoodId,
-  name: RecipeName,
-  used: z.array(UsedLine.pick({ food_id: true, amount: true })).min(1).max(500),
-  /** Someone ate it: without a meal on the plan there would be nothing to show for it. */
-  meal: z.object({
-    entry_id: PlanEntryId,
-    eaten: z.array(z.object({ person_id: PersonId, grams: z.number() })).min(1).max(100),
-    plates_weighed: z.boolean().default(false),
-    add: z.object({ date: LocalDate, slot_id: MealSlotId }),
-  }),
+/** F15: what a logged template asks. `without` are packages the person won't use (D7a). */
+export const TemplateMealInput = z.object({ id: RecipeTemplateId, without: z.array(PackageId).max(2_000).default([]) });
+export type TemplateMealInput = z.input<typeof TemplateMealInput>;
+
+export const TemplateMeal = z.object({
+  /** One for each group of the template, in its order. */
+  groups: z.array(
+    z.object({
+      part_id: RecipeTemplatePartId,
+      /** The only food the group can be, to fill in; null when the person says which. */
+      fill: FoodId.nullable(),
+      /** The products in the house among the group's foods; when there are none, the foods themselves. */
+      choices: z.array(
+        z.object({
+          food_id: FoodId,
+          amount_each: AmountEach,
+          /** In the food's own measure; null when it is never kept, or without the stock module. */
+          in_stock: z.number().nullable(),
+        }),
+      ),
+    }),
+  ),
 });
+export type TemplateMeal = z.infer<typeof TemplateMeal>;
+
+/**
+ * F15: a meal logged by name or from a template, which is a cook of a recipe made for it from what was used. The
+ * caller chooses the recipe's and its dish's IDs too.
+ */
+export const LogMealRequest = CookRequest.pick({ id: true, recipe_id: true, made_g: true, eaten_g: true, without: true, past_date_ok: true, leftovers: true })
+  .extend({
+    output_food_id: FoodId,
+    name: RecipeName,
+    /** The template it was made from; null for a meal that only has a name. */
+    template_id: RecipeTemplateId.nullable().default(null),
+    used: z.array(UsedLine.pick({ food_id: true, amount: true })).min(1).max(500),
+    /** The meal to put on the plan; null when nobody ate, or without a planner. */
+    meal: z
+      .object({
+        entry_id: PlanEntryId,
+        eaten: z.array(z.object({ person_id: PersonId, grams: z.number() })).min(1).max(100),
+        plates_weighed: z.boolean().default(false),
+        add: z.object({ date: LocalDate, slot_id: MealSlotId }),
+      })
+      .nullable(),
+  })
+  // Without a meal on the plan there would be nothing to show for a meal that only has a name.
+  .refine((request) => request.template_id !== null || request.meal !== null, { error: "nobody_ate", path: ["meal"] });
 export type LogMealRequest = z.input<typeof LogMealRequest>;
 export type LogMealCommand = z.output<typeof LogMealRequest>;
 
@@ -672,6 +704,8 @@ export const MealRecipe = z.object({
   name: RecipeName,
   /** The day of the meal, which the dish's name carries. */
   date: LocalDate,
+  /** The template it was made from, which makes it a bowl like any other (F14). */
+  template_id: RecipeTemplateId.nullable().default(null),
   ingredients: z.array(UsedLine.pick({ food_id: true, amount: true })).min(1).max(500),
 });
 export type MealRecipeInput = z.input<typeof MealRecipe>;

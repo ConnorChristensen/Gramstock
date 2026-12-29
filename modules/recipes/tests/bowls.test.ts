@@ -93,6 +93,42 @@ test("D7a: a food past its date by that day is taken only when nothing else cove
   expect((await fill()).parts[0]?.picks).toEqual([foods.tofu]);
 });
 
+test("F15: logging a template offers what is in the house, and fills in only a group that can be one food", async () => {
+  const fixture = newFixture();
+  const { catalog, stock, recipes, home } = fixture;
+  const { foods, parts, view } = await bowl(fixture);
+  const ask = async () => (await recipes.templateMeal(home, { id: view.template.id })).groups.map((group) => [group.part_id, group.fill, group.choices.map((choice) => [choice.food_id, choice.in_stock])]);
+  stock.put(foods.salmon, 200);
+  stock.put(foods.tofu, 250);
+  stock.put(foods.rice, 500);
+  // Two proteins in the house are a question; one rice isn't; soy sauce can only be soy sauce, though there is none.
+  expect(await ask()).toEqual([
+    [parts.protein, null, [[foods.salmon, 200], [foods.tofu, 250]]],
+    [parts.rice, foods.rice, [[foods.rice, 500]]],
+    [parts.soy, foods.soy, [[foods.soy, 0]]],
+  ]);
+  // With none of a group's foods in the house, they are all offered: one of them went in all the same.
+  stock.put(foods.salmon, 0);
+  stock.put(foods.tofu, 0);
+  expect((await ask())[0]).toEqual([parts.protein, null, [[foods.salmon, 0], [foods.tofu, 0]]]);
+  // What is never kept is there to be used.
+  stock.neverStocked(foods.tofu);
+  expect((await ask())[0]).toEqual([parts.protein, foods.tofu, [[foods.tofu, null]]]);
+  expect(catalog.foods.size).toBe(4);
+});
+
+test("F15: a logged template's recipe belongs to its meal, and says which template it came from", async () => {
+  const fixture = newFixture();
+  const { recipes, home } = fixture;
+  const { foods, view } = await bowl(fixture);
+  const id = newId(RecipeId);
+  await recipes.createMealRecipe(home, { recipe_id: id, output_food_id: newId(FoodId), name: view.template.name, date: on, template_id: view.template.id, ingredients: [{ food_id: foods.tofu, amount: 260 }] });
+  expect((await recipes.getRecipe(home, { id })).recipe).toMatchObject({ from_template_id: view.template.id, of_meal: false, name: "Test Rice Bowl" });
+  expect(await recipes.listRecipes(home)).toEqual([]);
+  const unknown = newId(RecipeTemplateId);
+  expect(await refusal(() => recipes.createMealRecipe(home, { recipe_id: newId(RecipeId), output_food_id: newId(FoodId), name: "Test Bowl", date: on, template_id: unknown, ingredients: [{ food_id: foods.tofu, amount: 1 }] }))).toEqual({ code: "template_not_found", template_id: unknown });
+});
+
 test("a recipe's dish fills a part when its ingredients are there, and says what it lacks when they aren't", async () => {
   const fixture = newFixture();
   const { catalog, stock, recipes, home } = fixture;

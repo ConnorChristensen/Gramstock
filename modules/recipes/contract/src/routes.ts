@@ -7,11 +7,11 @@ import type { RecipesError } from "./errors.ts";
 import { RecipesError as RecipesErrorSchema } from "./errors.ts";
 import { RecipesEvent } from "./events.ts";
 import { refusalNameOf as stockRefusalNameOf } from "@gramstock/stock-contract/routes";
-import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, ImportRecipeInput, OutputFoodInput, PastedRead, ReadPastedInput, LogMealRequest, PlanCookInput, PlanMealInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
+import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, ImportRecipeInput, OutputFoodInput, PastedRead, ReadPastedInput, LogMealRequest, PlanCookInput, PlanMealInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateMeal, TemplateMealInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
 import { CookPlanWire, MealPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire, TemplateStockWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.27.0";
+export const RECIPES_CONTRACT_VERSION = "0.28.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -124,6 +124,10 @@ export const recipesContract = {
     .route({ method: "GET", path: "/templates/{id}/stock", tags, summary: "What stock has today of each food a template may use, for a multiple of one person's bowl (E12). Null without the stock module." })
     .input(CheckTemplateStockInput)
     .output(TemplateStockWire.nullable()),
+  templateMeal: procedure
+    .route({ method: "POST", path: "/templates/{id}/meal", tags, summary: "What logging a meal from a template asks: for each group, the foods to choose from (F15). Changes nothing." })
+    .input(TemplateMealInput)
+    .output(TemplateMeal),
   planCook: procedure
     .route({ method: "POST", path: "/{id}/cook-plan", tags, summary: "What cooking a batch would use and take from stock, for the person to confirm (F8, E5). Changes nothing." })
     .input(PlanCookInput)
@@ -133,7 +137,7 @@ export const recipesContract = {
     .input(PlanMealInput)
     .output(MealPlanWire),
   logMeal: procedure
-    .route({ method: "POST", path: "/meals", tags, summary: "Log a meal by name: make its own recipe, cook it and put it on the plan (F15). The host's workflow: repeat-safe by id." })
+    .route({ method: "POST", path: "/meals", tags, summary: "Log a meal by name or from a template: make its own recipe, cook it and put it on the plan (F15). The host's workflow: repeat-safe by id." })
     .input(LogMealRequest)
     .output(CookWire),
   cookRecipe: procedure

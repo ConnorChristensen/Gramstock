@@ -3,6 +3,8 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: Log a meal takes a template: each group asks what went in, showing the amount per person, and only a group that can be one food is filled in (F15). `LogMeal` takes a `templateId`. The box for "What was it?" lists recipes and templates without a plan too.
+- Contract version 0.28.0: `templateMeal` (`POST /templates/{id}/meal`) says what to ask of each group. `logMeal` takes a `template_id`, which makes its recipe a bowl of that template, and its `meal` is null when nobody ate (F15).
 - Screens: Log a meal takes any name: its foods are added one by one, what was made starts as their sum, and someone has to have eaten (F15). Save waits for the plan of what was just typed.
 - Contract version 0.27.0: `logMeal` (`POST /meals`) logs a meal by name, a cook of a recipe made from what went in and put on the plan, and `planMeal` (`POST /meal-plan`) says what that would take from stock. A recipe record carries `of_meal`, true on such a recipe, which is treated as the recipe of a meal from a template is; `archiveBowl` is `archiveMealRecipe` and `createMealRecipe` is new. A migration adds the column (F15).
 - Contract version 0.26.0, breaking: a cook says what was `used`, which is required, and `deductions` and `shortfalls` are gone from `cookRecipe` (F8).

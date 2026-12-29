@@ -38,6 +38,8 @@ import type {
   ScaleRecipeInput,
   StockCheck,
   TemplateIdInput,
+  TemplateMeal,
+  TemplateMealInput,
   TemplateView,
   UndoCheck,
   UpdateRecipeInput,
@@ -96,7 +98,9 @@ export interface Recipes {
   prepareBowl(context: RequestContext, input: PrepareBowlInput): Promise<BowlRecipe>;
   /** F14: makes the bowl's recipe, and its dish outside the food list. Repeating it changes nothing. */
   createBowl(context: RequestContext, input: CreateBowlInput): Promise<void>;
-  /** F15: makes the recipe of a meal logged by name, and its dish outside the food list. Repeating it changes nothing. */
+  /** F15: for each group of a template, what was in the house to make it of. Writes nothing. Needs `stock:read` too. */
+  templateMeal(context: RequestContext, input: TemplateMealInput): Promise<TemplateMeal>;
+  /** F15: makes the recipe of a meal logged by name or from a template, and its dish outside the food list. Repeating it changes nothing. */
   createMealRecipe(context: RequestContext, input: MealRecipeInput): Promise<void>;
   /** F14, F15: deletes a meal's own recipe and dish. Repeating it changes nothing. */
   archiveMealRecipe(context: RequestContext, input: RecipeIdInput): Promise<void>;

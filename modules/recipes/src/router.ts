@@ -76,6 +76,7 @@ export function createRecipesRouter(recipes: Recipes, workflows: CookWorkflows) 
       const found = await recipes.checkTemplateStock(context.request, input);
       return found === null ? null : templateStockToWire(found);
     }),
+    templateMeal: os.templateMeal.handler(({ input, context }) => recipes.templateMeal(context.request, input)),
     planCook: os.planCook.handler(async ({ input, context }) => cookPlanToWire(await recipes.planCook(context.request, input))),
     planMeal: os.planMeal.handler(async ({ input, context }) => mealPlanToWire(await recipes.planMeal(context.request, input))),
     logMeal: os.logMeal.handler(async ({ input, context }) => cookToWire(await workflows.logMeal(context.request, input))),

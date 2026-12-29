@@ -1,21 +1,22 @@
 "use client";
-// What "Log a meal" reads before its form: of a recipe, asking about food past its date before anything else (D7a).
-import { useQuery } from "@tanstack/react-query";
+// What "Log a meal" reads before its form: of a recipe, asking about food past its date before anything else (D7a);
+// of a template, what there is to ask of each group.
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { newId, CookId, type RecipeId } from "@gramstock/shared/ids";
+import { newId, CookId, type RecipeId, type RecipeTemplateId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { errorMessage, recipesErrorOf } from "./errors.ts";
 import { LogForm } from "./log-form.tsx";
-import { LogHeader, PAGE, type LogMealProps } from "./log-parts.tsx";
+import { LogHeader, PAGE, type LogMealProps, type Source } from "./log-parts.tsx";
 import type { RecipesMessages } from "./messages.ts";
 import { PastDateQuestions, useAnsweredMeal, useAnsweredPlan } from "./past-dates.tsx";
 
 type Common = Pick<LogMealProps, "locale" | "plan" | "entryId" | "onSaved"> & {
   readonly t: RecipesMessages;
-  readonly choose: (id: RecipeId) => void;
+  readonly choose: (source: Source) => void;
   readonly clear: () => void;
 };
 
@@ -45,14 +46,33 @@ export function LogForRecipe(props: Common & { id: RecipeId; target: number | nu
       {asking ? <PastDateQuestions t={t} locale={props.locale} name={recipe.data.recipe.name} back={`/recipes/${props.id}`} gate={gate} /> : null}
       {opened ? (
         <div hidden={asking} className={asking ? undefined : "contents"}>
-          <LogForm {...props} recipe={{ view: recipe.data, target: props.target }} first={plan.data} gate={gate} onCooked={() => { setSaved(true); }} />
+          <LogForm {...props} from={{ kind: "recipe", view: recipe.data, target: props.target }} first={plan.data} gate={gate} onCooked={() => { setSaved(true); }} />
         </div>
       ) : null}
     </>
   );
 }
 
-/** F15: a meal that isn't a recipe, or not yet: its name is typed, and its foods are added one by one. */
+/** F15: a meal from a template, which asks what went in each group. */
+export function LogForTemplate(props: Common & { id: RecipeTemplateId }) {
+  const { t } = props;
+  const api = useRecipesApi();
+  const [key] = useState(() => newId(CookId));
+  const gate = useAnsweredMeal(key);
+  const template = useQuery(api.recipes.getTemplate.queryOptions({ input: { id: props.id } }));
+  const meal = useQuery({ ...api.recipes.templateMeal.queryOptions({ input: { id: props.id, without: gate.leave } }), placeholderData: keepPreviousData });
+  const { plan } = gate;
+  const failed = [template, meal, plan].find((query) => query.isError && query.data === undefined);
+  if (failed !== undefined) {
+    return <Failed t={t} error={failed.error} retry={() => { void failed.refetch(); }} clear={props.clear} />;
+  }
+  if (template.data === undefined || meal.data === undefined || plan.data === undefined) {
+    return <Loading t={t} />;
+  }
+  return <LogForm {...props} from={{ kind: "template", view: template.data, groups: meal.data.groups }} first={plan.data} gate={gate} onCooked={() => undefined} />;
+}
+
+/** F15: a meal that isn't a recipe or a template, or not yet: its name is typed, and its foods are added one by one. */
 export function LogNamed(props: Common) {
   const { t } = props;
   const [key] = useState(() => newId(CookId));
@@ -64,7 +84,7 @@ export function LogNamed(props: Common) {
   if (plan.data === undefined) {
     return <Loading t={t} />;
   }
-  return <LogForm {...props} recipe={null} first={plan.data} gate={gate} onCooked={() => undefined} />;
+  return <LogForm {...props} from={null} first={plan.data} gate={gate} onCooked={() => undefined} />;
 }
 
 function Failed(props: { t: RecipesMessages; error: unknown; retry: () => void; clear: (() => void) | null }) {

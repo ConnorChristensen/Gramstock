@@ -1,6 +1,6 @@
 "use client";
-// F8: what comes out of stock. One row per food of the recipe, with what was used of it, the question which product
-// where more than one is in stock, and whatever went in that the recipe doesn't have.
+// F8, F15: what comes out of stock. One row per food of the recipe or group of the template, with what was used of it,
+// the question which food where there is more than one to say, and whatever else went in.
 import { CircleAlert, X } from "lucide-react";
 import { useState } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
@@ -13,7 +13,7 @@ import { difference } from "./cook-model.ts";
 import { FoodPicker, type FoodChoice } from "./food-picker.tsx";
 import { isDish } from "./foods.ts";
 import { amountText, dateText } from "./format.ts";
-import { filledRow, lineAmount, typedLine, type LogRow, type RowState, type TypedLine } from "./log-model.ts";
+import { filledRow, lineAmount, type LogRow, type RowState, type TypedLine } from "./log-model.ts";
 import type { Locale, RecipesMessages } from "./messages.ts";
 
 export interface FoodsProps {
@@ -31,33 +31,32 @@ export interface FoodsProps {
   readonly held: ReadonlyMap<FoodId, MealPlanWire["held"][number]>;
 }
 
-export function FoodRows(props: FoodsProps & { rows: readonly { readonly row: LogRow; readonly state: RowState }[]; change: (food: FoodId, state: RowState) => void }) {
+export function FoodRows(props: FoodsProps & { rows: readonly { readonly row: LogRow; readonly state: RowState }[]; change: (key: string, state: RowState) => void }) {
   return (
     <ul className="flex flex-col divide-y rounded-xl border">
       {props.rows.map(({ row, state }) => (
-        <RecipeRow key={row.food_id} {...props} row={row} state={state} set={(next) => { props.change(row.food_id, next); }} />
+        <Row key={row.key} {...props} row={row} state={state} set={(next) => { props.change(row.key, next); }} />
       ))}
     </ul>
   );
 }
 
-function RecipeRow(props: FoodsProps & { row: LogRow; state: RowState; set: (state: RowState) => void }) {
+function Row(props: FoodsProps & { row: LogRow; state: RowState; set: (state: RowState) => void }) {
   const { t, locale, row, state, set, name } = props;
   const [searching, setSearching] = useState(false);
-  const food = name(row.food_id);
-  const lower = food.toLocaleLowerCase(locale);
-  const measure = props.views.get(row.food_id)?.food.measure ?? "g";
+  const lower = row.name.toLocaleLowerCase(locale);
+  const measureOf = (id: FoodId) => props.views.get(id)?.food.measure ?? "g";
   const asking = !state.out && state.lines.length === 0;
-  const use = (food_id: FoodId, amount: number) => {
+  const use = (food_id: FoodId, text: string) => {
     setSearching(false);
-    set({ out: false, lines: [typedLine(food_id, amount)] });
+    set({ out: false, lines: [{ food_id, text }] });
   };
   return (
-    <li className="grid gap-x-4 gap-y-1 px-4 py-3 text-sm @min-[36rem]:grid-cols-[10rem_minmax(0,1fr)]" role="group" aria-label={food}>
+    <li className="grid gap-x-4 gap-y-1 px-4 py-3 text-sm @min-[36rem]:grid-cols-[10rem_minmax(0,1fr)]" role="group" aria-label={row.name}>
       <div className="flex items-start justify-between gap-2 @min-[36rem]:flex-col @min-[36rem]:justify-start">
         <div className="min-w-0">
-          <p className="font-medium break-words"><bdi>{food}</bdi></p>
-          <p className="text-muted-foreground">{t("log_recipe_amount", { amount: amountText(row.amount, measure, locale) })}</p>
+          <p className="font-medium break-words"><bdi>{row.name}</bdi></p>
+          {row.want === null ? null : <p className="text-muted-foreground">{row.want}</p>}
         </div>
         {state.out ? (
           <Button type="button" variant="ghost" className="h-11 px-2 md:h-8" aria-label={t("log_put_back_label", { name: lower })} onClick={() => { set(filledRow(row)); }}>{t("log_put_back")}</Button>
@@ -71,8 +70,8 @@ function RecipeRow(props: FoodsProps & { row: LogRow; state: RowState; set: (sta
             {...props}
             line={line}
             set={(next) => { set({ out: false, lines: state.lines.map((each, index) => (index === at ? next : each)) }); }}
-            // With a product to choose, removing it asks again; without one the row is left out.
-            remove={() => { setSearching(false); set({ out: row.choices.length === 0, lines: [] }); }}
+            // With a food to choose, removing it asks again; a row that was filled in is left out.
+            remove={() => { setSearching(false); set({ out: row.fill !== null, lines: [] }); }}
           />
         ))}
         {!asking ? null : searching ? (
@@ -81,21 +80,20 @@ function RecipeRow(props: FoodsProps & { row: LogRow; state: RowState; set: (sta
               <p className="font-medium">{t("log_search_what", { name: lower })}</p>
               <Button type="button" variant="ghost" className="h-11 px-2 md:h-8" onClick={() => { setSearching(false); }}>{t("cancel")}</Button>
             </div>
-            <Search {...props} label={t("log_search_for", { name: lower })} placeholder={t("log_search_placeholder")} autoFocus taken={[]} choose={(id) => { use(id, row.amount); }} />
+            <Search {...props} label={t("log_search_for", { name: lower })} placeholder={t("log_search_placeholder")} autoFocus taken={[]} choose={(id) => { use(id, row.other); }} />
           </div>
         ) : (
           <div className="flex flex-col gap-2">
             <p className="font-medium">{t("log_which", { name: lower })}<span aria-hidden="true">{" *"}</span></p>
             <div className="flex flex-col gap-1">
-              {row.choices.map((choice) => {
-                const held = props.held.get(choice.food_id);
-                return (
-                  <Button key={choice.food_id} type="button" variant="outline" className="h-auto min-h-11 justify-between gap-3 px-3 py-1.5 text-start whitespace-normal" onClick={() => { use(choice.food_id, choice.amount); }}>
-                    <span className="min-w-0 break-words"><bdi>{name(choice.food_id)}</bdi></span>
-                    {held === undefined ? null : <span className="shrink-0 font-normal text-muted-foreground">{t("log_in_stock", { amount: amountText(held.amount, props.views.get(choice.food_id)?.food.measure ?? measure, locale) })}</span>}
-                  </Button>
-                );
-              })}
+              {row.choices.map((choice) => (
+                <Button key={choice.food_id} type="button" variant="outline" className="h-auto min-h-11 justify-between gap-3 px-3 py-1.5 text-start whitespace-normal" onClick={() => { use(choice.food_id, choice.text); }}>
+                  <span className="min-w-0 break-words"><bdi>{name(choice.food_id)}</bdi></span>
+                  {choice.in_stock === null ? null : (
+                    <span className="shrink-0 font-normal text-muted-foreground">{choice.in_stock === 0 ? t("log_none_in_stock") : t("log_in_stock", { amount: amountText(choice.in_stock, measureOf(choice.food_id), locale) })}</span>
+                  )}
+                </Button>
+              ))}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="ghost" className="h-11 px-2 md:h-8" onClick={() => { setSearching(true); }}>{t("log_something_else")}</Button>

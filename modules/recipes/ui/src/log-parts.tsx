@@ -2,7 +2,7 @@
 import { ChevronLeft, X } from "lucide-react";
 import type { ReactNode } from "react";
 import type { LocalDate } from "@gramstock/shared/dates";
-import type { MealSlotId, PersonId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
+import type { MealSlotId, PersonId, PlanEntryId, RecipeId, RecipeTemplateId } from "@gramstock/shared/ids";
 import type { PersonColour } from "@gramstock/shared/person-colour";
 import { Badge } from "@gramstock/ui/components/badge";
 import { Button } from "@gramstock/ui/components/button";
@@ -29,6 +29,8 @@ export interface LogMealProps {
   readonly locale: Locale;
   /** The recipe to start with; null to choose one. */
   readonly recipeId: string | null;
+  /** The template to start with, when there is no recipe. */
+  readonly templateId: string | null;
   /** The finished weight being made of that recipe, in grams; null for the recipe's own. */
   readonly make: string | null;
   /** The planned meal of `plan` that is being cooked; null to find one of today's. */
@@ -66,12 +68,15 @@ export function Field(props: { label: string; htmlFor?: string; hint: ReactNode;
   );
 }
 
+/** What a meal can be filled from: a recipe or a template. */
+export type Source = { readonly kind: "recipe"; readonly id: RecipeId } | { readonly kind: "template"; readonly id: RecipeTemplateId };
+
 /** "What was it?" once it is answered. */
-export function Chosen(props: { t: RecipesMessages; name: string; clear: () => void }) {
+export function Chosen(props: { t: RecipesMessages; kind: Source["kind"]; name: string; clear: () => void }) {
   return (
     <div className="flex min-h-11 items-center gap-2 rounded-lg border bg-muted/50 ps-3">
       <span className="min-w-0 flex-1 font-medium break-words"><bdi>{props.name}</bdi></span>
-      <Badge variant="outline">{props.t("kind_recipe")}</Badge>
+      <Badge variant="outline">{props.t(props.kind === "recipe" ? "kind_recipe" : "template_badge")}</Badge>
       <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0" aria-label={props.t("log_clear")} onClick={props.clear}>
         <X className="size-4" aria-hidden="true" />
       </Button>

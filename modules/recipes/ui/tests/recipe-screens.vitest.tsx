@@ -145,6 +145,15 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
           return Promise.resolve(structuredClone(options.open === "sauce" ? { ...chili, recipe: recipe(SAUCE, SAUCE_DISH, "Test Sauce"), steps: [], ingredients: [] } : chili));
         case "listTemplates":
           return Promise.resolve(options.templates === true ? [{ template: { id: uuid(50), name: "Test Bowl", type: null, archived_at: null, created_at: VERSION, updated_at: VERSION }, parts: BOWL_PARTS, deleted_food_ids: [], moved_foods: [], last_cooked_at: options.cooked ?? null }] : []);
+        case "getTemplate":
+          return Promise.resolve({ template: { id: uuid(50), name: "Test Bowl", type: null, archived_at: null, created_at: VERSION, updated_at: VERSION }, parts: BOWL_PARTS, deleted_food_ids: [], moved_foods: [], last_cooked_at: null });
+        case "templateMeal":
+          return Promise.resolve({
+            groups: [
+              { part_id: uuid(51), fill: BEANS, choices: [{ food_id: BEANS, amount_each: 60, in_stock: 400 }] },
+              { part_id: uuid(52), fill: null, choices: [{ food_id: ONIONS, amount_each: 5, in_stock: 300 }, { food_id: SAUCE_DISH, amount_each: 5, in_stock: 0 }] },
+            ],
+          });
         case "listRecipes":
           return Promise.resolve([
             { recipe: chili.recipe, finished: chili.finished, loop: null, food_ids: [ONIONS, SAUCE_DISH], last_cook: null },
@@ -555,7 +564,7 @@ const planOf = (meals: readonly { done: boolean }[]) =>
     people: [{ person_id: PersonId.parse(PERSON), name: "Alex", colour: "blue" }],
   }) satisfies LogMealPlan;
 
-const logMeal = (props: Partial<LogMealProps> = {}) => <LogMeal locale="en" recipeId={CHILI} make={null} entryId={null} plan={null} onSaved={() => undefined} {...props} />;
+const logMeal = (props: Partial<LogMealProps> = {}) => <LogMeal locale="en" recipeId={CHILI} templateId={null} make={null} entryId={null} plan={null} onSaved={() => undefined} {...props} />;
 const sentCook = (host: ReturnType<typeof fakeHost>) => host.calls.find((call) => call.path === "cookRecipe")?.input;
 const save = () => screen.getByRole("button", { name: "Save meal" });
 
@@ -639,11 +648,42 @@ test("F15: a meal not planned is added to today once a meal is chosen", async ()
 test("F15: with no recipe in the address, choosing one fills in its foods", async () => {
   const user = userEvent.setup();
   show(fakeHost().api, logMeal({ recipeId: null }));
-  await user.type(await screen.findByRole("combobox", { name: "What was it?" }), "Chili");
-  await user.click(await screen.findByRole("option", { name: /Test Chili/u }));
+  await user.type(await screen.findByRole("textbox", { name: "What was it?" }), "Chili");
+  await user.click(await screen.findByRole("button", { name: /Test Chili/u }));
   expect(await screen.findByRole("group", { name: "Test Onions" })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Choose something else" }));
-  expect(screen.getByRole("combobox", { name: "What was it?" })).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "What was it?" })).toBeTruthy();
+});
+
+test("F15: a template asks what went in each group, fills in only a group of one food and saves what was said", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ templates: true });
+  const saved = vi.fn();
+  show(host.api, logMeal({ recipeId: null, templateId: uuid(50), plan: planOf([]), onSaved: saved }));
+  expect(await screen.findByText("Answer what went in the bowl. The template stays as it is.")).toBeTruthy();
+  const beans = await screen.findByRole("group", { name: "Test Beans" });
+  expect(within(beans).getByText("60 g per person")).toBeTruthy();
+  expect(within(beans).getByRole("textbox", { name: "How much Test Beans was used" })).toHaveProperty("value", "60");
+  const garnish = screen.getByRole("group", { name: "Garnish" });
+  expect(within(garnish).getByText("5 g per person")).toBeTruthy();
+  expect(screen.getByText("Can’t save yet: choose which garnish you used.")).toBeTruthy();
+  await user.click(within(garnish).getByRole("button", { name: /Test Onions/u }));
+  // A food the person picks has its amount typed.
+  expect(screen.getByText("Can’t save yet: type how much Test Onions was used.")).toBeTruthy();
+  await user.type(screen.getByRole("textbox", { name: "How much Test Onions was used" }), "8");
+  expect(screen.getByRole("textbox", { name: "How much was made" })).toHaveProperty("value", "68");
+  await user.type(screen.getByRole("textbox", { name: "How much Alex ate" }), "68");
+  await user.selectOptions(screen.getByRole("combobox", { name: /^Meal/u }), "Dinner");
+  await waitFor(() => { expect(save()).toHaveProperty("disabled", false); });
+  await user.click(save());
+
+  await waitFor(() => { expect(saved).toHaveBeenCalled(); });
+  expect(host.calls.find((call) => call.path === "logMeal")?.input).toMatchObject({
+    name: "Test Bowl",
+    template_id: uuid(50),
+    used: [{ food_id: BEANS, amount: 60 }, { food_id: ONIONS, amount: 8 }],
+    meal: { eaten: [{ person_id: PERSON, grams: 68 }] },
+  });
 });
 
 test("F15: a meal by name is made of the foods added, weighs their sum and needs someone to have eaten", async () => {

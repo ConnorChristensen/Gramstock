@@ -133,3 +133,33 @@ test("a template's page leads to a planned meal", async ({ page, locale }) => {
   await expect(page).toHaveURL(/\/plan$/u);
   await expect(page.locator("[data-slot=meal]").filter({ hasText: bowl })).toHaveCount(1);
 });
+
+test("F15: logs a bowl from a template by saying what went in", async ({ page, locale }) => {
+  const language = languageOf(locale);
+  const t = recipesMessages(language);
+  const [bowl, rice, tofu, salmon] = [uniqueName("Rice Bowl"), uniqueName("Rice"), uniqueName("Tofu"), uniqueName("Salmon")];
+  const products = { rice: await seedProduct(rice, "g"), tofu: await seedProduct(tofu, "g"), salmon: await seedProduct(salmon, "g") };
+  await seedPackage(products.rice, dateIn(200));
+  await seedPackage(products.tofu, dateIn(5));
+  await seedPackage(products.salmon, dateIn(20));
+  await seedBowlTemplate(bowl, products.rice, [products.salmon, products.tofu]);
+
+  await page.goto("/log");
+  await page.getByRole("textbox", { name: t("log_what"), exact: true }).fill(bowl);
+  await page.getByRole("button", { name: new RegExp(bowl, "u") }).click();
+  // One rice is filled in; the protein is asked.
+  await expect(page.getByRole("textbox", { name: new RegExp(rice, "u") })).toHaveValue("90");
+  await page.getByRole("group", { name: "Protein" }).getByRole("button", { name: new RegExp(tofu, "u") }).click();
+  await page.getByRole("textbox", { name: new RegExp(tofu, "u") }).fill("100");
+  await page.getByRole("group", { name: t("cooked_who") }).getByRole("textbox").first().fill("190");
+  await page.getByRole("combobox", { name: t("log_meal"), exact: true }).selectOption({ index: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole("button", { name: t("log_save") }).click();
+
+  await expect(page).toHaveURL(/\/plan\?date=/u);
+  await expect(page.locator("[data-slot=meal]").filter({ hasText: bowl, visible: true })).toBeVisible();
+  expect(await packagesOf(products.rice)).toEqual([{ remaining: 910, frozen: false }]);
+  expect(await packagesOf(products.tofu)).toEqual([{ remaining: 900, frozen: false }]);
+  expect(await packagesOf(products.salmon)).toEqual([{ remaining: 1000, frozen: false }]);
+  expect(await isListed(bowl)).toBe(false);
+});

@@ -1,4 +1,4 @@
-// F14, F15: the recipe of one meal, made from a template or from what was logged by name, and deleted with the meal. Its
+// F14, F15: the recipe of one meal, made from a template or from what was logged, and deleted with the meal. Its
 // dish is a product outside the food list, named with the date.
 import { FoodName } from "@gramstock/catalog-contract/records";
 import type { Recipes } from "@gramstock/recipes-contract/api";
@@ -18,6 +18,7 @@ import { isMealRecipe } from "./dishes.ts";
 import { publish } from "./events.ts";
 import { giveLeftovers } from "./stock-access.ts";
 import { fail, parseInput, positiveAmount, requirePermission } from "./support.ts";
+import { requireIn } from "./templates.ts";
 
 export interface MealRecipesOptions {
   readonly storage: RecipesStorage;
@@ -94,11 +95,15 @@ export function createMealRecipes(options: MealRecipesOptions): Pick<Recipes, "c
       const input = parseInput(MealRecipe, raw);
       const foods = await foodsById(catalog, context, input.ingredients.map((line) => line.food_id));
       const names = input.ingredients.map((line) => foods.get(line.food_id)?.food.name ?? fail({ code: "food_not_found", food_id: line.food_id }));
+      const { template_id } = input;
+      if (template_id !== null) {
+        await storage.transaction((tx) => requireIn(tx, template_id));
+      }
       const step_id = newId(RecipeStepId);
       const stamp = now();
       await makeMealRecipe(context, options, {
         // What went in is what it weighs, until the cook says otherwise, as without cooking (E3).
-        recipe: { id: input.recipe_id, output_food_id: input.output_food_id, from_template_id: null, of_meal: true, name: input.name, type: null, no_cooking: true, finished_weight_g: null, finished_weight_set_at: null, original_ingredients: null, original_steps: null, unconverted: false, archived_at: null, created_at: stamp, updated_at: stamp },
+        recipe: { id: input.recipe_id, output_food_id: input.output_food_id, from_template_id: template_id, of_meal: template_id === null, name: input.name, type: null, no_cooking: true, finished_weight_g: null, finished_weight_set_at: null, original_ingredients: null, original_steps: null, unconverted: false, archived_at: null, created_at: stamp, updated_at: stamp },
         dish_name: dishNameOf(input.name, input.date, context.locale),
         steps: [{ id: step_id, text: StepText.parse(new Intl.ListFormat(context.locale, { type: "unit" }).format(names).slice(0, 4000)) }],
         ingredients: input.ingredients.map((line) => ({ ...line, id: newId(RecipeIngredientId), step_id, optional: false, note: null })),

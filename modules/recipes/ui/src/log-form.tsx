@@ -1,11 +1,12 @@
 "use client";
-// F8, F15: the form of "Log a meal", for a recipe or for a meal that only has a name. The cook's ID, the leftovers'
+// F8, F15: the form of "Log a meal", for a recipe, a template or a meal that only has a name. The cook's ID, the leftovers'
 // package ID and a new meal's are kept while it is open, so sending it twice cooks once (ERD rule 6.8).
 import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useId, useState } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { CookRequest, LogMealRequest, UsedLine } from "@gramstock/recipes-contract/inputs";
+import type { TemplateMeal, TemplateView } from "@gramstock/recipes-contract/inputs";
 import type { MealPlanWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { addDays, type LocalDate } from "@gramstock/shared/dates";
 import { CookId, FoodId, newId, PackageId, PlanEntryId, RecipeId, type MealSlotId, type PersonId } from "@gramstock/shared/ids";
@@ -17,12 +18,12 @@ import { amountFromZero, defaultDate, difference, printedDateText } from "./cook
 import { clearTicks } from "./cook-ticks.ts";
 import { errorMessage, recipesErrorOf } from "./errors.ts";
 import type { FoodChoice } from "./food-picker.tsx";
-import { isDish, useFoodName } from "./foods.ts";
+import { isDish, partName, useFoodName } from "./foods.ts";
 import { amountText, numberText } from "./format.ts";
 import { ExtraFoods, FoodRows, type FoodsProps } from "./log-foods.tsx";
-import { filledRow, stopOf, usedOf, type RowState, type Stop, type TypedLine } from "./log-model.ts";
+import { filledRow, recipeRow, stopOf, typedLine, usedOf, type LogRow, type RowState, type Stop, type TypedLine } from "./log-model.ts";
 import { NameBox } from "./log-name.tsx";
-import { Chosen, Field, LogHeader, PAGE, type LogMealPlan, type LogMealProps } from "./log-parts.tsx";
+import { Chosen, Field, LogHeader, PAGE, type LogMealPlan, type LogMealProps, type Source } from "./log-parts.tsx";
 import { EatenNow, LeftoverCard, Made, WhoAte, type Eater } from "./log-side.tsx";
 import type { RecipesMessages } from "./messages.ts";
 import { PastDateQuestions, PastDateWarning, pastOf, type AnsweredPlan } from "./past-dates.tsx";
@@ -31,12 +32,15 @@ const SELECT = "h-11 w-full min-w-0 rounded-lg border border-input bg-background
 
 export type LogFormProps = Pick<LogMealProps, "locale" | "plan" | "entryId" | "onSaved"> & {
   readonly t: RecipesMessages;
-  /** Null for a meal that only has a name. */
-  readonly recipe: { readonly view: RecipeViewWire; readonly target: number | null } | null;
+  /** What the meal is filled from; null for one that only has a name. */
+  readonly from:
+    | { readonly kind: "recipe"; readonly view: RecipeViewWire; readonly target: number | null }
+    | { readonly kind: "template"; readonly view: TemplateView; readonly groups: TemplateMeal["groups"] }
+    | null;
   /** The plan before anything is changed. */
   readonly first: MealPlanWire;
   readonly gate: AnsweredPlan;
-  readonly choose: (id: RecipeId) => void;
+  readonly choose: (source: Source) => void;
   readonly clear: () => void;
   readonly onCooked: () => void;
 };
@@ -56,9 +60,11 @@ function plannedMeal(plan: LogMealPlan | null, recipe: RecipeId | null, entry: s
 
 export function LogForm(props: LogFormProps) {
   const { t, locale, first, gate, plan } = props;
-  const view = props.recipe?.view ?? null;
+  const { from } = props;
+  const view = from?.kind === "recipe" ? from.view : null;
+  const template = from?.kind === "template" ? from.view : null;
   const id = view?.recipe.id ?? null;
-  const target = props.recipe?.target ?? null;
+  const target = from?.kind === "recipe" ? from.target : null;
   const api = useRecipesApi();
   const queries = useQueryClient();
   const nameOf = useFoodName(locale);
@@ -66,11 +72,11 @@ export function LogForm(props: LogFormProps) {
   const [cookId] = useState(() => newId(CookId));
   const [packageId] = useState(() => newId(PackageId));
   const [entryId] = useState(() => newId(PlanEntryId));
-  // A meal without a recipe gets one of its own, under IDs that are new again after a refusal, which deleted it.
+  // A meal from a template, or without a recipe, gets one of its own, under IDs that are new again after a refusal, which deleted it.
   const [own, setOwn] = useState(() => ({ recipe_id: newId(RecipeId), output_food_id: newId(FoodId) }));
   const [typedName, setName] = useState("");
   // Only what the person has changed is kept: the rest follows what the plan says.
-  const [changed, setChanged] = useState<ReadonlyMap<FoodId, RowState>>(new Map());
+  const [changed, setChanged] = useState<ReadonlyMap<string, RowState>>(new Map());
   const [extra, setExtra] = useState<readonly TypedLine[]>([]);
   const [typedSlot, setSlot] = useState<MealSlotId | null>(null);
   const [typedMade, setMade] = useState<string | null>(null);
@@ -85,8 +91,37 @@ export function LogForm(props: LogFormProps) {
   const [unanswered, setUnanswered] = useState<Sending | null>(null);
   const edited = () => { setUnanswered(null); };
 
-  const rows = first.rows.map((row) => ({ row, food_id: row.food_id, state: changed.get(row.food_id) ?? filledRow(row) }));
-  const used: UsedLine[] = usedOf(rows, extra);
+  // The foods' names and measures, which the rows are worded with.
+  const listed = useQuery(api.catalog.listFoods.queryOptions());
+  const templateFoods = [...new Set((template?.parts ?? []).flatMap((part) => part.rows.flatMap((row) => [row.food_id, ...row.ticked])))].sort();
+  const templateLooked = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids: templateFoods } }), enabled: templateFoods.length > 0, placeholderData: keepPreviousData });
+  const groupNames = new Map((templateLooked.data ?? []).map((food) => [food.food.id, nameOf(food)]));
+  const held = new Map(first.held.map((entry) => [entry.food_id, entry]));
+
+  /** A group of the template as a row: what there is to ask of it, and what it starts with. */
+  const groupRow = (group: TemplateMeal["groups"][number]): LogRow[] => {
+    const part = template?.parts.find((each) => each.id === group.part_id);
+    if (part === undefined) {
+      return [];
+    }
+    const filled = group.choices.find((choice) => choice.food_id === group.fill);
+    return [{
+      key: group.part_id,
+      for_food: null,
+      name: partName(part, groupNames),
+      // Said once the foods are read, which say its unit.
+      want: null,
+      // One person's amount. A food the person picks has its amount typed: nothing says what they used.
+      fill: filled === undefined ? null : typedLine(filled.food_id, filled.amount_each),
+      choices: group.choices.map((choice) => ({ food_id: choice.food_id, text: "", in_stock: choice.in_stock })),
+      other: "",
+    }];
+  };
+  // A recipe's row goes by its food's name and unit, which are read below.
+  const recipeRows = first.rows.map((row) => recipeRow(row, "", "", held));
+  const asRows = from?.kind === "template" ? from.groups.flatMap(groupRow) : recipeRows;
+  const unnamedRows = asRows.map((row) => ({ row, state: changed.get(row.key) ?? filledRow(row) }));
+  const used: UsedLine[] = usedOf(unnamedRows.map(({ row, state }) => ({ for_food: row.for_food, state })), extra);
   const touched = changed.size > 0 || extra.length > 0;
   const cookPlan = useQuery({
     ...api.recipes.planCook.queryOptions({ input: id === null ? skipToken : { id, target_g: target, without: gate.leave, used } }),
@@ -94,25 +129,29 @@ export function LogForm(props: LogFormProps) {
     placeholderData: keepPreviousData,
     retry: false,
   });
+  // A group that is filled in has something to plan before anything is typed.
+  const planning = id === null ? used.length > 0 : touched;
   const mealPlan = useQuery({
     ...api.recipes.planMeal.queryOptions({ input: id === null ? { used: used.map(({ food_id, amount }) => ({ food_id, amount })), without: gate.leave } : skipToken }),
-    enabled: touched && id === null,
+    enabled: planning && id === null,
     placeholderData: keepPreviousData,
     retry: false,
   });
   const typedPlan = id === null ? mealPlan : cookPlan;
-  const current: MealPlanWire = touched ? (typedPlan.data ?? first) : first;
+  const current: MealPlanWire = planning ? (typedPlan.data ?? first) : first;
   // The plan being worked out for what was just typed may still take a package to ask about, so Save waits for it.
-  const working = touched && typedPlan.isFetching;
+  const working = planning && typedPlan.isFetching;
   // D7a: a change can make the cook take a package that hasn't been asked about.
   const pending = pastOf(current).filter((entry) => !gate.use.includes(entry.package.id) && !gate.leave.includes(entry.package.id));
-  const held = new Map([...first.held, ...current.held].map((entry) => [entry.food_id, entry]));
+  for (const entry of current.held) {
+    held.set(entry.food_id, entry);
+  }
   const stock = current.stock;
 
-  const listed = useQuery(api.catalog.listFoods.queryOptions());
   const named = [
     ...new Set<FoodId>([
       ...first.rows.flatMap((row) => [row.food_id, ...(row.fill === null ? [] : [row.fill.food_id]), ...row.choices.map((choice) => choice.food_id)]),
+      ...asRows.flatMap((row) => [...(row.for_food === null ? [] : [row.for_food]), ...row.choices.map((choice) => choice.food_id)]),
       ...used.map((line) => line.food_id),
       ...pending.map((entry) => entry.package.product_id),
     ]),
@@ -124,11 +163,24 @@ export function LogForm(props: LogFormProps) {
     const food = views.get(id);
     return food === undefined ? "…" : nameOf(food);
   };
+  const measureOf = (food: FoodId) => views.get(food)?.food.measure ?? "g";
+  /** What a row of the recipe or a group of the template says under its name; a group says it only if all its foods agree. */
+  const worded = (row: LogRow): LogRow => {
+    if (row.for_food !== null) {
+      const amount = first.rows.find((each) => each.food_id === row.for_food)?.amount ?? 0;
+      return { ...row, name: foodName(row.for_food), want: t("log_recipe_amount", { amount: amountText(amount, measureOf(row.for_food), locale) }) };
+    }
+    const offered = from?.kind === "template" ? (from.groups.find((group) => group.part_id === row.key)?.choices ?? []) : [];
+    const said = new Set(offered.map((choice) => amountText(choice.amount_each, measureOf(choice.food_id), locale)));
+    const [only, second] = said;
+    return { ...row, want: only === undefined || second !== undefined ? null : t("log_per_person", { amount: only }) };
+  };
+  const rows = unnamedRows.map(({ row, state }) => ({ row: worded(row), state }));
   const choices: FoodChoice[] = (listed.data ?? [])
     .filter((food) => food.kind === "product" && food.food.id !== view?.recipe.output_food_id)
     .map((food) => ({ food: { kind: "existing", id: food.food.id }, kind: isDish(food) ? "recipe" : "product", label: nameOf(food), name: food.food.name }));
 
-  const name = view?.recipe.name ?? typedName.trim();
+  const name = view?.recipe.name ?? template?.template.name ?? typedName.trim();
   const { asked, meal: atSlot } = plannedMeal(plan, id, props.entryId, typedSlot);
   const slot = asked ? (atSlot?.slot_id ?? null) : (typedSlot ?? atSlot?.slot_id ?? null);
   const planned = atSlot;
@@ -179,10 +231,11 @@ export function LogForm(props: LogFormProps) {
 
   // Nobody eating a batch puts nothing new on the plan; a planned meal is marked cooked all the same.
   const adds = plan !== null && planned === undefined && sum !== null && sum > 0;
-  const nobody = view === null && sum === 0;
-  const stop: Stop | null = stopOf({ unnamed: name === "", nobody, rows, extra, made, eaten, eatenMissing, slotMissing: adds && slot === null, dateMissing: keeps && dated && read.date === null });
+  const nobody = from === null && sum === 0;
+  const stop: Stop | null = stopOf({ unnamed: name === "", nobody, rows: rows.map(({ row, state }) => ({ name: row.name, state })), extra, made, eaten, eatenMissing, slotMissing: adds && slot === null, dateMissing: keeps && dated && read.date === null });
 
-  const back = asked || view === null ? { href: day === null ? "/plan" : `/plan?date=${encodeURIComponent(day)}`, label: t("cooked_back_plan") } : { href: `/recipes/${view.recipe.id}`, label: view.recipe.name };
+  const toPlan = { href: day === null ? "/plan" : `/plan?date=${encodeURIComponent(day)}`, label: t("cooked_back_plan") };
+  const back = asked || from === null ? toPlan : { href: from.kind === "recipe" ? `/recipes/${from.view.recipe.id}` : `/recipes/templates/${from.view.template.id}`, label: name };
 
   const callbacks = {
     onSuccess: async (saved: { readonly recipe_id: RecipeId }, request: { readonly meal?: unknown }) => {
@@ -200,7 +253,7 @@ export function LogForm(props: LogFormProps) {
         setUnanswered(null);
         setOwn({ recipe_id: newId(RecipeId), output_food_id: newId(FoodId) });
         void gate.plan.refetch();
-        if (touched) {
+        if (planning) {
           void typedPlan.refetch();
         }
       }
@@ -229,7 +282,8 @@ export function LogForm(props: LogFormProps) {
     };
     if (id === null) {
       const meal = added();
-      return meal === null ? null : { kind: "named", input: { ...common, ...own, name, used: used.map(({ food_id, amount }) => ({ food_id, amount })), meal } };
+      // A meal that only has a name needs one on the plan.
+      return from === null && meal === null ? null : { kind: "named", input: { ...common, ...own, name, template_id: template?.template.id ?? null, used: used.map(({ food_id, amount }) => ({ food_id, amount })), meal } };
     }
     const meal = planned === undefined ? added() : { entry_id: planned.entry_id, eaten: who(), plates_weighed: weighed };
     return { kind: "recipe", input: { ...common, recipe_id: id, save_finished_weight: canSaveWeight && saveWeight, used, target_g: target, meal } };
@@ -251,6 +305,7 @@ export function LogForm(props: LogFormProps) {
 
   const foods: FoodsProps = { t, locale, views, name: foodName, choices, choicesLoading: listed.isPending, choicesFailed: listed.isError, plan: current, held };
   const reason = stop === null ? null : reasonOf(t, stop, foodName, locale);
+  const sourceKind = from?.kind ?? "recipe";
   const dayLabel = (date: string) => {
     const short = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
     return date === plan?.today ? t("log_today", { date: short }) : plan && date === addDays(plan.today, 1) ? t("log_tomorrow", { date: short }) : short;
@@ -278,11 +333,11 @@ export function LogForm(props: LogFormProps) {
           )}
           <PastDateWarning t={t} locale={locale} entries={pastOf(current)} />
           <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
-            {view === null ? (
-              <NameBox t={t} name={typedName} onChange={(value) => { edited(); setName(value); }} choose={(recipe) => { gate.forget(); props.choose(recipe); }} />
+            {from === null ? (
+              <NameBox t={t} locale={locale} named name={typedName} onChange={(value) => { edited(); setName(value); }} choose={(source) => { gate.forget(); props.choose(source); }} />
             ) : (
-              <Field label={t("log_what")} hint={planned === undefined ? t(plan === null ? "log_what_hint_recipe" : "log_what_hint") : planned.date === plan?.today ? t("log_planned", { slot: slotName }) : t("log_planned_day", { day: dayLabel(planned.date), slot: slotName })}>
-                <Chosen t={t} name={view.recipe.name} clear={() => { gate.forget(); props.clear(); }} />
+              <Field label={t("log_what")} hint={from.kind === "template" ? t("log_what_hint_template") : planned === undefined ? t(plan === null ? "log_what_hint_recipe" : "log_what_hint") : planned.date === plan?.today ? t("log_planned", { slot: slotName }) : t("log_planned_day", { day: dayLabel(planned.date), slot: slotName })}>
+                <Chosen t={t} kind={sourceKind} name={name} clear={() => { gate.forget(); props.clear(); }} />
               </Field>
             )}
             {plan === null || day === null ? null : (
@@ -304,10 +359,10 @@ export function LogForm(props: LogFormProps) {
           <div className="@container">
             <div className="grid items-start gap-6 @min-[52rem]:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
               <div className="@container flex min-w-0 flex-col gap-3">
-                <h2 className="font-medium">{t(stock === null ? "log_foods" : "log_stock")}{view === null ? <span aria-hidden="true">{" *"}</span> : null}</h2>
-                <p className="text-sm text-muted-foreground">{t(view === null ? "log_named_hint" : "log_stock_hint")}</p>
-                {view === null ? null : <FoodRows {...foods} rows={rows} change={(food, state) => { edited(); setChanged((before) => new Map(before).set(food, state)); }} />}
-                <ExtraFoods {...foods} heading={view !== null} extra={extra} taken={[...rows.flatMap((row) => row.state.lines), ...extra].map((line) => line.food_id)} change={(next) => { edited(); setExtra(next); }} />
+                <h2 className="font-medium">{t(stock === null ? "log_foods" : "log_stock")}{from === null ? <span aria-hidden="true">{" *"}</span> : null}</h2>
+                <p className="text-sm text-muted-foreground">{t(from === null ? "log_named_hint" : from.kind === "template" ? "log_template_hint" : "log_stock_hint")}</p>
+                {from === null ? null : <FoodRows {...foods} rows={rows} change={(food, state) => { edited(); setChanged((before) => new Map(before).set(food, state)); }} />}
+                <ExtraFoods {...foods} heading={from !== null} extra={extra} taken={[...rows.flatMap((row) => row.state.lines), ...extra].map((line) => line.food_id)} change={(next) => { edited(); setExtra(next); }} />
               </div>
               <div className="flex w-full max-w-md min-w-0 flex-col gap-5">
                 <Made t={t} value={madeText} invalid={madeText !== "" && (made === null || made === 0)} hint={madeHint(t, locale, view === null, typedMade !== null, total)} saveWeight={canSaveWeight ? saveWeight : null} onChange={(value) => { edited(); setMade(value); }} onSaveWeight={(value) => { edited(); setSaveWeight(value); }} />
@@ -355,7 +410,7 @@ function reasonOf(t: RecipesMessages, stop: Stop, name: (id: FoodId) => string, 
     case "nobody":
       return t(`log_stop_${stop.kind}`);
     case "choose":
-      return t("log_stop_choose", { name: name(stop.food_id).toLocaleLowerCase(locale) });
+      return t("log_stop_choose", { name: stop.name.toLocaleLowerCase(locale) });
     case "amount":
       return t("log_stop_amount", { name: name(stop.food_id) });
     case "no_food":

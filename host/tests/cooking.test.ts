@@ -846,3 +846,49 @@ for (const at of points(["make", "deduct", "record", "nutrition", "leftovers", "
     expect(await namedState(host, made)).toEqual(await namedState(whole, reference));
   });
 }
+
+/** A template of rice or beans, and a meal logged from it with beans, which the template also allows (F15). */
+async function fromTemplate(host: Host) {
+  const made = await named(host);
+  const template = newId(RecipeTemplateId);
+  await ok(host, "POST", "/recipes/templates", {
+    id: template,
+    name: "Test Bowl",
+    type: "main",
+    parts: [{ id: newId(RecipeTemplatePartId), name: "Base", min_count: 1, max_count: 1, rows: [{ food_id: made.beans, amount_each: 100 }, { food_id: made.rice, amount_each: 80 }] }],
+  });
+  return { ...made, template, named: { ...made.named, name: "Test Bowl", template_id: template } };
+}
+
+test("F15: a meal logged from a template is a bowl of its own, the template stays, and undo deletes the bowl", async () => {
+  const host = await hostOn("template-log.sqlite");
+  const made = await fromTemplate(host);
+  const before = await namedState(host, made);
+  const template = await ok(host, "GET", `/recipes/templates/${made.template}`);
+  await ok(host, "POST", "/recipes/meals", made.named);
+  await ok(host, "POST", "/recipes/meals", made.named);
+  const after = await namedState(host, made);
+  expect([after.meals, after.recipe]).toEqual([[[true, [200]]], { of_meal: false, deleted: false }]);
+  expect(after.stock.map((row) => [row.food, row.remaining])).toEqual([["beans", 200], ["chili", 100], ["rice", 500]]);
+  const unchanged = z.object({ template: z.unknown(), parts: z.unknown() });
+  expect(unchanged.parse(await ok(host, "GET", `/recipes/templates/${made.template}`))).toEqual(unchanged.parse(template));
+  expect(JSON.stringify(await ok(host, "GET", "/recipes"))).not.toContain("Test Bowl");
+
+  await ok(host, "POST", `/recipes/cooks/${made.named.id}/undo`);
+  const undone = await namedState(host, made);
+  expect([undone.meals, undone.recipe]).toEqual([[], { of_meal: false, deleted: true }]);
+  expect(undone.stock.filter((row) => !row.gone)).toEqual(before.stock);
+});
+
+test("F15: a template logged with nobody eating keeps the leftovers and puts nothing on the plan, and undo takes the bowl too", async () => {
+  const host = await hostOn("template-kept.sqlite");
+  const made = await fromTemplate(host);
+  const request = { ...made.named, eaten_g: 0, meal: null };
+  await ok(host, "POST", "/recipes/meals", request);
+  const after = await namedState(host, made);
+  expect([after.meals, after.recipe]).toEqual([[], { of_meal: false, deleted: false }]);
+  await ok(host, "POST", `/recipes/cooks/${request.id}/undo`);
+  expect((await namedState(host, made)).recipe).toEqual({ of_meal: false, deleted: true });
+  // A meal that only has a name must have been eaten.
+  expect((await call(host, "POST", "/recipes/meals", { ...request, id: newId(CookId), template_id: null })).status).toBe(400);
+});
