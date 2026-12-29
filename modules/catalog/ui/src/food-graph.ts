@@ -8,6 +8,7 @@ import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { newId, FoodId as FoodIdSchema, type FoodId } from "@gramstock/shared/ids";
+import type { Ancestor } from "@gramstock/shared/inheritance";
 import { cleanText, MAX_NAME, parseSize, type FormErrorCode } from "./food-form-model.ts";
 
 export type NodeKind = "product" | "category" | "slot";
@@ -89,6 +90,20 @@ export function parentsOf(graph: Graph, key: FoodId): readonly GraphNode[] {
 }
 export function childrenOf(graph: Graph, key: FoodId): readonly GraphNode[] {
   return graph.links.filter((link) => link.category === key).flatMap((link) => nodeOf(graph, link.member) ?? []);
+}
+
+/**
+ * The saved categories above the main food, each with how many steps up it is at its nearest (a parent is 1). One made on the form has
+ * no settings yet, but is walked through to those above it.
+ */
+export function categoriesAbove(graph: Graph): readonly Ancestor[] {
+  const found = new Map<FoodId, number>([[graph.main, 0]]);
+  let level: readonly FoodId[] = [graph.main];
+  for (let distance = 1; level.length > 0; distance += 1) {
+    level = [...new Set(level.flatMap((key) => parentsOf(graph, key)).filter((node) => node.kind === "category" && !found.has(node.key)).map((node) => node.key))];
+    level.forEach((key) => found.set(key, distance));
+  }
+  return [...found].filter(([key]) => key !== graph.main && nodeOf(graph, key)?.existing === true).map(([category, distance]) => ({ category, distance }));
 }
 
 /** Drops every card that no longer joins the main food by lines, with its lines. */

@@ -2,11 +2,12 @@
 import { expect, test } from "bun:test";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import { FoodName } from "@gramstock/catalog-contract/records";
-import { FoodId } from "@gramstock/shared/ids";
+import { FoodId, newId } from "@gramstock/shared/ids";
 import { Timestamp } from "@gramstock/shared/dates";
 import {
   addChildSlot,
   addParentSlot,
+  categoriesAbove,
   changesOf,
   childrenOf,
   chooseExisting,
@@ -140,4 +141,12 @@ test("a new product card needs a name and a package size; a new category only a 
   expect(readGraph(setNodeFields(product, slot.key, { packageSize: "0" }))).toEqual({ [`size:${slot.key}`]: "size_invalid" });
   expect(readGraph(setNodeFields(product, slot.key, { packageSize: "500" }))).toEqual({});
   expect(readGraph(renameNode(product, slot.key, "  "))).toMatchObject({ [slot.key]: "name_required" });
+});
+
+test("the categories above are the saved ones, each at its nearest, through those made on the form (B5b)", () => {
+  const node = (name: string, existing: boolean): GraphNode => ({ key: newId(FoodId), kind: "category", existing, name, dish: false, originalName: name, version: null, measure: "g", packageSize: "", side: null });
+  const [main, made, near, far] = [node("Test main", true), node("Test made", false), node("Test near", true), node("Test far", true)];
+  const link = (category: GraphNode, member: GraphNode) => ({ category: category.key, member: member.key });
+  const graph = { ...startGraph(main), nodes: [main, made, near, far], links: [link(made, main), link(near, main), link(far, made), link(far, near), link(near, made)] };
+  expect(categoriesAbove(graph)).toEqual([{ category: near.key, distance: 1 }, { category: far.key, distance: 2 }]);
 });

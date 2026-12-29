@@ -37,7 +37,7 @@ import {
   parseDensity,
   type ParsedForm,
 } from "./food-form-model.ts";
-import { changesOf, dropChildren, existingNode, joinCategory, readGraph, removeLink, startGraph, type Graph, type GraphNode } from "./food-graph.ts";
+import { changesOf, dropChildren, existingNode, joinCategory, readGraph, removeLink, startGraph, categoriesAbove, type Graph, type GraphNode } from "./food-graph.ts";
 import { FoodTree } from "./food-tree.tsx";
 import { RequiredMark } from "./required-mark.tsx";
 import { changedSinceOpened, newProgress, saveFood, type Origin, type Original, type UsdaOrigin } from "./food-save.ts";
@@ -62,7 +62,8 @@ const PANEL_PAGE = "flex w-full flex-col gap-4 p-4 pb-0";
 
 /** Which folded boxes are open: kept above the form, so the fresh form after a save looks as it did. */
 interface Folds {
-  nutrition: boolean;
+  /** Null until it is opened or closed. */
+  nutrition: boolean | null;
   rare: boolean;
 }
 
@@ -93,7 +94,7 @@ export function FoodForm(props: {
   }, [saved]);
   // Open when a lookup filled values in, so they are seen and checked against the package.
   const filled = props.lookup?.status === "found" && props.lookup.product.nutrition !== null;
-  const [folds, setFolds] = useState<Folds>({ nutrition: filled, rare: false });
+  const [folds, setFolds] = useState<Folds>({ nutrition: filled ? true : null, rare: false });
   const fold = (patch: Partial<Folds>) => { setFolds((current) => ({ ...current, ...patch })); };
   if (props.foodId === undefined) {
     return <FoodFormBody key={generation} t={t} locale={props.locale} embedded={props.embedded === true} original={null} initialBarcode={generation === 0 ? props.initialBarcode : undefined} lookup={generation === 0 ? props.lookup : undefined} onBarcodeSaved={generation === 0 ? props.onBarcodeSaved : undefined} folds={folds} onFold={fold} justSaved={false} onSaved={setSaved} onAgain={again} />;
@@ -385,13 +386,16 @@ function FoodFormBody(props: BodyProps) {
   const shelf = suggested.suggestion === null ? form.shelf : { ...form.shelf, mode: "type" as const, typeId: suggested.suggestion.shelf_life_id };
 
   const read = readForm({ ...form, shelf });
-  // B3: only a product has values typed in, and not a recipe's dish.
   // B6, B8: what applies to a food that has no density of its own, as last saved.
   const densities = useQuery({ ...api.catalog.densities.queryOptions({ input: { ids: [id0] } }), enabled: editing });
   const inheritedDensity = densities.data?.[0]?.kind === "inherited" ? densities.data[0].density : null;
   const nutrition = useNutritionBoxes({
+    id: id0,
     foodId: original === null ? null : id0,
-    applies: form.kind === "product" && !(original?.view.kind === "product" && original.view.product.prepared),
+    kind: form.kind,
+    above: categoriesAbove(graph).map(({ category, distance }) => ({ category_id: category, distance })),
+    // B3, B5b: a product's own values or a category's defaults. A recipe's dish has its recipe's.
+    applies: !(original?.view.kind === "product" && original.view.product.prepared),
     locale,
     justSaved: props.justSaved,
     measure: form.measure,
@@ -680,6 +684,22 @@ function FoodFormBody(props: BodyProps) {
       )}
     </>
   );
+  const nutritionFields = (
+    <NutritionFields
+      t={t}
+      boxes={nutrition}
+      measure={form.measure}
+      locale={locale}
+      errors={nutrients.errors}
+      open={props.folds.nutrition}
+      onToggle={(open) => { props.onFold({ nutrition: open }); }}
+      searchFor={form.kind === "category" || form.loose ? typed : null}
+      nameOf={(food) => {
+        const view = foodsQuery.data?.find((each) => each.food.id === food);
+        return view === undefined ? "…" : nameOf(view);
+      }}
+    />
+  );
   const mainCard = (
     <div className="flex flex-col gap-5">
       {editing ? null : (
@@ -794,7 +814,7 @@ function FoodFormBody(props: BodyProps) {
         </>
       ) : null}
 
-      <NutritionFields t={t} boxes={nutrition} measure={form.measure} errors={nutrients.errors} open={props.folds.nutrition} onToggle={(open) => { props.onFold({ nutrition: open }); }} searchFor={form.kind === "product" && form.loose ? { name: typed, locale } : null} />
+      {product ? nutritionFields : null}
 
       {api.stock !== null && product ? <ShelfLifePick t={t} stock={api.stock} draft={shelf} shelfLives={shelfLives.data} note={shelfNote} onChange={(picked) => { setShelfPicked(true); change({ shelf: picked }); }} /> : null}
 
@@ -816,6 +836,8 @@ function FoodFormBody(props: BodyProps) {
           ) : null}
         </div>
       </details>
+
+      {product ? null : nutritionFields}
 
       {original?.view.kind === "category" ? <CategoryNutrition t={t} locale={locale} foodId={id0} measure={form.measure} foods={foodsQuery.data} /> : null}
     </div>

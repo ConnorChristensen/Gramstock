@@ -22,6 +22,7 @@ afterEach(cleanup);
 const MILK = "01900000-0000-7000-8000-000000000001";
 const DAIRY = "01900000-0000-7000-8000-000000000004";
 const OTHER_MILK = "01900000-0000-7000-8000-000000000005";
+const CODES = ["energy_kcal", "protein", "fat", "carbohydrate", "sugars", "fibre", "saturated_fat", "salt"];
 const VERSION = "2026-12-21T09:00:00.000Z";
 
 interface Call {
@@ -59,6 +60,9 @@ interface Options {
   readonly inherited?: number;
   /** Nutrition is installed, with the person's switch like this and the milk's values as given. */
   readonly nutrition?: { readonly tracking: boolean; readonly values?: readonly { readonly code: string; readonly per_100: number; readonly source: string }[] };
+  /** What the categories above the food give it (B5b), and a category's basis. */
+  readonly defaults?: Record<string, unknown>;
+  readonly basis?: Record<string, unknown>;
   /** The shell offers a search of USDA's foods, answering with this. */
   readonly foodSearch?: FoodSearch;
 }
@@ -85,7 +89,9 @@ function fakeHost(options: Options = {}) {
         case "getSettings":
           return Promise.resolve({ tracking: options.nutrition?.tracking === true, energy_unit: "kcal", energy_unit_is_default: true, updated_at: null });
         case "getFoodNutrition":
-          return Promise.resolve({ food_id: MILK, per: "ml", values: {}, basis: { kind: "product" }, accuracy: {} });
+          return Promise.resolve({ food_id: MILK, per: "ml", values: Object.fromEntries(CODES.map((code) => [code, { status: "known", range: { min: 43, avg: 43, max: 43 } }])), basis: options.basis ?? { kind: "product" }, accuracy: {} });
+        case "getFoodDefaults":
+          return Promise.resolve({ values: [], from: [], conflicts: [], other_measure: [], ...options.defaults });
         case "getFoodValues":
           return Promise.resolve({ food_id: MILK, values: options.nutrition?.values ?? [], updated_at: options.nutrition?.values === undefined ? null : VERSION });
         case "listFoods":
@@ -158,7 +164,7 @@ function fakeHost(options: Options = {}) {
     milk.food.name = "Test Milk 1 L Organic";
     milk.food.updated_at = "2026-12-21T10:00:00.000Z";
   };
-  return { api, calls, searched, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "effectiveShelfLife", "listShelfLives", "likeProducts", "mostPickedShelfLife", "available", "densities", "getSettings", "getFoodValues"].includes(path)) };
+  return { api, calls, searched, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "effectiveShelfLife", "listShelfLives", "likeProducts", "mostPickedShelfLife", "available", "densities", "getSettings", "getFoodValues", "getFoodDefaults"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string, queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
@@ -875,7 +881,7 @@ test("a person with nutrition off saves a scanned product without its values", a
   expect(host.names()).not.toContain("setFoodValues");
 });
 
-// A category's form has no boxes of its own, but shows a range: both ask for the settings, under one cache key.
+// A category's form has boxes and a range: both ask for the settings, under one cache key.
 test("saving a category refetches what it shows without asking a query that can't be asked", async () => {
   const user = userEvent.setup();
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -961,14 +967,16 @@ test("fills a loose product's boxes from a picked USDA food, and remembers which
   await user.click(screen.getByRole("radio", { name: /Grams/ }));
   await user.click(await screen.findByText("Nutrition per 100 g"));
   // A packaged product has its label, not this search.
-  expect(screen.queryByLabelText("Search USDA Foundation Foods")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Search USDA" })).toBeNull();
   await user.click(screen.getByRole("checkbox", { name: /Loose/ }));
   // The food's name is searched until something else is typed; Enter searches and saves nothing.
-  await user.type(screen.getByLabelText("Search USDA Foundation Foods"), "{Enter}");
-  expect(await screen.findByText(/Energy: 97 kcal · Protein: Unknown/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Search USDA" }));
+  await user.type(screen.getByLabelText("Search USDA by name"), "{Enter}");
+  expect(await screen.findByText("97 kcal, protein unknown, fat unknown, carbohydrate 21.3 g")).toBeTruthy();
+  expect(screen.getByText("1 food found.")).toBeTruthy();
   expect(host.searched).toEqual(["Testfruit"]);
   await user.type(screen.getByRole("textbox", { name: /^Protein/ }), "9");
-  await user.click(screen.getByRole("button", { name: "Use Testfruit, raw" }));
+  await user.click(screen.getByRole("button", { name: /^Testfruit, raw/ }));
   expect(screen.getByRole("textbox", { name: /Energy/ })).toHaveProperty("value", "97");
   expect(screen.getByRole("textbox", { name: /^Protein/ })).toHaveProperty("value", "");
   await user.type(screen.getByRole("textbox", { name: /^Fat/ }), "1");
@@ -988,9 +996,16 @@ test("a picked USDA food takes the place of every saved value, so that two sourc
   show(host.api, "en", MILK);
   await user.click(await screen.findByText("Nutrition per 100 ml"));
   await user.click(screen.getByRole("checkbox", { name: /Loose/ }));
-  await user.click(screen.getByRole("button", { name: "Search" }));
-  await user.click(await screen.findByRole("button", { name: "Use Testfruit, raw" }));
+  const pick = async () => {
+    await user.click(screen.getByRole("button", { name: "Search USDA" }));
+    await user.click(await screen.findByRole("button", { name: /^Testfruit, raw/ }));
+  };
+  await pick();
   expect(screen.getByRole("textbox", { name: /^Protein/ })).toHaveProperty("value", "");
+  // Undo puts back what was there.
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(screen.getByRole("textbox", { name: /^Protein/ })).toHaveProperty("value", "3.5");
+  await pick();
   await pressSave(user, "Save changes");
   await waitFor(() => { expect(host.calls.some((call) => call.path === "setFoodValues")).toBe(true); });
   // USDA's are per 100 g, and the milk is measured in ml: they are kept as they are and converted when shown (B8a).
@@ -1007,6 +1022,74 @@ test("says how to get the USDA list when it isn't downloaded", async () => {
   await user.type(await screen.findByLabelText(/^Name/), "Testfruit");
   await user.click(await screen.findByText(/^Nutrition per 100/));
   await user.click(screen.getByRole("checkbox", { name: /Loose/ }));
-  await user.click(screen.getByRole("button", { name: "Search" }));
+  await user.click(screen.getByRole("button", { name: "Search USDA" }));
   expect(await screen.findByText(/bun run usda:download/)).toBeTruthy();
+});
+
+const box = (name: RegExp) => screen.getByRole("textbox", { name });
+
+test("B5b: an empty box shows the category's default in grey, and only what is typed is saved", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ nutrition: { tracking: true }, defaults: { values: [{ code: "energy_kcal", per_100: 43, per_measure: null, source: "manual" }], from: [DAIRY] } });
+  show(host.api, "en", MILK);
+  await user.click(await screen.findByText("Nutrition per 100 ml"));
+  expect(await screen.findByText("The grey values come from Test Dairy. Type in a box to give this product its own value.")).toBeTruthy();
+  expect(host.calls.find((call) => call.path === "getFoodDefaults")?.input).toEqual({ food_id: MILK, measure: "ml", above: [{ category_id: DAIRY, distance: 1 }] });
+  expect(box(/^Energy/)).toMatchObject({ value: "", placeholder: "43" });
+  expect(box(/^Fat/)).toMatchObject({ value: "", placeholder: "Unknown" });
+  await user.type(box(/^Fat/), "2");
+  await pressSave(user, "Save changes");
+  await waitFor(() => { expect(host.names()).toContain("setFoodValues"); });
+  expect(host.calls.find((call) => call.path === "setFoodValues")?.input["values"]).toEqual([{ code: "fat", per_100: 2, source: "label" }]);
+});
+
+test("B5b: categories that conflict are named in sight until the boxes they differ on are filled", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ nutrition: { tracking: true }, defaults: { conflicts: [{ code: "energy_kcal", category_ids: [DAIRY, OTHER_MILK] }] } });
+  show(host.api, "en", MILK);
+  expect(await screen.findByText("The categories’ nutrition values conflict")).toBeTruthy();
+  expect(screen.getByText(/^Test Dairy and Test Milk drinks have different values, so none of them are used/)).toBeTruthy();
+  expect(box(/^Energy/).closest("details")).toHaveProperty("open", true);
+  await user.type(box(/^Energy/), "43");
+  expect(screen.queryByText("The categories’ nutrition values conflict")).toBeNull();
+  expect(screen.getByText("Copy these from the package. Test Dairy and Test Milk drinks have different values, so an empty box means unknown, not 0.")).toBeTruthy();
+});
+
+test("B5b: values per 100 of the other measure are said not to be used", async () => {
+  const host = fakeHost({ nutrition: { tracking: true }, defaults: { other_measure: [DAIRY] } });
+  show(host.api, "en", MILK);
+  expect(await screen.findByText(/Test Dairy has values per 100 g, so they aren’t used here/)).toBeTruthy();
+  expect(box(/^Energy/)).toMatchObject({ placeholder: "" });
+});
+
+test("B5b: a category's defaults are typed or picked from USDA, in a box that is open", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ category: true, nutrition: { tracking: true }, foodSearch: USDA });
+  show(host.api, "en", MILK);
+  expect((await screen.findByText("Default nutrition per 100 ml")).closest("details")).toHaveProperty("open", true);
+  expect(screen.getByRole("button", { name: "Search USDA" })).toBeTruthy();
+  await user.type(box(/^Protein/), "3.4");
+  await pressSave(user, "Save changes");
+  await waitFor(() => { expect(host.names()).toContain("setFoodValues"); });
+  // A category has no label to copy from.
+  expect(host.calls.find((call) => call.path === "setFoodValues")?.input).toMatchObject({ food_id: MILK, values: [{ code: "protein", per_100: 3.4, source: "manual" }] });
+});
+
+/** A category's basis over two products, none in stock. */
+function basisOf(more: Record<string, unknown>) {
+  const energy = { status: "known", range: { min: 43, avg: 43, max: 43 } };
+  return { kind: "category", sources: Object.fromEntries(CODES.map((code) => [code, "all"])), listed: 2, in_stock: 0, used: [MILK, OTHER_MILK].map((food_id) => ({ food_id, in_stock: false, energy })), left_out: [], assumed_density: [], on_defaults: [], all_on_its_defaults: false, ...more };
+}
+
+test("B5b: a category says how many of the products behind its range are on default values", async () => {
+  show(fakeHost({ category: true, nutrition: { tracking: true }, basis: basisOf({ on_defaults: [MILK] }) }).api, "en", MILK);
+  expect(await screen.findByText("None in stock: the range covers all 2 products you have listed, 1 of them on default values.")).toBeTruthy();
+  cleanup();
+  show(fakeHost({ category: true, nutrition: { tracking: true }, basis: basisOf({ on_defaults: [MILK, OTHER_MILK], all_on_its_defaults: true }) }).api, "en", MILK);
+  expect(await screen.findByText("Both products inside use the default values.")).toBeTruthy();
+  // The rows would only repeat the boxes.
+  expect(screen.queryByRole("definition")).toBeNull();
+  cleanup();
+  show(fakeHost({ category: true, nutrition: { tracking: true }, basis: basisOf({ listed: 0, used: [], sources: Object.fromEntries(CODES.map((code) => [code, "default"])) }) }).api, "en", MILK);
+  expect(await screen.findByText("No food inside yet.")).toBeTruthy();
 });

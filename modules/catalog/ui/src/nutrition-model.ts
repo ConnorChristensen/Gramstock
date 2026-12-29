@@ -59,7 +59,7 @@ export function nutrientText(value: NutrientValue | undefined, code: NutrientCod
 export function readNutrients(
   typed: TypedNutrients,
   saved: readonly NutrientValue[],
-  options: { readonly unit: EnergyUnit; readonly measure: Measure; readonly locale: string; readonly density?: number },
+  options: { readonly unit: EnergyUnit; readonly measure: Measure; readonly locale: string; readonly density?: number; /** Where a value typed in an empty box is from: the label, or `manual` on a category, which has none. */ readonly typedSource?: FoodValueSource },
   suggested: readonly NutrientValue[] = [],
 ): { readonly values: readonly NutrientValue[]; readonly errors: Partial<Readonly<Record<NutrientCode, NutrientError>>> } {
   const values: NutrientValue[] = [];
@@ -95,7 +95,7 @@ export function readNutrients(
       errors[code] = { code: "nutrient_too_large", max };
       continue;
     }
-    values.push({ code, per_100, source: before === undefined || before.source === "label" ? "label" : "manual" });
+    values.push({ code, per_100, source: before === undefined || before.source === "label" ? (options.typedSource ?? "label") : "manual" });
   }
   return { values, errors };
 }

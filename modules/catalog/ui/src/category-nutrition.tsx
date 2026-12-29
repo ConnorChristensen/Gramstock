@@ -25,19 +25,35 @@ const MORE: readonly NutrientCode[] = ["fibre", "sugars", "saturated_fat", "salt
 
 const NOT_ASKED = ["nutrition", "not asked"];
 
+/** Whether some nutrient's range is of the products inside, and not the category's own default (B5b). */
+function fromProducts(basis: CategoryBasis): boolean {
+  return Object.values(basis.sources).some((source) => source === "in_stock" || source === "all");
+}
+
 /** The line under the title: which products the range covers. */
 function basisLine(t: CatalogMessages, basis: CategoryBasis): string {
   const sources = Object.values(basis.sources);
-  if (sources.every((source) => source === "none")) {
+  if (basis.listed === 0) {
+    return t("category_nutrition_empty");
+  }
+  if (!fromProducts(basis)) {
     return t("category_nutrition_none");
   }
+  if (basis.all_on_its_defaults) {
+    return t("category_nutrition_all_defaults", { count: basis.listed });
+  }
+  const stocked = sources.includes("in_stock");
+  // B5b: how many of the products the line is about have no values of their own.
+  const covered = basis.used.filter((product) => !stocked || product.in_stock);
+  const count = covered.filter((product) => basis.on_defaults.includes(product.food_id)).length;
+  const part = count === 0 ? "" : count === covered.length ? t("category_nutrition_part_all") : t("category_nutrition_part_some", { count });
   if (basis.in_stock === null) {
-    return t("category_nutrition_listed", { count: basis.listed });
+    return t("category_nutrition_listed", { count: basis.listed, part });
   }
-  if (sources.includes("in_stock")) {
-    return t("category_nutrition_stock", { count: basis.in_stock });
+  if (stocked) {
+    return t("category_nutrition_stock", { count: basis.in_stock, part });
   }
-  return t(basis.in_stock === 0 ? "category_nutrition_no_stock" : "category_nutrition_stock_without", { count: basis.listed });
+  return t(basis.in_stock === 0 ? "category_nutrition_no_stock" : "category_nutrition_stock_without", { count: basis.listed, part });
 }
 
 export function CategoryNutrition(props: { t: CatalogMessages; locale: Locale; foodId: FoodId; measure: Measure; foods: readonly FoodViewWire[] | undefined }) {
@@ -87,7 +103,8 @@ export function CategoryNutrition(props: { t: CatalogMessages; locale: Locale; f
     return t("category_left_out_some", { name: name(left.food_id), nutrients });
   };
   const line = basisLine(t, basis);
-  const any = Object.values(basis.sources).some((source) => source !== "none");
+  // With every product on the defaults, the rows would only repeat the boxes above.
+  const any = fromProducts(basis) && !basis.all_on_its_defaults;
   // B5a is per nutrient: where the line above says "in stock", a row that had to look further says so.
   const elsewhere = Object.values(basis.sources).includes("in_stock");
   const rows = (codes: readonly NutrientCode[]) => (
@@ -97,6 +114,7 @@ export function CategoryNutrition(props: { t: CatalogMessages; locale: Locale; f
           <dt>{t(`nutrient_${code}`)}</dt>
           <dd className="font-medium tabular-nums">{figure(values[code], code)}</dd>
           {elsewhere && basis.sources[code] === "all" ? <dd className="w-full text-muted-foreground">{t("category_nutrition_row_all")}</dd> : null}
+          {basis.sources[code] === "default" ? <dd className="w-full text-muted-foreground">{t("category_nutrition_row_default")}</dd> : null}
         </div>
       ))}
     </dl>

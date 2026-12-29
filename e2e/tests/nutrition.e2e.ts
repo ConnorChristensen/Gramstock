@@ -103,10 +103,11 @@ test("fills a loose food's values from a search of USDA's foods (B4)", async ({ 
 
   await page.goto(`/foods/${food}`);
   await section.click();
+  await page.getByRole("button", { name: t("usda_open") }).click();
   const search = page.getByLabel(t("usda_search_label"));
   await search.fill("testfruit raw");
   await search.press("Enter");
-  await page.getByRole("button", { name: t("usda_use_named", { name: "Testfruit, raw" }) }).click();
+  await page.getByRole("button", { name: "Testfruit, raw" }).click();
   await expect(box(t("nutrient_energy_kcal"))).toHaveValue("97");
   await expect(box(t("nutrient_sugars"))).toHaveValue("");
   await page.getByRole("button", { name: t("save_edit") }).click();
@@ -172,21 +173,54 @@ test("shows a category's range from the bars in the house, and widens it with th
   };
 
   await page.goto(`/foods/${category}`);
-  await expect(section).toContainText(t("category_nutrition_no_stock", { count: 2 }));
+  await expect(section).toContainText(t("category_nutrition_no_stock", { count: 2, part: "" }));
   await expect(section.getByRole("definition").first()).toHaveText(energy(510, 600));
   await expect(section.getByRole("definition").nth(1)).toHaveText(t("nutrition_unknown"));
 
   await addToStock(first);
   await page.reload();
-  await expect(section).toContainText(t("category_nutrition_stock", { count: 1 }));
+  await expect(section).toContainText(t("category_nutrition_stock", { count: 1, part: "" }));
   await expect(section.getByRole("definition").first()).toHaveText(energy(510, 510));
 
   await addToStock(second);
   await page.reload();
-  await expect(section).toContainText(t("category_nutrition_stock", { count: 2 }));
+  await expect(section).toContainText(t("category_nutrition_stock", { count: 2, part: "" }));
   await expect(section.getByRole("definition").first()).toHaveText(energy(510, 600));
   await section.getByText(t("category_nutrition_used")).click();
   await expect(section.getByText(energy(600, 600), { exact: true })).toBeVisible();
+  await setTrackingThroughTheApi(false);
+});
+
+test("a product with no values uses its category's defaults, and follows them until it has its own (B5b)", async ({ page, locale }) => {
+  const t = catalogMessages(languageOf(locale));
+  await setTrackingThroughTheApi(true);
+  const category = newId(FoodId);
+  const product = newId(FoodId);
+  const name = uniqueName("Sprouts");
+  await catalog.createFood({ kind: "category", id: category, name, measure: "g" });
+  await catalog.createFood({ kind: "product", id: product, name: uniqueName("Sprouts 500 g"), measure: "g", package_size: 500, parents: [{ kind: "existing", id: category }] });
+  const energy = page.getByRole("textbox", { name: t("nutrient_energy_kcal") });
+  const save = async () => {
+    await page.getByRole("button", { name: t("save_edit") }).click();
+    await expect(page.getByRole("button", { name: t("saved_button") })).toBeVisible();
+  };
+
+  await page.goto(`/foods/${category}`);
+  await energy.fill("43");
+  await save();
+  const range = page.getByRole("region", { name: t("category_nutrition_title", { unit: "g" }) });
+  await expect(range).toContainText(t("category_nutrition_all_defaults", { count: 1 }));
+
+  await page.goto(`/foods/${product}`);
+  await page.getByText(t("nutrition_legend", { unit: "g" })).click();
+  await expect(page.getByText(t("nutrition_from_product", { names: name }))).toBeVisible();
+  await expect(energy).toHaveValue("");
+  await expect(energy).toHaveAttribute("placeholder", "43");
+  await energy.fill("50");
+  await save();
+
+  await page.goto(`/foods/${category}`);
+  await expect(range.getByRole("definition").first()).toContainText("50");
   await setTrackingThroughTheApi(false);
 });
 

@@ -5,6 +5,7 @@ Versions follow semantic versioning; a breaking contract change is a new major v
 ## Unreleased
 - UI: the form's "Counts as fruit or vegetables" and the list's guess chip are gone: the two categories decide it (I3).
 - Contract version 0.17.0: a food says whether it is `special`, and the household has a Fruit and a Vegetable category (B20), made by `setUp`. `archiveFood` refuses them (`food_is_special`), and their form says they can be renamed but not deleted. A new column, with a migration.
+- UI: a category's form has its default nutrition, and a product's shows its categories' defaults in the empty boxes (B5b).
 - UI: a loose product's nutrition can be picked from a search of USDA's Foundation Foods (B4).
 - UI: a label per 100 of the other unit fills the boxes converted, says so, and is saved as the label has it (B3).
 - Contract version 0.16.0, breaking: every answer of `densities` carries the `density` to use, 1 g/ml where nothing sets one (B8a). The density box shows it as a placeholder and says it is a guess, a category's nutrition names the foods guessed, and a looked-up label per 100 of the other unit is converted.
