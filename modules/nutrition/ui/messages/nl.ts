@@ -72,6 +72,7 @@ export default {
   template_range_all: "Het bereik omvat de voedingsmiddelen in voorraad, of alles wat een onderdeel mag gebruiken als daar niets van is.",
   unit_either: "g of ml",
   range_stock: "{name}: {energy} per 100 {unit}, van {count, plural, one {# product} other {# producten}} in voorraad",
+  range_default: "{name}: {energy} per 100 {unit}, de standaardwaarde van de categorie",
   range_all: "{name}: {energy} per 100 {unit}, van {count, plural, one {# product} other {# producten}}",
   range_no_energy: "{name}: energie onbekend",
   range_adds_recipe: "Voegt tot {energy} per 100 g toe aan het bereik van het recept.",

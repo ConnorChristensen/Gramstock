@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.17.0: default values on a category (B5b). `setFoodValues` takes a category; `getFoodDefaults` answers what a food gets from the categories above it; products count with them everywhere, `listGaps` included. A category's basis has `on_defaults` and `all_on_its_defaults`, and a range's source can be `default`. The catalog port needs `ancestors`.
 - Contract version 0.16.0: `prepareCook` takes what was `used` and how much it made, and a batch's values come from that; the recipe's don't change (E4, F8).
 - Contract version 0.15.0, breaking: fruit and vegetables are the foods in the household's two special categories (I3, B20). `getFoodGroup`, `setFoodGroup`, `clearFoodGroup` and `nutrition.food_group.changed` are gone, as are `guessed` on flags and cooked values and `unconfirmed` on `listGaps`. The catalog port no longer needs `ancestors`, `inheritanceChoices` or `externalRefs`. Migrations drop the answers.
 - Contract version 0.14.0, breaking: correcting a past day (F10a). `correctSnapshot` takes the meals added or changed, each with what it serves, those removed and whose skips changed; an added meal is valued then and kept as `added_later`. Portions carry `plate_weighed`, and a week of `totals` has `plates_weighed` (F11). Storage gains `deleteSnapshotDish`, and the SQLite adapter a migration.

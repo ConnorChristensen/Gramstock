@@ -4,7 +4,7 @@
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { NutritionEvent } from "./events.ts";
-import type { CorrectSnapshotInput, DaysToSave, DaysToSaveInput, KeptCooks, SnapshotInput, StartSavingInput, AutoPortions, AutoPortionsInput, CookNutrition, PrepareCookInput, RemoveCookInput, SaveCookInput, FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import type { CorrectSnapshotInput, DaysToSave, DaysToSaveInput, KeptCooks, SnapshotInput, StartSavingInput, AutoPortions, AutoPortionsInput, CookNutrition, PrepareCookInput, RemoveCookInput, SaveCookInput, FoodDefaults, FoodNutrition, FoodValues, Gaps, GetFoodDefaultsInput, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
 
 export interface Nutrition {
   /** A4, L5: the asking person's own settings. */
@@ -60,10 +60,13 @@ export interface Nutrition {
   correctSnapshot(context: RequestContext, input: CorrectSnapshotInput): Promise<void>;
 
 
-  /** B3: a food's own values. */
+  /** B3: a food's own values; a category's are the defaults of the products inside it (B5b). */
   getFoodValues(context: RequestContext, input: GetFoodValuesInput): Promise<FoodValues>;
   /** B3: saves them as a whole. Repeat-safe; refused with `changed_since_read` if they changed after `expected_updated_at`. */
   setFoodValues(context: RequestContext, input: SetFoodValuesInput): Promise<FoodValues>;
+
+  /** B5b: the default values a food gets from the categories above it, saved or not. */
+  getFoodDefaults(context: RequestContext, input: GetFoodDefaultsInput): Promise<FoodDefaults>;
 
   /** B5, B5a: the figures per 100 g or ml of any food; a category's are the range over the products inside it. */
   getFoodNutrition(context: RequestContext, input: GetFoodNutritionInput): Promise<FoodNutrition>;

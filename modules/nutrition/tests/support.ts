@@ -197,6 +197,17 @@ export class World {
       const views = await this.read(context, { ids: [...this.inside(FoodId.parse(input.id))] });
       return views.map((view) => (this.archived.has(view.food.id) ? { ...view, food: { ...view.food, archived_at: view.food.created_at } } : view));
     },
+    ancestors: (_context, input) => {
+      const found = new Map<FoodId, number>();
+      let level = [FoodId.parse(input.id)];
+      for (let distance = 1; level.length > 0; distance += 1) {
+        level = [...this.members].filter(([id, inside]) => !found.has(id) && inside.some((member) => level.includes(member))).map(([id]) => id);
+        for (const id of level) {
+          found.set(id, distance);
+        }
+      }
+      return Promise.resolve([...found].map(([category, distance]) => ({ category, distance })));
+    },
     densities: (_context, input) =>
       Promise.resolve(
         input.ids.map((raw): Awaited<ReturnType<CatalogForNutrition["densities"]>>[number] => {

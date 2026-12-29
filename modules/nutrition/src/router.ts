@@ -6,7 +6,7 @@ import type { Nutrition } from "@gramstock/nutrition-contract/api";
 import { NutritionFailure } from "@gramstock/nutrition-contract/errors";
 import type { NutritionError } from "@gramstock/nutrition-contract/errors";
 import { nutritionContract, nutritionRefusals, refusalNameOf } from "@gramstock/nutrition-contract/routes";
-import { foodValuesToWire } from "@gramstock/nutrition-contract/wire";
+import { foodDefaultsToWire, foodValuesToWire } from "@gramstock/nutrition-contract/wire";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
 
@@ -53,6 +53,7 @@ export function createNutritionRouter(nutrition: Nutrition) {
     setTargets: os.setTargets.handler(({ input, context }) => nutrition.setTargets(context.request, input)),
     getFoodValues: os.getFoodValues.handler(async ({ input, context }) => foodValuesToWire(await nutrition.getFoodValues(context.request, input))),
     setFoodValues: os.setFoodValues.handler(async ({ input, context }) => foodValuesToWire(await nutrition.setFoodValues(context.request, input))),
+    getFoodDefaults: os.getFoodDefaults.handler(async ({ input, context }) => foodDefaultsToWire(await nutrition.getFoodDefaults(context.request, input))),
     getFoodNutrition: os.getFoodNutrition.handler(({ input, context }) => nutrition.getFoodNutrition(context.request, input)),
     getRecipeNutrition: os.getRecipeNutrition.handler(({ input, context }) => nutrition.getRecipeNutrition(context.request, input)),
     getTemplateNutrition: os.getTemplateNutrition.handler(({ input, context }) => nutrition.getTemplateNutrition(context.request, input)),

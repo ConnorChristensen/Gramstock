@@ -6,11 +6,11 @@ import { ListEventsInput } from "@gramstock/shared/events";
 import type { NutritionError } from "./errors.ts";
 import { NutritionError as NutritionErrorSchema } from "./errors.ts";
 import { NutritionEvent } from "./events.ts";
-import { FoodNutrition, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
-import { FoodValuesWire } from "./wire.ts";
+import { FoodNutrition, Gaps, GetFoodDefaultsInput, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import { FoodDefaultsWire, FoodValuesWire } from "./wire.ts";
 
 /** The version of the nutrition API and events (semantic versioning; a breaking change needs a new major version). */
-export const NUTRITION_CONTRACT_VERSION = "0.16.0";
+export const NUTRITION_CONTRACT_VERSION = "0.17.0";
 
 /** The named refusals of the HTTP API, each carrying a `NutritionError`. */
 export const nutritionRefusals = {
@@ -57,11 +57,15 @@ export const nutritionContract = {
     .route({ method: "PUT", path: "/targets", tags, summary: "Save your own targets and percentages as a whole, from today on. Refused with changed_since_read if your settings changed after expected_updated_at." })
     .input(SetTargetsInput)
     .output(TargetsView),
-  getFoodValues: procedure.route({ method: "GET", path: "/foods/{food_id}/values", tags, summary: "A food's own values per 100 g or ml (B3)." }).input(GetFoodValuesInput).output(FoodValuesWire),
+  getFoodValues: procedure.route({ method: "GET", path: "/foods/{food_id}/values", tags, summary: "A food's own values per 100 g or ml (B3); a category's are defaults for the products inside it (B5b)." }).input(GetFoodValuesInput).output(FoodValuesWire),
   setFoodValues: procedure
     .route({ method: "PUT", path: "/foods/{food_id}/values", tags, summary: "Save a food's values as a whole. Refused with changed_since_read if they changed after expected_updated_at." })
     .input(SetFoodValuesInput)
     .output(FoodValuesWire),
+  getFoodDefaults: procedure
+    .route({ method: "POST", path: "/foods/defaults", tags, summary: "The default values a food gets from the categories above it, saved or not (B5b). A read, sent as POST because it lists categories." })
+    .input(GetFoodDefaultsInput)
+    .output(FoodDefaultsWire),
   getFoodNutrition: procedure
     .route({ method: "GET", path: "/foods/{food_id}/nutrition", tags, summary: "A food's figures per 100 g or ml; a category's are a range over the products inside it (B5, B5a)." })
     .input(GetFoodNutritionInput)

@@ -11,6 +11,7 @@ import { cookOperations } from "./cooks.ts";
 import { dayOperations } from "./days.ts";
 import { eventOf } from "./events.ts";
 import { foodNutritionOperations } from "./food-nutrition.ts";
+import { foodDefaultsOperations } from "./food-defaults.ts";
 import { foodValuesOperations } from "./food-values.ts";
 import { gapOperations } from "./gaps.ts";
 import { recipeNutritionOperations } from "./recipe-nutrition.ts";
@@ -49,6 +50,7 @@ export function createNutrition(options: NutritionOptions): NutritionModule {
     ...cookOperations({ storage, catalog, stock, recipes, now }),
     ...dayOperations({ storage, identity, catalog, stock, recipes, now }),
     ...foodValuesOperations({ storage, catalog, now }),
+    ...foodDefaultsOperations({ storage, catalog }),
     ...foodNutritionOperations({ storage, catalog, stock, recipes }),
     ...recipeNutritionOperations({ storage, catalog, stock, recipes }),
     ...templateNutritionOperations({ storage, catalog, stock, recipes }),

@@ -16,7 +16,7 @@ import { IDENTITY_CONTRACT_VERSION, identityContract } from "@gramstock/identity
 import { NutritionError } from "@gramstock/nutrition-contract/errors";
 import { NutritionEvent } from "@gramstock/nutrition-contract/events";
 import { NUTRITION_CONTRACT_VERSION, nutritionContract } from "@gramstock/nutrition-contract/routes";
-import { FoodValuesWire } from "@gramstock/nutrition-contract/wire";
+import { FoodDefaultsWire, FoodValuesWire } from "@gramstock/nutrition-contract/wire";
 import { PlannerError } from "@gramstock/planner-contract/errors";
 import { PlannerEvent } from "@gramstock/planner-contract/events";
 import { PLANNER_CONTRACT_VERSION, plannerContract } from "@gramstock/planner-contract/routes";
@@ -87,6 +87,7 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
     commonSchemas: {
       NutritionError: { schema: NutritionError, strategy: "output" },
       FoodValues: { schema: FoodValuesWire, strategy: "output" },
+      FoodDefaults: { schema: FoodDefaultsWire, strategy: "output" },
     },
   });
   const planner = await generator.generate(plannerContract, {

@@ -109,8 +109,8 @@ test("what no food can hold, or the form can't keep, is refused", async () => {
 
   const dish = world.food("Test stew", { prepared: true });
   expect(await refusal(save(dish, label("protein", 1)))).toEqual({ code: "food_is_dish", food_id: dish });
-  const category = world.food("Test grains", { kind: "category" });
-  expect(await refusal(save(category, label("protein", 1)))).toMatchObject({ code: "invalid_input", reason: "category" });
+  // A category takes values: they are the defaults of the products inside it (B5b).
+  await save(world.food("Test grains", { kind: "category" }), label("protein", 1))();
   const missing = newId(FoodId);
   expect(await refusal(save(missing, label("protein", 1)))).toEqual({ code: "food_not_found", food_id: missing });
 });

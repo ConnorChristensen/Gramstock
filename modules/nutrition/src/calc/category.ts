@@ -1,5 +1,6 @@
 // A category's figures (B5, B5a), each nutrient on its own: the lowest, highest and mean over the products in stock that
-// have it; over every product inside when none in stock does; else unknown, naming the category.
+// have it; over every product inside when none in stock does; else the category's own default (B5b); else unknown, naming
+// the category.
 import type { LeftOut, RangeSource } from "@gramstock/nutrition-contract/inputs";
 import type { NutrientValue, NutrientValues, ValueRange } from "@gramstock/nutrition-contract/values";
 import type { FoodId } from "@gramstock/shared/ids";
@@ -33,16 +34,21 @@ export function categoryShare(products: readonly { readonly in_stock: boolean; r
   return null;
 }
 
+/** What stands in for a nutrient no product inside has: the category's defaults, its own or from above it (B5b). */
+export type CategoryDefaults = Pick<CategoryProduct, "values" | "assumed">;
+
+const NO_DEFAULTS: CategoryDefaults = { values: {}, assumed: false };
+
 export interface CategoryFigures {
   readonly values: NutrientValues;
   readonly sources: Readonly<Record<NutrientCode, RangeSource>>;
   readonly used: readonly { readonly food_id: FoodId; readonly in_stock: boolean; readonly energy: NutrientValue }[];
   readonly left_out: readonly LeftOut[];
-  /** The products behind a range that counted on the default density (B8a). */
+  /** The foods behind a range that counted on the default density (B8a). */
   readonly assumed_density: readonly FoodId[];
 }
 
-export function categoryFigures(category: FoodId, products: readonly CategoryProduct[]): CategoryFigures {
+export function categoryFigures(category: FoodId, products: readonly CategoryProduct[], defaults: CategoryDefaults = NO_DEFAULTS): CategoryFigures {
   const stocked = products.filter((product) => product.in_stock);
   const used = new Set<FoodId>();
 
@@ -62,10 +68,13 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
         return { value: { status: "known", range: { min, avg, max } }, source };
       }
     }
-    return { value: { status: "unknown", missing: [category] }, source: "none" };
+    const own = defaults.values[code];
+    return own === undefined ? { value: { status: "unknown", missing: [category] }, source: "none" } : { value: { status: "known", range: own }, source: "default" };
   }
 
   const figures = eachNutrient(figure);
+
+  const stoodIn = defaults.assumed && NutrientCode.options.some((code) => figures[code].source === "default");
 
   const left_out = (stocked.length > 0 ? stocked : products).flatMap((product): LeftOut[] => {
     const codes = NutrientCode.options.filter((code) => product.values[code] === undefined);
@@ -86,6 +95,6 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
         };
       }),
     left_out,
-    assumed_density: products.filter((product) => product.assumed && used.has(product.id)).map((product) => product.id),
+    assumed_density: [...products.filter((product) => product.assumed && used.has(product.id)).map((product) => product.id), ...(stoodIn ? [category] : [])],
   };
 }

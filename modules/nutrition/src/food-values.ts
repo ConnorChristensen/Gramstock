@@ -1,4 +1,4 @@
-// A food's own values per 100 g or ml (B3): read, and saved as a whole. An unknown nutrient has no row, never a 0 (E6).
+// A food's own values per 100 g or ml (B3), a category's being defaults for the products inside it (B5b): read, and saved as a whole. An unknown nutrient has no row, never a 0 (E6).
 import type { Nutrition } from "@gramstock/nutrition-contract/api";
 import { GetFoodValuesInput, SetFoodValuesInput } from "@gramstock/nutrition-contract/inputs";
 import type { FoodValue, FoodValues } from "@gramstock/nutrition-contract/inputs";
@@ -27,7 +27,7 @@ function inOrder(values: readonly FoodValue[]): FoodValue[] {
   return [...values].sort((a, b) => (order.get(a.code) ?? 0) - (order.get(b.code) ?? 0));
 }
 
-const valueOf = (row: FoodValueRecord): FoodValue => ({ code: row.nutrient_code, per_100: row.per_100, per_measure: row.per_measure, source: row.source });
+export const valueOf = (row: FoodValueRecord): FoodValue => ({ code: row.nutrient_code, per_100: row.per_100, per_measure: row.per_measure, source: row.source });
 
 export function foodValuesOperations(deps: FoodValuesDependencies): Pick<Nutrition, "getFoodValues" | "setFoodValues"> {
   const { storage, catalog, now } = deps;
@@ -68,11 +68,7 @@ export function foodValuesOperations(deps: FoodValuesDependencies): Pick<Nutriti
       const input = parseInput(SetFoodValuesInput, raw);
       await requireTracking(storage, context);
       const view = await foodOf(context, input.food_id);
-      // A category's values are its USDA estimate, which only comes with the import.
-      if (view.kind === "category") {
-        fail({ code: "invalid_input", field: "food_id", reason: "category" });
-      }
-      if (view.product.prepared) {
+      if (view.kind === "product" && view.product.prepared) {
         fail({ code: "food_is_dish", food_id: input.food_id });
       }
       const values = inOrder(
@@ -103,7 +99,7 @@ export function foodValuesOperations(deps: FoodValuesDependencies): Pick<Nutriti
         await (existing === null ? tx.insertFood(food) : tx.updateFood(food));
         await tx.setValues(
           input.food_id,
-          values.map(({ code, per_100, per_measure, source }) => ({ food_id: input.food_id, nutrient_code: code, per_100, per_measure, source, is_estimate: false, created_at: stamp, updated_at: stamp })),
+          values.map(({ code, per_100, per_measure, source }) => ({ food_id: input.food_id, nutrient_code: code, per_100, per_measure, source, is_estimate: view.kind === "category", created_at: stamp, updated_at: stamp })),
         );
         await publish(tx, stamp, { type: "nutrition.food_values.changed", subject: input.food_id, data: {} });
         return { food_id: input.food_id, values, updated_at };

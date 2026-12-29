@@ -72,6 +72,7 @@ export default {
   template_range_all: "The range covers the foods in stock, or every food a part may use where none is.",
   unit_either: "g or ml",
   range_stock: "{name}: {energy} per 100 {unit}, from {count, plural, one {# product} other {# products}} in stock",
+  range_default: "{name}: {energy} per 100 {unit}, the category’s default",
   range_all: "{name}: {energy} per 100 {unit}, from {count, plural, one {# product} other {# products}}",
   range_no_energy: "{name}: energy unknown",
   range_adds_recipe: "Adds up to {energy} per 100 g to the recipe’s range.",

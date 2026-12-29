@@ -101,3 +101,102 @@ test("figures are refused to a person with nutrition off, and for a food that is
   const missing = newId(FoodId);
   expect(await refusal(() => fixture.nutrition.getFoodNutrition(fixture.home, { food_id: missing }))).toEqual({ code: "food_not_found", food_id: missing });
 });
+
+/** Test sprouts (43 kcal, 3.4 g protein by default) with a product that has nothing and one with its own energy. */
+async function sprouts(fixture: Fixture) {
+  await turnOn(fixture);
+  const { nutrition, world, home } = fixture;
+  const category = world.food("Test sprouts", { kind: "category" });
+  const bare = world.food("Test sprouts 500 g");
+  const labelled = await withEnergy(fixture, "Test sprouts 300 g", 50);
+  world.put(category, bare, labelled);
+  await setDefaults(fixture, category, { energy_kcal: 43, protein: 3.4 });
+  return { nutrition, world, home, category, bare, labelled };
+}
+
+async function setDefaults(fixture: Fixture, food_id: FoodId, values: { energy_kcal?: number; protein?: number }): Promise<void> {
+  const { updated_at } = await fixture.nutrition.getFoodValues(fixture.home, { food_id });
+  const all = (["energy_kcal", "protein"] as const).flatMap((code) => (values[code] === undefined ? [] : [{ code, per_100: values[code], source: "manual" as const }]));
+  await fixture.nutrition.setFoodValues(fixture.home, { food_id, values: all, expected_updated_at: updated_at });
+}
+
+test("B5b: a product uses its category's default for each nutrient it has none of, and the range counts it", async () => {
+  const fixture = newFixture();
+  const { nutrition, home, category, bare, labelled } = await sprouts(fixture);
+  expect((await nutrition.getFoodNutrition(home, { food_id: bare })).values).toMatchObject({ energy_kcal: range(43, 43, 43), protein: range(3.4, 3.4, 3.4), fat: { status: "unknown", missing: [bare] } });
+  expect((await nutrition.getFoodNutrition(home, { food_id: labelled })).values).toMatchObject({ energy_kcal: range(50, 50, 50), protein: range(3.4, 3.4, 3.4) });
+  expect(await nutrition.getFoodNutrition(home, { food_id: category })).toMatchObject({ values: { energy_kcal: range(43, 46.5, 50) }, basis: { on_defaults: [bare], all_on_its_defaults: false } });
+  // Not copied: a change of the default reaches the product.
+  await setDefaults(fixture, category, { energy_kcal: 40 });
+  expect((await nutrition.getFoodNutrition(home, { food_id: bare })).values).toMatchObject({ energy_kcal: range(40, 40, 40), protein: { status: "unknown" } });
+});
+
+test("B5b: a range never flows down, so a product stays unknown beside one with values", async () => {
+  const fixture = newFixture();
+  const { nutrition, world, home, category, bare } = await sprouts(fixture);
+  await setDefaults(fixture, category, {});
+  expect((await nutrition.getFoodNutrition(home, { food_id: bare })).values.energy_kcal).toEqual({ status: "unknown", missing: [bare] });
+  expect(await nutrition.getFoodNutrition(home, { food_id: category })).toMatchObject({ values: { energy_kcal: range(50, 50, 50) }, basis: { left_out: [{ food_id: bare }, {}] } });
+  expect(world.members.get(category)).toHaveLength(2);
+});
+
+test("B5b: the nearest category wins per nutrient, and a deleted one gives nothing but lets those above through", async () => {
+  const fixture = newFixture();
+  const { nutrition, world, home, category, bare } = await sprouts(fixture);
+  const vegetables = world.food("Test vegetables", { kind: "category" });
+  world.put(vegetables, category);
+  await setDefaults(fixture, vegetables, { energy_kcal: 30, protein: 2 });
+  await setDefaults(fixture, category, { energy_kcal: 43 });
+  const energyAndProtein = async () => (await nutrition.getFoodNutrition(home, { food_id: bare })).values;
+  expect(await energyAndProtein()).toMatchObject({ energy_kcal: range(43, 43, 43), protein: range(2, 2, 2) });
+  // Everything in Test vegetables is on values, but not on the ones it gives itself.
+  expect((await nutrition.getFoodNutrition(home, { food_id: vegetables })).basis).toMatchObject({ on_defaults: [bare], all_on_its_defaults: false });
+  world.archive(category);
+  expect(await energyAndProtein()).toMatchObject({ energy_kcal: range(30, 30, 30), protein: range(2, 2, 2) });
+});
+
+test("B5b: categories as near that disagree on one nutrient give none of their values", async () => {
+  const fixture = newFixture();
+  const { nutrition, world, home, category, bare } = await sprouts(fixture);
+  const frozen = world.food("Test frozen", { kind: "category" });
+  world.put(frozen, bare);
+  await setDefaults(fixture, frozen, { energy_kcal: 43, protein: 3.4 });
+  expect((await nutrition.getFoodNutrition(home, { food_id: bare })).values.protein).toEqual(range(3.4, 3.4, 3.4));
+  await setDefaults(fixture, frozen, { energy_kcal: 60, protein: 3.4 });
+  expect((await nutrition.getFoodNutrition(home, { food_id: bare })).values).toMatchObject({ energy_kcal: { status: "unknown" }, protein: { status: "unknown" } });
+  const defaults = await nutrition.getFoodDefaults(home, { food_id: newId(FoodId), measure: "g", above: [{ category_id: category, distance: 1 }, { category_id: frozen, distance: 1 }] });
+  expect(defaults).toMatchObject({ values: [], from: [], conflicts: [{ code: "energy_kcal" }] });
+  expect(new Set(defaults.conflicts[0]?.category_ids)).toEqual(new Set([category, frozen]));
+});
+
+test("B5b: a food not saved yet is told its defaults, through the categories above its own, and none of the other measure", async () => {
+  const fixture = newFixture();
+  const { nutrition, world, home, category } = await sprouts(fixture);
+  const inside = world.food("Test small sprouts", { kind: "category" });
+  world.put(category, inside);
+  const ask = (measure: "g" | "ml") => nutrition.getFoodDefaults(home, { food_id: newId(FoodId), measure, above: [{ category_id: inside, distance: 1 }, { category_id: newId(FoodId), distance: 1 }] });
+  expect(await ask("g")).toMatchObject({ values: [{ code: "energy_kcal" }, { code: "protein" }], from: [category], other_measure: [] });
+  expect(await ask("ml")).toEqual({ values: [], from: [], conflicts: [], other_measure: [category] });
+});
+
+test("B5a, B5b: a category with nothing inside counts with its own defaults, and products all on them say so", async () => {
+  const fixture = newFixture();
+  await turnOn(fixture);
+  const { nutrition, world, home } = fixture;
+  const category = world.food("Test sprouts", { kind: "category" });
+  await setDefaults(fixture, category, { energy_kcal: 43 });
+  expect(await nutrition.getFoodNutrition(home, { food_id: category })).toMatchObject({ values: { energy_kcal: range(43, 43, 43), protein: { status: "unknown" } }, basis: { listed: 0, sources: { energy_kcal: "default", protein: "none" }, all_on_its_defaults: false } });
+  world.put(category, world.food("Test sprouts 500 g"), world.food("Test sprouts 300 g"));
+  expect((await nutrition.getFoodNutrition(home, { food_id: category })).basis).toMatchObject({ sources: { energy_kcal: "all" }, all_on_its_defaults: true });
+});
+
+test("B5b, B11: a nutrient a category gives is no gap", async () => {
+  const fixture = newFixture();
+  const { nutrition, home, bare, labelled } = await sprouts(fixture);
+  const { gaps } = await nutrition.listGaps(home);
+  expect(gaps.map((gap) => gap.food_id)).toEqual([bare, labelled]);
+  for (const gap of gaps) {
+    expect(gap.missing).toHaveLength(6);
+    expect(gap.missing).not.toContain("protein");
+  }
+});

@@ -1,8 +1,9 @@
-// B11: which products lack which nutrients. Computed on read, never stored.
+// B11: which products lack which nutrients, after their categories' defaults (B5b). Computed on read, never stored.
 import type { Nutrition } from "@gramstock/nutrition-contract/api";
 import { NUTRIENTS } from "@gramstock/nutrition-contract/nutrients";
 import type { CatalogForNutrition } from "@gramstock/nutrition-contract/ports";
 import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
+import { openDefaults } from "./food-defaults.ts";
 import { requireTracking } from "./settings.ts";
 import { requirePermission } from "./support.ts";
 
@@ -17,19 +18,26 @@ export function gapOperations(deps: GapDependencies): Pick<Nutrition, "listGaps"
     async listGaps(context) {
       requirePermission(context, "nutrition:read");
       await requireTracking(storage, context);
-      // A category has no values of its own to miss, and a dish's come from its recipe.
+      // A category needs no values, and a dish's come from its recipe.
       const products = (await catalog.listFoods(context)).filter((view) => view.kind === "product" && !view.product.prepared);
-      return storage.transaction(async (tx) => {
-        const gaps = [];
+      const lacking = await storage.transaction(async (tx) => {
+        const found = [];
         for (const { food } of products) {
           const known = new Set((await tx.listValues(food.id)).map((row) => row.nutrient_code));
           const missing = NUTRIENTS.map((nutrient) => nutrient.code).filter((code) => !known.has(code));
           if (missing.length > 0) {
-            gaps.push({ food_id: food.id, missing });
+            found.push({ food, missing });
           }
         }
-        return { gaps };
+        return found;
       });
+      const defaults = await openDefaults(deps, context).of(lacking.map(({ food }) => food));
+      const gaps = lacking.flatMap(({ food, missing }) => {
+        const given = new Set(defaults.get(food.id)?.values.map((value) => value.code));
+        const left = missing.filter((code) => !given.has(code));
+        return left.length === 0 ? [] : [{ food_id: food.id, missing: left }];
+      });
+      return { gaps };
     },
   };
 }

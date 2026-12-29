@@ -2,6 +2,7 @@
 // recipes of their dishes, each once. Then each food's figures are worked out from what was read; `calc/` gets plain data.
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import type { CatalogForNutrition, RecipesForNutrition, StockForNutrition } from "@gramstock/nutrition-contract/ports";
+import type { FoodDefaults, FoodValue } from "@gramstock/nutrition-contract/inputs";
 import type { FoodValueRecord } from "@gramstock/nutrition-contract/records";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
 import type { NutrientValue, ValueRange } from "@gramstock/nutrition-contract/values";
@@ -14,8 +15,10 @@ import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { amountInMeasure } from "./amounts.ts";
 import { categoryFigures, categoryShare } from "./calc/category.ts";
-import type { CategoryFigures, CategoryProduct } from "./calc/category.ts";
+import type { CategoryDefaults, CategoryFigures, CategoryProduct } from "./calc/category.ts";
 import { eachNutrient } from "./calc/figures.ts";
+import { openDefaults } from "./food-defaults.ts";
+import { valueOf } from "./food-values.ts";
 import { fruitAndVegetables } from "./group-reader.ts";
 import { EXACT, mergeAccuracy, nothingKnown, recipeFigures, spreadOf } from "./calc/recipe.ts";
 import type { Figures } from "./calc/recipe.ts";
@@ -51,22 +54,29 @@ function conversion(into: Measure, measure: Measure, density: Density): { rate: 
 
 const times = (value: ValueRange, rate: ValueRange): ValueRange => ({ min: value.min * rate.min, avg: value.avg * rate.avg, max: value.max * rate.max });
 
-/** A product's values per 100 of its own measure; those stored per 100 of the other are converted. */
-function productValues(measure: Measure, rows: readonly FoodValueRecord[], density: Density): Pick<ProductNode, "values" | "printed" | "assumed"> {
+/** B5b: a food's own values, and its categories' for the nutrients it has none of. */
+function withDefaults(rows: readonly FoodValueRecord[], defaults: FoodDefaults | undefined): readonly FoodValue[] {
+  const own = rows.map(valueOf);
+  const known = new Set(own.map((value) => value.code));
+  return [...own, ...(defaults?.values ?? []).filter((value) => !known.has(value.code))];
+}
+
+/** The values per 100 of the food's own measure; those stored per 100 of the other are converted. */
+function converted(measure: Measure, all: readonly FoodValue[], density: Density): Pick<ProductNode, "values" | "printed" | "assumed"> {
   const values: Partial<Record<NutrientCode, ValueRange>> = {};
   const printed: Partial<Record<NutrientCode, number>> = {};
   let assumed = false;
-  for (const row of rows) {
+  for (const row of all) {
     const value = toNumber(row.per_100);
     const exact = { min: value, avg: value, max: value };
     if (row.per_measure === null || row.per_measure === measure) {
-      values[row.nutrient_code] = exact;
+      values[row.code] = exact;
       continue;
     }
-    const converted = conversion(measure, row.per_measure, density);
-    values[row.nutrient_code] = times(exact, converted.rate);
-    printed[row.nutrient_code] = value;
-    assumed ||= converted.assumed;
+    const into = conversion(measure, row.per_measure, density);
+    values[row.code] = times(exact, into.rate);
+    printed[row.code] = value;
+    assumed ||= into.assumed;
   }
   return { values, printed, assumed };
 }
@@ -114,15 +124,26 @@ interface ProductNode {
   readonly printed: Partial<Readonly<Record<NutrientCode, number>>>;
   /** Some value was converted by the default density (B8a). */
   readonly assumed: boolean;
+  /** It has no value of its own and uses its categories' (B5b). */
+  readonly on_defaults: boolean;
+}
+
+interface CategoryNode {
+  readonly kind: "category";
+  readonly view: FoodView;
+  readonly members: readonly Member[];
+  readonly defaults: CategoryDefaults;
 }
 
 type Node =
   | ProductNode
   | { readonly kind: "dish"; readonly view: FoodView; readonly recipe: RecipeView | null }
-  | { readonly kind: "category"; readonly view: FoodView; readonly members: readonly Member[] };
+  | CategoryNode;
 
 export interface CategoryResult extends CategoryFigures {
   readonly members: readonly Member[];
+  readonly on_defaults: readonly FoodId[];
+  readonly all_on_its_defaults: boolean;
 }
 
 /** One request's reading. `load` before asking about a food. */
@@ -133,6 +154,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
   const categories = new Map<FoodId, CategoryResult>();
   let group: ReadonlySet<FoodId> = new Set();
   let groupRead = false;
+  const defaults = openDefaults(deps, context);
 
   async function dishRecipe(food: FoodId): Promise<RecipeView | null> {
     const record = recipes === null ? null : await recipes.recipeOfFood(context, { food_id: food });
@@ -161,18 +183,27 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     const own = fresh.filter((view) => view.kind === "product" && !view.product.prepared);
     const rows = await storage.transaction(async (tx) => {
       const found = new Map<FoodId, readonly FoodValueRecord[]>();
-      for (const { food } of own) {
+      for (const { food } of [...own, ...asked.filter((view) => view.kind === "category" && view.food.archived_at === null)]) {
         found.set(food.id, await storedValues(tx, food.id));
       }
       return found;
     });
+    // B5b: a food with a value for every nutrient needs no defaults; a category's own are filled in from above it in the same way.
+    const lacking = [...own, ...asked.filter((view) => view.kind === "category")].filter(({ food }) => (rows.get(food.id) ?? []).length < NutrientCode.options.length);
+    const given = await defaults.of(lacking.map(({ food }) => food));
+    const all = new Map([...own, ...asked.filter((view) => view.kind === "category")].map(({ food }) => [food.id, withDefaults(rows.get(food.id) ?? [], given.get(food.id))]));
     // Only values stored per 100 of the other measure, and products measured the other way from a category, need a density.
-    const converting = own.filter(({ food }) => (rows.get(food.id) ?? []).some((row) => row.per_measure !== null && row.per_measure !== food.measure)).map(({ food }) => food.id);
+    const converting = [...all].filter(([id, values]) => values.some((value) => value.per_measure !== null && value.per_measure !== views.get(id)?.food.measure)).map(([id]) => id);
     const mixed = [...inside].flatMap(([category, products]) => products.filter((member) => member.food.measure !== views.get(category)?.food.measure).map((member) => member.food.id));
     const needed = [...new Set([...converting, ...mixed])];
     const densities = new Map((needed.length === 0 ? [] : await catalog.densities(context, { ids: needed })).map((view) => [view.food_id, view]));
     for (const view of own) {
-      nodes.set(view.food.id, { kind: "product", view, ...productValues(view.food.measure, rows.get(view.food.id) ?? [], densities.get(view.food.id)) });
+      nodes.set(view.food.id, {
+        kind: "product",
+        view,
+        ...converted(view.food.measure, all.get(view.food.id) ?? [], densities.get(view.food.id)),
+        on_defaults: (rows.get(view.food.id) ?? []).length === 0 && (given.get(view.food.id)?.values.length ?? 0) > 0,
+      });
     }
 
     const next = new Set<FoodId>();
@@ -194,6 +225,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
         nodes.set(view.food.id, {
           kind: "category",
           view,
+          defaults: converted(view.food.measure, all.get(view.food.id) ?? [], densities.get(view.food.id)),
           members: products.map(({ food }) => ({ id: food.id, in_stock: stocked.has(food.id), measure: food.measure, into: view.food.measure, density: densities.get(food.id) })),
         });
       }
@@ -201,7 +233,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     return [...next].filter((id) => !nodes.has(id));
   }
 
-  function categoryOf(id: FoodId, members: readonly Member[], path: ReadonlySet<FoodId>): CategoryResult {
+  function categoryOf(id: FoodId, { members, defaults: own }: CategoryNode, path: ReadonlySet<FoodId>): CategoryResult {
     const before = categories.get(id);
     if (before !== undefined) {
       return before;
@@ -229,7 +261,17 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
       }
       return { id: member.id, in_stock: member.in_stock, values: known, assumed };
     });
-    const result = { ...categoryFigures(id, products), members };
+    const using = members.flatMap((member) => {
+      const node = nodes.get(member.id);
+      return node?.kind === "product" && node.on_defaults ? [node] : [];
+    });
+    const result = {
+      ...categoryFigures(id, products, own),
+      members,
+      on_defaults: using.map((node) => node.view.food.id),
+      // One that takes them from a nearer category, or from another one, has values of a different kind.
+      all_on_its_defaults: members.length > 0 && using.length === members.length && using.every((node) => NutrientCode.options.every((code) => node.values[code]?.avg === own.values[code]?.avg)),
+    };
     categories.set(id, result);
     return result;
   }
@@ -248,7 +290,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     if (node.kind === "product") {
       figures = ownFigures(id, node, group.has(id));
     } else if (node.kind === "category") {
-      const result = categoryOf(id, node.members, path);
+      const result = categoryOf(id, node, path);
       const used = result.used.map((product) => figuresOf(product.food_id, new Set(path).add(id)).accuracy);
       const accuracy = mergeAccuracy([{ ...EXACT, generic: [id], assumed_density: [...result.assumed_density] }, ...used]);
       const inside = node.members.map((member) => ({ ...member, ...figuresOf(member.id, new Set(path).add(id)) }));
@@ -285,7 +327,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     /** A loaded category's range and what it was made of; null for any other food. */
     category: (id: FoodId): CategoryResult | null => {
       const node = nodes.get(id);
-      return node?.kind === "category" ? categoryOf(id, node.members, new Set()) : null;
+      return node?.kind === "category" ? categoryOf(id, node, new Set()) : null;
     },
   };
 }

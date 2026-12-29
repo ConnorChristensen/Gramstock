@@ -104,11 +104,38 @@ export const FoodValues = z.object({
 });
 export type FoodValues = z.infer<typeof FoodValues>;
 
+/**
+ * B5b: which defaults a food gets, also before it is saved: its measure and the categories above it, each with how many
+ * steps up it is (1 for one it is directly in). What is above those is looked up.
+ */
+export const GetFoodDefaultsInput = z.object({
+  food_id: FoodId,
+  measure: Measure,
+  above: z.array(z.object({ category_id: FoodId, distance: z.int().positive() })).max(200),
+});
+export type GetFoodDefaultsInput = z.input<typeof GetFoodDefaultsInput>;
+
+/** B5b: the values a food's categories give it, for the nutrients it has no value for. */
+export const FoodDefaults = z.object({
+  /** Empty while there is a conflict. `per_measure` is as in the food's own values. */
+  values: z.array(FoodValue),
+  /** The categories `values` come from. */
+  from: z.array(FoodId),
+  /** The nutrients on which the nearest categories disagree, and which those are. */
+  conflicts: z.array(z.object({ code: NutrientCode, category_ids: z.array(FoodId).min(2) })),
+  /** Categories above with values that aren't used, being measured the other way. */
+  other_measure: z.array(FoodId),
+});
+export type FoodDefaults = z.infer<typeof FoodDefaults>;
+
 export const GetFoodNutritionInput = z.object({ food_id: FoodId });
 export type GetFoodNutritionInput = z.input<typeof GetFoodNutritionInput>;
 
-/** B5a: which products a nutrient's range covers. `none`: no product inside has the nutrient. */
-export const RangeSource = z.enum(["in_stock", "all", "none"]);
+/**
+ * B5a: which products a nutrient's range covers. `default`: no product inside has the nutrient, and the category's own
+ * default stands in (B5b). `none`: that has none either.
+ */
+export const RangeSource = z.enum(["in_stock", "all", "default", "none"]);
 export type RangeSource = z.infer<typeof RangeSource>;
 
 /** A product that a category's range leaves out, wholly or for some nutrients. */
@@ -130,6 +157,10 @@ export const NutritionBasis = z.discriminatedUnion("kind", [
     left_out: z.array(LeftOut),
     /** The products in `used` whose values were converted with the default density, so with its margin (B8a). */
     assumed_density: z.array(FoodId),
+    /** The products inside with no value of their own that use a category's defaults (B5b). */
+    on_defaults: z.array(FoodId),
+    /** Every product inside does, and has exactly the values this category gives. */
+    all_on_its_defaults: z.boolean(),
   }),
   /** A recipe's dish: its values come from the recipe (E4). */
   z.object({ kind: z.literal("recipe") }),

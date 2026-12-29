@@ -61,7 +61,9 @@ function Card(props: Props & { id: RecipeId; unit: EnergyUnit }) {
           const line =
             range.energy.status === "unknown"
               ? t("range_no_energy", { name })
-              : t(range.source === "in_stock" ? "range_stock" : "range_all", { name, energy: energy(range.energy.range), unit: range.per, count: range.products });
+              : range.source === "default"
+                ? t("range_default", { name, energy: energy(range.energy.range), unit: range.per })
+                : t(range.source === "in_stock" ? "range_stock" : "range_all", { name, energy: energy(range.energy.range), unit: range.per, count: range.products });
           return {
             key: range.food_id,
             // Under half a kilocalorie would read as nothing.
