@@ -14,7 +14,7 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 | `/foods/shelf-lives` | The shelf lives and their editor (C2b), opened from the food list; only with stock installed | catalog | No | [Shelf lives](<design/Desktop/Shelf lives, with the editor.png>), [on a phone](<design/Phone/Shelf lives.png>) |
 | `/recipes`, `/recipes/<id>`, `/recipes/new`, `/recipes/<id>/edit`, `/recipes/import` | Recipe list, view, editor, pasting a recipe; `/recipes/<id>/edit?meal=&date=`, from a planned meal's Cook, returns to that meal once the recipe is converted (E9a) | recipes | Yes | [Recipes](<design/Desktop/Recipes.png>) |
 | `/recipes/<id>/cook` | Cook mode (E11); `?make=` as above; `?meal=&date=`, a planned meal, is carried to the confirmation | recipes | Yes | [Gathering](<design/Desktop/Cook mode, gather the ingredients.png>), [the steps](<design/Desktop/Cook mode, cooking the steps.png>) |
-| `/recipes/<id>/cooked` | Cook confirmation (F8); `?make=` is the batch in grams; `?meal=&date=` is the planned meal being cooked, which asks who ate and returns to the plan | recipes | Yes | [Cook confirmation](<design/Desktop/Cook confirmation.png>) |
+| `/recipes/<id>/cooked` | Cook confirmation (F8); `?make=` is the batch in grams; `?meal=&date=` is the planned meal being cooked, which asks who ate and returns to the plan | recipes | Yes | Replaced by [Log a meal](<design/Desktop/Log a meal, a recipe you just cooked.png>), which isn't built ([8](README.md#when-a-design-and-the-requirements-disagree)) |
 | `/recipes/templates/<id>` | A template's page (E12), opened from its name in the recipe list | recipes | Yes | [Template page](<design/Desktop/Template recipe, nutrition off.png>), [on a phone](<design/Phone/Template recipe, phone.png>) |
 | `/recipes/templates/new`, `/recipes/templates/<id>/edit` | A template's editor (E12) | recipes | Yes | [Template editor](<design/Desktop/Template recipe editor.png>), [on a phone](<design/Phone/Template recipe editor, phone.png>) |
 | `/plan` | The week planner; `?add=<recipe id>` or `?template=<template id>` opens it to plan that recipe or template, `?date=` on that day's week, `?meal=<meal id>` with that meal open | planner | Yes, without nutrition | [Week planner](<design/Desktop/Week planner, nutrition off.png>), [add panel](<design/Desktop/Week planner, add entry.png>), [on a phone](<design/Phone/Plan, one day at a time.png>) |
@@ -27,8 +27,8 @@ A screen whose module isn't installed is not in the navigation and its address i
 ## The navigation
 The designs show it; this section keeps the reasons.
 
-- **Wide screens: a side bar** at the start edge with the household's name at the top, every destination (Scan first, then Home, Plan, Shopping, Stock, Recipes, Foods, Settings), and the signed-in person at the bottom. A desk is where the web app is mostly used ([principle 4](principles.md#4-desktop-first-still-works-on-a-phone)): the organiser builds the food list, the recipes and the plan there.
-- **Phone: a bar at the bottom with five places:** Home, Plan, **Scan** (in the middle), Shopping and **More**, which opens a sheet with Stock, Recipes, Foods, Settings and sign out. Scan is one tap away from any screen (H3), because scanning happens with food in the other hand.
+- **Wide screens: a side bar** at the start edge with the household's name at the top, every destination (Scan first, then Log a meal, Home, Plan, Shopping, Stock, Recipes, Foods, Settings), and the signed-in person at the bottom. A desk is where the web app is mostly used ([principle 4](principles.md#4-desktop-first-still-works-on-a-phone)): the organiser builds the food list, the recipes and the plan there.
+- **Phone: a bar at the bottom with five places:** Home, Plan, **Scan** (in the middle), Shopping and **More**, which opens a sheet with Log a meal, Stock, Recipes, Foods, Settings and sign out. Scan is one tap away from any screen (H3), because scanning happens with food in the other hand.
 - **Not live:** a line at the top of the content when the live connection is down (J8).
 
 Why five on a phone: a bottom bar of more than five has targets too small to hit with a thumb. Home, Plan and Shopping are what everyone uses daily or weekly (H, F, G); Stock is reached from Home's "Needs attention" and from Scan; Recipes from Plan; Foods mostly by the organiser.
@@ -40,7 +40,7 @@ Rejected: a hamburger menu for everything (hides the daily jobs behind a tap); a
 - **A floating button for the screen's main action** where the screen has one: Save on a form, Add on a list. It sits at the bottom end, above the phone's bottom bar.
 
 ## Before the other modules and sign-in are built
-The side bar has no signed-in person at its foot, since nobody is signed in until sign-in is built. **Built, not reviewed:** Home and Shopping don't exist, so the phone's bar has Stock, Plan, Scan, Recipes and More, and the sheet behind More has Foods and Settings ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-24-choices-made-while-building-the-plan-not-yet-confirmed)).
+The side bar has no signed-in person at its foot, since nobody is signed in until sign-in is built. **Built, not reviewed:** Log a meal, Home and Shopping don't exist, so the phone's bar has Stock, Plan, Scan, Recipes and More, and the sheet behind More has Foods and Settings ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-24-choices-made-while-building-the-plan-not-yet-confirmed)).
 
 ## Gaps between the designs and the code
 - The food form still has "Back to stock" in its header and after saving (principle 1).
