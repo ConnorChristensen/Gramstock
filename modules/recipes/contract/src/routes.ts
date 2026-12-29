@@ -11,7 +11,7 @@ import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow,
 import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire, TemplateStockWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.23.0";
+export const RECIPES_CONTRACT_VERSION = "0.24.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -125,7 +125,7 @@ export const recipesContract = {
     .input(CheckTemplateStockInput)
     .output(TemplateStockWire.nullable()),
   planCook: procedure
-    .route({ method: "GET", path: "/{id}/cook-plan", tags, summary: "What cooking a batch would take from stock, for the person to confirm (F8, E5). Changes nothing." })
+    .route({ method: "POST", path: "/{id}/cook-plan", tags, summary: "What cooking a batch would use and take from stock, for the person to confirm (F8, E5). Changes nothing." })
     .input(PlanCookInput)
     .output(CookPlanWire),
   cookRecipe: procedure

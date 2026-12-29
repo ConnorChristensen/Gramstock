@@ -77,7 +77,15 @@ const CookStockPlanWire = CookStockPlan.extend({
   shortfalls: z.array(CookStockPlan.shape.shortfalls.element.extend({ amount: WireAmount })),
 });
 export type CookStockPlanWire = z.infer<typeof CookStockPlanWire>;
-export const CookPlanWire = CookPlan.extend({ target_g: WireAmount.nullable(), finished: FinishedWeightWire, stock: CookStockPlanWire.nullable() });
+const RowWire = CookPlan.shape.rows.element;
+const RowLineWire = RowWire.shape.fill.unwrap().extend({ amount: WireAmount });
+export const CookPlanWire = CookPlan.extend({
+  target_g: WireAmount.nullable(),
+  finished: FinishedWeightWire,
+  rows: z.array(RowWire.extend({ amount: WireAmount, optional_amount: WireAmount, fill: RowLineWire.nullable(), choices: z.array(RowLineWire) })),
+  held: z.array(CookPlan.shape.held.element.extend({ amount: WireAmount })),
+  stock: CookStockPlanWire.nullable(),
+});
 export type CookPlanWire = z.infer<typeof CookPlanWire>;
 
 export function cookToWire(cook: CookRecord): CookWire {
@@ -90,6 +98,14 @@ export function cookPlanToWire(plan: CookPlan): CookPlanWire {
     ...plan,
     target_g: plan.target_g === null ? null : toNumber(plan.target_g),
     finished: finishedToWire(plan.finished),
+    rows: plan.rows.map((row) => ({
+      ...row,
+      amount: toNumber(row.amount),
+      optional_amount: toNumber(row.optional_amount),
+      fill: row.fill === null ? null : { ...row.fill, amount: toNumber(row.fill.amount) },
+      choices: row.choices.map((choice) => ({ ...choice, amount: toNumber(choice.amount) })),
+    })),
+    held: plan.held.map((held) => ({ ...held, amount: toNumber(held.amount) })),
     stock:
       stock === null
         ? null

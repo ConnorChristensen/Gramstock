@@ -85,7 +85,7 @@ async function kitchen(host: Host) {
     ],
   });
   await keepDish(host, dish, { date_type: "best_before", frozen: { amount: 90, unit: "day" } });
-  const plan = Plan.parse(await ok(host, "GET", `/recipes/${recipe}/cook-plan`));
+  const plan = Plan.parse(await ok(host, "POST", `/recipes/${recipe}/cook-plan`, {}));
   const request = {
     id: newId(CookId),
     recipe_id: recipe,
@@ -241,11 +241,11 @@ test("D7a: a package past its date is refused until it is confirmed, and can be 
   const made = await kitchen(host);
   const old = newId(PackageId);
   await ok(host, "POST", "/stock/packages", { ids: [old], product_id: made.beans, date: "2020-01-01" });
-  const planOf = async (query: string) => Plan.parse(await ok(host, "GET", `/recipes/${made.recipe}/cook-plan?target_g=1000${query}`));
+  const planOf = async (without: string[]) => Plan.parse(await ok(host, "POST", `/recipes/${made.recipe}/cook-plan`, { target_g: 1000, without }));
   // 800 g of beans for a double batch: 500 in date, the rest from the old package.
-  const entry = (await planOf("")).stock.packages.find((row) => row.package.id === old);
+  const entry = (await planOf([])).stock.packages.find((row) => row.package.id === old);
   expect(entry?.amount).toBe(300);
-  const declined = await planOf(`&without[]=${old}`);
+  const declined = await planOf([old]);
   expect(declined.stock.packages.some((row) => row.package.id === old)).toBe(false);
   expect(declined.stock.shortfalls).toEqual([{ food_id: made.beans, amount: 300 }]);
 
@@ -450,7 +450,7 @@ test("F14: a meal from a template is planned with a recipe of its own, cooked, u
 
   // Its recipe can't be deleted by itself, and it cooks and is undone like any planned meal.
   expect(Refused.parse((await call(host, "POST", `/recipes/${request.recipe_id}/archive`)).json).data.code).toBe("recipe_of_meal");
-  const plan = Plan.parse(await ok(host, "GET", `/recipes/${request.recipe_id}/cook-plan?target_g=300`));
+  const plan = Plan.parse(await ok(host, "POST", `/recipes/${request.recipe_id}/cook-plan`, { target_g: 300 }));
   const cook = { id: newId(CookId), recipe_id: request.recipe_id, made_g: 300, eaten_g: 300, deductions: plan.stock.packages.map((entry) => ({ package_id: entry.package.id, amount: entry.amount, expected_updated_at: entry.package.updated_at })), shortfalls: [], leftovers: null, meal: { entry_id: request.id, eaten: [{ person_id: DEV_PERSON, grams: 300 }] } };
   await ok(host, "POST", "/recipes/cooks", cook);
   const left = Packages.parse(await ok(host, "GET", "/stock/packages")).reduce((sum, row) => sum + row.remaining, 0);
@@ -564,7 +564,7 @@ async function bars(host: Host) {
     steps: [{ id: step, text: "Unwrap." }],
     ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: category, amount: 100 }],
   });
-  const plan = Plan.parse(await ok(host, "GET", `/recipes/${recipe}/cook-plan`));
+  const plan = Plan.parse(await ok(host, "POST", `/recipes/${recipe}/cook-plan`, {}));
   const request = {
     id: newId(CookId),
     recipe_id: recipe,

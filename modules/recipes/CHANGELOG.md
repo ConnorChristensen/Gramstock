@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.24.0, breaking: `planCook` is a `POST`, takes what was `used` (lines of product and amount, each in place of a recipe food or extra), and answers with the recipe's `rows` (amount, the line to start with, the products to choose from) and what is `held` of each food named (F8).
 - Screens: the recipe page scales by a multiplier with what it makes beside it, in place of the "Make about" box of grams (E7). Cook mode and the cook confirmation still take grams.
 - Contract version 0.23.0: a cook of a planned meal takes `plates_weighed`, false by default (F11). Screen: a "Plates weighed" tick under "Who ate".
 - Contract version 0.22.0, breaking: a checked line has no `left_out`, and the recipe page no longer says that stock isn't all counted (B8a).

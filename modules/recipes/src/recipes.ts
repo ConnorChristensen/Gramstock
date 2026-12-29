@@ -36,6 +36,7 @@ import type { RequestContext } from "@gramstock/shared/request-context";
 import { createSerializer } from "@gramstock/shared/serializer";
 import { foodsById, viaCatalog } from "./catalog-access.ts";
 import { cookStockPlan, leftoverPlan, reliesOnNothingOld } from "./cook-plan.ts";
+import { rowsOf, rowViews, usedLines } from "./cook-lines.ts";
 import { checkBatch } from "./cookable.ts";
 import { unfilledParts } from "./cookable-template.ts";
 import type { Batch } from "./cookable.ts";
@@ -283,9 +284,9 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   }
 
   /** The dishes and stock a batch of one recipe can draw on. */
-  async function kitchenFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: UsableRow[], counting: Counting) {
+  async function kitchenFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: UsableRow[], counting: Counting, also: readonly FoodId[] = []) {
     const others = (await standing()).filter((row) => row.recipe.id !== recipe.id && !isBowl(row.recipe));
-    return kitchen(context, source, [...others, { recipe, rows: ingredients, ingredients }], counting);
+    return kitchen(context, source, [...others, { recipe, rows: ingredients, ingredients }], counting, also);
   }
 
   /**
@@ -632,17 +633,27 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         }
         ingredients = scaledTo(ingredients, target, finished);
       }
+      const rows = rowsOf(ingredients);
+      const lines = input.used === null ? ingredients : usedLines(input.used, rows);
       const plan = { recipe_id: input.id, target_g: target ?? finished, finished: view.finished };
       if (stock === undefined) {
-        return { ...plan, stock: null };
+        return { ...plan, rows: rowViews(rows, new Map()), held: [], stock: null };
       }
+      const viewsOf = async (foods: readonly FoodId[]) => {
+        const views = await viaStock(() => stock.availableMany(context, { food_ids: [...new Set(foods)], without: input.without }));
+        return new Map(views.map((found) => [found.food_id, found]));
+      };
+      const shown = rowViews(rows, await viewsOf(rows.map((row) => row.food_id)));
+      const named = [...shown.flatMap((row) => [row.fill, ...row.choices].flatMap((line) => line?.food_id ?? [])), ...lines.map((line) => line.food_id)];
+      const held = [...(await viewsOf(named)).values()].flatMap((found) => (found.status === "stocked" ? [{ food_id: found.food_id, amount: found.amount, packages: found.packages }] : []));
+      const takes = lines.map((line) => line.food_id);
       const planned = async (dates: "in_date" | "any") => {
-        const around = await kitchenFor(context, stock, view.recipe, ingredients, { dates, without: input.without });
-        return cookStockPlan(context, stock, around, view.recipe, ingredients, input.without, now());
+        const around = await kitchenFor(context, stock, view.recipe, ingredients, { dates, without: input.without }, takes);
+        return cookStockPlan(context, stock, around, view.recipe, lines, input.without, now());
       };
       // D7a: a dish past its date is made afresh if it can be; it is used only when the batch can't do without.
       const fresh = await planned("in_date");
-      return { ...plan, stock: reliesOnNothingOld(fresh) ? fresh : await planned("any") };
+      return { ...plan, rows: shown, held, stock: reliesOnNothingOld(fresh) ? fresh : await planned("any") };
     },
 
     async checkCook(context, raw) {

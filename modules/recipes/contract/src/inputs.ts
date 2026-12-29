@@ -281,6 +281,16 @@ export const StockCheck = z.object({
 });
 export type StockCheck = z.infer<typeof StockCheck>;
 
+/** F8: one thing that went into a cook, a product or category, or a recipe's dish. */
+export const UsedLine = z.object({
+  /** The recipe's food this stands in place of; null for one the recipe doesn't have. */
+  for_food: FoodId.nullable(),
+  food_id: FoodId,
+  /** Above 0, in the food's own measure. */
+  amount: z.number(),
+});
+export type UsedLine = z.infer<typeof UsedLine>;
+
 /** F8: what cooking a batch would do, for the person to confirm. */
 export const PlanCookInput = z.object({
   id: RecipeId,
@@ -288,6 +298,8 @@ export const PlanCookInput = z.object({
   target_g: z.number().nullable().default(null),
   /** D7a: packages the person won't use, as they are past their date. */
   without: z.array(PackageId).max(2_000).default([]),
+  /** What was used, as the person has it; null for the recipe's own amounts. */
+  used: z.array(UsedLine).max(500).nullable().default(null),
 });
 export type PlanCookInput = z.input<typeof PlanCookInput>;
 
@@ -343,7 +355,22 @@ export const CookPlan = z.object({
   /** The batch the amounts are for: the asked target, else the finished weight; null when the recipe has none. */
   target_g: Grams.nullable(),
   finished: FinishedWeight,
-  /** Null without the stock module: a cook is then only recorded. */
+  /** The recipe's amounts for the batch, one row per food, in the order first used. */
+  rows: z.array(
+    z.object({
+      food_id: FoodId,
+      amount,
+      /** The part of `amount` from optional lines. */
+      optional_amount: amount,
+      /** The line to start with; null when more than one product of a category is in stock, and the person says which. */
+      fill: z.object({ food_id: FoodId, amount }).nullable(),
+      /** The products to choose from then, with the row's amount in each one's measure; empty otherwise. */
+      choices: z.array(z.object({ food_id: FoodId, amount })),
+    }),
+  ),
+  /** What is in stock of each food a row or a used line may name, in its own measure. */
+  held: z.array(z.object({ food_id: FoodId, amount, packages: z.number().int() })),
+  /** What taking `used`, or else the recipe's amounts, would do. Null without the stock module: a cook is then only recorded. */
   stock: CookStockPlan.nullable(),
 });
 export type CookPlan = z.infer<typeof CookPlan>;

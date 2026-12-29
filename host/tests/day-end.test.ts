@@ -188,7 +188,7 @@ async function cooked(host: Host, date: string) {
   const [recipe, dish, step] = [newId(RecipeId), newId(FoodId), newId(RecipeStepId)];
   await ok(host, "POST", "/recipes", { id: recipe, output_food_id: dish, name: "Test Chili", type: "main", steps: [{ id: step, text: "Simmer." }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: beans, amount: 500 }] });
   const entry = await eats(host, date, { kind: "cook", recipe_id: recipe }, 250);
-  const plan = z.object({ stock: z.object({ packages: z.array(z.object({ package: z.object({ id: PackageId, updated_at: z.string() }), amount: z.number() })) }) }).parse(await ok(host, "GET", `/recipes/${recipe}/cook-plan`));
+  const plan = z.object({ stock: z.object({ packages: z.array(z.object({ package: z.object({ id: PackageId, updated_at: z.string() }), amount: z.number() })) }) }).parse(await ok(host, "POST", `/recipes/${recipe}/cook-plan`, {}));
   const [cook, leftovers] = [newId(CookId), newId(PackageId)];
   await ok(host, "POST", "/recipes/cooks", {
     id: cook,

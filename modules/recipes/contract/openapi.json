@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.23.0"
+    "version": "0.24.0"
   },
   "servers": [
     {
@@ -10936,9 +10936,9 @@
       }
     },
     "/{id}/cook-plan": {
-      "get": {
+      "post": {
         "operationId": "planCook",
-        "summary": "What cooking a batch would take from stock, for the person to confirm (F8, E5). Changes nothing.",
+        "summary": "What cooking a batch would use and take from stock, for the person to confirm (F8, E5). Changes nothing.",
         "tags": [
           "recipes"
         ],
@@ -10951,42 +10951,80 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "target_g",
-            "in": "query",
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null
-            },
-            "allowEmptyValue": true,
-            "allowReserved": true
-          },
-          {
-            "name": "without",
-            "in": "query",
-            "schema": {
-              "type": "array",
-              "maxItems": 2000,
-              "items": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "default": []
-            },
-            "style": "deepObject",
-            "explode": true,
-            "allowEmptyValue": true,
-            "allowReserved": true
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "target_g": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "without": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "default": []
+                  },
+                  "used": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "maxItems": 500,
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "for_food": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "food_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "amount": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "for_food",
+                            "food_id",
+                            "amount"
+                          ]
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -11034,6 +11072,108 @@
                         "weight_g",
                         "estimated"
                       ]
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "food_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000000000
+                          },
+                          "optional_amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000000000
+                          },
+                          "fill": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "food_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "amount": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000
+                                  }
+                                },
+                                "required": [
+                                  "food_id",
+                                  "amount"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "choices": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "food_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "amount": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000000000
+                                }
+                              },
+                              "required": [
+                                "food_id",
+                                "amount"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "food_id",
+                          "amount",
+                          "optional_amount",
+                          "fill",
+                          "choices"
+                        ]
+                      }
+                    },
+                    "held": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "food_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000000000
+                          },
+                          "packages": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "food_id",
+                          "amount",
+                          "packages"
+                        ]
+                      }
                     },
                     "stock": {
                       "anyOf": [
@@ -11393,6 +11533,8 @@
                     "recipe_id",
                     "target_g",
                     "finished",
+                    "rows",
+                    "held",
                     "stock"
                   ]
                 }

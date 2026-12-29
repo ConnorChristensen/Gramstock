@@ -179,3 +179,55 @@ test("D7a, E5: a sub-recipe's dish past its date is made afresh if it can be, an
   const leftover = fixture.stock.put(sauceDish, 100, 0, "overdue");
   expect(await pasts([leftover])).toEqual([[tomatoes, 60, null]]);
 });
+
+test("F8: a row asks which product only when more than one of its category is in stock", async () => {
+  const fixture = newFixture();
+  const cheddar = fixture.catalog.product("Test Cheddar");
+  const gouda = fixture.catalog.product("Test Gouda");
+  const cheese = fixture.catalog.category("Test Cheese", [cheddar, gouda]);
+  const made = await make(fixture, "Test Toast", [[cheese, 100]]);
+  const row = async () => (await fixture.recipes.planCook(fixture.home, { id: made.recipe.id })).rows[0];
+
+  expect((await row())?.fill).toEqual({ food_id: cheese, amount: Grams.parse(100_000) });
+  fixture.stock.put(cheddar, 500);
+  expect((await row())?.fill).toEqual({ food_id: cheddar, amount: Grams.parse(100_000) });
+  fixture.stock.put(gouda, 30);
+  expect((await row())?.fill).toBeNull();
+  expect((await row())?.choices.map((choice) => choice.food_id)).toEqual([cheddar, gouda]);
+  const plan = await fixture.recipes.planCook(fixture.home, { id: made.recipe.id });
+  expect(plan.held.map((held) => [held.food_id, toNumber(held.amount)])).toEqual([[cheddar, 500], [gouda, 30], [cheese, 530]]);
+});
+
+test("F8: the plan takes what was used, swapped, extra and left out, and leaves the recipe alone", async () => {
+  const fixture = newFixture();
+  const beef = fixture.catalog.product("Test Beef");
+  const pork = fixture.catalog.product("Test Pork");
+  const beans = fixture.catalog.product("Test Beans");
+  const flour = fixture.catalog.product("Test Flour");
+  fixture.stock.put(beef, 1000);
+  fixture.stock.put(pork, 1000);
+  fixture.stock.put(beans, 1000);
+  const made = await make(fixture, "Test Chili", [[beef, 500], [beans, 200]]);
+
+  const plan = await fixture.recipes.planCook(fixture.home, {
+    id: made.recipe.id,
+    used: [
+      { for_food: beef, food_id: pork, amount: 300 },
+      { for_food: null, food_id: flour, amount: 10 },
+    ],
+  });
+  expect(takes(plan)).toEqual([[pork, 300]]);
+  expect(plan.stock?.shortfalls).toEqual([{ food_id: flour, amount: Grams.parse(10_000) }]);
+  expect(plan.rows.map((each) => each.food_id)).toEqual([beef, beans]);
+  expect((await fixture.recipes.getRecipe(fixture.home, { id: made.recipe.id })).ingredients.map((each) => each.food_id)).toEqual([beef, beans]);
+  expect(await refusal(() => fixture.recipes.planCook(fixture.home, { id: made.recipe.id, used: [{ for_food: flour, food_id: pork, amount: 1 }] }))).toEqual({ code: "invalid_input", field: "used.0.for_food", reason: "not_in_recipe" });
+});
+
+test("D11: what is short of a swapped optional ingredient is no shortfall", async () => {
+  const fixture = newFixture();
+  const { cheese, sauce, dish } = await sauceAndDish(fixture);
+  fixture.stock.put(sauce.recipe.output_food_id, 100);
+  const herbs = fixture.catalog.product("Test Herbs");
+  const plan = await fixture.recipes.planCook(fixture.home, { id: dish.recipe.id, used: [{ for_food: cheese, food_id: herbs, amount: 40 }] });
+  expect(plan.stock?.shortfalls).toEqual([]);
+});
