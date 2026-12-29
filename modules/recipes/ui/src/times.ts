@@ -1,4 +1,4 @@
-// The multiplier on a template's page (E12): any number above 0 with at most 3 decimals, and buttons to the next whole number.
+// The multiplier on a recipe's or a template's page (E7, E12): any number above 0 with at most 3 decimals, and buttons to the next whole number.
 
 /** What was typed, with a point or a comma; null when it isn't a number above 0. */
 export function readTimes(text: string): number | null {

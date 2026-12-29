@@ -2,8 +2,8 @@
 // One template to read (E12): each group with the foods in the house it can be made of, and the steps, at a multiplier of one
 // person's bowl. The amounts are worked out here; what there is, and whether it is enough, is asked of the module.
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Minus, Pencil, Plus, TriangleAlert } from "lucide-react";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { Pencil, TriangleAlert } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { TemplateView } from "@gramstock/recipes-contract/inputs";
 import { allowedFoods } from "@gramstock/recipes-contract/records";
@@ -20,10 +20,11 @@ import { recipesErrorOf } from "./errors.ts";
 import { AmountHeld } from "./recipe-cards.tsx";
 import { BesideFood, FoodButton, useFoodPanel, type FoodPanelContents } from "./food-panel.tsx";
 import { partName, useFoodName, useOpenedFoodName } from "./foods.ts";
-import { amountText, dayText, numberText, scaledText } from "./format.ts";
+import { amountText, dayText, scaledText } from "./format.ts";
 import { lastCookedSentence } from "./last-cooked.ts";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
-import { readTimes, timesAmount, timesDown, timesUp } from "./times.ts";
+import { Multiplier } from "./multiplier.tsx";
+import { timesAmount } from "./times.ts";
 
 const PAGE = "mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6";
 const CARD = "rounded-xl border text-sm";
@@ -285,56 +286,6 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
 
   // One tree with the panel open or not, so the page (and what is typed as the multiplier) stays as it is.
   return <BesideFood t={t} panel={panel} name={chosenName} food={props.food} stock={props.stock}>{page}</BesideFood>;
-}
-
-/** How many times one person's bowl. What isn't a number leaves the page at the last one that was, which comes back on leaving the box. */
-function Multiplier(props: { t: RecipesMessages; locale: string; times: number; change: (times: number) => void; tooLarge: boolean }) {
-  const { t, locale, times, change } = props;
-  const id = useId();
-  // Null when the box shows the multiplier itself.
-  const [typed, setTyped] = useState<string | null>(null);
-  const bad = typed !== null && readTimes(typed) === null;
-  const problem = bad ? t("times_error") : props.tooLarge ? t("times_too_large") : null;
-  const set = (next: number) => {
-    setTyped(null);
-    change(next);
-  };
-  const button = "flex w-11 items-center justify-center outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40";
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div role="group" aria-label={t("times_group")} className="flex h-11 w-fit rounded-lg border border-input">
-        <button type="button" aria-label={t("times_less")} disabled={times <= 1} className={`${button} rounded-s-lg`} onClick={() => { set(timesDown(times)); }}>
-          <Minus className="size-4" aria-hidden="true" />
-        </button>
-        <span className="relative flex border-x border-input">
-          <input
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            maxLength={7}
-            aria-label={t("times_label")}
-            aria-invalid={problem !== null}
-            aria-describedby={problem === null ? undefined : `${id}-problem`}
-            className="w-24 bg-transparent px-5 text-center text-base font-medium tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:ring-2 aria-invalid:ring-destructive md:text-sm"
-            value={typed ?? numberText(times, locale)}
-            onChange={(event) => {
-              setTyped(event.target.value);
-              const next = readTimes(event.target.value);
-              if (next !== null) {
-                change(next);
-              }
-            }}
-            onBlur={() => { setTyped(null); }}
-          />
-          <span aria-hidden="true" className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground">{"x"}</span>
-        </span>
-        <button type="button" aria-label={t("times_more")} className={`${button} rounded-e-lg`} onClick={() => { set(timesUp(times)); }}>
-          <Plus className="size-4" aria-hidden="true" />
-        </button>
-      </div>
-      {problem === null ? null : <p id={`${id}-problem`} role="alert" className="text-destructive">{problem}</p>}
-    </div>
-  );
 }
 
 /** How many foods a part takes, as its heading says it: "choose 2", "choose 1 to 3" or "up to 3, optional". */

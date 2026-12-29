@@ -376,9 +376,9 @@ test("E1: a food used in two steps is listed once, with its amounts added up, an
   await screen.findByRole("table");
   expect(rows()).toEqual(["Test Onions5 g of it optional205 g", "Test Saucefrom the recipe Test Sauce300 g"]);
   expect(within(screen.getByRole("list", { name: "Ingredients of step 2" })).getByText("5 g")).toBeTruthy();
-  const make = screen.getByRole("textbox", { name: "Make about" });
-  await user.clear(make);
-  await user.type(make, "1000");
+  const times = screen.getByRole("textbox", { name: "Times the recipe" });
+  await user.clear(times);
+  await user.type(times, "2");
   await waitFor(() => { expect(rows()[0]).toBe("Test Onions10 g of it optional410 g"); });
 });
 
@@ -399,15 +399,20 @@ test("the page lists the ingredients in step order and scales every amount", asy
   const rows = () => screen.getAllByRole("row").slice(1).map((row) => row.textContent);
   expect(rows()).toEqual(["Test Onions200 g", "Test Saucefrom the recipe Test Sauce300 g"]);
 
-  const make = screen.getByRole("textbox", { name: "Make about" });
-  await user.clear(make);
-  expect(screen.getByRole("alert").textContent).toBe("Type whole grams above 0, such as 1500.");
-  expect(rows()[0]).toBe("Test Onions–");
-  await user.type(make, "1000");
+  expect(screen.getByRole("button", { name: "Make less" })).toHaveProperty("disabled", true);
+  await user.click(screen.getByRole("button", { name: "Make more" }));
+  await waitFor(() => { expect(rows()[0]).toBe("Test Onions400 g"); });
+  expect(screen.getByText("Makes 1,000 g")).toBeTruthy();
+  const times = screen.getByRole("textbox", { name: "Times the recipe" });
+  await user.clear(times);
+  // A box that can't be read says so and leaves the amounts as they were.
+  expect(screen.getByRole("alert").textContent).toBe("Type a number above 0, such as 1.5.");
+  expect(rows()[0]).toBe("Test Onions400 g");
+  await user.type(times, "2");
   await waitFor(() => { expect(rows()[0]).toBe("Test Onions400 g"); });
   expect(within(screen.getByRole("list", { name: "Ingredients of step 2" })).getByText("600 g")).toBeTruthy();
 
-  await user.click(screen.getByRole("button", { name: "Back to 500 g" }));
+  await user.click(screen.getByRole("button", { name: "Make less" }));
   expect(rows()[0]).toBe("Test Onions200 g");
   expect(screen.getByRole("link", { name: "Test Chili in the food list" }).getAttribute("href")).toBe(`/foods/${CHILI_DISH}`);
 });

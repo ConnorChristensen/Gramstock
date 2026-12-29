@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: the recipe page scales by a multiplier with what it makes beside it, in place of the "Make about" box of grams (E7). Cook mode and the cook confirmation still take grams.
 - Contract version 0.23.0: a cook of a planned meal takes `plates_weighed`, false by default (F11). Screen: a "Plates weighed" tick under "Who ate".
 - Contract version 0.22.0, breaking: a checked line has no `left_out`, and the recipe page no longer says that stock isn't all counted (B8a).
 - Contract version 0.21.0, breaking: a template part's `max_count` is null for no maximum, in `BowlPartView` too; `min_count` and `max_count` can be left out of `createTemplate` and `updateTemplate`, as 0 and null (E12). Migrations keep every stored maximum. Screens: Min and Max can be left empty, a maximum is added and removed, and a new group has neither; a template's page words a part without a maximum.

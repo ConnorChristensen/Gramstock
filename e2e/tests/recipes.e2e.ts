@@ -59,7 +59,7 @@ test("types a recipe with a category made in place, scales it, finds it by ingre
   // On a phone the same cell also says what is in stock, under the amount.
   const amountCell = (grams: number) => page.getByRole("cell").getByText(amount(grams), { exact: true });
   await expect(amountCell(400)).toBeVisible();
-  await page.getByRole("textbox", { name: t("make_label") }).fill("1200");
+  await page.getByRole("textbox", { name: t("times_label") }).fill("2");
   await expect(amountCell(800)).toBeVisible();
 
   await page.getByRole("link", { name: t("dish_link", { name }) }).click();
@@ -164,8 +164,8 @@ test("says what can be cooked from stock, on the list and on the recipe", async 
   await expect(page.getByRole("table")).toContainText(`/ ${amount(1000)}`);
   await expect(page.getByText(t("all_in_stock"))).toBeVisible();
   // More than the one package holds.
-  await page.getByRole("textbox", { name: t("make_label") }).fill("1000");
-  await page.getByRole("textbox", { name: t("make_label") }).fill("10000");
+  await page.getByRole("textbox", { name: t("times_label") }).fill("5");
+  await page.getByRole("textbox", { name: t("times_label") }).fill("50");
   await expect(page.getByRole("table")).toContainText(`${amount(10000)} / ${amount(1000)}`);
   await expect(page.getByText(t("foods_missing", { count: 1 }))).toBeVisible();
   await fits(page);
@@ -186,7 +186,7 @@ test("opens an ingredient's food in a panel and saves a change there, keeping th
   const s = stockMessages(language);
 
   await page.goto(`/recipes/${recipe}`);
-  await page.getByRole("textbox", { name: t("make_label") }).fill("800");
+  await page.getByRole("textbox", { name: t("times_label") }).fill("4");
   await page.getByRole("table").getByRole("button", { name: new RegExp(food) }).click();
   // Beside the recipe on a wide screen, over it on a phone.
   const panel = page.getByRole(isMobile ? "dialog" : "complementary", { name: new RegExp(food) });
@@ -217,7 +217,7 @@ test("opens an ingredient's food in a panel and saves a change there, keeping th
   await panel.getByRole("button", { name: t("food_close") }).click();
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole("table").getByRole("button", { name: new RegExp(`${food} pearled`) })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: t("make_label") })).toHaveValue("800");
+  await expect(page.getByRole("textbox", { name: t("times_label") })).toHaveValue("4");
   await expect(page).toHaveURL(new RegExp(`/recipes/${recipe}$`, "u"));
 });
 

@@ -2,14 +2,13 @@
 // One recipe to read and scale (E1, E7): its ingredients together, in step order, the steps beside them, each with its own.
 // With stock, each ingredient says what there is of it (E8). Choosing an ingredient opens its food beside the recipe (E1).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChefHat, CookingPot, Pencil, RotateCcw, Ruler } from "lucide-react";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { ChevronLeft, ChefHat, CookingPot, Pencil, Ruler } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { LineStockWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { RecipeId, type FoodId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
-import { Input } from "@gramstock/ui/components/input";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { byFood, sum } from "./combine.ts";
@@ -25,6 +24,8 @@ import { amountText, namesText, scaledText } from "./format.ts";
 import { loopChain } from "./loop.ts";
 import { PastDateWarning, reliedOn } from "./past-dates.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
+import { Multiplier } from "./multiplier.tsx";
+import { timesAmount } from "./times.ts";
 import { isUsable, type UsableLine } from "./usable.ts";
 
 const PAGE = "mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6";
@@ -117,15 +118,13 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   const { t, locale, view } = props;
   const api = useRecipesApi();
   const nameOf = useFoodName(locale);
-  const boxId = useId();
   const panel = useFoodPanel();
   const { chosen, choose } = panel;
   const [showOriginals, setShowOriginals] = useState(false);
   const finished = view.finished.weight_g;
-  // Null until something is typed: the box then shows the recipe's own weight, and the amounts are exactly the recipe's.
-  const [typed, setTyped] = useState<string | null>(null);
-  const bad = typed !== null && !(/^\d{1,9}$/u.test(typed.trim()) && Number(typed) > 0);
-  const target = typed === null || bad ? null : Number(typed);
+  const [times, setTimes] = useState(1);
+  // The batch being looked at, as its finished weight; null at 1x, where the amounts are exactly the recipe's.
+  const target = times === 1 || finished === null ? null : timesAmount(finished, times);
   const scalable = view.loop === null && finished !== null;
   // Carried to cooking, so that it starts with the batch being looked at.
   const batch = target === null ? "" : `?make=${String(target)}`;
@@ -163,17 +162,17 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   const foods = new Map<FoodId, FoodViewWire>(props.foods.map((food) => [food.food.id, food]));
   // What the lines come to together, in the batch being looked at; null while that can't be said.
   const totalOf = (rows: readonly UsableLine[]): number | null => {
-    if (typed === null) {
+    if (target === null) {
       return sum(rows.map((row) => row.amount));
     }
     const found = rows.flatMap((row) => scaled.data?.ingredients.filter(isUsable).find((other) => other.id === row.id)?.amount ?? []);
-    return bad || scaled.isError || found.length < rows.length ? null : sum(found);
+    return scaled.isError || found.length < rows.length ? null : sum(found);
   };
   const amountOf = (rows: readonly UsableLine[]): string => {
     const first = rows[0];
     const measure = (first === undefined ? undefined : foods.get(first.food_id)?.food.measure) ?? "g";
     const total = totalOf(rows);
-    return total === null ? "–" : typed === null ? amountText(total, measure, locale) : scaledText(total, measure, locale);
+    return total === null ? "–" : target === null ? amountText(total, measure, locale) : scaledText(total, measure, locale);
   };
   const lines: Shown[] = view.ingredients.filter(isUsable).map((row) => {
     const food = foods.get(row.food_id);
@@ -196,7 +195,8 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
     const need = sum(found.map((line) => (line.status === "stocked" ? line.need : 0)));
     return { ...first, need, have: Math.min(first.in_stock, need) };
   };
-  const failure = bad ? t("make_error") : target !== null && scaled.isError ? t(recipesErrorOf(scaled.error)?.code === "invalid_amount" ? "make_too_large" : "make_failed") : null;
+  const tooLarge = target !== null && recipesErrorOf(scaled.error)?.code === "invalid_amount";
+  const failure = target !== null && scaled.isError && !tooLarge ? t("make_failed") : null;
 
   // E9a: the line each ingredient of a pasted recipe came from.
   const pasted = lines.some((line) => line.row.original_text !== null);
@@ -254,39 +254,18 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
           <AlertDescription>{t("loop_alert", { chain: loopChain(view.loop, recipeName) })}</AlertDescription>
         </Alert>
       )}
-      {bad ? null : <PastDateWarning t={t} locale={locale} entries={reliedOn(plan.data)} />}
+      <PastDateWarning t={t} locale={locale} entries={reliedOn(plan.data)} />
       {/* Two columns by the room the recipe has, not the window's width: the food's panel takes some of it. */}
       <div className="@container">
       <div className={COLUMNS}>
         <div className={CARD}>
           <div className="flex flex-col gap-3 p-4 pb-3">
             {scalable ? (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor={boxId} className="text-sm font-medium">{t("make_label")}</label>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="relative w-40">
-                      <Input
-                        id={boxId}
-                        className="h-11 pe-8 text-end"
-                        inputMode="numeric"
-                        value={typed ?? String(Math.round(finished))}
-                        aria-invalid={failure !== null}
-                        aria-describedby={`${boxId}-hint`}
-                        onChange={(event) => { setTyped(event.target.value); }}
-                      />
-                      <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden="true">{"g"}</span>
-                    </div>
-                    <Button type="button" variant="ghost" className="h-11 px-3" onClick={() => { setTyped(null); }}>
-                      <RotateCcw className="size-4" aria-hidden="true" />
-                      {t("make_reset", { weight: amountText(finished, "g", locale) })}
-                    </Button>
-                  </div>
-                </div>
-                <p id={`${boxId}-hint`} role={failure === null ? undefined : "alert"} className={`text-sm ${failure === null ? "text-muted-foreground" : "text-destructive"}`}>
-                  {failure ?? t("make_hint")}
-                </p>
-              </>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <Multiplier t={t} locale={locale} times={times} change={setTimes} tooLarge={tooLarge} />
+                <p className="text-sm text-muted-foreground">{t("times_makes", { weight: amountText(target ?? finished, "g", locale) })}</p>
+                {failure === null ? null : <p role="alert" className="text-sm text-destructive">{failure}</p>}
+              </div>
             ) : null}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-medium">{t("ingredients")}</h2>
@@ -308,7 +287,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
               const found = stockOf(rows);
               const notes = [...togetherNotes(t, rows, food, () => amountOf(rows.filter((each) => each.optional))), ...(found?.status === "stocked" && found.frozen > 0 ? [t("in_freezer", { amount: amountText(found.frozen, measure, locale) })] : [])];
               // A box that can't be read says nothing about stock either.
-              const said = bad || found === undefined ? null : found;
+              const said = found === undefined ? null : found;
               const total = totalOf(rows);
               const short = said?.status === "stocked" && said.have < said.need;
               const made = short ? said.made_from : null;
@@ -351,7 +330,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
               <p role="alert" className="text-sm text-destructive">{t("stock_failed")}</p>
               <Button type="button" variant="outline" className="h-11 px-4" onClick={() => { void check.refetch(); if (plan.isError) { void plan.refetch(); } }}>{t("retry")}</Button>
             </div>
-          ) : check.data && !bad ? (
+          ) : check.data ? (
             <p className="border-t p-4 text-sm">{check.data.missing.length === 0 ? t("all_in_stock") : t("foods_missing", { count: check.data.missing.length })}</p>
           ) : null}
         </div>
