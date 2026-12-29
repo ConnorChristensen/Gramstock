@@ -65,6 +65,8 @@ export async function createHost(
     return devContext(config.devLocale, facts);
   };
   const nutrition = createNutrition({ storage: createNutritionStorage(db, { serialize }), catalog, identity, stock, recipes });
+  // People who already had nutrition on get the guideline's limits too (I2).
+  await nutrition.fillGuidelines(await contextOf());
   const planner = createPlanner({ storage: createPlannerStorage(db, { serialize }), catalog, identity, recipes, nutrition });
   // The plan starts with slots and a week that fit the household as it is now.
   const household = await identity.getHousehold(await contextOf());

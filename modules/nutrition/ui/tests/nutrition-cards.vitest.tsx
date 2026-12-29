@@ -25,7 +25,7 @@ test("turning nutrition on saves it and brings the energy unit card", async () =
         return Promise.resolve({ id: "me" });
       }
       if (path.join(".") === "getTargets") {
-        return Promise.resolve({ person_id: "me", on: "2026-03-04", targets: [], on_target_percent: 10, close_percent: 20, updated_at: settings.updated_at });
+        return Promise.resolve({ person_id: "me", on: "2026-03-04", targets: [], limits: [], guideline: [{ code: "salt", amount: 5 }], on_target_percent: 10, close_percent: 20, updated_at: settings.updated_at });
       }
       if (path.join(".") === "updateSettings") {
         saved.push(input);
@@ -70,7 +70,7 @@ test("targets and percentages are checked while typing and saved with one Save (
       if (path.join(".") === "setTargets") {
         saved.push(input);
       }
-      return Promise.resolve({ person_id: "me", on: "2026-03-04", targets: [], on_target_percent: 10, close_percent: 20, updated_at: "v1" });
+      return Promise.resolve({ person_id: "me", on: "2026-03-04", targets: [], limits: [], guideline: [{ code: "salt", amount: 5 }], on_target_percent: 10, close_percent: 20, updated_at: "v1" });
     },
   };
   const api = {
@@ -96,4 +96,8 @@ test("targets and percentages are checked while typing and saved with one Save (
   await user.type(yellow, "25");
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => { expect(saved).toEqual([{ targets: [{ code: "energy_kcal", amount: 2000 }], on_target_percent: 10, close_percent: 25, expected_updated_at: "v1" }]); });
+  await user.click(screen.getByText("Limits, from the WHO guideline"));
+  await user.click(screen.getByRole("button", { name: "Back to 5 g" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => { expect(saved[1]).toMatchObject({ limits: [{ code: "salt", amount: 5 }] }); });
 });

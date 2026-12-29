@@ -4,6 +4,7 @@ import { z } from "zod";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { CookId, FoodId, PersonId, TargetId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
+import { FoodGroupCode, LimitUnit } from "./limits.ts";
 import { Per100, PerDay } from "./nutrients.ts";
 import { Spread } from "./values.ts";
 
@@ -86,18 +87,27 @@ export type PersonSettingsRecord = z.infer<typeof PersonSettingsRecord>;
 export const TargetKind = z.enum(["target", "min", "max"]);
 export type TargetKind = z.infer<typeof TargetKind>;
 
+/** Whether the built-in guideline filled a row in, or the person set it (I2). */
+export const TargetOrigin = z.enum(["guideline", "manual"]);
+export type TargetOrigin = z.infer<typeof TargetOrigin>;
+
 /**
- * nutrition_target: what a person's target is from `valid_from` on. A change adds a row, so a past day keeps the
- * target it had; an `amount` of null is no target from that day.
+ * nutrition_target: what a person's target, minimum or limit is from `valid_from` on, about a nutrient or a food group,
+ * never both. A change adds a row, so a past day keeps what it had; an `amount` of null is none from that day.
  */
-export const TargetRecord = z.object({
-  id: TargetId,
-  person_id: PersonId,
-  nutrient_code: NutrientCode,
-  kind: TargetKind,
-  amount: PerDay.nullable(),
-  valid_from: LocalDate,
-  created_at: Timestamp,
-  updated_at: Timestamp,
-});
+export const TargetRecord = z
+  .object({
+    id: TargetId,
+    person_id: PersonId,
+    nutrient_code: NutrientCode.nullable(),
+    food_group_code: FoodGroupCode.nullable(),
+    kind: TargetKind,
+    amount: PerDay.nullable(),
+    unit: LimitUnit,
+    origin: TargetOrigin,
+    valid_from: LocalDate,
+    created_at: Timestamp,
+    updated_at: Timestamp,
+  })
+  .refine((row) => (row.nutrient_code === null) !== (row.food_group_code === null), { error: "nutrient_or_food_group" });
 export type TargetRecord = z.infer<typeof TargetRecord>;

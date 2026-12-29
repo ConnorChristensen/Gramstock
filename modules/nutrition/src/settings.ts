@@ -10,6 +10,7 @@ import { localDateOf } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { publish } from "./events.ts";
+import { fillGuideline } from "./target-rows.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 
 /** Where packs print energy in kJ (decisions/nutrition.md); everywhere else the usual unit is kcal (L5). */
@@ -34,7 +35,12 @@ export interface SettingsDependencies {
   readonly now: () => Timestamp;
 }
 
-export function settingsOperations(deps: SettingsDependencies): Pick<Nutrition, "getSettings" | "updateSettings" | "listTracking"> {
+/** Not part of the module's API: the host calls it at every start, for people who had nutrition on before there was a guideline. */
+export interface GuidelineFill {
+  fillGuidelines(context: RequestContext): Promise<void>;
+}
+
+export function settingsOperations(deps: SettingsDependencies): Pick<Nutrition, "getSettings" | "updateSettings" | "listTracking"> & GuidelineFill {
   const { storage, identity, now } = deps;
 
   const usualUnit = (context: RequestContext) => usualEnergyUnit(identity, context);
@@ -51,6 +57,19 @@ export function settingsOperations(deps: SettingsDependencies): Pick<Nutrition, 
   const peopleOf = async (context: RequestContext) => (await identity.listPeople(context, {})).map((person) => person.id);
 
   return {
+    async fillGuidelines(context) {
+      requirePermission(context, "nutrition:write");
+      const stamp = now();
+      const today = localDateOf(stamp, context.time_zone);
+      await storage.transaction(async (tx) => {
+        for (const row of await tx.listPersonSettings()) {
+          if (row.tracking && (await fillGuideline(tx, row.person_id, today, stamp))) {
+            await publish(tx, stamp, { type: "nutrition.settings.changed", subject: row.person_id, data: {} });
+          }
+        }
+      });
+    },
+
     async getSettings(context) {
       requirePermission(context, "nutrition:read");
       const usual = await usualUnit(context);
@@ -88,6 +107,10 @@ export function settingsOperations(deps: SettingsDependencies): Pick<Nutrition, 
           updated_at: existing === null ? stamp : nextVersion(stamp, existing.updated_at),
         };
         await tx.putPersonSettings(row);
+        // I2: turning nutrition on fills in the guideline's limits.
+        if (tracking && existing?.tracking !== true) {
+          await fillGuideline(tx, context.person, localDateOf(stamp, context.time_zone), stamp);
+        }
         await publish(tx, stamp, { type: "nutrition.settings.changed", subject: context.person, data: {} });
         return viewOf(row, usual);
       });

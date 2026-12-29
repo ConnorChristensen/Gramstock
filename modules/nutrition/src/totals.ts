@@ -24,7 +24,7 @@ import { savedFigures } from "./cooks.ts";
 import { viaRecipes } from "./recipes-access.ts";
 import { requireTracking, usualEnergyUnit } from "./settings.ts";
 import { fail, parseInput, requirePermission } from "./support.ts";
-import { targetsOn } from "./targets.ts";
+import { targetsOn } from "./target-rows.ts";
 import { linesOf, openTree, unknownValues } from "./tree.ts";
 import type { TreeDependencies } from "./tree.ts";
 

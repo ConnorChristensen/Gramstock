@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock nutrition",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "servers": [
     {
@@ -1472,6 +1472,60 @@
                         ]
                       }
                     },
+                    "limits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "salt",
+                              "saturated_fat",
+                              "fat",
+                              "fibre",
+                              "fruit_veg",
+                              "sugars"
+                            ],
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "guideline": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "salt",
+                              "saturated_fat",
+                              "fat",
+                              "fibre",
+                              "fruit_veg",
+                              "sugars"
+                            ],
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "amount"
+                        ]
+                      }
+                    },
                     "on_target_percent": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -1498,6 +1552,8 @@
                     "person_id",
                     "on",
                     "targets",
+                    "limits",
+                    "guideline",
                     "on_target_percent",
                     "close_percent",
                     "updated_at"
@@ -1864,6 +1920,34 @@
                       ]
                     }
                   },
+                  "limits": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "salt",
+                            "saturated_fat",
+                            "fat",
+                            "fibre",
+                            "fruit_veg",
+                            "sugars"
+                          ],
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "number",
+                          "maximum": 1000000,
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "amount"
+                      ]
+                    }
+                  },
                   "on_target_percent": {
                     "type": "integer",
                     "minimum": 1,
@@ -1946,6 +2030,60 @@
                         ]
                       }
                     },
+                    "limits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "salt",
+                              "saturated_fat",
+                              "fat",
+                              "fibre",
+                              "fruit_veg",
+                              "sugars"
+                            ],
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "amount"
+                        ]
+                      }
+                    },
+                    "guideline": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "salt",
+                              "saturated_fat",
+                              "fat",
+                              "fibre",
+                              "fruit_veg",
+                              "sugars"
+                            ],
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "amount"
+                        ]
+                      }
+                    },
                     "on_target_percent": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -1972,6 +2110,8 @@
                     "person_id",
                     "on",
                     "targets",
+                    "limits",
+                    "guideline",
                     "on_target_percent",
                     "close_percent",
                     "updated_at"

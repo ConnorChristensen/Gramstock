@@ -3,7 +3,7 @@
 // Transactions: `BEGIN` and `COMMIT` around the module's work, one at a time through the `Serializer`.
 // Every row read is parsed with the contract's schema, so what comes out of the database is checked like any
 // other input (ERD section 11).
-import { asc, eq, gt, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import { CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
@@ -132,19 +132,19 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
           .select()
           .from(nutritionTarget)
           .where(eq(nutritionTarget.person_id, person))
-          .orderBy(asc(nutritionTarget.nutrient_code), asc(nutritionTarget.kind), asc(nutritionTarget.valid_from))
+          .orderBy(sql`coalesce(${nutritionTarget.nutrient_code}, ${nutritionTarget.food_group_code})`, asc(nutritionTarget.kind), asc(nutritionTarget.valid_from))
           .all()
           .map((row) => TargetRecord.parse(row)),
       ),
+    // Two partial indexes make the key, which an upsert can't name, so the row is replaced.
     putTarget: (row) =>
-      run(
-        () =>
-          void db
-            .insert(nutritionTarget)
-            .values(row)
-            .onConflictDoUpdate({ target: [nutritionTarget.person_id, nutritionTarget.nutrient_code, nutritionTarget.kind, nutritionTarget.valid_from], set: row })
-            .run(),
-      ),
+      run(() => {
+        const subject = row.nutrient_code === null ? eq(nutritionTarget.food_group_code, row.food_group_code ?? "fruit_veg") : eq(nutritionTarget.nutrient_code, row.nutrient_code);
+        db.delete(nutritionTarget)
+          .where(and(eq(nutritionTarget.person_id, row.person_id), subject, eq(nutritionTarget.kind, row.kind), eq(nutritionTarget.valid_from, row.valid_from)))
+          .run();
+        db.insert(nutritionTarget).values(row).run();
+      }),
 
     insertEvent: (row) =>
       write(

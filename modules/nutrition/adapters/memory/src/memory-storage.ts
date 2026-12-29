@@ -105,7 +105,8 @@ function transactionOver(tables: Tables): NutritionTransaction {
     putPersonSettings: (row) => done(() => void tables.people.set(row.person_id, { ...row })),
 
     listTargets: (person) => Promise.resolve(sorted(tables.targets).filter((row) => row.person_id === person)),
-    putTarget: (row) => done(() => void tables.targets.set(`${row.person_id} ${row.nutrient_code} ${row.kind} ${row.valid_from}`, { ...row })),
+    // The key sorts by nutrient or food group, then kind, then first day.
+    putTarget: (row) => done(() => void tables.targets.set(`${row.person_id} ${row.nutrient_code ?? row.food_group_code ?? ""} ${row.kind} ${row.valid_from}`, { ...row })),
 
     insertEvent: (row) =>
       done(() => {

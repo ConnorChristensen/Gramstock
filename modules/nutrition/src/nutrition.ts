@@ -14,6 +14,7 @@ import { foodValuesOperations } from "./food-values.ts";
 import { gapOperations } from "./gaps.ts";
 import { recipeNutritionOperations } from "./recipe-nutrition.ts";
 import { settingsOperations } from "./settings.ts";
+import type { GuidelineFill } from "./settings.ts";
 import { parseInput, requirePermission } from "./support.ts";
 import { targetOperations } from "./targets.ts";
 import { templateNutritionOperations } from "./template-nutrition.ts";
@@ -31,7 +32,7 @@ export interface NutritionOptions {
   readonly now?: () => Timestamp;
 }
 
-export interface NutritionModule extends Nutrition {
+export interface NutritionModule extends Nutrition, GuidelineFill {
   /** ERD section 12: deletes events older than 30 days, and says how many. */
   pruneEvents(): Promise<number>;
 }

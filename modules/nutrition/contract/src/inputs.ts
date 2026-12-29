@@ -5,6 +5,7 @@ import { Measure } from "@gramstock/shared/amounts/shared";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { CookId, FoodId, PersonId, PlanEntryId, RecipeId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
+import { LimitCode, LIMITS } from "./limits.ts";
 import { Per100, TargetNutrient } from "./nutrients.ts";
 import { EnergyUnit, FoodValueSource, TargetKind } from "./records.ts";
 import { Accuracy, Mark, NutrientValue, NutrientValues, Spread, ValueRange } from "./values.ts";
@@ -35,11 +36,18 @@ export type GetTargetsInput = z.input<typeof GetTargetsInput>;
 export const Target = z.object({ code: TargetNutrient, kind: TargetKind, amount: z.number().positive() });
 export type Target = z.infer<typeof Target>;
 
+/** A limit or minimum per day, in the unit `LIMITS` gives it: the nutrient's, grams of a food group, or % of energy. */
+export const Limit = z.object({ code: LimitCode, amount: z.number().positive() });
+export type Limit = z.infer<typeof Limit>;
+
 /** A person's targets on a day, and how close counts for them, which has no date. */
 export const TargetsView = z.object({
   person_id: PersonId,
   on: LocalDate,
   targets: z.array(Target),
+  limits: z.array(Limit),
+  /** I2: what the built-in guideline fills in. */
+  guideline: z.array(Limit),
   on_target_percent: z.int(),
   close_percent: z.int(),
   /** The version of the person's settings; null before they saved anything. */
@@ -55,6 +63,15 @@ export const SetTargetsInput = z.object({
   targets: z
     .array(z.object({ code: TargetNutrient, amount: z.number().positive().max(1_000_000) }))
     .refine((targets) => new Set(targets.map((target) => target.code)).size === targets.length, "repeated_nutrient"),
+  /** As a whole too: a limit that is left out is not checked. Without the field they stay as they are. */
+  limits: z
+    .array(
+      z
+        .object({ code: LimitCode, amount: z.number().positive().max(1_000_000) })
+        .refine((limit) => LIMITS[limit.code].unit !== "percent_energy" || limit.amount <= 100, { error: "over_100_percent", path: ["amount"] }),
+    )
+    .refine((limits) => new Set(limits.map((limit) => limit.code)).size === limits.length, "repeated_limit")
+    .optional(),
   on_target_percent: z.int().min(1).max(99),
   close_percent: z.int().min(1).max(99),
   expected_updated_at: Timestamp.nullable(),

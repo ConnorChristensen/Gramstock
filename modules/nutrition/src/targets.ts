@@ -1,22 +1,25 @@
-// Each person's own targets and how close counts (I1). A change to a target applies from the household's today, so a
+// Each person's own targets, limits and minima, and how close counts (I1, I2). A change to a target applies from the household's today, so a
 // past day keeps what it had; the percentages have no date. Both are saved in one transaction, against the version of
 // the person's settings.
 import type { Nutrition } from "@gramstock/nutrition-contract/api";
 import { GetTargetsInput, SetTargetsInput } from "@gramstock/nutrition-contract/inputs";
-import type { Target, TargetsView } from "@gramstock/nutrition-contract/inputs";
+import type { Limit, TargetsView } from "@gramstock/nutrition-contract/inputs";
+import { LimitCode, LIMITS } from "@gramstock/nutrition-contract/limits";
 import { perDay, TARGET_NUTRIENTS } from "@gramstock/nutrition-contract/nutrients";
 import type { IdentityForNutrition } from "@gramstock/nutrition-contract/ports";
 import { DEFAULT_CLOSE_PERCENT, DEFAULT_ON_TARGET_PERCENT } from "@gramstock/nutrition-contract/records";
 import type { PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
-import { toNumber } from "@gramstock/shared/amounts/shared";
+import type { PerDay } from "@gramstock/nutrition-contract/nutrients";
 import { localDateOf } from "@gramstock/shared/dates";
 import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { newId, TargetId } from "@gramstock/shared/ids";
 import type { PersonId } from "@gramstock/shared/ids";
+import { GUIDELINE } from "./data/guideline.ts";
 import { publish } from "./events.ts";
 import { requireTracking } from "./settings.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
+import { inForce, limitRow, limitsOn, subjectOf, targetsOn } from "./target-rows.ts";
 
 export interface TargetDependencies {
   readonly storage: NutritionStorage;
@@ -24,20 +27,15 @@ export interface TargetDependencies {
   readonly now: () => Timestamp;
 }
 
-/** The targets in force on a day: of each nutrient and kind the row with the latest first day on or before it. */
-export function targetsOn(rows: readonly TargetRecord[], date: LocalDate): Target[] {
-  return TARGET_NUTRIENTS.flatMap((code) => {
-    // Rows come ordered by their first day within a nutrient.
-    const row = rows.findLast((each) => each.nutrient_code === code && each.kind === "target" && each.valid_from <= date);
-    return row === undefined || row.amount === null ? [] : [{ code, kind: row.kind, amount: toNumber(row.amount) }];
-  });
-}
+const GUIDELINE_LIMITS: readonly Limit[] = GUIDELINE.rules.map((rule) => ({ code: rule.limit, amount: rule.amount }));
 
 function viewOf(person_id: PersonId, on: LocalDate, rows: readonly TargetRecord[], settings: PersonSettingsRecord | null): TargetsView {
   return {
     person_id,
     on,
     targets: targetsOn(rows, on),
+    limits: limitsOn(rows, on),
+    guideline: [...GUIDELINE_LIMITS],
     on_target_percent: settings?.on_target_percent ?? DEFAULT_ON_TARGET_PERCENT,
     close_percent: settings?.close_percent ?? DEFAULT_CLOSE_PERCENT,
     updated_at: settings?.updated_at ?? null,
@@ -68,23 +66,25 @@ export function targetOperations(deps: TargetDependencies): Pick<Nutrition, "get
       const input = parseInput(SetTargetsInput, raw);
       await requireTracking(storage, context);
       // Refused before anything is written if it has more than 3 decimals.
-      const wanted = new Map(
-        input.targets.map((target, index) => {
-          if (Number(target.amount.toFixed(3)) !== target.amount) {
-            fail({ code: "invalid_input", field: `targets.${String(index)}.amount`, reason: "too_many_decimals" });
-          }
-          return [target.code, perDay.of(target.amount)] as const;
-        }),
-      );
+      const amountOf = (field: string, amount: number): PerDay => {
+        if (Number(amount.toFixed(3)) !== amount) {
+          fail({ code: "invalid_input", field, reason: "too_many_decimals" });
+        }
+        return perDay.of(amount);
+      };
+      const wanted = new Map(input.targets.map((target, index) => [target.code, amountOf(`targets.${String(index)}.amount`, target.amount)] as const));
+      const wantedLimits = input.limits === undefined ? null : new Map(input.limits.map((limit, index) => [limit.code, amountOf(`limits.${String(index)}.amount`, limit.amount)] as const));
       return storage.transaction(async (tx) => {
         const settings = (await tx.getPersonSettings(context.person)) ?? fail({ code: "nutrition_off" });
         const rows = await tx.listTargets(context.person);
         const stamp = now();
         const today = localDateOf(stamp, context.time_zone);
-        const inForce = new Map(targetsOn(rows, today).map((target) => [target.code, perDay.of(target.amount)]));
-        const changed = TARGET_NUTRIENTS.filter((code) => inForce.get(code) !== wanted.get(code));
+        const before = new Map(targetsOn(rows, today).map((target) => [target.code, perDay.of(target.amount)]));
+        const changed = TARGET_NUTRIENTS.filter((code) => before.get(code) !== wanted.get(code));
+        const limitsBefore = new Map(limitsOn(rows, today).map((limit) => [limit.code, perDay.of(limit.amount)]));
+        const changedLimits = wantedLimits === null ? [] : LimitCode.options.filter((code) => limitsBefore.get(code) !== wantedLimits.get(code));
         // The same again (a retry of a save that went through) changes nothing and needs no version.
-        if (changed.length === 0 && settings.on_target_percent === input.on_target_percent && settings.close_percent === input.close_percent) {
+        if (changed.length === 0 && changedLimits.length === 0 && settings.on_target_percent === input.on_target_percent && settings.close_percent === input.close_percent) {
           return viewOf(context.person, today, rows, settings);
         }
         if (settings.updated_at !== input.expected_updated_at) {
@@ -97,12 +97,19 @@ export function targetOperations(deps: TargetDependencies): Pick<Nutrition, "get
             id: same?.id ?? newId(TargetId),
             person_id: context.person,
             nutrient_code: code,
+            food_group_code: null,
             kind: "target",
             amount: wanted.get(code) ?? null,
+            unit: "absolute",
+            origin: "manual",
             valid_from: today,
             created_at: same?.created_at ?? stamp,
             updated_at: same === undefined ? stamp : nextVersion(stamp, same.updated_at),
           });
+        }
+        for (const code of changedLimits) {
+          const same = inForce(rows, subjectOf(code), LIMITS[code].kind, today);
+          await tx.putTarget(limitRow(context.person, code, wantedLimits?.get(code) ?? null, "manual", today, stamp, same?.valid_from === today ? same : undefined));
         }
         const next = { ...settings, on_target_percent: input.on_target_percent, close_percent: input.close_percent, updated_at: nextVersion(stamp, settings.updated_at) };
         await tx.putPersonSettings(next);

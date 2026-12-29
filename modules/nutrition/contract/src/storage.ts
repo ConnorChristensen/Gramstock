@@ -53,9 +53,9 @@ export interface NutritionTransaction {
   /** Inserts or replaces the person's row. */
   putPersonSettings(row: PersonSettingsRecord): Promise<void>;
 
-  /** Every row of the person's targets, ordered by nutrient, kind and first day. */
+  /** Every row of the person's targets, ordered by nutrient or food group, kind and first day. */
   listTargets(person: PersonId): Promise<TargetRecord[]>;
-  /** Inserts the row, or replaces the one with its person, nutrient, kind and first day. */
+  /** Inserts the row, or replaces the one with its person, nutrient or food group, kind and first day. */
   putTarget(row: TargetRecord): Promise<void>;
 
   insertEvent(row: EventRecord): Promise<void>;

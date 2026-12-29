@@ -9,7 +9,7 @@ import type { TargetRecord } from "@gramstock/nutrition-contract/records";
 import type { PersonId } from "@gramstock/shared/ids";
 import { balance } from "./calc/portions.ts";
 import { parseInput, requirePermission } from "./support.ts";
-import { targetsOn } from "./targets.ts";
+import { targetsOn } from "./target-rows.ts";
 import { valueMeals } from "./totals.ts";
 import type { TreeDependencies } from "./tree.ts";
 

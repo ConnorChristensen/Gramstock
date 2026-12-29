@@ -20,7 +20,7 @@ const SWITCH =
 
 /** What the card was when the person first changed something, to say when it changed elsewhere since. */
 function versionOf(settings: SettingsView, targets: TargetsView | undefined): string {
-  return JSON.stringify([settings.tracking, targets === undefined ? null : [targets.targets, targets.on_target_percent, targets.close_percent]]);
+  return JSON.stringify([settings.tracking, targets === undefined ? null : [targets.targets, targets.limits, targets.on_target_percent, targets.close_percent]]);
 }
 
 export function NutritionCard(props: { locale: Locale }) {
@@ -129,7 +129,7 @@ function Card(props: { t: NutritionMessages; locale: string; settings: SettingsV
         <input id={id} type="checkbox" role="switch" aria-describedby={`${id}-hint`} className={SWITCH} checked={tracking} onChange={(event) => { change(); setPicked(event.target.checked); }} />
       </div>
       {!shown ? null : targets !== undefined && checked !== null ? (
-        <TargetFields t={t} locale={locale} unit={settings.energy_unit} checked={checked} type={(field, text) => { change(); setTyped((before) => ({ ...before, [field]: text })); }} />
+        <TargetFields t={t} locale={locale} unit={settings.energy_unit} guideline={targets.guideline} checked={checked} type={(field, text) => { change(); setTyped((before) => ({ ...before, [field]: text })); }} />
       ) : props.failed ? (
         <div className="flex flex-col items-start gap-2 border-t pt-3">
           <Alert variant="destructive">

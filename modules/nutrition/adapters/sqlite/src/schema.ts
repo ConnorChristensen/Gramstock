@@ -1,7 +1,8 @@
 // The nutrition tables for SQLite (docs/features/b-foods/erd.md and i-nutrition-targets/erd.md), declared once with
 // Drizzle: the queries' types and the migrations (`drizzle/`, made by drizzle-kit from this file) both come from it.
 // Values per 100 are whole thousandths in integers; dates and timestamps are text that sorts.
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const nutritionFood = sqliteTable("nutrition_food", {
   /** A food of the catalog: no foreign key across modules (ERD section 6). */
@@ -86,20 +87,29 @@ export const nutritionPersonSettings = sqliteTable("nutrition_person_settings", 
   updated_at: text("updated_at").notNull(),
 });
 
-/** Amounts per day are whole thousandths; a null amount is no target from that day. */
+/**
+ * Amounts per day are whole thousandths; a null amount is none from that day. A row is about a nutrient or a food group,
+ * so it has two unique indexes, one for each.
+ */
 export const nutritionTarget = sqliteTable(
   "nutrition_target",
   {
-    id: text("id").notNull(),
+    id: text("id").primaryKey(),
     person_id: text("person_id").notNull(),
-    nutrient_code: text("nutrient_code").notNull(),
+    nutrient_code: text("nutrient_code"),
+    food_group_code: text("food_group_code", { enum: ["fruit_veg"] }),
     kind: text("kind", { enum: ["target", "min", "max"] }).notNull(),
     amount: integer("amount", { mode: "number" }),
+    unit: text("unit", { enum: ["absolute", "percent_energy"] }).notNull().default("absolute"),
+    origin: text("origin", { enum: ["guideline", "manual"] }).notNull().default("manual"),
     valid_from: text("valid_from").notNull(),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.person_id, table.nutrient_code, table.kind, table.valid_from] })],
+  (table) => [
+    uniqueIndex("nutrition_target_by_nutrient").on(table.person_id, table.nutrient_code, table.kind, table.valid_from).where(sql`${table.nutrient_code} IS NOT NULL`),
+    uniqueIndex("nutrition_target_by_food_group").on(table.person_id, table.food_group_code, table.kind, table.valid_from).where(sql`${table.food_group_code} IS NOT NULL`),
+  ],
 );
 
 /** The module's events (ERD section 12): saved in the transaction of the change, kept 30 days. */

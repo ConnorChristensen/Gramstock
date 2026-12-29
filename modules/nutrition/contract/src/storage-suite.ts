@@ -163,20 +163,26 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
     });
   });
 
-  add("a target is put by person, nutrient, kind and first day, and listed in that order", async (storage) => {
+  add("a target is put by person, nutrient or food group, kind and first day, and listed in that order", async (storage) => {
     const mine = newId(PersonId);
     const target = (nutrient_code: TargetRecord["nutrient_code"], valid_from: string, amount: number | null, person_id = mine): TargetRecord => ({
       id: newId(TargetId),
       person_id,
       nutrient_code,
+      food_group_code: null,
       kind: "target",
       amount: amount === null ? null : PerDay.parse(amount),
+      unit: "absolute",
+      origin: "manual",
       valid_from: LocalDate.parse(valid_from),
       ...stamps,
     });
+    const group: TargetRecord = { ...target(null, "2026-01-01", 400_000), food_group_code: "fruit_veg", kind: "min", origin: "guideline" };
     const [later, first, protein] = [target("energy_kcal", "2026-03-01", null), target("energy_kcal", "2026-01-01", 2_000_000), target("protein", "2026-01-01", 100_000)];
     await storage.transaction(async (tx) => {
       await tx.putTarget(protein);
+      await tx.putTarget({ ...group, amount: PerDay.parse(1) });
+      await tx.putTarget(group);
       await tx.putTarget(later);
       await tx.putTarget(first);
       await tx.putTarget(target("fat", "2026-01-01", 1000, newId(PersonId)));
@@ -184,7 +190,7 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
     const replaced: TargetRecord = { ...first, amount: PerDay.parse(1_800_000), updated_at: T2 };
     await storage.transaction((tx) => tx.putTarget(replaced));
     await storage.transaction(async (tx) => {
-      expectData(await tx.listTargets(mine), [replaced, later, protein], "one row per day, only mine");
+      expectData(await tx.listTargets(mine), [replaced, later, group, protein], "one row per day, only mine");
     });
   });
 
