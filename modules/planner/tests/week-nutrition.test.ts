@@ -42,14 +42,14 @@ describe("the week's nutrition (F6)", () => {
     const cook = { kind: "recipe" as const, recipe_id: recipe };
     expect(asked[0]?.days.map((each) => [each.person_id, each.date, each.meals.length])).toEqual([[me, "2026-03-05", 2], [me, "2026-03-06", 1]]);
     const sent = asked[0]?.days.flatMap((each) => each.meals) ?? [];
-    expect(sent).toContainEqual({ entry_id: cooked, served: cook, grams: 300 });
-    expect(sent).toContainEqual({ entry_id: snack, served: { kind: "food", food_id: bar }, grams: 40 });
-    expect(sent).toContainEqual({ entry_id: leftovers, served: cook, grams: 250 });
+    expect(sent).toContainEqual({ entry_id: cooked, served: cook, grams: 300, plate_weighed: false });
+    expect(sent).toContainEqual({ entry_id: snack, served: { kind: "food", food_id: bar }, grams: 40, plate_weighed: false });
+    expect(sent).toContainEqual({ entry_id: leftovers, served: cook, grams: 250, plate_weighed: false });
 
     const cook_id = newId(CookId);
     await planner.markCooked(home, { entry_id: cooked, cook_id, recipe_id: recipe, eaten: [{ person_id: me, grams: 320 }] });
     await planner.getWeekNutrition(home, {});
-    expect(asked[1]?.days.at(-1)?.meals).toEqual([{ entry_id: leftovers, served: { kind: "cook", cook_id, recipe_id: recipe }, grams: 250 }]);
+    expect(asked[1]?.days.at(-1)?.meals).toEqual([{ entry_id: leftovers, served: { kind: "cook", cook_id, recipe_id: recipe }, grams: 250, plate_weighed: false }]);
   });
 
   test("is refused to someone with nutrition off, and without the module", async () => {

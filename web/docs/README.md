@@ -61,8 +61,7 @@ No requirement describes these, and none is built:
 34. **A side bar that collapses** to icons.
 
 ### Nutrition without a design
-24. These are required and in no design. Each needs one, or a yes to the plain version named here, before it is built:
-    - **Correcting a past day** (F10a) and **weighed plates** (F11).
+24. This is required and in no design. It needs one, or a yes to the plain version named here, before it is built:
     - **Searching USDA's list** from the food form (B4), which is put off.
 
 ### Where a nutrition design disagrees with the requirements
@@ -103,6 +102,11 @@ A fold "Limits, from the WHO guideline" in the "Nutrition and targets" card, und
 - **Under the week:** "2 WHO guidelines not met", only when one isn't.
 - **The food form** (I3): "Counts as fruit or vegetables", yes or no, under the nutrition box; a guess says so and has "That's right".
 - **The food list** (B11): an unconfirmed guess has the chip "Fruit or veg: our guess" and is among the "Data gaps".
+
+### Correcting a past day and weighed plates, built without a design
+- **A planned meal of a past day** (F10a) has "Correct this meal". Its amounts become boxes to type in, none automatic, with "Who ate" for "Who eats", "Stock doesn’t change." above Save, and the same ways to skip. "Remove from the plan" asks first. A corrected meal has no mark.
+- **"+" on a past day** opens the add panel with the same line, without templates or "Make about". A past day's skip opens to be undone.
+- **Weighed plates** (F11): a tick "Plates weighed" under "Who ate" when cooking a planned meal, off by default. "How exact is this?" then says whether none, some or all of the week's plates were.
 
 ### Small nutrition gaps, built without a design
 - A grey badge names its food: "Data missing: Pesto", or "Pesto and 2 more". Only the nutrients that lack a value are grey, not all four.

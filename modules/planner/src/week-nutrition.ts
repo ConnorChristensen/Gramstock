@@ -58,7 +58,7 @@ export async function weekNutrition(context: RequestContext, week: Week): Promis
           .flatMap((entry) => {
             const served = servedBy(plan, entry);
             const portion = portionsOf(plan, entry, today, removed).find((row) => row.person_id === person_id);
-            return served === null || portion === undefined ? [] : [{ entry_id: entry.id, served, grams: toNumber(portion.grams) }];
+            return served === null || portion === undefined ? [] : [{ entry_id: entry.id, served, grams: toNumber(portion.grams), plate_weighed: portion.plate_weighed }];
           });
         const skipped = skippedOf(plan, date, person_id);
         return meals.length === 0 && skipped.skipped_meals === 0 ? [] : [{ person_id, date, meals, ...skipped }];

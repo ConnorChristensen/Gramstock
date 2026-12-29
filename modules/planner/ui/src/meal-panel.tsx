@@ -1,6 +1,7 @@
 "use client";
 // A planned meal (F1, F2, F4, F9): who eats it and how much, what stock can't cover, and taking it off the plan.
-// What it is doesn't change: it is removed and added again. A past or cooked meal is only shown.
+// What it is doesn't change: it is removed and added again. A past or cooked meal is only shown, until a past one is
+// corrected (F10a): who ate and how much is then typed, and stock stays as it is.
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
@@ -78,7 +79,22 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
   const [failure, setFailure] = useState<string | null>(null);
   const measure = meal.label.measure;
   const name = names.meal(meal.label);
-  const editable = meal.date >= today && !meal.done;
+  const [correcting, setCorrecting] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const planning = meal.date >= today && !meal.done;
+  const editable = planning || correcting;
+  /** Every amount as the plan has it, to type over: nothing is worked out for a day gone by. */
+  const correct = () => {
+    setRows(
+      new Map(
+        props.people.map((person) => {
+          const portion = meal.portions.find((row) => row.person_id === person.id);
+          return [person.id, { ticked: portion !== undefined, typed: null, start: portion?.grams ?? null, usual: null, origin: "manual" as const, saved: portion !== undefined }];
+        }),
+      ),
+    );
+    setCorrecting(true);
+  };
 
   const what: PreviewPortionsInput["what"] | null =
     meal.kind === "food"
@@ -87,19 +103,23 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
         ? meal.recipe_id === null ? null : { kind: "cook", recipe_id: meal.recipe_id }
         : meal.dish_id === null ? null : { kind: "from_batch", batch_dish_id: meal.dish_id };
   const asked = previewRows(rows);
-  const preview = usePortionPreview(!editable || what === null || asked.length === 0 ? null : { date: meal.date, slot_id: meal.slot_id, entry_id: meal.id, what, portions: asked });
+  const preview = usePortionPreview(!planning || what === null || asked.length === 0 ? null : { date: meal.date, slot_id: meal.slot_id, entry_id: meal.id, what, portions: asked });
   const shown = settledRows(rows, preview.people);
 
   // What later meals eat from this one's batch.
   const later = meal.later_g ?? 0;
   const own = typedTotal(shown, locale);
-  const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: editable && meal.kind === "cook" && meal.recipe_id !== null && !meal.label.deleted ? { id: meal.recipe_id } : skipToken }));
+  const recipe = useQuery(api.recipes.getRecipe.queryOptions({ input: planning && meal.kind === "cook" && meal.recipe_id !== null && !meal.label.deleted ? { id: meal.recipe_id } : skipToken }));
   // Without a finished weight there is no multiplier to show, and what was kept beyond the meals stays as it was.
   const finished = recipe.data?.finished.weight_g ?? null;
   // A batch sized to automatic portions isn't an amount anyone chose, so it follows what is typed over them too.
   const automatic = meal.portions.some((row) => row.origin === "auto") || preview.people?.some((person) => person.grams !== null) === true;
   const make = finished === null ? null : makeOf(t, locale, { finished, saved: meal.batch_g, own, later, typed: typedMake, grows: automatic });
-  const sent = portionsToSend(shown, locale);
+  const listed = portionsToSend(shown, locale);
+  // Someone who has left the household isn't listed, and what they ate stays.
+  const others = correcting ? meal.portions.filter((row) => !props.people.some((person) => person.id === row.person_id)).map(({ person_id, grams, origin }) => ({ person_id, grams, origin })) : [];
+  // Nobody may have eaten a meal that was cooked or eaten; one that wasn't needs someone, or comes off the plan.
+  const sent = "portions" in listed ? { portions: [...listed.portions, ...others] } : "nobody" in listed && correcting && (others.length > 0 || meal.done) ? { portions: others } : listed;
   // Cooking and eating act on the plan as saved. An automatic portion is as saved whatever it comes to.
   const planned = new Map(meal.portions.map((row) => [row.person_id, row]));
   const changed =
@@ -148,15 +168,30 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
     ...settled,
   });
   const remove = useMutation(api.planner.removeEntry.mutationOptions(settled));
+  const removePast = useMutation(api.planner.removePastEntry.mutationOptions(settled));
+  // F10a: the same order as for a meal to come.
+  const saveCorrection = useMutation({
+    mutationFn: async (input: Parameters<typeof api.planner.correctEntry.call>[0]) => {
+      await api.planner.correctEntry.call(input);
+      const slot = { date: meal.date, slot_id: meal.slot_id };
+      if (toSkip.length > 0) {
+        await api.planner.skipMeal.call({ ...slot, people: toSkip });
+      }
+      if (toUndo.length > 0) {
+        await api.planner.undoSkip.call({ ...slot, people: toUndo });
+      }
+    },
+    ...settled,
+  });
   // Removed first, for the same reason.
   const skipInstead = useMutation({
     mutationFn: async (people: PersonId[]) => {
-      await api.planner.removeEntry.call({ id: meal.id });
+      await (correcting ? api.planner.removePastEntry : api.planner.removeEntry).call({ id: meal.id });
       await api.planner.skipMeal.call({ date: meal.date, slot_id: meal.slot_id, people });
     },
     ...settled,
   });
-  const busy = save.isPending || remove.isPending || skipInstead.isPending;
+  const busy = save.isPending || remove.isPending || skipInstead.isPending || saveCorrection.isPending || removePast.isPending;
   const kindName = meal.kind === "cook" ? t("kind_cook") : meal.kind === "from_batch" ? t("kind_from_batch") : t("kind_food");
 
   return (
@@ -173,6 +208,10 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
             return;
           }
           if (!editable || !("portions" in sent) || (make !== null && make.extra === null)) {
+            return;
+          }
+          if (correcting) {
+            saveCorrection.mutate({ id: meal.id, portions: sent.portions.map(({ person_id, grams }) => ({ person_id, grams })), expected_updated_at: meal.updated_at });
             return;
           }
           save.mutate({ id: meal.id, portions: sent.portions, extra_g: meal.kind === "cook" ? extraToSave() : 0, expected_updated_at: meal.updated_at });
@@ -210,6 +249,7 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
               shown={shown}
               preview={preview.people}
               measure={measure}
+              past={correcting}
               change={setRows}
               skipping={{
                 chosen: skipping,
@@ -241,13 +281,26 @@ function Form(props: Parameters<typeof MealPanel>[0] & { people: readonly Person
             </ul>
           </>
         )}
-        <MealActions t={t} locale={locale} meal={meal} close={props.close} unsaved={unsaved} />
+        {correcting ? null : <MealActions t={t} locale={locale} meal={meal} close={props.close} unsaved={unsaved} />}
+        {meal.date < today && !correcting ? (
+          <Button type="button" variant="outline" className="h-11 w-fit px-4" onClick={correct}>{t("correct_meal")}</Button>
+        ) : null}
+        {correcting ? <p className="text-sm font-medium">{t("stock_unchanged")}</p> : null}
         {instead ? <p className="text-sm">{t("skip_removes")}</p> : null}
         {problem === null || instead ? null : <Failure>{problem}</Failure>}
         {failure === null ? null : <Failure>{failure}</Failure>}
+        {removing ? (
+          <div role="group" aria-label={t("remove")} className="flex flex-col gap-2 rounded-xl border p-3 text-sm">
+            <p>{t("remove_past_ask")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="destructive" className="h-auto min-h-11 px-4 whitespace-normal" disabled={busy} onClick={() => { setFailure(null); removePast.mutate({ id: meal.id }); }}>{t("remove_past_yes", { name })}</Button>
+              <Button type="button" variant="outline" className="h-11 px-4" onClick={() => { setRemoving(false); }}>{t("remove_past_no")}</Button>
+            </div>
+          </div>
+        ) : null}
         {editable ? (
           <DialogFooter className="sm:flex-wrap sm:justify-between">
-            <Button type="button" variant="ghost" className="h-11 px-4 text-destructive" disabled={busy} onClick={() => { setFailure(null); remove.mutate({ id: meal.id }); }}>{t("remove")}</Button>
+            <Button type="button" variant="ghost" className="h-11 px-4 text-destructive" disabled={busy} onClick={() => { setFailure(null); if (correcting) { setRemoving(true); } else { remove.mutate({ id: meal.id }); } }}>{t("remove")}</Button>
             <span className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button type="button" variant="outline" className="h-11 px-4" onClick={props.close}>{t("cancel")}</Button>
               <Button type="submit" className="h-11 px-4" disabled={busy || recipe.isLoading || preview.waiting}>{instead ? t("remove_and_skip") : t("save")}</Button>

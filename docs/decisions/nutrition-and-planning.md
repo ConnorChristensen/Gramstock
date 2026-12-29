@@ -4,6 +4,17 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-29: Choices made while building corrections, not yet confirmed
+- **Decision:**
+  - A meal from a template can't be added to a past day.
+  - A portion that is corrected counts as not weighed. Plates are marked as weighed only while cooking.
+  - A meal added to a past day is made as large as what was eaten, with nothing over for later.
+  - Taking a meal off a past day asks first. Off a day to come it doesn't.
+- **Alternatives:** fill a template from what is in the house now; a "Plates weighed" tick on the correction too; ask for how much was made; remove without asking.
+- **Why:** a bowl is filled from today's house, which says nothing about what was eaten then. A typed correction is from memory. Stock isn't touched, so what a past meal made goes nowhere. Removing it deletes what was saved of its nutrition, and adding it again values it with the values of now.
+- **Given up:** a template meal nobody planned is added as a recipe or as its foods, and a plate weighed but typed afterwards reads as guessed.
+- **Affects:** F10a, F11, F14.
+
 ## 2026-12-29: Choices made while saving days, not yet confirmed
 - **Decision:**
   - Undoing a forgotten meal of a saved day leaves that day's grams as the meal had them when cooked or eaten.

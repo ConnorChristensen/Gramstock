@@ -141,12 +141,12 @@ function show(api: PlannerApi, child: ReactNode) {
 
 const cell = (day: string, slot: string) => screen.findByRole("group", { name: `${day}, ${slot}` });
 
-test("a meal shows in its day and slot with what stock is short of, and past days can't be added to", async () => {
+test("a meal shows in its day and slot with what stock is short of, and past days can be added to", async () => {
   const { api } = fakeHost({ meals: [meal("2026-03-05")] });
   show(api, <PlanView locale="en" />);
   const thursday = await cell("Thursday 5", "Test Dinner");
   expect(within(thursday).getByRole("button", { name: /Test Chili.*1 food missing/u })).toBeTruthy();
-  expect(within(await cell("Monday 2", "Test Dinner")).queryByRole("button")).toBeNull();
+  expect(within(await cell("Monday 2", "Test Dinner")).getByRole("button", { name: "Add to Monday 2, Test Dinner" })).toBeTruthy();
 });
 
 test("adding a recipe starts each person at their usual portion and makes the recipe so many times", async () => {
@@ -244,14 +244,41 @@ test("changing a meal keeps what later meals eat from it, and a refused removal 
   expect(writes.at(-1)).toEqual({ path: "updateEntry", input: { id: MEAL, portions: [{ person_id: ALEX, grams: 500, origin: "manual" }, { person_id: SAM, grams: 200, origin: "manual" }], extra_g: 500, expected_updated_at: VERSION } });
 });
 
-test("a meal on a past day is only shown", async () => {
+test("a meal on a past day is only shown until it is corrected, which types who ate and leaves stock alone", async () => {
   const user = userEvent.setup();
-  const { api } = fakeHost({ meals: [{ ...meal("2026-03-02"), missing: null }] });
+  const { api, writes } = fakeHost({ meals: [{ ...meal("2026-03-02"), missing: null }] });
   show(api, <PlanView locale="en" />);
   await user.click(within(await cell("Monday 2", "Test Dinner")).getByRole("button", { name: /Test Chili/u }));
   const panel = await screen.findByRole("dialog");
-  expect(await within(panel).findByText("This day has passed, so the meal can’t be changed here.")).toBeTruthy();
+  expect(await within(panel).findByText("This day has passed.")).toBeTruthy();
   expect(within(panel).queryByRole("button", { name: "Save" })).toBeNull();
+  await user.click(within(panel).getByRole("button", { name: "Correct this meal" }));
+  expect(within(panel).getByText("Stock doesn’t change.")).toBeTruthy();
+  const amount = within(panel).getByRole("textbox", { name: "Amount for Test Alex" });
+  await user.clear(amount);
+  await user.type(amount, "350");
+  await user.click(within(panel).getByRole("button", { name: "Save" }));
+  await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+  expect(writes).toEqual([{ path: "correctEntry", input: { id: MEAL, portions: [{ person_id: ALEX, grams: 350 }], expected_updated_at: VERSION } }]);
+});
+
+test("a meal nobody planned is added to a past day with what was typed, with no template and nothing to make", async () => {
+  const user = userEvent.setup();
+  const { api, writes } = fakeHost();
+  show(api, <PlanView locale="en" />);
+  await user.click(within(await cell("Monday 2", "Test Dinner")).getByRole("button", { name: "Add to Monday 2, Test Dinner" }));
+  const panel = await screen.findByRole("dialog");
+  expect(within(panel).getByText("Stock doesn’t change.")).toBeTruthy();
+  await user.click(await within(panel).findByRole("combobox", { name: "Recipe" }));
+  expect(screen.getAllByRole("option").map((option) => option.textContent.trim())).toEqual(["Test Chili"]);
+  await user.click(screen.getByRole("option", { name: "Test Chili" }));
+  expect(within(panel).queryByRole("textbox", { name: "Make about *" })).toBeNull();
+  await user.clear(within(panel).getByRole("textbox", { name: "Amount for Test Alex" }));
+  await user.type(within(panel).getByRole("textbox", { name: "Amount for Test Alex" }), "80");
+  await user.type(within(panel).getByRole("textbox", { name: "Amount for Test Sam" }), "60");
+  await user.click(panel.querySelector("button[type=submit]") ?? panel);
+  await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+  expect(writes).toMatchObject([{ path: "addPastEntry", input: { date: "2026-03-02", slot_id: DINNER, what: { kind: "cook", recipe_id: CHILI, extra_g: 0 }, portions: [{ person_id: ALEX, grams: 80, origin: "manual" }, { person_id: SAM, grams: 60, origin: "manual" }] } }]);
 });
 
 test("an organiser saves the slots whole, and the first day of the week", async () => {

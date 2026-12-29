@@ -152,9 +152,9 @@ function Week(props: { t: PlannerMessages; locale: string; week: WeekViewWire; w
                     <MealCard key={row.id} t={t} locale={locale} meal={row} people={people} only={one} past={date < week.today} open={() => { setOpen(row.id); }} />
                   ))}
                 {skippersOf(date, slot.id).length === 0 || (one !== null && !skippersOf(date, slot.id).some((person) => person.id === one.id)) ? null : (
-                  <SkippedLine t={t} locale={locale} skippers={one === null ? skippersOf(date, slot.id) : [one]} everyone={one !== null || skippersOf(date, slot.id).length === people.length} open={date < week.today ? null : () => { setUndoing({ date, slot: slot.id }); }} />
+                  <SkippedLine t={t} locale={locale} skippers={one === null ? skippersOf(date, slot.id) : [one]} everyone={one !== null || skippersOf(date, slot.id).length === people.length} open={() => { setUndoing({ date, slot: slot.id }); }} />
                 )}
-                {date < week.today || slot.archived_at !== null ? null : (
+                {slot.archived_at !== null ? null : (
                   <Button type="button" variant="ghost" className="h-11 w-full border border-dashed text-muted-foreground" aria-label={t("add_to", { day: longDay(date, locale), slot: slot.name })} onClick={() => { setAdding({ date, slot: slot.id, choose: false, recipe: null }); }}>
                     <Plus aria-hidden="true" />
                   </Button>

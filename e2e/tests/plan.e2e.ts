@@ -1,19 +1,12 @@
 // The week plan (F1-F5, F9): planning a recipe from its page, a food and leftovers from a day's cell, changing and
 // removing meals. The five projects share one plan, so every test finds its own meals by their names.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { plannerMessages, planToday, seedProduct, seedRecipe, stockMessages, uniqueName } from "./support.ts";
+import { dayName, plannerMessages, planToday, seedProduct, seedRecipe, stockMessages, uniqueName } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
 function languageOf(locale: string | undefined): Language {
   return locale === "nl" || locale === "en-XA" || locale === "en-XB" ? locale : "en";
-}
-
-/** "Thursday 24", as the screens name a day: the weekday before the number in every language. */
-function dayName(date: string, language: Language): string {
-  const at = new Date(`${date}T00:00:00Z`);
-  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" }).format(at);
-  return `${part({ weekday: "long" })} ${part({ day: "numeric" })}`;
 }
 
 const meals = (page: Page, name: string): Locator => page.locator("[data-slot=meal]").filter({ hasText: name });
@@ -87,6 +80,52 @@ test("adds a food from a day's cell, and moves between weeks", async ({ page, lo
   await page.getByRole("button", { name: t("previous_week") }).click();
   await meals(page, food).click();
   await page.getByRole("dialog").getByRole("button", { name: t("remove") }).click();
+  await expect(meals(page, food)).toHaveCount(0);
+});
+
+test("adds a meal nobody planned to a past day, corrects it and takes it off again (F10a)", async ({ page, locale, isMobile }) => {
+  const language = languageOf(locale);
+  const t = plannerMessages(language);
+  const food = uniqueName("Pizza");
+  await seedProduct(food, "g");
+  // A week ago, so it has passed whatever the day of the week is.
+  const before = new Date(`${await planToday()}T00:00:00Z`);
+  before.setUTCDate(before.getUTCDate() - 7);
+  const day = dayName(before.toISOString().slice(0, 10), language);
+
+  await page.goto("/plan");
+  await page.getByRole("button", { name: t("previous_week") }).click();
+  // A phone shows one day.
+  if (isMobile) {
+    await page.getByRole("navigation", { name: t("days") }).getByRole("button", { name: day }).click();
+  }
+  const slot = "Dinner";
+  await page.getByRole("button", { name: t("add_to", { day, slot }) }).click();
+  const panel = page.getByRole("dialog", { name: t("add_title_on", { day, slot }) });
+  await expect(panel.getByText(t("stock_unchanged"))).toBeVisible();
+  await panel.getByRole("tab", { name: t("food") }).click();
+  await panel.getByRole("combobox", { name: t("food") }).fill(food);
+  await panel.getByRole("option", { name: new RegExp(food, "u") }).click();
+  for (const box of await panel.getByRole("group", { name: t("who_ate_label") }).getByRole("textbox").all()) {
+    await box.fill("150");
+  }
+  await panel.locator("button[type=submit]").click();
+  await expect(panel).toHaveCount(0);
+
+  const meal = page.getByRole("dialog");
+  await meals(page, food).click();
+  await meal.getByRole("button", { name: t("correct_meal") }).click();
+  const amounts = meal.getByRole("group", { name: t("who_ate_label") }).getByRole("textbox");
+  await amounts.first().fill("225");
+  await meal.getByRole("button", { name: t("save"), exact: true }).click();
+  await expect(meal).toHaveCount(0);
+
+  await meals(page, food).click();
+  await meal.getByRole("button", { name: t("correct_meal") }).click();
+  await expect(amounts.first()).toHaveValue("225");
+  await meal.getByRole("button", { name: t("remove") }).click();
+  // The first of the two asked: yes. The button names the food with its package.
+  await meal.getByRole("group", { name: t("remove") }).getByRole("button").first().click();
   await expect(meals(page, food)).toHaveCount(0);
 });
 

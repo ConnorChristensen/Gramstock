@@ -92,6 +92,8 @@ export function Portions(props: {
   shown: PortionRows;
   preview: Previewed | undefined;
   measure: Measure;
+  /** F10a: of a day gone by, so who ate. */
+  past?: boolean;
   change: (rows: PortionRows) => void;
   /** F2a, on a planned meal: someone unticked can skip it. Not who has another meal in the slot. */
   skipping?: { readonly chosen: ReadonlySet<PersonId>; readonly blocked: ReadonlySet<PersonId>; readonly change: (person: PersonId, skips: boolean) => void };
@@ -102,7 +104,7 @@ export function Portions(props: {
   const id = useId();
   return (
     <fieldset className="flex flex-col">
-      <legend className="text-sm font-medium">{t("who_label")}{REQUIRED}</legend>
+      <legend className="text-sm font-medium">{t(props.past === true ? "who_ate_label" : "who_label")}{REQUIRED}</legend>
       <p className="mb-2 text-sm text-muted-foreground">{t(props.measure === "g" ? "who_hint" : "who_hint_ml")}</p>
       {props.people.map((person) => {
         const row = rows.get(person.id);

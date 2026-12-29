@@ -1,5 +1,7 @@
 "use client";
 // Adding a meal (F1, F2, F5, F14): a recipe to cook, or a template filled from what is in the house, leftovers of a batch planned earlier, or a food eaten as it is.
+// On a day gone by (F10a) it records what was eaten: nothing is worked out, no stock moves, and there are no templates,
+// which are filled from what is in the house.
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
@@ -78,6 +80,8 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const queryClient = useQueryClient();
   const names = useNames(locale);
   const id = useId();
+  // Opened from a cell of a day gone by; a day chosen here is from today on.
+  const past = !adding.choose && adding.date < props.today;
   // One ID for the panel: saving again is the same meal.
   const [entry] = useState(() => newId(PlanEntryId));
   // The same for the recipe and the dish a template makes.
@@ -104,7 +108,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
           const usual = props.usual.find((row) => row.person_id === person.id)?.grams ?? null;
           // Everyone starts as automatic; who can't be gets their usual portion.
           const skips = props.skips.some((row) => row.date === adding.date && row.slot_id === adding.slot && row.person_id === person.id);
-          return [person.id, { ticked: !skips, typed: null, start: usual, usual, origin: "auto" as const, saved: false }];
+          return [person.id, { ticked: !skips, typed: null, start: usual, usual, origin: past ? ("default" as const) : ("auto" as const), saved: false }];
         }),
       ),
   );
@@ -112,9 +116,9 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
   const [failure, setFailure] = useState<string | null>(null);
 
   const day = LocalDate.safeParse(date);
-  const validDay = day.success && day.data >= props.today ? day.data : null;
+  const validDay = day.success && (past || day.data >= props.today) ? day.data : null;
   const recipes = useQuery({ ...api.recipes.listRecipes.queryOptions(), enabled: kind === "recipe" });
-  const templates = useQuery({ ...api.recipes.listTemplates.queryOptions(), enabled: kind === "recipe" });
+  const templates = useQuery({ ...api.recipes.listTemplates.queryOptions(), enabled: kind === "recipe" && !past });
   const foods = useQuery({ ...api.catalog.listFoods.queryOptions(), enabled: kind === "food" });
   const batches = useQuery({ ...api.planner.listBatches.queryOptions({ input: { date: validDay ?? adding.date, slot_id: slot } }), enabled: kind === "leftovers" && validDay !== null });
 
@@ -163,7 +167,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
           : kind === "food"
             ? { kind: "food", food_id: FoodId.parse(food) }
             : { kind: "from_batch", batch_dish_id: PlanDishId.parse(batch) };
-  const preview = usePortionPreview(what === null || validDay === null || eaters.length === 0 ? null : { date: validDay, slot_id: slot, entry_id: entry, what, portions: previewRows(base) });
+  const preview = usePortionPreview(past || what === null || validDay === null || eaters.length === 0 ? null : { date: validDay, slot_id: slot, entry_id: entry, what, portions: previewRows(base) });
   const shown = settledRows(base, preview.people);
 
   const finished = plannable.find((summary) => summary.recipe.id === recipe)?.finished.weight_g ?? null;
@@ -196,6 +200,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
     },
   };
   const add = useMutation(api.planner.addEntry.mutationOptions(settled));
+  const addPast = useMutation(api.planner.addPastEntry.mutationOptions(settled));
   const addBowl = useMutation(api.planner.addBowl.mutationOptions(settled));
   const skip = useMutation(api.planner.skipMeal.mutationOptions(settled));
   // What is on screen has to be the bowl for these people on this day before it can be added.
@@ -226,16 +231,16 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
             }
             return;
           }
-          if (chosen === undefined || validDay === null || !("portions" in sent) || (kind === "recipe" && !unconverted && (make?.extra ?? null) === null)) {
+          if (chosen === undefined || validDay === null || !("portions" in sent) || (kind === "recipe" && !past && !unconverted && (make?.extra ?? null) === null)) {
             return;
           }
           const what =
             kind === "recipe"
-              ? { kind: "cook" as const, recipe_id: RecipeId.parse(recipe), extra_g: make?.extra ?? 0 }
+              ? { kind: "cook" as const, recipe_id: RecipeId.parse(recipe), extra_g: past ? 0 : (make?.extra ?? 0) }
               : kind === "food"
                 ? { kind: "food" as const, food_id: FoodId.parse(food) }
                 : { kind: "from_batch" as const, batch_dish_id: PlanDishId.parse(batch) };
-          add.mutate({ id: entry, date: validDay, slot_id: slot, what, portions: sent.portions });
+          (past ? addPast : add).mutate({ id: entry, date: validDay, slot_id: slot, what, portions: sent.portions });
         }}
       >
         <DialogHeader>
@@ -272,7 +277,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
             {adding.choose ? null : <TabsTrigger value="skip">{t("skip")}</TabsTrigger>}
           </TabsList>
           <TabsContent value="recipe" className="flex flex-col gap-1.5">
-            {recipes.isError || templates.isError ? <Failure>{t("load_failed")}</Failure> : recipes.data === undefined || templates.data === undefined ? <p role="status">{t("loading")}</p> : <SearchSelect label={t("recipe")} placeholder={t("search_recipe")} empty={t("no_recipes")} choices={recipeChoices} chosen={recipe} choose={(value) => { setRecipe(value); setTypedMake(null); setSwaps(new Map()); }} />}
+            {recipes.isError || templates.isError ? <Failure>{t("load_failed")}</Failure> : recipes.data === undefined || (templates.data === undefined && !past) ? <p role="status">{t("loading")}</p> : <SearchSelect label={t("recipe")} placeholder={t("search_recipe")} empty={t("no_recipes")} choices={recipeChoices} chosen={recipe} choose={(value) => { setRecipe(value); setTypedMake(null); setSwaps(new Map()); }} />}
             {unconverted ? <p className="text-sm text-muted-foreground">{t("unconverted_meal")}</p> : null}
             {refused === undefined ? null : <Failure>{t("no_weight", { name: refused.recipe.name })}</Failure>}
             <p className="text-sm text-muted-foreground">{t(template === undefined ? "recipe_hint" : "template_hint")}</p>
@@ -291,7 +296,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
             <SkipFields t={t} people={props.people} eating={eating} skipping={skipping} left={notSkipping} leave={setNotSkipping} />
           </TabsContent>
         </Tabs>
-        {kind === "recipe" && make !== null ? <MakeAbout t={t} locale={locale} make={make} later={0} change={setTypedMake} /> : null}
+        {kind === "recipe" && !past && make !== null ? <MakeAbout t={t} locale={locale} make={make} later={0} change={setTypedMake} /> : null}
         {kind === "skip" ? null : (
           <Portions
             t={t}
@@ -301,6 +306,7 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
             shown={shown}
             preview={preview.people}
             measure={measure}
+            past={past}
             change={setRows}
             why={(person, unbalanced) => <WhyNot t={t} locale={locale} name={person.display_name} slots={props.slots} unbalanced={unbalanced} />}
           />
@@ -315,9 +321,10 @@ function Form(props: Parameters<typeof AddPanel>[0] & { people: readonly PersonR
         )}
         {problem === null ? null : <Failure>{problem}</Failure>}
         {failure === null ? null : <Failure>{failure}</Failure>}
+        {past ? <p className="text-sm font-medium">{t("stock_unchanged")}</p> : null}
         <DialogFooter className="sm:flex-col-reverse">
           <Button type="button" variant="outline" className="h-11 px-4" onClick={props.close}>{t("cancel")}</Button>
-          <Button type="submit" className="h-auto min-h-11 px-4 whitespace-normal" disabled={add.isPending || addBowl.isPending || skip.isPending || filling || preview.waiting || validDay === null}>
+          <Button type="submit" className="h-auto min-h-11 px-4 whitespace-normal" disabled={add.isPending || addPast.isPending || addBowl.isPending || skip.isPending || filling || preview.waiting || validDay === null}>
             {kind === "skip" ? t("skip_action", { slot: slotName, day: dayName }) : chosen === undefined ? t("add_action", { day: dayName }) : t("add_named", { name: chosen.label, day: dayName })}
           </Button>
         </DialogFooter>

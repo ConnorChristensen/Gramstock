@@ -103,7 +103,7 @@ export function Breakdown(props: { t: PlannerMessages; locale: string; title: st
             {week.estimated.map((food) => (
               <li key={`estimated ${food}`} className="break-words">{t("exact_estimated", { name: nameOf(food) })}</li>
             ))}
-            <li>{t("exact_plates")}</li>
+            <li>{t(week.plates_weighed === "all" ? "exact_plates_all" : week.plates_weighed === "some" ? "exact_plates_some" : "exact_plates")}</li>
           </ul>
         </section>
       </div>

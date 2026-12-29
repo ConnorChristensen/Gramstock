@@ -1,12 +1,17 @@
 // F14, in every language of the run and at phone width: plan a meal for two from a template, swap a food, cook it and
 // find stock right; and take a planned one off again.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { dateIn, dishOfMeal, isListed, packagesOf, plannerMessages, recipesMessages, seedBowlTemplate, seedPackage, seedPerson, seedProduct, setDishDates, uniqueName } from "./support.ts";
+import { dateIn, dayName, dishOfMeal, isListed, packagesOf, plannerMessages, planToday, recipesMessages, seedBowlTemplate, seedPackage, seedPerson, seedProduct, setDishDates, uniqueName } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
 
 function languageOf(locale: string | undefined): Language {
   return locale === "nl" || locale === "en-XA" || locale === "en-XB" ? locale : "en";
+}
+
+/** The button that adds to today's lunch. */
+async function addToLunch(language: Language): Promise<string> {
+  return plannerMessages(language)("add_to", { day: dayName(await planToday(), language), slot: "Lunch" });
 }
 
 /** Nothing on the page, nor in the panel, is wider than the screen. */
@@ -39,8 +44,8 @@ test("plans a bowl for two from a template, swaps the protein, cooks it and find
   const removePerson = await seedPerson(eater);
   try {
     await page.goto("/plan");
-    // Today's first slot: the last cell on a phone, which shows one day, has the same button.
-    await page.locator("[role=group]:visible").getByRole("button", { name: /Lunch/u }).first().click();
+    // Today's lunch: days gone by can be added to as well, without templates.
+    await page.getByRole("button", { name: await addToLunch(language) }).first().click();
     const panel = page.getByRole("dialog");
     await panel.getByRole("combobox", { name: plan("recipe") }).fill(bowl);
     await panel.getByRole("option", { name: new RegExp(bowl, "u") }).click();
@@ -92,7 +97,7 @@ test("a bowl of food that isn't in the house says so, and is taken off the plan 
   await seedBowlTemplate(bowl, await seedProduct(rice, "g"), [await seedProduct(tofu, "g")]);
 
   await page.goto("/plan");
-  await page.locator("[role=group]:visible").getByRole("button", { name: /Lunch/u }).first().click();
+  await page.getByRole("button", { name: await addToLunch(language) }).first().click();
   const panel = page.getByRole("dialog");
   await panel.getByRole("combobox", { name: plan("recipe") }).fill(bowl);
   await panel.getByRole("option", { name: new RegExp(bowl, "u") }).click();

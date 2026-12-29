@@ -26,6 +26,13 @@ const planner: ContractRouterClient<typeof plannerContract> = createORPCClient(n
 
 export { catalogMessages, identityMessages, plannerMessages, recipesMessages, stockMessages };
 
+/** "Thursday 24", as the screens name a day: the weekday before the number in every language. */
+export function dayName(date: string, language: string): string {
+  const at = new Date(`${date}T00:00:00Z`);
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" }).format(at);
+  return `${part({ weekday: "long" })} ${part({ day: "numeric" })}`;
+}
+
 /** The household's today, as the plan has it. */
 export async function planToday(): Promise<string> {
   return (await planner.getWeek({})).today;

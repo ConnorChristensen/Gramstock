@@ -14,13 +14,11 @@ import { longDay } from "./format.ts";
 import type { PlannerMessages } from "./messages.ts";
 import { Panel } from "./panel.tsx";
 
-/** "Skipped", with the names when it isn't everyone. A past day's can't be opened. */
-export function SkippedLine(props: { t: PlannerMessages; locale: string; skippers: readonly PersonRecord[]; everyone: boolean; open: (() => void) | null }) {
+/** "Skipped", with the names when it isn't everyone. It opens to undo the skip, on a past day too (F10a). */
+export function SkippedLine(props: { t: PlannerMessages; locale: string; skippers: readonly PersonRecord[]; everyone: boolean; open: () => void }) {
   const { t } = props;
   const text = props.everyone ? t("skipped") : t("skipped_by", { names: new Intl.ListFormat(props.locale).format(props.skippers.map((person) => person.display_name)) });
-  return props.open === null ? (
-    <p className="text-xs break-words text-muted-foreground">{text}</p>
-  ) : (
+  return (
     <button type="button" className="min-h-8 w-full rounded-lg px-1 text-start text-xs break-words text-muted-foreground outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11" onClick={props.open}>{text}</button>
   );
 }
