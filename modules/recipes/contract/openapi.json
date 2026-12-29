@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.22.0"
+    "version": "0.23.0"
   },
   "servers": [
     {
@@ -11834,6 +11834,10 @@
                                 "grams"
                               ]
                             }
+                          },
+                          "plates_weighed": {
+                            "type": "boolean",
+                            "default": false
                           }
                         },
                         "required": [

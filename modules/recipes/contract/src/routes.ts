@@ -11,7 +11,7 @@ import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow,
 import { CookPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire, TemplateStockWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.22.0";
+export const RECIPES_CONTRACT_VERSION = "0.23.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {

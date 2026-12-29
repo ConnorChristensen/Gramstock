@@ -145,6 +145,7 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
   // What is typed in the "Who ate" boxes; a box not typed in shows what was planned.
   const [ate, setAte] = useState<ReadonlyMap<PersonId, string>>(new Map());
   const [failure, setFailure] = useState<unknown>(null);
+  const [weighed, setWeighed] = useState(false);
   // A request that may or may not have arrived: sent again as it was, unless something is changed first.
   const [unanswered, setUnanswered] = useState<CookRequest | null>(null);
   const edited = () => { setUnanswered(null); };
@@ -244,7 +245,7 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
         recipe_id: props.id,
         made_g: made,
         eaten_g: meal === undefined && leftovers === null ? 0 : (eatenValue ?? 0),
-        meal: meal === undefined ? null : { entry_id: meal.entry_id, eaten: eaters.flatMap((row) => (row.grams === null || row.grams === 0 ? [] : [{ person_id: row.person.person_id, grams: row.grams }])) },
+        meal: meal === undefined ? null : { entry_id: meal.entry_id, plates_weighed: weighed, eaten: eaters.flatMap((row) => (row.grams === null || row.grams === 0 ? [] : [{ person_id: row.person.person_id, grams: row.grams }])) },
         save_finished_weight: canSaveWeight && saveWeight,
         deductions: rows.flatMap(({ entry, take }) => (take === null || take === 0 ? [] : [{ package_id: entry.package.id, amount: take, expected_updated_at: entry.package.updated_at }])),
         past_date_ok: rows.flatMap(({ entry, take }) => (take !== null && take > 0 && props.gate.use.includes(entry.package.id) ? [entry.package.id] : [])),
@@ -371,6 +372,10 @@ function Form(props: CookConfirmationProps & { t: RecipesMessages; id: RecipeId;
                     ))}
                   </ul>
                   {whoError === null ? null : <p role="alert" className="text-destructive">{whoError}</p>}
+                  <label className="flex min-h-11 items-center gap-2">
+                    <input type="checkbox" className="size-4 accent-primary" checked={weighed} onChange={(event) => { edited(); setWeighed(event.target.checked); }} />
+                    {t("cooked_plates_weighed")}
+                  </label>
                 </fieldset>
               )}
               {meal !== undefined || leftovers === null ? null : (

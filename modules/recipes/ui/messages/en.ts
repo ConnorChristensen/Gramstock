@@ -191,6 +191,7 @@ export default {
   cooked_back_plan: "Plan",
   cooked_who: "Who ate",
   cooked_who_hint: "What each person ate or will eat of this meal. Leave it empty for someone who doesn’t. The rest becomes leftovers.",
+  cooked_plates_weighed: "Plates weighed",
   cooked_who_label: "Eaten by {name}",
   cooked_eaten_label: "Eaten now",
   cooked_eaten_hint: "What is not eaten now becomes leftovers. Type 0 if none of it was.",

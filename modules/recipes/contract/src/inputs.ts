@@ -366,7 +366,12 @@ export const CookRequest = z.object({
   shortfalls: z.array(z.object({ food_id: FoodId, amount: z.number() })).max(2_000).default([]),
   /** The planned meal this cooks, with who ate and how much; `eaten_g` is their sum. Null for a cook off the plan. */
   meal: z
-    .object({ entry_id: PlanEntryId, eaten: z.array(z.object({ person_id: PersonId, grams: z.number() })).max(100) })
+    .object({
+      entry_id: PlanEntryId,
+      eaten: z.array(z.object({ person_id: PersonId, grams: z.number() })).max(100),
+      /** F11: the plates were weighed, so `eaten` is measured. */
+      plates_weighed: z.boolean().default(false),
+    })
     .nullable()
     .default(null),
   /** The package the leftovers become; null when there are none to keep. */

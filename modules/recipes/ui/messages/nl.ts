@@ -191,6 +191,7 @@ export default {
   cooked_back_plan: "Planning",
   cooked_who: "Wie at mee",
   cooked_who_hint: "Wat ieder van deze maaltijd at of gaat eten. Laat leeg voor wie niet mee-eet. De rest worden restjes.",
+  cooked_plates_weighed: "Borden gewogen",
   cooked_who_label: "Gegeten door {name}",
   cooked_eaten_label: "Nu gegeten",
   cooked_eaten_hint: "Wat nu niet is gegeten, worden restjes. Typ 0 als er niets van is gegeten.",
