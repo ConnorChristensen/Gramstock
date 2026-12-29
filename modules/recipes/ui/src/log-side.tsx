@@ -50,13 +50,16 @@ export function WhoAte(props: { t: RecipesMessages; locale: Locale; eaters: read
         {props.eaters.map(({ person_id, name, colour, text }) => (
           <li key={person_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
             <PersonMark name={name} colour={colour} className="size-7 text-xs" />
-            <span className="min-w-0 flex-1 truncate font-medium"><bdi>{name}</bdi></span>
-            {text !== "" || left === null || left <= 0 ? null : (
-              <Button type="button" variant="ghost" className="h-11 px-2 md:h-8" aria-label={t("log_rest_label", { name, amount: amountText(left, "g", locale) })} onClick={() => { props.onAte(person_id, String(left)); }}>
-                {t("log_rest", { amount: amountText(left, "g", locale) })}
-              </Button>
-            )}
+            <span className="min-w-0 flex-1 font-medium break-words"><bdi>{name}</bdi></span>
             <AmountBox label={t("log_who_label", { name })} unit="g" value={text} invalid={(text.trim() !== "" && amountFromZero(text) === null) || (props.over && text !== "")} onChange={(value) => { props.onAte(person_id, value); }} />
+            {/* On a line of its own, so that it never squeezes the name. */}
+            {text !== "" || left === null || left <= 0 ? null : (
+              <div className="flex w-full justify-end">
+                <Button type="button" variant="ghost" className="h-11 px-2 md:h-8" aria-label={t("log_rest_label", { name, amount: amountText(left, "g", locale) })} onClick={() => { props.onAte(person_id, String(left)); }}>
+                  {t("log_rest", { amount: amountText(left, "g", locale) })}
+                </Button>
+              </div>
+            )}
           </li>
         ))}
       </ul>
