@@ -645,6 +645,29 @@ test("F15: a meal not planned is added to today once a meal is chosen", async ()
   expect(sentCook(host)?.["meal"]).toMatchObject({ eaten: [{ person_id: PERSON, grams: 200 }], add: { date: "2026-03-01", slot_id: DINNER } });
 });
 
+test("F15: a meal is logged for any of the six days before, with that day's planned meal and leftovers dated from it", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost();
+  const plan = planOf([{ done: false }]);
+  show(host.api, logMeal({ plan: { ...plan, today: LocalDate.parse("2026-03-03") } }));
+  const day = await screen.findByRole("combobox", { name: /^Day/u });
+  expect(within(day).getAllByRole("option").map((option) => option.textContent)).toEqual(["Today, Mar 3", "Yesterday, Mar 2", "Sun, Mar 1", "Sat, Feb 28", "Fri, Feb 27", "Thu, Feb 26", "Wed, Feb 25"]);
+  expect(screen.queryByText("Planned for today: Dinner. Saving marks it as cooked.")).toBeNull();
+  await user.selectOptions(day, "Sun, Mar 1");
+  expect(await screen.findByText("Planned for Sun, Mar 1: Dinner. Saving marks it as cooked.")).toBeTruthy();
+  await user.click(within(await screen.findByRole("group", { name: "Test Sauce" })).getByRole("button", { name: "Left it out" }));
+  await user.type(screen.getByRole("textbox", { name: "How much Alex ate" }), "200");
+  expect(screen.getByRole("textbox", { name: /Best before date/u })).toHaveProperty("value", "04-03-26");
+  await user.selectOptions(day, "Sat, Feb 28");
+  expect(screen.getByRole("textbox", { name: /Best before date/u })).toHaveProperty("value", "03-03-26");
+  await user.selectOptions(screen.getByRole("combobox", { name: /^Meal/u }), "Dinner");
+  await waitFor(() => { expect(save()).toHaveProperty("disabled", false); });
+  await user.click(save());
+
+  await waitFor(() => { expect(sentCook(host)).toBeDefined(); });
+  expect(sentCook(host)?.["meal"]).toMatchObject({ add: { date: "2026-02-28", slot_id: DINNER } });
+});
+
 test("F15: with no recipe in the address, choosing one fills in its foods", async () => {
   const user = userEvent.setup();
   show(fakeHost().api, logMeal({ recipeId: null }));

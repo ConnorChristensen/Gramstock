@@ -132,7 +132,7 @@ export function errorMessage(t: RecipesMessages, error: unknown, names: Names): 
     case "paste_refused":
       return pasteProblemMessage(t, refusal.problem);
     case "meal_refused":
-      return t("refused_meal");
+      return t(refusal.reason === "day_too_old" ? "refused_day_too_old" : "refused_meal");
     case "no_steps":
     case "unknown_step":
     case "no_cooking_has_no_finished_weight":

@@ -82,6 +82,8 @@ export interface Planner {
 
   /** F14: refuses if no meal can be added here for these people. Writes nothing. */
   checkPlace(context: RequestContext, input: MealPlace): Promise<void>;
+  /** F15: the same for a day gone by, which `addPastEntry` adds to. */
+  checkPastPlace(context: RequestContext, input: MealPlace): Promise<void>;
   /** The recipe a meal cooks, or null: for leftovers, a food, or a meal that isn't there. */
   recipeToCook(context: RequestContext, input: EntryIdInput): Promise<RecipeId | null>;
   /** F8: refuses if the meal can't be marked cooked like this; says what the automatic portions come to now (F3). Writes nothing. */

@@ -96,6 +96,27 @@ test("F15: logs a meal that only has a name, which is on the plan and in no list
   await expect(page.getByRole("link", { name })).toHaveCount(0);
 });
 
+test("F15: logs last night's dinner, which goes on yesterday and comes out of stock", async ({ page, locale }) => {
+  const t = recipesMessages(languageOf(locale));
+  const rice = uniqueName("Rice");
+  const name = uniqueName("Porridge");
+  const product = await seedProduct(rice, "g");
+  await seedPackage(product, dateIn(30));
+  const recipe = await seedRecipe(name, product);
+  const yesterday = dateIn(-1);
+
+  await page.goto(`/log?recipe=${recipe}`);
+  await page.getByRole("combobox", { name: t("log_day") }).selectOption(yesterday);
+  await ate(page, t, "200");
+  await fits(page);
+  await page.getByRole("button", { name: t("log_save") }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/plan\\?date=${yesterday}$`, "u"));
+  // On a phone the plan shows one day at a time, which the address chooses.
+  await expect(page.locator("[data-slot=meal]").filter({ hasText: name, visible: true })).toBeVisible();
+  expect(await packagesOf(product)).toEqual([{ remaining: 800, frozen: false }]);
+});
+
 test("E11: cooks in cook mode, keeps the ticks over a reload and changes stock only when the cook is saved", async ({ page, locale }) => {
   const t = recipesMessages(languageOf(locale));
   const rice = uniqueName("Rice");

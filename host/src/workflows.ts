@@ -39,6 +39,8 @@ import { hostWorkflowRun } from "./schema.ts";
 
 /** The longest wait between two tries of a run that keeps failing. */
 const MAX_BACKOFF_MS = 3_600_000;
+/** F15: how many days before today a meal can still be logged for. */
+const DAYS_BACK = 6;
 
 /**
  * `settled` are the meal's automatic portions (F3) and `nutrition` the batch's values (E4), both as they were before
@@ -223,7 +225,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
       if (!(error instanceof PlannerFailure) || error.error.code !== "day_past") {
         throw error;
       }
-      // The day ended before the run got here; stock has changed, so the meal is added as a correction (F10a).
+      // F15, F10a: a day gone by takes it as a correction. That is also so of a day that ended before the run got here.
       await plannerOf().addPastEntry(context, input);
     }
   }
@@ -524,8 +526,19 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
       if (meal.eaten.some((row) => row.grams <= 0)) {
         throw new RecipesFailure({ code: "invalid_input", field: "meal.eaten", reason: "not_above_zero" });
       }
-      // F1: a meal is added from today on.
-      await plannerOf().checkPlace(context, { ...meal.add, people: meal.eaten.map((row) => row.person_id) });
+      const place = { ...meal.add, people: meal.eaten.map((row) => row.person_id) };
+      if (place.date >= today(context)) {
+        await plannerOf().checkPlace(context, place);
+        return [];
+      }
+      // F15: an earlier day, which is corrected (F10a), so what that takes is refused before anything is written.
+      if (place.date < addDays(today(context), -DAYS_BACK)) {
+        throw new RecipesFailure({ code: "meal_refused", reason: "day_too_old" });
+      }
+      if (figures !== undefined && !hasPermission(context, "nutrition:write")) {
+        throw new RecipesFailure({ code: "permission_denied", permission: "nutrition:write" });
+      }
+      await plannerOf().checkPastPlace(context, place);
       return [];
     } catch (error) {
       if (error instanceof PlannerFailure) {

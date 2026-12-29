@@ -1,12 +1,12 @@
 // F10a on the real modules and one SQLite file: a day gone by is corrected in the plan and in what was saved of it,
-// stock is never touched, and a correction cut short is finished later.
+// stock is never touched unless the meal is logged (F15), and a correction cut short is finished later.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 import { LocalDate } from "@gramstock/shared/dates";
-import { FoodId, newId, PackageId, PlanEntryId } from "@gramstock/shared/ids";
+import { CookId, FoodId, newId, PackageId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
 import { loadConfig } from "../src/config.ts";
 import { openDatabase } from "../src/database.ts";
 import { DEV_PERSON } from "../src/dev-context.ts";
@@ -26,8 +26,8 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-async function start(checkpoint?: (at: string) => void) {
-  const config = loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, "host.sqlite")}`, GRAMSTOCK_DEV_TIME_ZONE: "Europe/London" });
+async function start(checkpoint?: (at: string) => void, zone = "Europe/London") {
+  const config = loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, "host.sqlite")}`, GRAMSTOCK_DEV_TIME_ZONE: zone });
   const host = await createHost(config, openDatabase(config.databasePath), { lookupBarcode: () => Promise.resolve({ status: "not_found" }) }, checkpoint, () => now);
   opened.push(host);
   return host;
@@ -131,6 +131,54 @@ test("a day still to come isn't corrected, and nothing is written", async () => 
   const response = await send(host, "POST", "/planner/past-entries", { ...meal(100), date: "2026-03-06" });
   expect([response.status, z.object({ data: z.object({ code: z.string() }) }).parse(await response.json()).data.code]).toEqual([422, "day_not_past"]);
   expect((await week(host)).meals).toHaveLength(1);
+});
+
+/** F15: a meal logged by name of 200 g of the food, all eaten, on a day and in a slot. */
+function toast(food_id: FoodId, date: string, slot_id: string) {
+  return {
+    id: newId(CookId),
+    recipe_id: newId(RecipeId),
+    output_food_id: newId(FoodId),
+    name: "Test Porridge",
+    made_g: 200,
+    eaten_g: 200,
+    used: [{ food_id, amount: 200 }],
+    meal: { entry_id: newId(PlanEntryId), eaten: [{ person_id: DEV_PERSON, grams: 200 }], add: { date, slot_id } },
+    leftovers: null,
+  };
+}
+
+const Packages = z.array(z.object({ remaining: z.number() }));
+const inStock = async (host: Host, food: FoodId) => Packages.parse(await ok(host, "GET", `/stock/packages?product_id=${food}`)).map((row) => row.remaining);
+
+test("F15: a meal logged for an earlier day comes out of stock now and counts there with today's values, until undone", async () => {
+  const { host, oats, slot } = await begin();
+  await revalue(host, oats, 100);
+  const request = toast(oats, PAST, slot(1));
+  await ok(host, "POST", "/recipes/meals", request);
+  await ok(host, "POST", "/recipes/meals", request);
+  // The breakfast keeps the 400 kcal it was saved with.
+  expect(await saved(host)).toEqual([600, 0]);
+  expect((await week(host)).meals.map((meal) => meal.date)).toEqual([PAST, PAST]);
+  expect(await inStock(host, oats)).toEqual([300]);
+
+  await ok(host, "POST", `/recipes/cooks/${request.id}/undo`);
+  expect(await saved(host)).toEqual([400, 0]);
+  expect((await week(host)).meals).toHaveLength(1);
+  expect(await inStock(host, oats)).toEqual([500]);
+});
+
+test("F15: a meal goes six days back and no further, counted from the household's day", async () => {
+  now = Date.parse(`${PAST}T00:00:00Z`);
+  const host = await start(undefined, "Pacific/Auckland");
+  const { oats, slot } = await household(host);
+  // Here it is already 12 March, while it is still the 11th in UTC and further west.
+  now = Date.parse("2026-03-11T12:00:00Z");
+  const refused = await send(host, "POST", "/recipes/meals", toast(oats, PAST, slot(1)));
+  expect(z.object({ data: z.object({ code: z.string(), reason: z.string() }) }).parse(await refused.json()).data).toEqual({ code: "meal_refused", reason: "day_too_old" });
+  expect(await inStock(host, oats)).toEqual([500]);
+  await ok(host, "POST", "/recipes/meals", toast(oats, "2026-03-06", slot(1)));
+  expect(await inStock(host, oats)).toEqual([300]);
 });
 
 for (const point of ["saved", "edit: worked", "edit: noted", "correct: worked", "correct: noted"]) {

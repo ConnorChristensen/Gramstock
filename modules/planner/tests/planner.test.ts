@@ -291,6 +291,9 @@ test("F14: a template is filled for a meal after those before it, done ones and 
 
   const refused = (changes: object) => refusal(() => planner.suggestBowl(home, { ...place, template_id, ...changes }));
   expect(await refused({ date: day("2026-03-03") })).toEqual({ code: "day_past" });
+  // F15: the check for a day gone by takes only such a day.
+  await planner.checkPastPlace(home, { ...place, date: day("2026-03-03") });
+  expect(await refusal(() => planner.checkPastPlace(home, place))).toEqual({ code: "day_not_past" });
   const stranger = newId(PersonId);
   expect(await refused({ people: [stranger] })).toEqual({ code: "person_not_found", person_id: stranger });
   const slot_id = newId(MealSlotId);

@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock planner",
-    "version": "0.18.0"
+    "version": "0.19.0"
   },
   "servers": [
     {
@@ -1472,6 +1472,7 @@
                           "person_not_found",
                           "slot_not_found",
                           "day_past",
+                          "day_too_old",
                           "entry_exists"
                         ],
                         "type": "string"

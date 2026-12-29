@@ -709,7 +709,7 @@ test("F15: a meal that can't be added is refused before stock changes", async ()
   const made = await logged(host);
   const before = await onPlan(host, made);
   const send = (meal: object) => call(host, "POST", "/recipes/cooks", { ...made.request, meal: { ...made.request.meal, ...meal } });
-  expect(Refused.parse((await send({ add: { date: "2020-01-01", slot_id: made.slots[2]?.id } })).json).data).toMatchObject({ code: "meal_refused", reason: "day_past" });
+  expect(Refused.parse((await send({ add: { date: "2020-01-01", slot_id: made.slots[2]?.id } })).json).data).toMatchObject({ code: "meal_refused", reason: "day_too_old" });
   expect(Refused.parse((await send({ add: { date: made.today, slot_id: newId(MealSlotId) } })).json).data).toMatchObject({ code: "meal_refused", reason: "slot_not_found" });
   // More eaten than was made.
   expect(Refused.parse((await call(host, "POST", "/recipes/cooks", { ...made.request, eaten_g: 600, meal: { ...made.request.meal, eaten: [{ person_id: DEV_PERSON, grams: 600 }] } })).json).data.code).toBe("eaten_more_than_made");
@@ -797,7 +797,7 @@ test("F15: a named meal that is refused leaves no recipe behind that anything sh
   const made = await named(host);
   const before = await namedState(host, made);
   const refused = await call(host, "POST", "/recipes/meals", { ...made.named, meal: { ...made.named.meal, add: { date: "2020-01-01", slot_id: made.slots[2]?.id } } });
-  expect(Refused.parse(refused.json).data).toMatchObject({ code: "meal_refused", reason: "day_past" });
+  expect(Refused.parse(refused.json).data).toMatchObject({ code: "meal_refused", reason: "day_too_old" });
   const after = await namedState(host, made);
   expect([after.stock, after.meals, after.recipe]).toEqual([before.stock, [], { of_meal: true, deleted: true }]);
   // The caller sends it again with IDs of its own for the recipe and its dish.

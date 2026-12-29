@@ -4,7 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import type { PersonColour } from "@gramstock/shared/person-colour";
-import { LocalDate } from "@gramstock/shared/dates";
+import { addDays, LocalDate } from "@gramstock/shared/dates";
 import { PlanEntryId, type MealSlotId, type PersonId, type RecipeId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
@@ -15,7 +15,7 @@ import { plannerMessages, type Locale } from "./messages.ts";
 export interface LoggingPlan {
   readonly today: LocalDate;
   readonly slots: readonly { readonly id: MealSlotId; readonly name: string }[];
-  /** The meals that cook a recipe, of the week of `today` or of the meal asked for. */
+  /** The meals that cook a recipe, of the weeks of the days that can be logged and of the meal asked for. */
   readonly meals: readonly {
     readonly entry_id: PlanEntryId;
     readonly recipe_id: RecipeId;
@@ -35,16 +35,21 @@ export function LogPlan(props: { locale: Locale; meal: { readonly entry: string;
   const date = LocalDate.safeParse(props.meal?.date);
   const asked = props.meal === null || (id.success && date.success);
   const week = useQuery({ ...api.planner.getWeek.queryOptions({ input: { date: date.data ?? null } }), enabled: asked });
+  // F15: a meal can be logged for today or the six days before, which reach into the week before. The same week is read once.
+  const current = useQuery({ ...api.planner.getWeek.queryOptions({ input: { date: null } }), enabled: asked });
+  const today = current.data?.today;
+  const before = useQuery({ ...api.planner.getWeek.queryOptions({ input: { date: today === undefined ? null : addDays(today, -6) } }), enabled: asked && today !== undefined });
   const people = useQuery(api.identity.listPeople.queryOptions({ input: {} }));
   const wanted = week.data?.meals.find((row) => row.id === id.data);
-  const open = week.data !== undefined && people.data !== undefined && (props.meal === null || (wanted !== undefined && !wanted.done));
+  const weeks = week.data === undefined || current.data === undefined || before.data === undefined ? null : [week.data, current.data, before.data];
+  const open = weeks !== null && week.data !== undefined && people.data !== undefined && (props.meal === null || (wanted !== undefined && !wanted.done));
   // The plan as it was when the screen opened: saving marks a meal cooked, which mustn't take the form away.
   const [opened, setOpened] = useState<LoggingPlan | null>(null);
   if (opened === null && open) {
     setOpened({
       today: week.data.today,
       slots: week.data.slots.filter((slot) => slot.archived_at === null).map(({ id: slot, name }) => ({ id: slot, name })),
-      meals: week.data.meals.flatMap((meal) =>
+      meals: [...new Map(weeks.flatMap((each) => each.meals).map((meal) => [meal.id, meal])).values()].flatMap((meal) =>
         meal.kind !== "cook" || meal.recipe_id === null
           ? []
           : [{ entry_id: meal.id, recipe_id: meal.recipe_id, slot_id: meal.slot_id, date: meal.date, done: meal.done, portions: meal.portions.map(({ person_id, grams }) => ({ person_id, grams })) }],
@@ -55,8 +60,8 @@ export function LogPlan(props: { locale: Locale; meal: { readonly entry: string;
   if (opened !== null) {
     return props.children(opened);
   }
-  const failed = week.isError || people.isError || !asked;
-  const gone = week.data !== undefined && people.data !== undefined && !open;
+  const failed = week.isError || current.isError || before.isError || people.isError || !asked;
+  const gone = weeks !== null && people.data !== undefined && !open;
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-6">
       {failed || gone ? (

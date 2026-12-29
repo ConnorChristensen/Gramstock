@@ -47,15 +47,18 @@ export type LogFormProps = Pick<LogMealProps, "locale" | "plan" | "entryId" | "o
 
 type Sending = { readonly kind: "recipe"; readonly input: CookRequest } | { readonly kind: "named"; readonly input: LogMealRequest };
 
-/** The meal of the plan that saving marks cooked: the one asked for, or one of today's of this recipe in the slot. */
-function plannedMeal(plan: LogMealPlan | null, recipe: RecipeId | null, entry: string | null, slot: MealSlotId | null) {
+/** F15: how many days before today a meal can be logged for, as the host has it. */
+const DAYS_BACK = 6;
+
+/** The meal of the plan that saving marks cooked: the one asked for, or one of this recipe on the day, in the slot. */
+function plannedMeal(plan: LogMealPlan | null, recipe: RecipeId | null, entry: string | null, day: LocalDate | null, slot: MealSlotId | null) {
   const open = (plan?.meals ?? []).filter((meal) => meal.recipe_id === recipe && !meal.done);
   const asked = open.find((meal) => meal.entry_id === entry);
   if (asked !== undefined) {
     return { asked: true, meal: asked };
   }
-  const today = open.filter((meal) => meal.date === plan?.today);
-  return { asked: false, meal: slot === null ? today[0] : today.find((meal) => meal.slot_id === slot) };
+  const thatDay = open.filter((meal) => meal.date === day);
+  return { asked: false, meal: slot === null ? thatDay[0] : thatDay.find((meal) => meal.slot_id === slot) };
 }
 
 export function LogForm(props: LogFormProps) {
@@ -79,6 +82,7 @@ export function LogForm(props: LogFormProps) {
   const [changed, setChanged] = useState<ReadonlyMap<string, RowState>>(new Map());
   const [extra, setExtra] = useState<readonly TypedLine[]>([]);
   const [typedSlot, setSlot] = useState<MealSlotId | null>(null);
+  const [typedDay, setDay] = useState<LocalDate | null>(null);
   const [typedMade, setMade] = useState<string | null>(null);
   const [eatenNow, setEatenNow] = useState("");
   const [askedFrozen, setFrozen] = useState<boolean | null>(null);
@@ -181,10 +185,12 @@ export function LogForm(props: LogFormProps) {
     .map((food) => ({ food: { kind: "existing", id: food.food.id }, kind: isDish(food) ? "recipe" : "product", label: nameOf(food), name: food.food.name }));
 
   const name = view?.recipe.name ?? template?.template.name ?? typedName.trim();
-  const { asked, meal: atSlot } = plannedMeal(plan, id, props.entryId, typedSlot);
+  const { asked, meal: atSlot } = plannedMeal(plan, id, props.entryId, typedDay ?? plan?.today ?? null, typedSlot);
   const slot = asked ? (atSlot?.slot_id ?? null) : (typedSlot ?? atSlot?.slot_id ?? null);
   const planned = atSlot;
-  const day = planned?.date ?? plan?.today ?? null;
+  const day = planned?.date ?? typedDay ?? plan?.today ?? null;
+  // A planned meal that was asked for keeps its day.
+  const days = plan === null || day === null ? [] : asked ? [day] : Array.from({ length: DAYS_BACK + 1 }, (_, back) => addDays(plan.today, -back));
 
   // Without a recipe it starts as what went in weighs, a millilitre counting as a gram; in thousandths, to be exact.
   const total = used.reduce((sum, line) => sum + Math.round(line.amount * 1000), 0) / 1000;
@@ -209,7 +215,8 @@ export function LogForm(props: LogFormProps) {
   const keeps = leftovers !== null && left !== null && left > 0;
 
   const frozen = askedFrozen ?? leftovers?.usually_frozen ?? false;
-  const worked = leftovers === null ? null : defaultDate(leftovers, frozen);
+  // Leftovers of an earlier day are a day older for each day since, so they are dated from it.
+  const worked = leftovers === null ? null : defaultDate(leftovers, frozen, day !== null && day < leftovers.today ? day : leftovers.today);
   const dated = leftovers !== null && leftovers.date_type !== "none";
   const dateText = typedDate ?? (worked === null || leftovers === null ? "" : printedDateText(worked.date, leftovers.date_order));
   const read = ((): { date: LocalDate | null; error: PrintedDateErrorCode | null } => {
@@ -265,7 +272,7 @@ export function LogForm(props: LogFormProps) {
   const done = cook.isSuccess || log.isSuccess;
 
   const who = () => amounts.flatMap((row) => (row.grams === null || row.grams === 0 ? [] : [{ person_id: row.person_id, grams: row.grams }]));
-  const added = () => (adds && slot !== null ? { entry_id: entryId, eaten: who(), plates_weighed: weighed, add: { date: plan.today, slot_id: slot } } : null);
+  const added = () => (adds && slot !== null ? { entry_id: entryId, eaten: who(), plates_weighed: weighed, add: { date: day ?? plan.today, slot_id: slot } } : null);
 
   /** What Save sends: a cook of the recipe, or a meal of its own. Null while something is still to be put right. */
   const requestOf = (): Sending | null => {
@@ -306,9 +313,19 @@ export function LogForm(props: LogFormProps) {
   const foods: FoodsProps = { t, locale, views, name: foodName, choices, choicesLoading: listed.isPending, choicesFailed: listed.isError, plan: current, held };
   const reason = stop === null ? null : reasonOf(t, stop, foodName, locale);
   const sourceKind = from?.kind ?? "recipe";
-  const dayLabel = (date: string) => {
-    const short = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
-    return date === plan?.today ? t("log_today", { date: short }) : plan && date === addDays(plan.today, 1) ? t("log_tomorrow", { date: short }) : short;
+  const dayLabel = (date: LocalDate) => {
+    const written = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+    const short = written({ day: "numeric", month: "short" });
+    if (plan === null) {
+      return short;
+    }
+    if (date === plan.today) {
+      return t("log_today", { date: short });
+    }
+    if (date === addDays(plan.today, -1)) {
+      return t("log_yesterday", { date: short });
+    }
+    return date === addDays(plan.today, 1) ? t("log_tomorrow", { date: short }) : written({ weekday: "short", day: "numeric", month: "short" });
   };
   const slotName = plan?.slots.find((each) => each.id === slot)?.name ?? "";
 
@@ -343,8 +360,8 @@ export function LogForm(props: LogFormProps) {
             {plan === null || day === null ? null : (
               <>
                 <Field label={t("log_day")} htmlFor={`${boxId}-day`} hint={t("log_day_hint")}>
-                  <select id={`${boxId}-day`} className={SELECT} value={day} disabled onChange={() => undefined}>
-                    <option value={day}>{dayLabel(day)}</option>
+                  <select id={`${boxId}-day`} className={SELECT} value={day} disabled={asked} onChange={(event) => { edited(); setDay(days.find((each) => each === event.target.value) ?? null); }}>
+                    {days.map((each) => <option key={each} value={each}>{dayLabel(each)}</option>)}
                   </select>
                 </Field>
                 <Field label={t("log_meal")} htmlFor={`${boxId}-meal`} hint={t("log_meal_hint")}>

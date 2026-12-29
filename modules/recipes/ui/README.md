@@ -11,7 +11,7 @@ The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the pas
 | `src/recipe-cards.tsx` | The ingredients table, a pasted recipe's lines and the steps, shared by the recipe's page, the unconverted one and the preview |
 | `src/unconverted.tsx` | E9a: the page of a pasted recipe that isn't converted: each line as pasted with its food, the steps with their lines, and the original to copy |
 | `src/food-panel.tsx` | A food opened beside the page, or over it on a phone, with what the shell's `food` and `stock` props give for it in two tabs |
-| `src/log-meal.tsx`, `src/log-recipe.tsx`, `src/log-form.tsx`, `src/log-name.tsx`, `src/log-parts.tsx` | F15, F8: Log a meal, for a recipe, a template or any name: what it was, the day and the meal, and saving. The plan comes from the shell, as the planner is another module |
+| `src/log-meal.tsx`, `src/log-recipe.tsx`, `src/log-form.tsx`, `src/log-name.tsx`, `src/log-parts.tsx` | F15, F8: Log a meal, for a recipe, a template or any name: what it was, the day (today or one of the six before) and the meal, and saving. The plan comes from the shell, as the planner is another module |
 | `src/log-foods.tsx`, `src/log-side.tsx`, `src/amount-box.tsx` | What comes out of stock and "Anything else?"; how much was made, who ate and the leftovers |
 | `src/log-model.ts`, `src/cook-model.ts` | What is sent as used, why it can't be saved yet, and the sums |
 | `src/cook-mode.tsx`, `src/cook-ticks.ts` | E11: gathering and the steps, with ticks the browser tab keeps over a reload; it writes nothing |

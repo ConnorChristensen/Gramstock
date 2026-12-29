@@ -16,9 +16,9 @@ export const thousandths = (amount: number): number => Math.round(amount * 1000)
 export const difference = (from: number, take: number): number => (thousandths(from) - thousandths(take)) / 1000;
 
 /** The leftovers' default date (C1, C2): today plus the dish's shelf life for where they go, or none without one. */
-export function defaultDate(leftovers: Leftovers, frozen: boolean): { readonly date: LocalDate; readonly days: number } | null {
+export function defaultDate(leftovers: Leftovers, frozen: boolean, made: LocalDate = leftovers.today): { readonly date: LocalDate; readonly days: number } | null {
   const days = frozen ? leftovers.frozen_days : leftovers.sealed_days;
-  return days === null ? null : { date: addDays(leftovers.today, days), days };
+  return days === null ? null : { date: addDays(made, days), days };
 }
 
 /** A date as it would be typed in the household's order (C6), so the box can hold the default. */

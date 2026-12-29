@@ -169,10 +169,16 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     return new Map(rows.map((row) => [row.id, (row.missing ?? []).map((food_id) => ({ food_id, name: names.get(food_id)?.food.name ?? "" }))]));
   }
 
-  /** F14: refuses a day gone by, a slot that isn't there and anyone not in the household. Returns the slot, and who was removed from the household. */
-  async function placeOf(context: RequestContext, place: z.output<typeof MealPlace>) {
-    if (place.date < todayOf(context)) {
+  /**
+   * F14: refuses a day on the wrong side of today, a slot that isn't there and anyone not in the household. Returns the
+   * slot, and who was removed from the household.
+   */
+  async function placeOf(context: RequestContext, place: z.output<typeof MealPlace>, days: "to_come" | "gone_by" = "to_come") {
+    if (days === "to_come" && place.date < todayOf(context)) {
       fail({ code: "day_past" });
+    }
+    if (days === "gone_by" && place.date >= todayOf(context)) {
+      fail({ code: "day_not_past" });
     }
     const { current, removed } = await peopleOf(context);
     const unknown = place.people.find((id) => !current.includes(id));
@@ -662,6 +668,11 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     async checkPlace(context, raw) {
       requirePermission(context, "planner:write");
       await placeOf(context, parseInput(MealPlace, raw));
+    },
+
+    async checkPastPlace(context, raw) {
+      requirePermission(context, "planner:write");
+      await placeOf(context, parseInput(MealPlace, raw), "gone_by");
     },
 
     async recipeToCook(context, raw) {
