@@ -7,7 +7,7 @@ import type { RecipesError } from "./errors.ts";
 import { RecipesError as RecipesErrorSchema } from "./errors.ts";
 import { RecipesEvent } from "./events.ts";
 import { refusalNameOf as stockRefusalNameOf } from "@gramstock/stock-contract/routes";
-import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, ImportRecipeInput, OutputFoodInput, PastedRead, ReadPastedInput, PlanCookInput, PlanMealInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
+import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, ImportRecipeInput, OutputFoodInput, PastedRead, ReadPastedInput, LogMealRequest, PlanCookInput, PlanMealInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
 import { CookPlanWire, MealPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire, TemplateStockWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
@@ -132,6 +132,10 @@ export const recipesContract = {
     .route({ method: "POST", path: "/meal-plan", tags, summary: "What taking the foods of a meal without a recipe would take from stock (F15). Changes nothing." })
     .input(PlanMealInput)
     .output(MealPlanWire),
+  logMeal: procedure
+    .route({ method: "POST", path: "/meals", tags, summary: "Log a meal by name: make its own recipe, cook it and put it on the plan (F15). The host's workflow: repeat-safe by id." })
+    .input(LogMealRequest)
+    .output(CookWire),
   cookRecipe: procedure
     .route({ method: "POST", path: "/cooks", tags, summary: "Take from stock, record the cook and keep the leftovers (F8, D11, D12). The host's workflow: repeat-safe by id." })
     .input(CookRequest)

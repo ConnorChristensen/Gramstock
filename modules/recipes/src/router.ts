@@ -78,6 +78,7 @@ export function createRecipesRouter(recipes: Recipes, workflows: CookWorkflows) 
     }),
     planCook: os.planCook.handler(async ({ input, context }) => cookPlanToWire(await recipes.planCook(context.request, input))),
     planMeal: os.planMeal.handler(async ({ input, context }) => mealPlanToWire(await recipes.planMeal(context.request, input))),
+    logMeal: os.logMeal.handler(async ({ input, context }) => cookToWire(await workflows.logMeal(context.request, input))),
     cookRecipe: os.cookRecipe.handler(async ({ input, context }) => cookToWire(await workflows.cook(context.request, input))),
     checkUndo: os.checkUndo.handler(({ input, context }) => recipes.checkUndo(context.request, input)),
     undoCook: os.undoCook.handler(async ({ input, context }) => cookToWire(await workflows.undo(context.request, input))),

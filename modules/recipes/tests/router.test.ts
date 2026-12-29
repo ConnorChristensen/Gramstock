@@ -8,7 +8,7 @@ import { createRecipesRouter, refuseInvalidInput } from "../src/router.ts";
 import { draft, newFixture } from "./support.ts";
 
 /** Cooking is the host's: its routes are tested there. */
-const noWorkflows: CookWorkflows = { cook: () => Promise.reject(new Error("not here")), undo: () => Promise.reject(new Error("not here")) };
+const noWorkflows: CookWorkflows = { cook: () => Promise.reject(new Error("not here")), logMeal: () => Promise.reject(new Error("not here")), undo: () => Promise.reject(new Error("not here")) };
 
 test("amounts are plain numbers in g or ml on the wire", async () => {
   const fixture = newFixture();

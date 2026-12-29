@@ -736,3 +736,113 @@ for (const at of points(["deduct", "record", "nutrition", "leftovers", "plan"]))
     expect(await onPlan(host, made)).toEqual(await onPlan(whole, reference));
   });
 }
+
+/** A meal logged by name: 300 g of beans, 200 g of it eaten today and the rest kept (F15). */
+async function named(host: Host) {
+  const made = await kitchen(host);
+  const { slots } = z.object({ slots: z.array(z.object({ id: z.string() })) }).parse(await ok(host, "GET", "/planner/slots"));
+  const { today } = Week.parse(await ok(host, "GET", "/planner/week"));
+  const [recipe, dish, entry] = [newId(RecipeId), newId(FoodId), newId(PlanEntryId)];
+  const request = {
+    id: newId(CookId),
+    recipe_id: recipe,
+    output_food_id: dish,
+    name: "Test Toast",
+    made_g: 300,
+    eaten_g: 200,
+    used: [{ food_id: made.beans, amount: 300 }],
+    meal: { entry_id: entry, eaten: [{ person_id: DEV_PERSON, grams: 200 }], add: { date: today, slot_id: slots[2]?.id } },
+    leftovers: { package_id: newId(PackageId), frozen: false, date: "2027-01-05", date_is_default: false },
+  };
+  // What is seen of stock names the new dish as the chili's would be.
+  return { ...made, dish, meal: recipe, entry, today, slots, named: request };
+}
+
+async function namedState(host: Host, made: Awaited<ReturnType<typeof named>>) {
+  const { meals } = Week.parse(await ok(host, "GET", `/planner/week?date=${made.today}`));
+  const found = await call(host, "GET", `/recipes/${made.meal}`);
+  const recipe = found.status === 200 ? z.object({ recipe: z.object({ of_meal: z.boolean(), archived_at: z.string().nullable() }) }).parse(found.json).recipe : null;
+  return {
+    stock: (await seen(host, made)).stock,
+    meals: meals.map((meal) => [meal.done, meal.portions.map((portion) => portion.grams)]),
+    recipe: recipe === null ? null : { of_meal: recipe.of_meal, deleted: recipe.archived_at !== null },
+  };
+}
+
+test("F15: a meal logged by name gets a recipe nobody is offered, once however often it is sent, and undo deletes it", async () => {
+  const host = await hostOn("named.sqlite");
+  const made = await named(host);
+  const before = await namedState(host, made);
+  await ok(host, "POST", "/recipes/meals", made.named);
+  const after = await namedState(host, made);
+  expect(after.recipe).toEqual({ of_meal: true, deleted: false });
+  expect(after.meals).toEqual([[true, [200]]]);
+  expect(after.stock.map((row) => [row.food, row.remaining])).toEqual([["beans", 200], ["chili", 100], ["rice", 500]]);
+  await ok(host, "POST", "/recipes/meals", made.named);
+  expect(await namedState(host, made)).toEqual(after);
+
+  for (const path of ["/recipes", "/recipes/cookable", "/catalog/foods"]) {
+    expect(JSON.stringify(await ok(host, "GET", path))).not.toContain("Test Toast");
+  }
+  expect(Refused.parse((await call(host, "POST", `/recipes/${made.meal}/archive`)).json).data.code).toBe("recipe_of_meal");
+
+  await ok(host, "POST", `/recipes/cooks/${made.named.id}/undo`);
+  const undone = await namedState(host, made);
+  expect([undone.meals, undone.recipe]).toEqual([[], { of_meal: true, deleted: true }]);
+  expect(undone.stock.filter((row) => !row.gone)).toEqual(before.stock);
+});
+
+test("F15: a named meal that is refused leaves no recipe behind that anything shows", async () => {
+  const host = await hostOn("named-refused.sqlite");
+  const made = await named(host);
+  const before = await namedState(host, made);
+  const refused = await call(host, "POST", "/recipes/meals", { ...made.named, meal: { ...made.named.meal, add: { date: "2020-01-01", slot_id: made.slots[2]?.id } } });
+  expect(Refused.parse(refused.json).data).toMatchObject({ code: "meal_refused", reason: "day_past" });
+  const after = await namedState(host, made);
+  expect([after.stock, after.meals, after.recipe]).toEqual([before.stock, [], { of_meal: true, deleted: true }]);
+  // The caller sends it again with IDs of its own for the recipe and its dish.
+  await ok(host, "POST", "/recipes/meals", { ...made.named, recipe_id: newId(RecipeId), output_food_id: newId(FoodId) });
+  expect((await namedState(host, made)).meals).toEqual([[true, [200]]]);
+});
+
+test("F15: a named meal is valued from what went in, and a food without values leaves it unknown", async () => {
+  const host = await hostOn("named-values.sqlite");
+  const valued = await named(host);
+  await ok(host, "PUT", "/nutrition/settings", { tracking: true, expected_updated_at: null });
+  await ok(host, "PUT", `/nutrition/foods/${valued.beans}/values`, { values: [{ code: "energy_kcal", per_100: 100, source: "label" }], expected_updated_at: null });
+  await ok(host, "POST", "/recipes/meals", valued.named);
+  const energyAt = async (cook_id: CookId, recipe_id: RecipeId) => {
+    const totals = await host.nutrition.totals(await host.contextOf(), {
+      days: [{ person_id: DEV_PERSON, date: "2027-01-01", meals: [{ entry_id: newId(PlanEntryId), served: { kind: "cook", cook_id, recipe_id }, grams: 100 }] }],
+    });
+    return totals.days[0]?.values.energy_kcal;
+  };
+  const known = await energyAt(valued.named.id, valued.meal);
+  expect(known?.status === "known" ? known.range : known).toEqual({ min: 100, avg: 100, max: 100 });
+
+  const [recipe, dish] = [newId(RecipeId), newId(FoodId)];
+  const mixed = { ...valued.named, id: newId(CookId), recipe_id: recipe, output_food_id: dish, made_g: 200, eaten_g: 200, used: [{ food_id: valued.rice, amount: 200 }], meal: { ...valued.named.meal, entry_id: newId(PlanEntryId) }, leftovers: null };
+  await ok(host, "POST", "/recipes/meals", mixed);
+  expect((await energyAt(mixed.id, recipe))?.status).toBe("unknown");
+});
+
+for (const at of points(["make", "deduct", "record", "nutrition", "leftovers", "plan", "cook"])) {
+  test(`a named meal stopped at "${at}" is finished at the next start`, async () => {
+    const whole = await hostOn("named-whole.sqlite");
+    const reference = await named(whole);
+    await ok(whole, "POST", "/recipes/meals", reference.named);
+
+    let made: Awaited<ReturnType<typeof named>> | undefined;
+    const host = await stoppedAt("named-stopped.sqlite", at, async (first) => {
+      const set = await named(first);
+      made = set;
+      return async () => {
+        expect((await call(first, "POST", "/recipes/meals", set.named)).status).toBe(500);
+      };
+    });
+    if (made === undefined) {
+      throw new Error("nothing was set up");
+    }
+    expect(await namedState(host, made)).toEqual(await namedState(whole, reference));
+  });
+}

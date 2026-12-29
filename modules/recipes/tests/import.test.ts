@@ -110,7 +110,7 @@ test("an unconverted recipe isn't cooked or scaled", async () => {
   expect(await fixture.recipes.checkStock(fixture.home, { id })).toBeNull();
   expect(await refusal(() => fixture.recipes.scaleRecipe(fixture.home, { id, target_g: 500 }))).toEqual({ code: "no_finished_weight", recipe_id: id });
 
-  const noWorkflows: CookWorkflows = { cook: () => Promise.reject(new Error("not here")), undo: () => Promise.reject(new Error("not here")) };
+  const noWorkflows: CookWorkflows = { cook: () => Promise.reject(new Error("not here")), logMeal: () => Promise.reject(new Error("not here")), undo: () => Promise.reject(new Error("not here")) };
   const client = createRouterClient(createRecipesRouter(fixture.recipes, noWorkflows), { context: { request: fixture.home } });
   const error: unknown = await client.planCook({ id }).then(() => null, (thrown: unknown) => thrown);
   expect(error instanceof ORPCError && error.defined ? [error.status, RecipesError.parse(error.data).code] : error).toEqual([422, "not_converted"]);

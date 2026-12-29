@@ -433,6 +433,25 @@ export const CookRequest = z.object({
 export type CookRequest = z.input<typeof CookRequest>;
 export type CookCommand = z.output<typeof CookRequest>;
 
+/**
+ * F15: a meal logged by name, which is a cook of a recipe made for it from what was used, put on the plan. The caller
+ * chooses the recipe's and its dish's IDs too.
+ */
+export const LogMealRequest = CookRequest.pick({ id: true, recipe_id: true, made_g: true, eaten_g: true, without: true, past_date_ok: true, leftovers: true }).extend({
+  output_food_id: FoodId,
+  name: RecipeName,
+  used: z.array(UsedLine.pick({ food_id: true, amount: true })).min(1).max(500),
+  /** Someone ate it: without a meal on the plan there would be nothing to show for it. */
+  meal: z.object({
+    entry_id: PlanEntryId,
+    eaten: z.array(z.object({ person_id: PersonId, grams: z.number() })).min(1).max(100),
+    plates_weighed: z.boolean().default(false),
+    add: z.object({ date: LocalDate, slot_id: MealSlotId }),
+  }),
+});
+export type LogMealRequest = z.input<typeof LogMealRequest>;
+export type LogMealCommand = z.output<typeof LogMealRequest>;
+
 /** What stock is asked to take for a cook, and what it can't cover. */
 export const CookTakes = z.object({
   /** One per package. */

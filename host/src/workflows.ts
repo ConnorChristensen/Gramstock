@@ -19,7 +19,7 @@ import { AddEntryInput, CorrectEntryInput, SettledPortion, SkipInput } from "@gr
 import type { PlannerModule } from "@gramstock/planner/planner";
 import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
-import { BowlRecipe, CookRequest, CookTakes } from "@gramstock/recipes-contract/inputs";
+import { BowlRecipe, CookRequest, CookTakes, LogMealRequest } from "@gramstock/recipes-contract/inputs";
 import type { CookCommand } from "@gramstock/recipes-contract/inputs";
 import type { RecipesModule } from "@gramstock/recipes/recipes";
 import { StockFailure } from "@gramstock/stock-contract/errors";
@@ -48,7 +48,9 @@ const MAX_BACKOFF_MS = 3_600_000;
 const SavedCookRequest = CookRequest.extend({ used: CookRequest.shape.used.default([]), deductions: CookTakes.shape.deductions.optional(), shortfalls: CookTakes.shape.shortfalls.optional() });
 const CookRunInput = z.object({ context: RequestContext, request: SavedCookRequest, cooked_at: Timestamp, settled: z.array(SettledPortion).default([]), nutrition: CookNutrition.optional(), takes: CookTakes.optional() });
 /** `added` is the meal the cook put on the plan itself (F15), which undoing it takes off again. */
-const UndoRunInput = z.object({ context: RequestContext, added: PlanEntryId.nullable().default(null) });
+/** `own` is the recipe of a meal logged by name, which goes if undoing takes its meal off the plan (F15). */
+const UndoRunInput = z.object({ context: RequestContext, added: PlanEntryId.nullable().default(null), own: RecipeId.nullable().default(null) });
+const LogMealRunInput = z.object({ context: RequestContext, request: LogMealRequest });
 /** What stock is asked to take for a meal, worked out before the run is saved. */
 const EatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId, request: z.object({ without: z.array(PackageId), past_date_ok: z.array(PackageId) }), deductions: z.custom<ApplyDeductionsInput["deductions"]>(), shortfalls: z.custom<ApplyDeductionsInput["shortfalls"]>() });
 const UndoEatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId });
@@ -74,7 +76,7 @@ type Correction = z.input<typeof Correction>;
 const CorrectDayRunInput = z.object({ context: RequestContext, change: Correction, reskipped: z.array(PersonId).default([]), bowl: RecipeId.nullable().default(null) });
 
 type Kind = Run["kind"];
-type Step = "deduct" | "record" | "nutrition" | "leftovers" | "plan" | "restore" | "unplan" | "unadd" | "mark_undone" | "make" | "unmake" | "settle" | "snapshot" | "forget_cooks" | "correct" | "edit";
+type Step = "deduct" | "record" | "nutrition" | "leftovers" | "plan" | "restore" | "unplan" | "unadd" | "mark_undone" | "make" | "cook" | "unmake" | "settle" | "snapshot" | "forget_cooks" | "correct" | "edit";
 type Run = typeof hostWorkflowRun.$inferSelect;
 
 export interface WorkflowDependencies {
@@ -247,12 +249,21 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
   }
 
   async function runUndo(run: Run): Promise<void> {
-    const { context, added } = UndoRunInput.parse(run.input);
+    const { context, added, own } = UndoRunInput.parse(run.input);
     const cook_id = CookId.parse(run.subject_id);
     await finish(run, [
       ["restore", async () => stock?.undoCook(context, { cook_id })],
       ["unplan", async () => planner?.unmarkCooked(context, { cook_id })],
       ["unadd", async () => (added === null || planner === undefined ? undefined : removeAdded(context, added))],
+      [
+        "unmake",
+        async () => {
+          // A meal that was kept, as others eat from it, keeps its recipe.
+          if (own !== null && added !== null && planner !== undefined && (await planner.mealDay(context, { id: added })) === null) {
+            await recipes.archiveMealRecipe(context, { id: own });
+          }
+        },
+      ],
       ["nutrition", async () => figures?.removeCook(context, { cook_id })],
       ["mark_undone", () => recipes.markCookUndone(context, { cook_id })],
     ]);
@@ -471,7 +482,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
     await correct(context, date, { kind, input: raw }, { reskipped: people.filter((person) => skippers.has(person) === (kind === "unskip")) });
   }
 
-  const runners: Record<Kind, (run: Run) => Promise<void>> = { cook: runCook, undo_cook: runUndo, eat: runEat, undo_eat: runUndoEat, add_bowl: runAddBowl, remove_bowl: runRemoveBowl, day_end_snapshot: runDayEnd, correct_day: runCorrectDay };
+  const runners: Record<Kind, (run: Run) => Promise<void>> = { cook: runCook, undo_cook: runUndo, eat: runEat, undo_eat: runUndoEat, add_bowl: runAddBowl, remove_bowl: runRemoveBowl, log_meal: runLogMeal, day_end_snapshot: runDayEnd, correct_day: runCorrectDay };
 
   function plannerOf(): PlannerModule {
     if (planner === undefined) {
@@ -533,23 +544,76 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
     return JSON.stringify(CookRunInput.parse(run.input).request) === JSON.stringify(request);
   }
 
+  /** F8: a cook from start to end, or what is left of one. */
+  async function cookOnce(context: RequestContext, request: CookCommand) {
+    let run = await find("cook", request.id);
+    if (run === undefined) {
+      const takes = await recipes.checkCook(context, request);
+      const settled = await checkMeal(context, request);
+      // E4: saved with the run, so that a retry keeps what was so before stock changed.
+      const used = { lines: request.used.map(({ food_id, amount }) => ({ food_id, amount })), made_g: request.made_g };
+      const nutrition = await figures?.prepareCook(context, { recipe_id: request.recipe_id, finished_weight_g: request.save_finished_weight ? request.made_g : null, used });
+      run = await start("cook", request.id, CookRunInput.parse({ context, request, cooked_at: timestampFromMillis(now()), settled, nutrition, takes }));
+    } else if (!isSame(run, request)) {
+      throw new RecipesFailure({ code: "id_in_use", id: request.id });
+    }
+    if (run.status !== "done") {
+      await runCook(run);
+    }
+    return recipes.getCook(context, { cook_id: request.id });
+  }
+
+  /** F15: makes the meal's own recipe, then cooks it. A cook that is refused leaves neither. */
+  async function runLogMeal(run: Run): Promise<void> {
+    const { context, request } = LogMealRunInput.parse(run.input);
+    const { recipe_id, output_food_id, name, used, ...rest } = request;
+    const cook = CookRequest.parse({ ...rest, recipe_id, used: used.map((line) => ({ for_food: line.food_id, ...line })) });
+    await finish(
+      run,
+      [
+        ["make", () => recipes.createMealRecipe(context, { recipe_id, output_food_id, name, date: request.meal.add.date, ingredients: used })],
+        [
+          "cook",
+          async () => {
+            try {
+              await cookOnce(context, cook);
+            } catch (error) {
+              // Refused, nothing of the cook was kept. Anything else leaves both runs to be tried again.
+              if (error instanceof RecipesFailure && (await find("cook", cook.id)) === undefined) {
+                await recipes.archiveMealRecipe(context, { id: recipe_id });
+                await drop(run);
+              }
+              throw error;
+            }
+          },
+        ],
+      ],
+      (error) => (error instanceof RecipesFailure ? error : null),
+    );
+  }
+
   return {
-    cook: (context, input) =>
+    cook: (context, input) => oneRun(() => cookOnce(context, CookRequest.parse(input))),
+
+    logMeal: (context, input) =>
       oneRun(async () => {
-        const request = CookRequest.parse(input);
-        let run = await find("cook", request.id);
-        if (run === undefined) {
-          const takes = await recipes.checkCook(context, request);
-          const settled = await checkMeal(context, request);
-          // E4: saved with the run, so that a retry keeps what was so before stock changed.
-          const used = { lines: request.used.map(({ food_id, amount }) => ({ food_id, amount })), made_g: request.made_g };
-          const nutrition = await figures?.prepareCook(context, { recipe_id: request.recipe_id, finished_weight_g: request.save_finished_weight ? request.made_g : null, used });
-          run = await start("cook", request.id, CookRunInput.parse({ context, request, cooked_at: timestampFromMillis(now()), settled, nutrition, takes }));
-        } else if (!isSame(run, request)) {
+        const request = LogMealRequest.parse(input);
+        let run = await find("log_meal", request.id);
+        if (run !== undefined && JSON.stringify(LogMealRunInput.parse(run.input).request) !== JSON.stringify(request)) {
           throw new RecipesFailure({ code: "id_in_use", id: request.id });
         }
+        if (run === undefined) {
+          // The meal is where it is found again, so there is none without the plan.
+          if (planner === undefined) {
+            throw new RecipesFailure({ code: "invalid_input", field: "meal", reason: "no_planner" });
+          }
+          if ((await find("cook", request.id)) !== undefined) {
+            throw new RecipesFailure({ code: "id_in_use", id: request.id });
+          }
+          run = await start("log_meal", request.id, { context, request });
+        }
         if (run.status !== "done") {
-          await runCook(run);
+          await runLogMeal(run);
         }
         return recipes.getCook(context, { cook_id: request.id });
       }),
@@ -575,7 +639,8 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
         }
         const meal = cooking === undefined ? null : CookRunInput.parse(cooking.input).request.meal;
         const added = meal === null || meal.add === null ? null : meal.entry_id;
-        const run = undoing ?? (await start("undo_cook", cook_id, { context, added }));
+        const own = added !== null && (await recipes.getRecipe(context, { id: cook.recipe_id })).recipe.of_meal ? cook.recipe_id : null;
+        const run = undoing ?? (await start("undo_cook", cook_id, { context, added, own }));
         if (run.status !== "done") {
           await runUndo(run);
         }
