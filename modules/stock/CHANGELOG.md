@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.18.0, breaking: the household settings carry `expiring_soon_days` (0 to 365, 7 until changed), which `updateHouseholdSettings` requires, and `expiryList` without `within_days` uses it (D14). Migration adds the column. Screens: the "Expiry caution" card in settings.
 - Contract version 0.17.0, breaking: `left_out` is gone from `available` and the cooking plan. A product measured the other way from its category counts at its density, 1 g/ml where none is set (B8a).
 - Contract version 0.16.0: `liveCooks`, called in process by the host: the cooks whose leftovers are still there (E4).
 - Contract version 0.15.0: sealed packages follow a product's corrected package size (D18). New movement kind `set_size`; `followCatalog` handles the catalog's events; the storage port gains `getLastHandled` and `putLastHandled`, the catalog port `listEvents`; new table `stock_subscription`.

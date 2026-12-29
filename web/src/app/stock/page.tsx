@@ -25,7 +25,7 @@ export default async function Page() {
   // The same IDs, in the same order, as the view asks for, so the browser finds this answer waiting.
   const productIds = [...new Set(packages.map((row) => row.product_id))].sort();
   await Promise.all([
-    quietly(queryClient.query(api.stock.expiryList.queryOptions({ input: { within_days: 7 } }))),
+    quietly(queryClient.query(api.stock.expiryList.queryOptions({ input: {} }))),
     quietly(queryClient.query(api.catalog.listFoods.queryOptions())),
     quietly(queryClient.query(api.catalog.listMemberships.queryOptions())),
     productIds.length === 0 ? Promise.resolve() : quietly(queryClient.query(api.catalog.getFoods.queryOptions({ input: { ids: productIds } }))),

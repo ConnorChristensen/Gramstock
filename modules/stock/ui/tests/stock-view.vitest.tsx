@@ -38,7 +38,7 @@ interface Pack {
 
 /** An in-memory stand-in for the host: the calls the view makes, and the changes its buttons ask for. */
 function fakeHost(packs: Pack[], options: { grouped?: boolean; refuse?: string; statuses?: Record<string, string>; order?: "dmy" | "mdy"; names?: string } = {}) {
-  const settings: { reminder_time: null; printed_date_order: "dmy" | "mdy"; updated_at: string | null } = { reminder_time: null, printed_date_order: options.order ?? "dmy", updated_at: null };
+  const settings: { reminder_time: null; printed_date_order: "dmy" | "mdy"; expiring_soon_days: number; updated_at: string | null } = { reminder_time: null, printed_date_order: options.order ?? "dmy", expiring_soon_days: 7, updated_at: null };
   const calls: { path: string; input: unknown }[] = [];
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
@@ -70,6 +70,9 @@ function fakeHost(packs: Pack[], options: { grouped?: boolean; refuse?: string; 
           if ("printed_date_order" in body && (body.printed_date_order === "dmy" || body.printed_date_order === "mdy")) {
             settings.printed_date_order = body.printed_date_order;
             settings.updated_at = "2026-12-21T10:00:00.000Z";
+          }
+          if ("expiring_soon_days" in body && typeof body.expiring_soon_days === "number") {
+            settings.expiring_soon_days = body.expiring_soon_days;
           }
           return Promise.resolve({ ...settings });
         }
@@ -526,13 +529,37 @@ test("C6: the settings page shows the household's date order and saves the other
   );
   const dmy = await screen.findByRole("radio", { name: /Day, month, year/ });
   expect(dmy).toHaveProperty("checked", true);
-  const save = screen.getByRole("button", { name: "Save" });
+  const save = within(dmy.closest("form") ?? document.body).getByRole("button", { name: "Save" });
   expect(save.hasAttribute("disabled")).toBe(true);
   await userEvent.click(screen.getByRole("radio", { name: /Month, day, year/ }));
   await userEvent.click(save);
   expect(await screen.findByText("Saved.")).toBeTruthy();
   expect(calls.find((call) => call.path === "updateHouseholdSettings")?.input).toMatchObject({ printed_date_order: "mdy", expected_updated_at: null });
   expect(await screen.findByRole("radio", { name: /Month, day, year/ })).toHaveProperty("checked", true);
+});
+
+test("D14: the settings page saves when expiring soon starts, and refuses what isn't a number of days", async () => {
+  const { api, calls } = fakeHost(packs());
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <StockApiProvider api={api}>
+        <SettingsView locale="en" />
+      </StockApiProvider>
+    </QueryClientProvider>,
+  );
+  const box = await screen.findByRole("textbox", { name: "Expiring soon starts" });
+  expect(box).toHaveProperty("value", "7");
+  const save = within(box.closest("form") ?? document.body).getByRole("button", { name: "Save" });
+  await userEvent.clear(box);
+  await userEvent.type(box, "400");
+  expect(screen.getByText("Type a whole number of days, from 0 to 365.")).toBeTruthy();
+  expect(save.hasAttribute("disabled")).toBe(true);
+  await userEvent.clear(box);
+  await userEvent.type(box, "1");
+  expect(screen.getByText("day before")).toBeTruthy();
+  await userEvent.click(save);
+  expect(await screen.findByText("Saved.")).toBeTruthy();
+  expect(calls.find((call) => call.path === "updateHouseholdSettings")?.input).toMatchObject({ expiring_soon_days: 1, printed_date_order: "dmy", expected_updated_at: null });
 });
 
 test("one food's stock shows alone: a product's packages with their actions, a category's products with a way back", async () => {

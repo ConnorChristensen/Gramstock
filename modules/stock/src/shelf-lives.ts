@@ -1,5 +1,6 @@
 // The household's shelf lives and what each product picks (C2, C2b). No two named ones share a name or values, checked in the
 // transaction that writes them. A product's own values are a shelf life without a name that goes when the product picks another.
+import { DEFAULT_EXPIRING_SOON_DAYS } from "@gramstock/stock-contract/records";
 import { CreateShelfLifeInput, DeleteShelfLifeInput, FoodIdInput, MostPickedShelfLifeInput, SetFoodShelfLifeInput, UpdateShelfLifeInput } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
@@ -98,7 +99,7 @@ async function leftovers(tx: StockTransaction, locale: string, stamp: Timestamp)
   }
   await tx.putHouseholdSettings(
     settings === null
-      ? { reminder_time: null, printed_date_order: "dmy", leftovers_shelf_life_id: row.id, created_at: stamp, updated_at: stamp }
+      ? { reminder_time: null, printed_date_order: "dmy", expiring_soon_days: DEFAULT_EXPIRING_SOON_DAYS, leftovers_shelf_life_id: row.id, created_at: stamp, updated_at: stamp }
       : { ...settings, leftovers_shelf_life_id: row.id },
   );
   return row.id;

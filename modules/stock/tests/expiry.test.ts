@@ -114,3 +114,14 @@ test("the window is 0 to 365 whole days, and reading needs stock:read", async ()
   const noStock = { ...fixture.home, permissions: ["catalog:read"] } as const;
   expect(await refusal(() => fixture.stock.expiryList(noStock, { within_days: 3 }))).toEqual({ code: "permission_denied", permission: "stock:read" });
 });
+
+test("D14: without a number of days, the list looks as far ahead as the household set, 7 until then", async () => {
+  const fixture = newFixture();
+  const milk = await makeProduct(fixture, "Test Milk");
+  const week = await stocked(fixture, milk, "2026-03-08");
+  await stocked(fixture, milk, "2026-03-09");
+  const listed = async () => (await fixture.stock.expiryList(fixture.home, {})).items.map((item) => item.package.id);
+  expect(await listed()).toEqual([week]);
+  await fixture.stock.updateHouseholdSettings(fixture.home, { expected_updated_at: null, printed_date_order: "dmy", expiring_soon_days: 0 });
+  expect(await listed()).toEqual([]);
+});

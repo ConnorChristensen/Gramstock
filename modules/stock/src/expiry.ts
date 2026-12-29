@@ -7,6 +7,7 @@
 import { ExpiryListInput } from "@gramstock/stock-contract/inputs";
 import type { ExpiryItem, ExpiryStatus } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
+import { DEFAULT_EXPIRING_SOON_DAYS } from "@gramstock/stock-contract/records";
 import type { DateType, PackageRecord } from "@gramstock/stock-contract/records";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
 import { daysBetween } from "@gramstock/shared/dates";
@@ -39,6 +40,8 @@ export function expiryOperations({ storage, now }: ExpiryDeps): ExpiryOperations
       const input = parseInput(ExpiryListInput, raw);
       const today = todayFor(context, now());
 
+      const withinDays = input.within_days ?? (await storage.transaction((tx) => tx.getHouseholdSettings()))?.expiring_soon_days ?? DEFAULT_EXPIRING_SOON_DAYS;
+
       const rows = (await storage.transaction((tx) => tx.listPackages({ productIds: null, liveOnly: true }))).filter(
         (row) => isInStock(row) && row.date !== null,
       );
@@ -57,7 +60,7 @@ export function expiryOperations({ storage, now }: ExpiryDeps): ExpiryOperations
           continue;
         }
         const daysLeft = daysBetween(today, row.date);
-        const status = statusOf(dateType, daysLeft, input.within_days);
+        const status = statusOf(dateType, daysLeft, withinDays);
         if (status !== null) {
           listed.push({ row, item: { package: row, status, date_type: dateType, days_left: daysLeft } });
         }

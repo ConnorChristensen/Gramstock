@@ -8,7 +8,7 @@ import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { CookId, FoodId, MovementId, PackageId, ShelfLifeId, UnknownScanId } from "@gramstock/shared/ids";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { DateOrder } from "@gramstock/shared/printed-date";
-import {
+import { ExpiringSoonDays,
   DateOrigin,
   DateType,
   PackageAmount,
@@ -109,6 +109,8 @@ export const HouseholdSettingsView = z.object({
   reminder_time: ReminderTime.nullable(),
   /** C6: the order a full printed date is typed in; `dmy` until the household changes it. */
   printed_date_order: DateOrder,
+  /** D14: 7 until the household changes it. */
+  expiring_soon_days: ExpiringSoonDays,
   updated_at: Timestamp.nullable(),
 });
 export type HouseholdSettingsView = z.infer<typeof HouseholdSettingsView>;
@@ -118,6 +120,7 @@ export const UpdateHouseholdSettingsInput = z.object({
   expected_updated_at: Timestamp.nullable(),
   reminder_time: ReminderTime.nullable().default(null),
   printed_date_order: DateOrder,
+  expiring_soon_days: ExpiringSoonDays,
 });
 export type UpdateHouseholdSettingsInput = z.input<typeof UpdateHouseholdSettingsInput>;
 
@@ -299,7 +302,8 @@ export const ExpiryItem = z.object({
 });
 export type ExpiryItem = z.infer<typeof ExpiryItem>;
 
-export const ExpiryListInput = z.object({ within_days: z.int().min(0).max(365) });
+/** Without `within_days`, the household's own number (D14). */
+export const ExpiryListInput = z.object({ within_days: ExpiringSoonDays.optional() });
 export type ExpiryListInput = z.input<typeof ExpiryListInput>;
 
 /** D14: live, non-empty packages whose date has passed or comes within `within_days`, oldest date first. Packages with no date never appear. */

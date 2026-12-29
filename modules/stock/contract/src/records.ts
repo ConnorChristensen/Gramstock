@@ -168,12 +168,20 @@ export const FoodShelfLifeRecord = z.object({
 });
 export type FoodShelfLifeRecord = z.infer<typeof FoodShelfLifeRecord>;
 
+/** D14: how many days before its date a package is expiring soon. */
+export const ExpiringSoonDays = z.int().min(0).max(365);
+export type ExpiringSoonDays = z.infer<typeof ExpiringSoonDays>;
+
+/** What a household that never changed it has (D14). */
+export const DEFAULT_EXPIRING_SOON_DAYS = 7;
+
 /** stock_household_settings (C4). A household with no row has the defaults. */
 export const HouseholdSettingsRecord = z.object({
   /** D14: the local time of the daily expiry reminder; null for none. */
   reminder_time: ReminderTime.nullable(),
   /** C6: the order a full printed date is typed in. */
   printed_date_order: DateOrder,
+  expiring_soon_days: ExpiringSoonDays,
   /** E5a: the shelf life a new dish gets; null until the first one, and again once that shelf life is deleted. */
   leftovers_shelf_life_id: ShelfLifeId.nullable(),
   created_at: Timestamp,

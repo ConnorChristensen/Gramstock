@@ -14,7 +14,7 @@ import { buildItems, type Product, type Status, type Tree } from "./stock-model.
 export function useStockData() {
   const api = useStockApi();
   const packages = useQuery(api.stock.listPackages.queryOptions({ input: {} }));
-  const expiry = useQuery(api.stock.expiryList.queryOptions({ input: { within_days: 7 } }));
+  const expiry = useQuery(api.stock.expiryList.queryOptions({ input: {} }));
   // One call for every product's details, however many there are: it answers for archived ones too.
   const productIds = useMemo(() => [...new Set((packages.data ?? []).map((row) => row.product_id))].sort(), [packages.data]);
   const foods = useQuery(api.catalog.getFoods.queryOptions({ input: { ids: productIds }, enabled: productIds.length > 0 }));

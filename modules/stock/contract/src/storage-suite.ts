@@ -259,10 +259,10 @@ export function storageTests(create: () => StockStorage): StorageTest[] {
 
   add("household settings are put and replaced, as one row", async (storage) => {
     check((await storage.transaction((tx) => tx.getHouseholdSettings())) === null, "settings before any put");
-    const row: HouseholdSettingsRecord = { reminder_time: null, printed_date_order: "dmy", leftovers_shelf_life_id: null, created_at: T1, updated_at: T1 };
+    const row: HouseholdSettingsRecord = { reminder_time: null, printed_date_order: "dmy", expiring_soon_days: 7, leftovers_shelf_life_id: null, created_at: T1, updated_at: T1 };
     await storage.transaction((tx) => tx.putHouseholdSettings(row));
     expectData(await storage.transaction((tx) => tx.getHouseholdSettings()), row, "settings after put");
-    const changed: HouseholdSettingsRecord = { ...row, reminder_time: "08:00", printed_date_order: "mdy", leftovers_shelf_life_id: newId(ShelfLifeId), updated_at: T2 };
+    const changed: HouseholdSettingsRecord = { ...row, reminder_time: "08:00", printed_date_order: "mdy", expiring_soon_days: 0, leftovers_shelf_life_id: newId(ShelfLifeId), updated_at: T2 };
     await storage.transaction((tx) => tx.putHouseholdSettings(changed));
     expectData(await storage.transaction((tx) => tx.getHouseholdSettings()), changed, "settings after replacing");
   });

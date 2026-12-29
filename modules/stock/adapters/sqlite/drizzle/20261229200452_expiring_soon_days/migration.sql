@@ -1,0 +1,1 @@
+ALTER TABLE `stock_household_settings` ADD `expiring_soon_days` integer DEFAULT 7 NOT NULL;

@@ -49,7 +49,7 @@ import { ShelfLifeRecord } from "./records.ts";
 import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire, StockOnWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.17.0";
+export const STOCK_CONTRACT_VERSION = "0.18.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -150,7 +150,7 @@ export const stockContract = {
     .input(FoodIdInput)
     .output(ShelfLifeView),
 
-  householdSettings: procedure.route({ method: "GET", path: "/settings", tags, summary: "The household's reminder time and printed date order (C6, D14)." }).output(HouseholdSettingsView),
+  householdSettings: procedure.route({ method: "GET", path: "/settings", tags, summary: "The household's reminder time, printed date order and when expiring soon starts (C6, D14)." }).output(HouseholdSettingsView),
   updateHouseholdSettings: procedure
     .route({ method: "PUT", path: "/settings", tags, summary: "Change them, checked with expected_updated_at. Repeat-safe." })
     .input(UpdateHouseholdSettingsInput)

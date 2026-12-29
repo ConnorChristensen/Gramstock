@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock stock",
-    "version": "0.17.0"
+    "version": "0.18.0"
   },
   "servers": [
     {
@@ -5492,7 +5492,7 @@
     "/settings": {
       "get": {
         "operationId": "householdSettings",
-        "summary": "The household's reminder time and printed date order (C6, D14).",
+        "summary": "The household's reminder time, printed date order and when expiring soon starts (C6, D14).",
         "tags": [
           "stock"
         ],
@@ -5522,6 +5522,11 @@
                       ],
                       "type": "string"
                     },
+                    "expiring_soon_days": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 365
+                    },
                     "updated_at": {
                       "anyOf": [
                         {
@@ -5537,6 +5542,7 @@
                   "required": [
                     "reminder_time",
                     "printed_date_order",
+                    "expiring_soon_days",
                     "updated_at"
                   ]
                 }
@@ -5902,11 +5908,17 @@
                       "mdy"
                     ],
                     "type": "string"
+                  },
+                  "expiring_soon_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 365
                   }
                 },
                 "required": [
                   "expected_updated_at",
-                  "printed_date_order"
+                  "printed_date_order",
+                  "expiring_soon_days"
                 ]
               }
             }
@@ -5938,6 +5950,11 @@
                       ],
                       "type": "string"
                     },
+                    "expiring_soon_days": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 365
+                    },
                     "updated_at": {
                       "anyOf": [
                         {
@@ -5953,6 +5970,7 @@
                   "required": [
                     "reminder_time",
                     "printed_date_order",
+                    "expiring_soon_days",
                     "updated_at"
                   ]
                 }
@@ -13445,7 +13463,6 @@
           {
             "name": "within_days",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "integer",
               "minimum": 0,
