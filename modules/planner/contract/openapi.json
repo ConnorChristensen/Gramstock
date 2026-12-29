@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock planner",
-    "version": "0.15.0"
+    "version": "0.16.0"
   },
   "servers": [
     {
@@ -6510,8 +6510,21 @@
                     "not_saved": {
                       "type": "array",
                       "items": {
-                        "type": "string",
-                        "format": "date"
+                        "type": "object",
+                        "properties": {
+                          "person_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          }
+                        },
+                        "required": [
+                          "person_id",
+                          "date"
+                        ]
                       }
                     },
                     "days": {

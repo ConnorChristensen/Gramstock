@@ -439,7 +439,10 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
       const ids = view.named;
       const { byFood } = await labelsOf(context, [], ids);
       return { ...view.week, end, foods: ids.flatMap((food_id) => {
-        const label = byFood.get(food_id);
+        const found = byFood.get(food_id);
+        // F10: a food the saved days name is shown by what it was called then.
+        const saved = view.savedNames.get(food_id);
+        const label = found === undefined || saved === undefined ? found : { ...found, name: saved };
         return label === undefined ? [] : [{ food_id, label }];
       }) };
     },

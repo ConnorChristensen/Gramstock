@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { TotalsInput } from "@gramstock/nutrition-contract/inputs";
 import type { NutritionForPlanner } from "@gramstock/planner-contract/ports";
-import type { PersonId } from "@gramstock/shared/ids";
-import { newId, CookId } from "@gramstock/shared/ids";
+import { newId, CookId, PersonId } from "@gramstock/shared/ids";
 import { add, contextFor, day, newFixture, portion, refusal } from "./support.ts";
 
 /** Nutrition as the planner sees it: who has it on, and what it was asked to add up. */
@@ -13,7 +12,9 @@ function fakeNutrition(tracking: PersonId[]) {
     listTracking: () => Promise.resolve({ person_ids: tracking }),
     totals: (_context, input) => {
       asked.push(input);
-      return Promise.resolve({ reader: { energy_unit: "kcal", on_target_percent: 10, close_percent: 20 }, days: [], weeks: [], not_saved: [], names: [] });
+      // Nothing is saved of any day gone by.
+      const not_saved = (input.past ?? []).map((date) => ({ person_id: PersonId.parse(tracking[0]), date: day(date) }));
+      return Promise.resolve({ reader: { energy_unit: "kcal", on_target_percent: 10, close_percent: 20 }, days: [], weeks: [], not_saved, names: [] });
     },
   };
   return { port, asked };
@@ -36,7 +37,8 @@ describe("the week's nutrition (F6)", () => {
     const snack = await add(fixture, "2026-03-05", 3, { kind: "food", food_id: bar }, [portion(me, 40)]);
 
     const view = await planner.getWeekNutrition(home, {});
-    expect(view.not_saved).toEqual([day("2026-03-02"), day("2026-03-03")]);
+    expect(asked[0]?.past).toEqual(["2026-03-02", "2026-03-03"]);
+    expect(view.not_saved).toEqual([{ person_id: me, date: day("2026-03-02") }, { person_id: me, date: day("2026-03-03") }]);
     const cook = { kind: "recipe" as const, recipe_id: recipe };
     expect(asked[0]?.days.map((each) => [each.person_id, each.date, each.meals.length])).toEqual([[me, "2026-03-05", 2], [me, "2026-03-06", 1]]);
     const sent = asked[0]?.days.flatMap((each) => each.meals) ?? [];

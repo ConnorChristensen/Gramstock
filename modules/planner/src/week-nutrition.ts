@@ -1,5 +1,5 @@
 // F6: what the week's meals are for nutrition to add up. The plan says who eats what and how much; nutrition works out
-// the figures. Days gone by aren't worked out: their nutrition is what was saved when they ended (F10).
+// the figures. Days gone by are only named: their nutrition is what nutrition saved when they ended (F10).
 import type { TotalsInput } from "@gramstock/nutrition-contract/inputs";
 import type { Totals } from "@gramstock/nutrition-contract/inputs";
 import type { Mark, NutrientValue } from "@gramstock/nutrition-contract/values";
@@ -45,7 +45,7 @@ function namedIn(totals: Totals): FoodId[] {
   return [...new Set(named)];
 }
 
-export async function weekNutrition(context: RequestContext, week: Week): Promise<{ week: Omit<WeekNutritionView, "end" | "foods">; named: FoodId[] }> {
+export async function weekNutrition(context: RequestContext, week: Week): Promise<{ week: Omit<WeekNutritionView, "end" | "foods">; named: FoodId[]; savedNames: ReadonlyMap<FoodId, string> }> {
   const { nutrition, plan, start, today, removed, tracking } = week;
   const dates = Array.from({ length: 7 }, (_, index) => addDays(start, index));
   const entries = [...plan.entries.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -64,9 +64,10 @@ export async function weekNutrition(context: RequestContext, week: Week): Promis
         return meals.length === 0 && skipped.skipped_meals === 0 ? [] : [{ person_id, date, meals, ...skipped }];
       }),
   );
-  const totals = await nutrition.totals(context, { days });
+  const totals = await nutrition.totals(context, { days, past: dates.filter((date) => date < today) });
   return {
-    week: { start, reader: totals.reader, person_ids: [...tracking], not_saved: dates.filter((date) => date < today), days: totals.days, weeks: totals.weeks },
+    week: { start, reader: totals.reader, person_ids: [...tracking], not_saved: totals.not_saved, days: totals.days, weeks: totals.weeks },
     named: namedIn(totals),
+    savedNames: new Map(totals.names.map((row) => [row.food_id, row.name])),
   };
 }

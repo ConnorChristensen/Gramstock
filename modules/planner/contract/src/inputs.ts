@@ -250,9 +250,9 @@ export const WeekNutritionView = z.object({
   reader: Totals.shape.reader,
   /** Who has nutrition on (A4). */
   person_ids: z.array(PersonId),
-  /** Days gone by whose nutrition isn't saved: nothing is worked out for them (F10). */
-  not_saved: z.array(LocalDate),
-  /** From today on, each person's days that have a meal for them. */
+  /** Days gone by with nothing saved for a person: nothing is worked out for them (F10). */
+  not_saved: z.array(z.object({ person_id: PersonId, date: LocalDate })),
+  /** Each person's days that have a meal for them: from today on as they come to now, those gone by as they were saved. */
   days: z.array(DayTotals),
   /** The week of each person with such a day. */
   weeks: z.array(WeekTotals),

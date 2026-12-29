@@ -441,7 +441,11 @@ const NUTRITION = {
   end: "2026-03-08",
   reader: { energy_unit: "kcal", on_target_percent: 10, close_percent: 20 },
   person_ids: [ALEX, SAM],
-  not_saved: ["2026-03-02", "2026-03-03"],
+  not_saved: [
+    { person_id: ALEX, date: "2026-03-02" },
+    { person_id: SAM, date: "2026-03-02" },
+    { person_id: SAM, date: "2026-03-03" },
+  ],
   days: [{ person_id: ALEX, date: "2026-03-04", values, marks: { energy_kcal: on, protein: { status: "close", side: "under", could_be: "close" }, fat: lacking }, accuracy, causes: [] }],
   weeks: [
     {
@@ -474,6 +478,8 @@ test("a day has each person's marks and no numbers, and the week opens its break
   expect(within(day).getByText("Data missing: Test Pesto")).toBeDefined();
   expect(`${day.textContent}${marks.join()}`).not.toMatch(/\d/u);
   expect(within(within(row).getByRole("group", { name: /Monday/u })).getByText("No saved nutrition for this day")).toBeDefined();
+  // Where only some have nothing saved, it says who.
+  expect(within(within(row).getByRole("group", { name: /Tuesday/u })).getByText("Test Sam").parentElement?.textContent).toBe("Test SamNo saved nutrition for this day");
   // One line for a desktop and one for a phone; only one is ever shown.
   expect(screen.getAllByRole("link", { name: "Change" }).length).toBeGreaterThan(0);
 
