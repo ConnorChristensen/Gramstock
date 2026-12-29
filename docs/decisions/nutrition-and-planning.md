@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-29: USDA search uses a local database of Foundation Foods
+- **Decision:** the food form searches a copy of USDA FoodData Central's Foundation Foods, downloaded by a script into a SQLite database of its own. The adapter is a source behind a small interface, served by the host; no module knows about it. The script reads USDA's JSON download and is written against it, not ported.
+- **Alternatives:** call USDA's API; commit the data as a file in the source; put it in a module's tables; take SR Legacy too.
+- **Why:** a local copy needs no API key, has no rate limit, sends nothing about the household anywhere and works offline. A database of its own can be rebuilt or deleted without touching the household's data, and the search can be changed or moved into the app once it has proved useful. Foundation Foods are USDA's newer, maintained set; SR Legacy was last released in April 2018 (checked 2026-12-29).
+- **Given up:** a few hundred foods, many without energy or carbohydrate, where SR Legacy has thousands. A new install runs one command before the search works, and a newer release is taken by changing the script.
+- **Affects:** B4; [sources/usda-fdc](../../sources/usda-fdc/README.md). Supersedes, for USDA, that its foods are a file of the source ([below](#2026-12-26-nutritions-built-in-data-is-files-in-the-module)) and that openplate's build script is ported ([licensing](licensing-and-reuse.md#2026-12-20-build-from-scratch-on-libraries-port-grocys-stock-rules-and-openplates-usda-build)).
+
 ## 2026-12-29: Choices made while building corrections, not yet confirmed
 - **Decision:**
   - A meal from a template can't be added to a past day.
@@ -201,7 +208,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** I3, `nutrition_food_group_tag`.
 
 ## 2026-12-26: Nutrition's built-in data is files in the module
-- **Decision:** nutrients, the guideline, food groups and match rules are versioned files in the nutrition module, checked when they are loaded, not database tables. USDA's foods are a file of the `usda-fdc` source.
+- **Decision:** nutrients, the guideline, food groups and match rules are versioned files in the nutrition module, checked when they are loaded, not database tables.
 - **Alternatives:** tables filled by migrations; a shared `data/` folder that the module may not import.
 - **Why:** nobody edits them in use, and a module's folder is complete on its own ([ERD section 10](../erd.md#rules-that-keep-modules-separable)).
 - **Given up:** correcting a rule takes a release.

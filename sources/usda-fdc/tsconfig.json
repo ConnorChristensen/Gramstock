@@ -1,0 +1,6 @@
+// Compiler settings for the USDA adapter's src: no Bun or Node types, so it also runs on Node.js. The database is passed in.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": [] },
+  "include": ["src"]
+}

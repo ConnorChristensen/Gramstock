@@ -582,6 +582,14 @@
         "zod": "4.6.7",
       },
     },
+    "sources/usda-fdc": {
+      "name": "@gramstock/usda-fdc",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/shared": "workspace:*",
+        "zod": "4.6.7",
+      },
+    },
     "ui": {
       "name": "@gramstock/ui",
       "version": "0.0.0",
@@ -801,6 +809,8 @@
     "@gramstock/stock-ui": ["@gramstock/stock-ui@workspace:modules/stock/ui"],
 
     "@gramstock/ui": ["@gramstock/ui@workspace:ui"],
+
+    "@gramstock/usda-fdc": ["@gramstock/usda-fdc@workspace:sources/usda-fdc"],
 
     "@gramstock/web": ["@gramstock/web@workspace:web"],
 
