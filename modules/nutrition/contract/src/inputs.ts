@@ -257,8 +257,16 @@ export const CookNutrition = z.object({
 });
 export type CookNutrition = z.infer<typeof CookNutrition>;
 
-/** `finished_weight_g` is the recipe's finished weight as the cook leaves it (E2); null while the cook doesn't set one. */
-export const PrepareCookInput = z.object({ recipe_id: RecipeId, finished_weight_g: z.number().positive().nullable().default(null) });
+/**
+ * `finished_weight_g` is the recipe's finished weight as the cook leaves it (E2); null while the cook doesn't set one.
+ * `used` is what went into this batch and how much it made (F8), which its values then come from; null for a cook of
+ * the recipe's own amounts.
+ */
+export const PrepareCookInput = z.object({
+  recipe_id: RecipeId,
+  finished_weight_g: z.number().positive().nullable().default(null),
+  used: z.object({ lines: z.array(z.object({ food_id: FoodId, amount: z.number().positive() })).max(500), made_g: z.number().positive() }).nullable().default(null),
+});
 export type PrepareCookInput = z.input<typeof PrepareCookInput>;
 
 export const SaveCookInput = z.object({ cook_id: CookId, nutrition: CookNutrition });

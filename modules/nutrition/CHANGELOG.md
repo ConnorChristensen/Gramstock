@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.16.0: `prepareCook` takes what was `used` and how much it made, and a batch's values come from that; the recipe's don't change (E4, F8).
 - Contract version 0.15.0, breaking: fruit and vegetables are the foods in the household's two special categories (I3, B20). `getFoodGroup`, `setFoodGroup`, `clearFoodGroup` and `nutrition.food_group.changed` are gone, as are `guessed` on flags and cooked values and `unconfirmed` on `listGaps`. The catalog port no longer needs `ancestors`, `inheritanceChoices` or `externalRefs`. Migrations drop the answers.
 - Contract version 0.14.0, breaking: correcting a past day (F10a). `correctSnapshot` takes the meals added or changed, each with what it serves, those removed and whose skips changed; an added meal is valued then and kept as `added_later`. Portions carry `plate_weighed`, and a week of `totals` has `plates_weighed` (F11). Storage gains `deleteSnapshotDish`, and the SQLite adapter a migration.
 - A food's value carries `per_measure`, what it is per 100 of when that isn't the food's measure, and is converted on each read (B3, B8a). New column, with a migration.

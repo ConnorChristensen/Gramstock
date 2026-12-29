@@ -44,15 +44,16 @@ export function cookOperations(deps: CookDependencies): Pick<Nutrition, "prepare
 
     async prepareCook(context, raw): Promise<CookNutrition> {
       requirePermission(context, "nutrition:read");
-      const { recipe_id, finished_weight_g } = parseInput(PrepareCookInput, raw);
+      const { recipe_id, finished_weight_g, used } = parseInput(PrepareCookInput, raw);
       if (recipes === null) {
         return fail({ code: "recipe_not_found", recipe_id });
       }
       const view = await viaRecipes(() => recipes.getRecipe(context, { id: recipe_id }));
-      const lines = linesOf(view);
+      const lines = used?.lines ?? linesOf(view);
       // The weight the cook is about to save replaces the estimate.
       const measured = finished_weight_g !== null && view.finished.estimated;
-      const finished = measured ? finished_weight_g : view.finished.weight_g === null ? null : toNumber(view.finished.weight_g);
+      // What was used is all in what was made, so its values are over that weight.
+      const finished = used?.made_g ?? (measured ? finished_weight_g : view.finished.weight_g === null ? null : toNumber(view.finished.weight_g));
       let figures = nothingKnown(view.recipe.output_food_id);
       if (lines.length > 0 && finished !== null) {
         const tree = openTree(deps, context);

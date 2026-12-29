@@ -57,6 +57,26 @@ test("E2: the finished weight the cook sets replaces the estimate", async () => 
   expect(week?.estimated).toEqual([]);
 });
 
+test("E4: a batch's values come from what was used, over what was made, and the recipe keeps its own", async () => {
+  const { fixture, id } = await kitchen();
+  const pork = fixture.world.food("Test Pork");
+  await values(fixture, pork, { energy_kcal: 200 });
+  const cook = newId(CookId);
+  // 500 g of pork in place of the beans, cooked down to 250 g.
+  const nutrition = await fixture.nutrition.prepareCook(fixture.home, { recipe_id: id, used: { lines: [{ food_id: pork, amount: 500 }], made_g: 250 } });
+  await fixture.nutrition.saveCook(fixture.home, { cook_id: cook, nutrition });
+  expect((await eaten(fixture, cook, id)).day?.values.energy_kcal).toEqual({ status: "known", range: { min: 400, avg: 400, max: 400 } });
+  expect((await eaten(fixture, newId(CookId), id)).day?.values.energy_kcal).toEqual({ status: "known", range: { min: 100, avg: 100, max: 100 } });
+});
+
+test("E6: a batch nothing was said to go into has no figures, not zeros", async () => {
+  const { fixture, id } = await kitchen();
+  const nutrition = await fixture.nutrition.prepareCook(fixture.home, { recipe_id: id, used: { lines: [], made_g: 250 } });
+  const cook = newId(CookId);
+  await fixture.nutrition.saveCook(fixture.home, { cook_id: cook, nutrition });
+  expect((await eaten(fixture, cook, id)).day?.values.energy_kcal.status).toBe("unknown");
+});
+
 test("D12: what is known in part stays so, and a generic ingredient keeps its range and its cause", async () => {
   const fixture = newFixture();
   await turnOn(fixture);

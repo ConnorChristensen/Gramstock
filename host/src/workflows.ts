@@ -481,7 +481,8 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
           const takes = await recipes.checkCook(context, request);
           const settled = await checkMeal(context, request);
           // E4: saved with the run, so that a retry keeps what was so before stock changed.
-          const nutrition = await figures?.prepareCook(context, { recipe_id: request.recipe_id, finished_weight_g: request.save_finished_weight ? request.made_g : null });
+          const used = request.used === null ? null : { lines: request.used.map(({ food_id, amount }) => ({ food_id, amount })), made_g: request.made_g };
+          const nutrition = await figures?.prepareCook(context, { recipe_id: request.recipe_id, finished_weight_g: request.save_finished_weight ? request.made_g : null, used });
           run = await start("cook", request.id, CookRunInput.parse({ context, request, cooked_at: timestampFromMillis(now()), settled, nutrition, takes }));
         } else if (!isSame(run, request)) {
           throw new RecipesFailure({ code: "id_in_use", id: request.id });
