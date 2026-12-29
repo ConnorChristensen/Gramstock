@@ -107,7 +107,7 @@ Adding a template (E12) to a meal fills each part with its allowed foods that ar
 **M** · For: [Organiser], [Member], [Nutrition tracker]
 
 **Log a meal**, in the navigation and on Home, records something that was cooked or put together: one save cooks it (F8) and puts it on today's plan. It asks:
-- **what it was:** a recipe, a template (F14) or any name. A recipe or template fills in its foods; for anything else the foods are added one by one;
+- **what it was:** a recipe, a template (F14) or any name. A recipe or template fills in its foods; for anything else the foods are added one by one, the amount made starts as their sum, and someone has to have eaten some. Such a meal is a recipe to nobody: it isn't listed or offered anywhere, and goes when the meal does;
 - **which meal:** a meal slot. When that recipe is already planned today, the planned meal is marked cooked instead of added again;
 - **what was used** (F8), how much was made, **who ate** how much (F3) and the leftovers.
 

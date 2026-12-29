@@ -26,7 +26,7 @@ One row per run of a multi-module workflow ([overview, section 12](../../erd.md#
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| kind | enum(cook, undo_cook, eat, undo_eat, add_bowl, remove_bowl, put_away, change_measure, purge_household, day_end_snapshot, correct_day) | |
+| kind | enum(cook, undo_cook, eat, undo_eat, add_bowl, remove_bowl, log_meal, put_away, change_measure, purge_household, day_end_snapshot, correct_day) | |
 | subject_id | text | the cook, household or date the run is about; unique with `kind` |
 | input | json | what was asked and by whom: all a retry after a restart has to go on ([decision](../../decisions/architecture.md#2026-12-24-a-workflow-run-keeps-what-was-asked)) |
 | steps_done | json | names of the steps finished |

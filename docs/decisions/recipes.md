@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-29: A meal logged by name has a recipe of its own
+- **Decision:** a meal that is neither a recipe nor from a template gets a recipe of its own, made of the foods that went in, as a meal from a template has (F14). It isn't listed, picked or counted as cookable, and is deleted when its meal is removed or its cooking undone. Its dish is named with the day. Someone has to have eaten some of it, and it needs the planner, as the meal is where it is found again. The date of its leftovers is typed.
+- **Alternatives:** a new kind of plan entry that holds foods itself; a recipe in the household's list, to be kept or deleted by hand.
+- **Why:** such a meal needs foods, nutrition worked out from them, leftovers, saved days and undo, all of which a recipe already has and a new kind of entry would repeat. A list filled with one-off meals would bury the recipes people cook again. A meal nobody ate would leave a recipe nothing shows.
+- **Given up:** the meal can't be cooked again by its name; a dish worth repeating is written down as a recipe. Food nobody ate can't be logged by name, only added to stock.
+- **Affects:** F8a, F15, `recipes_recipe.of_meal`.
+
 ## 2026-12-29: What was used decides a batch's nutrition
 - **Decision:** logging a cook says what was used, filled in from the recipe: amounts and products can be changed, a food swapped or left out, and others added. It asks which product only where more than one in stock fits a category ingredient; with one, it is filled in. What was used is what is taken from stock and what the nutrition of that batch and its leftovers is worked out from. The recipe and its figures never change.
 - **Alternatives:** never ask and let stock pick; let what was used change stock only, and keep the recipe's figures for the batch; save a swap back into the recipe.

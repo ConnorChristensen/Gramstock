@@ -55,6 +55,7 @@ erDiagram
 | original_ingredients, original_steps | text, null | E9a: the pasted text, never changed |
 | unconverted | bool | E9a: true while any ingredient of a pasted recipe lacks a food or an amount; such a recipe can't be cooked |
 | from_template_id | id → recipes_template, null | set on the recipe made for one meal from a template (F14); such a recipe isn't listed among the recipes |
+| of_meal | bool | F15: the recipe of a meal logged by name; not listed either |
 | archived_at | timestamp, null | |
 
 ### recipes_template
@@ -239,6 +240,11 @@ A meal from a template cooks a recipe of its own, a **bowl**: `from_template_id`
 - **Two names:** the recipe has the template's, which the plan shows; the dish has the date as well, in the language of whoever planned it. It is the one recipe whose dish isn't named after it.
 - **Made in two calls.** The first checks the bowl and works out the whole recipe, IDs included; the second writes it. The host saves the first one's answer, so a retry doesn't depend on a template or food that changed meanwhile.
 - `create_recipe`'s counterparts `update_recipe` and `archive_recipe` refuse a bowl: it changes only with its meal.
+
+## A meal logged by name (F15)
+It cooks a recipe of its own too ([decision](../../decisions/recipes.md#2026-12-29-a-meal-logged-by-name-has-a-recipe-of-its-own)), with `of_meal` set and no template. It is treated as a bowl everywhere: not listed, nothing made from it, refused by `update_recipe` and `archive_recipe`, and deleted with its meal.
+- **Its recipe** has one step, the names of the foods, and the amounts that went in. `no_cooking` is set. The recipe has the typed name and its dish the date as well.
+- **Before it exists** (`plan_meal`), recipes says what stock would take for those foods, and plans the leftovers of a dish without a shelf life, so their date is typed.
 
 ## Open questions
 1. **How an amount is stored as it was typed,** once units other than the food's own are offered ([decision](../../decisions/recipes.md#2026-12-24-an-ingredient-is-typed-in-its-foods-own-unit-for-now)). `spoon` and `spoon_count` can't hold "200 ml" of a food in grams; `entered_unit` and `entered_amount` would.
