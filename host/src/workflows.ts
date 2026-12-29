@@ -19,7 +19,7 @@ import { AddEntryInput, CorrectEntryInput, SettledPortion, SkipInput } from "@gr
 import type { PlannerModule } from "@gramstock/planner/planner";
 import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
-import { BowlRecipe, CookRequest } from "@gramstock/recipes-contract/inputs";
+import { BowlRecipe, CookRequest, CookTakes } from "@gramstock/recipes-contract/inputs";
 import type { CookCommand } from "@gramstock/recipes-contract/inputs";
 import type { RecipesModule } from "@gramstock/recipes/recipes";
 import { StockFailure } from "@gramstock/stock-contract/errors";
@@ -42,9 +42,9 @@ const MAX_BACKOFF_MS = 3_600_000;
 
 /**
  * `settled` are the meal's automatic portions (F3) and `nutrition` the batch's values (E4), both as they were before
- * stock changed. `nutrition` is left out without the module, and by runs saved before it was kept.
+ * stock changed. `nutrition` is left out without the module, and by runs saved before it was kept, as `takes` is.
  */
-const CookRunInput = z.object({ context: RequestContext, request: CookRequest, cooked_at: Timestamp, settled: z.array(SettledPortion).default([]), nutrition: CookNutrition.optional() });
+const CookRunInput = z.object({ context: RequestContext, request: CookRequest, cooked_at: Timestamp, settled: z.array(SettledPortion).default([]), nutrition: CookNutrition.optional(), takes: CookTakes.optional() });
 const UndoRunInput = z.object({ context: RequestContext });
 /** What stock is asked to take for a meal, worked out before the run is saved. */
 const EatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId, request: z.object({ without: z.array(PackageId), past_date_ok: z.array(PackageId) }), deductions: z.custom<ApplyDeductionsInput["deductions"]>(), shortfalls: z.custom<ApplyDeductionsInput["shortfalls"]>() });
@@ -163,8 +163,10 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
   }
 
   async function runCook(run: Run): Promise<void> {
-    const { context, request, cooked_at, settled, nutrition } = CookRunInput.parse(run.input);
-    const { id: cook_id, recipe_id, made_g, eaten_g, meal, leftovers, save_finished_weight, deductions, past_date_ok, shortfalls } = request;
+    const { context, request, cooked_at, settled, nutrition, takes } = CookRunInput.parse(run.input);
+    const { id: cook_id, recipe_id, made_g, eaten_g, meal, leftovers, save_finished_weight, past_date_ok } = request;
+    // A run saved before `takes` was kept says them in its request.
+    const { deductions, shortfalls } = takes ?? request;
     await finish(run, [
       ["deduct", async () => stock?.applyDeductions(context, { cook_id, deductions, past_date_ok, shortfalls })],
       ["record", () => recipes.recordCook(context, { id: cook_id, recipe_id, made_g, save_finished_weight, cooked_at })],
@@ -476,11 +478,11 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
         const request = CookRequest.parse(input);
         let run = await find("cook", request.id);
         if (run === undefined) {
-          await recipes.checkCook(context, request);
+          const takes = await recipes.checkCook(context, request);
           const settled = await checkMeal(context, request);
           // E4: saved with the run, so that a retry keeps what was so before stock changed.
           const nutrition = await figures?.prepareCook(context, { recipe_id: request.recipe_id, finished_weight_g: request.save_finished_weight ? request.made_g : null });
-          run = await start("cook", request.id, CookRunInput.parse({ context, request, cooked_at: timestampFromMillis(now()), settled, nutrition }));
+          run = await start("cook", request.id, CookRunInput.parse({ context, request, cooked_at: timestampFromMillis(now()), settled, nutrition, takes }));
         } else if (!isSame(run, request)) {
           throw new RecipesFailure({ code: "id_in_use", id: request.id });
         }

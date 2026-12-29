@@ -231,3 +231,24 @@ test("D11: what is short of a swapped optional ingredient is no shortfall", asyn
   const plan = await fixture.recipes.planCook(fixture.home, { id: dish.recipe.id, used: [{ for_food: cheese, food_id: herbs, amount: 40 }] });
   expect(plan.stock?.shortfalls).toEqual([]);
 });
+
+test("F8: a cook that says what was used has stock pick the packages, and too much is a shortfall", async () => {
+  const fixture = newFixture();
+  const beef = fixture.catalog.product("Test Beef");
+  const flour = fixture.catalog.product("Test Flour");
+  const held = fixture.stock.put(beef, 200);
+  const made = await make(fixture, "Test Chili", [[beef, 500]]);
+  const leftovers = { package_id: newId(PackageId), frozen: false, date: "2026-03-05", date_is_default: false };
+  const used = [
+    { for_food: beef, food_id: beef, amount: 300 },
+    { for_food: null, food_id: flour, amount: 10 },
+  ];
+
+  const takes = await fixture.recipes.checkCook(fixture.home, request(made.recipe.id, 500, { used, leftovers }));
+  expect(takes.deductions.map((each) => [each.package_id, each.amount])).toEqual([[held, 200]]);
+  expect(takes.shortfalls).toEqual([
+    { food_id: beef, amount: 100 },
+    { food_id: flour, amount: 10 },
+  ]);
+  expect(await refusal(() => fixture.recipes.checkCook(fixture.home, request(made.recipe.id, 500, { used, leftovers, shortfalls: [{ food_id: beef, amount: 1 }] })))).toEqual({ code: "invalid_input", field: "deductions", reason: "used_is_given" });
+});

@@ -17,7 +17,7 @@ import {
   ScaleRecipeInput,
   UpdateRecipeInput,
 } from "@gramstock/recipes-contract/inputs";
-import type { CreateRecipeCommand, LineStock, LoopLink, RecipeView, UpdateRecipeCommand } from "@gramstock/recipes-contract/inputs";
+import type { CookTakes, CreateRecipeCommand, LineStock, LoopLink, RecipeView, UpdateRecipeCommand } from "@gramstock/recipes-contract/inputs";
 import type { Recipes } from "@gramstock/recipes-contract/api";
 import type { CatalogForRecipes } from "@gramstock/recipes-contract/catalog-port";
 import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
@@ -27,11 +27,11 @@ import type { AvailableManyInput, AvailableView } from "@gramstock/stock-contrac
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import type { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
-import { AmountError, MAX_AMOUNT } from "@gramstock/shared/amounts/shared";
+import { AmountError, MAX_AMOUNT, toNumber } from "@gramstock/shared/amounts/shared";
 import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
-import type { CookId, FoodId, RecipeId } from "@gramstock/shared/ids";
+import type { CookId, FoodId, PackageId, RecipeId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { createSerializer } from "@gramstock/shared/serializer";
 import { foodsById, viaCatalog } from "./catalog-access.ts";
@@ -53,7 +53,7 @@ import { giveLeftovers, viaStock } from "./stock-access.ts";
 import { createTemplates, allowedIn, partsToFill, standingTemplates } from "./templates.ts";
 import { fail, nextVersion, parseInput, positiveAmount, positiveGrams, requirePermission } from "./support.ts";
 import { isUsable, usableLines } from "./usable.ts";
-import type { UsableRow } from "./usable.ts";
+import type { UsableLine, UsableRow } from "./usable.ts";
 import { finishedWeightOf, ingredientSum } from "./weight.ts";
 
 export interface RecipesOptions {
@@ -287,6 +287,29 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
   async function kitchenFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: UsableRow[], counting: Counting, also: readonly FoodId[] = []) {
     const others = (await standing()).filter((row) => row.recipe.id !== recipe.id && !isBowl(row.recipe));
     return kitchen(context, source, [...others, { recipe, rows: ingredients, ingredients }], counting, also);
+  }
+
+  /** What cooking these lines would take, the batch's `ingredients` being what the recipe's own dish is made of. */
+  async function stockPlanFor(context: RequestContext, source: StockForRecipes, recipe: RecipeRecord, ingredients: UsableRow[], lines: readonly UsableLine[], without: PackageId[]) {
+    const also = lines.map((line) => line.food_id);
+    const planned = async (dates: "in_date" | "any") => {
+      const around = await kitchenFor(context, source, recipe, ingredients, { dates, without }, also);
+      return cookStockPlan(context, source, around, recipe, lines, without, now());
+    };
+    // D7a: a dish past its date is made afresh if it can be; it is used only when the batch can't do without.
+    const fresh = await planned("in_date");
+    return reliesOnNothingOld(fresh) ? fresh : await planned("any");
+  }
+
+  /** The recipe's amounts for a batch of `target` grams, or its own. */
+  function batchOf(view: RecipeView, target: number | null): { target: Grams | null; ingredients: UsableRow[] } {
+    const ingredients = usableLines(view.recipe, view.ingredients);
+    if (target === null) {
+      return { target: null, ingredients };
+    }
+    const grams = positiveGrams(target, "target_g");
+    const finished = view.finished.weight_g;
+    return finished === null ? fail({ code: "no_finished_weight", recipe_id: view.recipe.id }) : { target: grams, ingredients: scaledTo(ingredients, grams, finished) };
   }
 
   /**
@@ -623,16 +646,9 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     async planCook(context, raw) {
       requirePermission(context, "recipes:read");
       const input = parseInput(PlanCookInput, raw);
-      const target = input.target_g === null ? null : positiveGrams(input.target_g, "target_g");
       const view = await readCookable(context, input.id);
       const finished = view.finished.weight_g;
-      let ingredients = usableLines(view.recipe, view.ingredients);
-      if (target !== null) {
-        if (finished === null) {
-          return fail({ code: "no_finished_weight", recipe_id: input.id });
-        }
-        ingredients = scaledTo(ingredients, target, finished);
-      }
+      const { target, ingredients } = batchOf(view, input.target_g);
       const rows = rowsOf(ingredients);
       const lines = input.used === null ? ingredients : usedLines(input.used, rows);
       const plan = { recipe_id: input.id, target_g: target ?? finished, finished: view.finished };
@@ -646,14 +662,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       const shown = rowViews(rows, await viewsOf(rows.map((row) => row.food_id)));
       const named = [...shown.flatMap((row) => [row.fill, ...row.choices].flatMap((line) => line?.food_id ?? [])), ...lines.map((line) => line.food_id)];
       const held = [...(await viewsOf(named)).values()].flatMap((found) => (found.status === "stocked" ? [{ food_id: found.food_id, amount: found.amount, packages: found.packages }] : []));
-      const takes = lines.map((line) => line.food_id);
-      const planned = async (dates: "in_date" | "any") => {
-        const around = await kitchenFor(context, stock, view.recipe, ingredients, { dates, without: input.without }, takes);
-        return cookStockPlan(context, stock, around, view.recipe, lines, input.without, now());
-      };
-      // D7a: a dish past its date is made afresh if it can be; it is used only when the batch can't do without.
-      const fresh = await planned("in_date");
-      return { ...plan, rows: shown, held, stock: reliesOnNothingOld(fresh) ? fresh : await planned("any") };
+      return { ...plan, rows: shown, held, stock: await stockPlanFor(context, stock, view.recipe, ingredients, lines, input.without) };
     },
 
     async checkCook(context, raw) {
@@ -673,19 +682,36 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           fail({ code: "finished_weight_known", recipe_id: input.recipe_id });
         }
       }
+      const said = { deductions: input.deductions, shortfalls: input.shortfalls };
+      if (input.used !== null && said.deductions.length + said.shortfalls.length > 0) {
+        fail({ code: "invalid_input", field: "deductions", reason: "used_is_given" });
+      }
+      // Read even without stock, so that a line that can't be read is refused either way.
+      const batch = batchOf(view, input.used === null ? null : input.target_g);
+      const lines = input.used === null ? null : usedLines(input.used, rowsOf(batch.ingredients));
       if (stock === undefined) {
-        if (input.leftovers !== null || input.deductions.length > 0 || input.shortfalls.length > 0) {
+        if (input.leftovers !== null || said.deductions.length > 0 || said.shortfalls.length > 0) {
           fail({ code: "invalid_input", field: "deductions", reason: "no_stock" });
         }
-        return;
+        return said;
       }
       const leftovers = await leftoverPlan(context, stock, view.recipe, now());
       const kept = left > 0 && !leftovers.not_stocked;
       if (kept !== (input.leftovers !== null)) {
         fail({ code: "leftovers_mismatch" });
       }
+      const takes = async (): Promise<CookTakes> => {
+        if (lines === null) {
+          return said;
+        }
+        const planned = await stockPlanFor(context, stock, view.recipe, batch.ingredients, lines, input.without);
+        return {
+          deductions: planned.packages.map((entry) => ({ package_id: entry.package.id, amount: toNumber(entry.amount), expected_updated_at: entry.package.updated_at })),
+          shortfalls: planned.shortfalls.map((short) => ({ food_id: short.food_id, amount: toNumber(short.amount) })),
+        };
+      };
       if (input.leftovers === null) {
-        return;
+        return takes();
       }
       // What stock would refuse when the leftovers are added, found before anything is taken out.
       const dish = view.recipe.output_food_id;
@@ -695,6 +721,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       if (leftovers.date_type !== "none" && input.leftovers.date === null) {
         fail({ code: "stock_refused", refusal: { code: "date_required", product_id: dish } });
       }
+      return takes();
     },
 
     async recordCook(context, raw) {

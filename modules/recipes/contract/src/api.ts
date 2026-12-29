@@ -10,6 +10,7 @@ import type {
   CheckStockInput,
   CookIdInput,
   CookPlan,
+  CookTakes,
   MealCheck,
   CookRequest,
   CreateBowlInput,
@@ -98,7 +99,7 @@ export interface Recipes {
   /** F8: what cooking a batch would take from stock, for the person to confirm. Changes nothing. Needs `stock:read` too. */
   planCook(context: RequestContext, input: PlanCookInput): Promise<CookPlan>;
   /** F8: refuses a confirmed cook that couldn't be finished, before anything is written. */
-  checkCook(context: RequestContext, input: CookRequest): Promise<void>;
+  checkCook(context: RequestContext, input: CookRequest): Promise<CookTakes>;
   /** F8: records a batch made. Repeating it changes nothing. The host's cook workflow calls it. */
   recordCook(context: RequestContext, input: RecordCookInput): Promise<CookRecord>;
   getCook(context: RequestContext, input: CookIdInput): Promise<CookRecord>;

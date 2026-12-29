@@ -236,6 +236,22 @@ for (const at of points(["restore", "unplan", "nutrition", "mark_undone"])) {
   });
 }
 
+test("F8: a cook that says what was used takes that, once however often it is sent, and undo puts it back", async () => {
+  const host = await hostOn("used.sqlite");
+  const made = await kitchen(host);
+  const before = await seen(host, made);
+  const { deductions: _, shortfalls: __, ...confirmed } = made.request;
+  // The rice is left out, and more beans went in than the recipe says.
+  const request = { ...confirmed, used: [{ for_food: made.beans, food_id: made.beans, amount: 600 }] };
+  await ok(host, "POST", "/recipes/cooks", request);
+  const after = await seen(host, made);
+  expect(after.stock.map((row) => [row.food, row.remaining])).toEqual([["beans", 0], ["chili", 300], ["rice", 500]]);
+  await ok(host, "POST", "/recipes/cooks", request);
+  expect(await seen(host, made)).toEqual(after);
+  await ok(host, "POST", `/recipes/cooks/${request.id}/undo`);
+  expect((await seen(host, made)).stock.filter((row) => !row.gone)).toEqual(before.stock);
+});
+
 test("D7a: a package past its date is refused until it is confirmed, and can be left out of the plan", async () => {
   const host = await hostOn("past.sqlite");
   const made = await kitchen(host);
