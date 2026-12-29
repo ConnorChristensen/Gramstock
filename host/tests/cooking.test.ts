@@ -642,3 +642,16 @@ test("a cook begun without the nutrition module is finished with it, and keeps n
   // Live: the bar is used up, so both bars count.
   expect(await energyOf(host, made)).toEqual({ min: 150, avg: 225, max: 300 });
 });
+
+test("F10a: a meal from a template taken off a day gone by has its recipe deleted too", async () => {
+  const host = await hostOn("bowl.sqlite");
+  const { request } = await templated(host);
+  await ok(host, "POST", "/planner/bowls", request);
+  host.db.$client.close();
+  const config = configFor("bowl.sqlite");
+  const later = await createHost(config, openDatabase(config.databasePath), { lookupBarcode: () => Promise.resolve({ status: "not_found" }) }, undefined, () => Date.now() + 86_400_000);
+  await ok(later, "DELETE", `/planner/past-entries/${request.id}`);
+  await ok(later, "DELETE", `/planner/past-entries/${request.id}`);
+  expect(await bowlState(later, request)).toMatchObject({ recipe: "deleted", dish: "deleted" });
+  later.db.$client.close();
+});

@@ -1,10 +1,11 @@
 // The host's workflows (ERD section 12): actions that span modules, as repeat-safe steps retried forward. All
 // workflow code lives here. So far: cooking and eating (F8), undoing
-// them (F8a), planning and removing a meal from a template (F14), and saving a day that has ended (F10).
+// them (F8a), planning and removing a meal from a template (F14), saving a day that has ended (F10) and correcting
+// one (F10a).
 //
 // Each run is a row of `host_workflow_run` holding what was asked, so that a run cut short is finished at the
 // next start with nothing but the database. A step may run again after it succeeded: every step is repeat-safe by
-// the cook's ID, the meal's own, its `eaten_id` or the day's date. Everything that can refuse is checked before a run is saved, or by its
+// the cook's ID, the meal's own, its `eaten_id` or the day's date, and a correction by changing nothing twice. Everything that can refuse is checked before a run is saved, or by its
 // first step, and then nothing is written and the row is dropped. One run goes back instead: a meal from a template
 // that the plan refuses at the last (its day has passed meanwhile) has its recipe deleted again.
 import { and, eq } from "drizzle-orm";
@@ -14,7 +15,7 @@ import type { NutritionModule } from "@gramstock/nutrition/nutrition";
 import { PlannerFailure } from "@gramstock/planner-contract/errors";
 import { AddBowlInput, EatInput, EatPlanInput } from "@gramstock/planner-contract/meal-workflows";
 import type { EatPlan, MealWorkflows } from "@gramstock/planner-contract/meal-workflows";
-import { SettledPortion } from "@gramstock/planner-contract/inputs";
+import { AddEntryInput, CorrectEntryInput, SettledPortion, SkipInput } from "@gramstock/planner-contract/inputs";
 import type { PlannerModule } from "@gramstock/planner/planner";
 import type { CookWorkflows } from "@gramstock/recipes-contract/cook-workflows";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
@@ -27,8 +28,8 @@ import type { StockModule } from "@gramstock/stock/stock";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import { addDays, LocalDate, localDateOf, Timestamp, timestampFromMillis } from "@gramstock/shared/dates";
-import { CookId, newId, PackageId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
-import type { FoodId } from "@gramstock/shared/ids";
+import { CookId, newId, PackageId, PersonId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
+import type { FoodId, MealSlotId } from "@gramstock/shared/ids";
 import { hasPermission, RequestContext } from "@gramstock/shared/request-context";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
@@ -54,8 +55,23 @@ const AddBowlRunInput = z.object({ context: RequestContext, request: AddBowlInpu
 const RemoveBowlRunInput = z.object({ context: RequestContext, recipe_id: RecipeId });
 const DayEndRunInput = z.object({ context: RequestContext });
 
+/** F10a: one change to a day gone by. */
+const Correction = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("add"), input: AddEntryInput }),
+  z.object({ kind: z.literal("correct"), input: CorrectEntryInput }),
+  z.object({ kind: z.literal("remove"), id: PlanEntryId }),
+  z.object({ kind: z.literal("skip"), input: SkipInput }),
+  z.object({ kind: z.literal("unskip"), input: SkipInput }),
+]);
+type Correction = z.input<typeof Correction>;
+/**
+ * `reskipped` are those whose skips of the day this changes, and `bowl` the recipe a removed meal from a template had,
+ * both as they were before anything was written.
+ */
+const CorrectDayRunInput = z.object({ context: RequestContext, change: Correction, reskipped: z.array(PersonId).default([]), bowl: RecipeId.nullable().default(null) });
+
 type Kind = Run["kind"];
-type Step = "deduct" | "record" | "nutrition" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone" | "make" | "unmake" | "settle" | "snapshot" | "forget_cooks" | "correct";
+type Step = "deduct" | "record" | "nutrition" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone" | "make" | "unmake" | "settle" | "snapshot" | "forget_cooks" | "correct" | "edit";
 type Run = typeof hostWorkflowRun.$inferSelect;
 
 export interface WorkflowDependencies {
@@ -320,7 +336,90 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
     );
   }
 
-  const runners: Record<Kind, (run: Run) => Promise<void>> = { cook: runCook, undo_cook: runUndo, eat: runEat, undo_eat: runUndoEat, add_bowl: runAddBowl, remove_bowl: runRemoveBowl, day_end_snapshot: runDayEnd };
+  /** F10a: what the plan's own part of a correction is. */
+  async function edit(context: RequestContext, change: z.output<typeof Correction>): Promise<void> {
+    const plan = plannerOf();
+    switch (change.kind) {
+      case "add":
+        return plan.addPastEntry(context, change.input);
+      case "correct":
+        return plan.correctEntry(context, change.input);
+      case "remove":
+        return plan.removePastEntry(context, { id: change.id });
+      case "skip":
+        return plan.skipMeal(context, change.input);
+      case "unskip":
+        return plan.undoSkip(context, change.input);
+    }
+  }
+
+  /** The plan first, which checks everything, then what was saved of the day. Stock isn't touched. */
+  async function runCorrectDay(run: Run): Promise<void> {
+    const { context, change, reskipped, bowl } = CorrectDayRunInput.parse(run.input);
+    const date = LocalDate.parse(run.subject_id);
+    await finish(
+      run,
+      [
+        ["edit", () => edit(context, change)],
+        [
+          "correct",
+          async () => {
+            if (figures === undefined) {
+              return;
+            }
+            const { entries, skipped } = await plannerOf().dayToSave(context, { date });
+            const changed = change.kind === "add" || change.kind === "correct" ? PlanEntryId.parse(change.input.id) : null;
+            await figures.correctSnapshot(context, { date, entries: entries.filter((entry) => entry.entry_id === changed), removed: change.kind === "remove" ? [change.id] : [], skipped, reskipped });
+          },
+        ],
+        ["unmake", async () => (bowl === null ? undefined : recipes.archiveBowl(context, { id: bowl }))],
+      ],
+      (error) => (error instanceof PlannerFailure ? error : null),
+    );
+  }
+
+  /** Who skips each slot of a day. */
+  async function skippersOf(context: RequestContext, date: LocalDate, slot: MealSlotId): Promise<ReadonlySet<PersonId>> {
+    const week = await plannerOf().getWeek(context, { date });
+    return new Set(week.skips.filter((skip) => skip.date === date && skip.slot_id === slot).map((skip) => skip.person_id));
+  }
+
+  /**
+   * F10a: runs a correction of a day. One of that day that was cut short is finished first, so that a day has one run
+   * at a time.
+   */
+  async function correct(context: RequestContext, date: LocalDate, change: Correction, more: { reskipped?: readonly PersonId[]; bowl?: RecipeId | null } = {}): Promise<void> {
+    const needed = figures === undefined ? (["planner:write"] as const) : (["planner:write", "nutrition:write"] as const);
+    const lacking = needed.find((permission) => !hasPermission(context, permission));
+    if (lacking !== undefined) {
+      throw new PlannerFailure({ code: "permission_denied", permission: lacking });
+    }
+    const before = await find("correct_day", date);
+    if (before !== undefined) {
+      if (before.status !== "done") {
+        await runCorrectDay(before);
+      }
+      await drop(before);
+    }
+    await runCorrectDay(await start("correct_day", date, CorrectDayRunInput.parse({ context, change, ...more })));
+  }
+
+  const today = (context: RequestContext): LocalDate => localDateOf(timestampFromMillis(now()), context.time_zone);
+
+  /** F2a: a skip, or one taken away. Only that of a day gone by changes more than the plan. */
+  async function skipping(context: RequestContext, kind: "skip" | "unskip", raw: z.input<typeof SkipInput>): Promise<void> {
+    const input = SkipInput.safeParse(raw);
+    if (!input.success || input.data.date >= today(context)) {
+      // The planner says what is wrong with an input.
+      await (kind === "skip" ? plannerOf().skipMeal(context, raw) : plannerOf().undoSkip(context, raw));
+      return;
+    }
+    const { date, slot_id, people } = input.data;
+    const skippers = await skippersOf(context, date, slot_id);
+    await correct(context, date, { kind, input: raw }, { reskipped: people.filter((person) => skippers.has(person) === (kind === "unskip")) });
+  }
+
+  const runners: Record<Kind, (run: Run) => Promise<void>> = { cook: runCook, undo_cook: runUndo, eat: runEat, undo_eat: runUndoEat, add_bowl: runAddBowl, remove_bowl: runRemoveBowl, day_end_snapshot: runDayEnd, correct_day: runCorrectDay };
 
   function plannerOf(): PlannerModule {
     if (planner === undefined) {
@@ -542,6 +641,49 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
           await runRemoveBowl(run);
         }
       }),
+
+    addPastMeal: (context, raw) =>
+      oneRun(async () => {
+        const input = AddEntryInput.safeParse(raw);
+        if (!input.success) {
+          return plannerOf().addPastEntry(context, raw);
+        }
+        const { date, slot_id, portions } = input.data;
+        const skippers = await skippersOf(context, date, slot_id);
+        await correct(context, date, { kind: "add", input: raw }, { reskipped: portions.map((row) => row.person_id).filter((person) => skippers.has(person)) });
+      }),
+
+    correctMeal: (context, raw) =>
+      oneRun(async () => {
+        const input = CorrectEntryInput.safeParse(raw);
+        const date = input.success ? await plannerOf().mealDay(context, { id: input.data.id }) : null;
+        const meal = date === null ? undefined : (await plannerOf().getWeek(context, { date })).meals.find((row) => row.id === input.data?.id);
+        if (!input.success || meal === undefined) {
+          return plannerOf().correctEntry(context, raw);
+        }
+        const skippers = await skippersOf(context, meal.date, meal.slot_id);
+        await correct(context, meal.date, { kind: "correct", input: raw }, { reskipped: input.data.portions.map((row) => row.person_id).filter((person) => skippers.has(person)) });
+      }),
+
+    removePastMeal: (context, { id: raw }) =>
+      oneRun(async () => {
+        const id = PlanEntryId.parse(raw);
+        const date = await plannerOf().mealDay(context, { id });
+        if (date === null) {
+          return;
+        }
+        const recipe_id = await plannerOf().recipeToCook(context, { id });
+        const cooks = recipe_id === null ? null : (await recipes.getRecipe(context, { id: recipe_id })).recipe;
+        const bowl = cooks === null || cooks.from_template_id === null ? null : cooks.id;
+        // The last step needs it, and by then the meal would already be gone.
+        if (bowl !== null && !hasPermission(context, "recipes:write")) {
+          throw new PlannerFailure({ code: "permission_denied", permission: "recipes:write" });
+        }
+        await correct(context, date, { kind: "remove", id }, { bowl });
+      }),
+
+    skipMeal: (context, input) => oneRun(() => skipping(context, "skip", input)),
+    undoSkip: (context, input) => oneRun(() => skipping(context, "unskip", input)),
 
     saveDays: (context) =>
       oneRun(async () => {

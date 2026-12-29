@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.18.0, breaking: `addPastEntry`, `correctEntry` and `removePastEntry` under `/past-entries`, and `skipMeal` and `undoSkip` on past days, all run by the host (`MealWorkflows` gains them), which corrects what was saved of the day (F10a). A week of nutrition carries `plates_weighed`, as nutrition 0.14.0 does.
 - Contract version 0.17.0, breaking: correcting a past day (F10a). `addPastEntry`, `correctEntry` and `removePastEntry`, with the refusal `day_not_past`; `skipMeal` and `undoSkip` work on days gone by. A portion keeps whether its plate was weighed (`plate_weighed`, F11), which a cooked meal is told with `plates_weighed` and `dayToSave` hands on. The SQLite adapter gains a migration.
 - Contract version 0.16.0, breaking: `getWeekNutrition` shows days gone by as they were saved (F10), and its `not_saved` names a person and a date.
 - Contract version 0.15.0: `settleDay`, `dayToSave`, `mealDay` and `cooksToCome`, called in process by the host's workflows, for saving days that have ended (F10).

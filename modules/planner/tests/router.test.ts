@@ -8,7 +8,7 @@ import { newId, PlanEntryId } from "@gramstock/shared/ids";
 import { createPlannerRouter, refuseInvalidInput } from "../src/router.ts";
 import { day, newFixture, portion } from "./support.ts";
 
-/** Eating, bowls and removing are the host's: these routes aren't called here. */
+/** Eating, bowls, removing and correcting are the host's: these routes aren't called here. */
 const noWorkflows: MealWorkflows = {
   addBowl: () => expect.unreachable("not called"),
   removeMeal: () => expect.unreachable("not called"),
@@ -16,6 +16,11 @@ const noWorkflows: MealWorkflows = {
   eat: () => expect.unreachable("not called"),
   checkUndoEat: () => expect.unreachable("not called"),
   undoEat: () => expect.unreachable("not called"),
+  addPastMeal: () => expect.unreachable("not called"),
+  correctMeal: () => expect.unreachable("not called"),
+  removePastMeal: () => expect.unreachable("not called"),
+  skipMeal: () => expect.unreachable("not called"),
+  undoSkip: () => expect.unreachable("not called"),
 };
 
 test("a meal is added and read in its week with amounts as plain numbers, and a refusal carries its status and code", async () => {

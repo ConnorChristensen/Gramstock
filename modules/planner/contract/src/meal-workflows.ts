@@ -1,4 +1,5 @@
-// Eating a planned meal, undoing that, and planning or removing a meal from a template change more than the plan, so they are workflows of the host
+// Eating a planned meal, undoing that, planning or removing a meal from a template and correcting a past day (F10a)
+// change more than the plan, so they are workflows of the host
 // (ERD section 12), not operations of this module. The module's HTTP routes for them call whatever the host gives
 // here. Cooking a planned meal is recipes' cook with the meal named in it.
 import { z } from "zod";
@@ -7,6 +8,7 @@ import { CookId, FoodId, PackageId, PersonId, PlanEntryId } from "@gramstock/sha
 import { PrepareBowlInput } from "@gramstock/recipes-contract/inputs";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { MealPlace } from "./inputs.ts";
+import type { AddEntryInput, CorrectEntryInput, SkipInput } from "./inputs.ts";
 
 /** The most packages one meal can be taken from, or be told to leave. */
 const packages = z.array(PackageId).max(2_000).default([]);
@@ -68,6 +70,15 @@ export interface MealWorkflows {
   planEat(context: RequestContext, input: EatPlanInput): Promise<EatPlan>;
   /** F8: takes the meal's grams from stock and marks it eaten. Repeat-safe by `eaten_id`. */
   eat(context: RequestContext, input: EatInput): Promise<void>;
+  /** F10a: adds a meal to a day gone by, here and in what was saved of the day. Repeat-safe by ID. No stock moves. */
+  addPastMeal(context: RequestContext, input: AddEntryInput): Promise<void>;
+  /** F10a: changes who ate a meal of a day gone by, and how much. Repeat-safe. */
+  correctMeal(context: RequestContext, input: CorrectEntryInput): Promise<void>;
+  /** F10a: takes a meal off a day gone by, with the recipe of one from a template. Repeat-safe. */
+  removePastMeal(context: RequestContext, input: { id: PlanEntryId }): Promise<void>;
+  /** F2a, F10a: skips a meal, or takes the skip away, correcting the day if it has passed. Repeat-safe. */
+  skipMeal(context: RequestContext, input: SkipInput): Promise<void>;
+  undoSkip(context: RequestContext, input: SkipInput): Promise<void>;
   checkUndoEat(context: RequestContext, input: { id: PlanEntryId }): Promise<UndoEatCheck>;
   /** F8a: puts stock back and returns the meal to planned, or refuses. Repeat-safe. */
   undoEat(context: RequestContext, input: { id: PlanEntryId }): Promise<void>;
