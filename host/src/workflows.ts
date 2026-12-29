@@ -55,7 +55,7 @@ const RemoveBowlRunInput = z.object({ context: RequestContext, recipe_id: Recipe
 const DayEndRunInput = z.object({ context: RequestContext });
 
 type Kind = Run["kind"];
-type Step = "deduct" | "record" | "nutrition" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone" | "make" | "unmake" | "settle" | "snapshot" | "forget_cooks";
+type Step = "deduct" | "record" | "nutrition" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone" | "make" | "unmake" | "settle" | "snapshot" | "forget_cooks" | "correct";
 type Run = typeof hostWorkflowRun.$inferSelect;
 
 export interface WorkflowDependencies {
@@ -175,6 +175,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
         },
       ],
       ["plan", async () => (meal === null ? undefined : planner?.markCooked(context, { ...meal, cook_id, recipe_id, settled }))],
+      ["correct", async () => (meal === null ? undefined : correctDay(context, meal.entry_id))],
     ]);
   }
 
@@ -213,6 +214,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
       [
         ["deduct", async () => stock?.applyDeductions(context, { cook_id: eaten_id, deductions, shortfalls, past_date_ok: request.past_date_ok })],
         ["plan", async () => planner?.markEaten(context, { entry_id, eaten_id })],
+        ["correct", async () => correctDay(context, entry_id)],
       ],
       mealRefusal,
     );
@@ -273,6 +275,20 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
       ],
       (error) => (error instanceof PlannerFailure ? error : null),
     );
+  }
+
+  /** F10: a meal of a saved day that is cooked or eaten now changes who ate it and how much there, and no values. */
+  async function correctDay(context: RequestContext, entry_id: PlanEntryId): Promise<void> {
+    if (planner === undefined || figures === undefined) {
+      return;
+    }
+    const date = await planner.mealDay(context, { id: entry_id });
+    if (date === null) {
+      return;
+    }
+    const { entries, skipped } = await planner.dayToSave(context, { date });
+    const portions = entries.find((entry) => entry.entry_id === entry_id)?.portions ?? [];
+    await figures.correctSnapshot(context, { date, entries: [{ entry_id, portions }], skipped });
   }
 
   /** E4: deletes the values of batches with no leftovers that no meal dated `from` or later is eaten from. */

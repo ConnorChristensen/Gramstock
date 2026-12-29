@@ -201,7 +201,7 @@ async function cooked(host: Host, date: string) {
     shortfalls: [],
     leftovers: { package_id: leftovers, frozen: false, date: "2026-03-09", date_is_default: false },
   });
-  return { cook, recipe, entry, leftovers };
+  return { cook, recipe, entry, leftovers, beans };
 }
 
 const keptCooks = async (host: Host) => (await host.nutrition.listCooks(await host.contextOf())).cook_ids;
@@ -229,4 +229,27 @@ test("E4: a batch's values are kept while a meal to come eats it or a package of
   at("2026-03-09T12:00:00Z");
   await save(host);
   expect(await keptCooks(host)).toEqual([]);
+});
+
+test("F10: a forgotten meal eaten or cooked after its day changes how much was eaten, and no values", async () => {
+  at("2026-03-05T12:00:00Z");
+  const host = await start();
+  const oats = await household(host);
+  const bar = await eats(host, "2026-03-05", { kind: "food", food_id: oats }, 100);
+  const { recipe, beans } = await cooked(host, "2026-03-05");
+  const forgotten = await eats(host, "2026-03-05", { kind: "cook", recipe_id: recipe }, 100);
+  at("2026-03-06T12:00:00Z");
+  await save(host);
+  // 400 kcal of oats and 250 g and 100 g of chili at 100 kcal.
+  expect(await saved(host, ["2026-03-05"])).toEqual([["2026-03-05", 750]]);
+
+  const { updated_at } = z.object({ updated_at: z.string() }).parse(await ok(host, "GET", `/nutrition/foods/${oats}/values`));
+  await ok(host, "PUT", `/nutrition/foods/${oats}/values`, { values: [{ code: "energy_kcal", per_100: 899, source: "label" }], expected_updated_at: updated_at });
+  await ok(host, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: oats, amount: 500, date: "2027-06-01" });
+  await ok(host, "POST", `/planner/entries/${bar}/eat`, { eaten_id: newId(CookId), without: [], past_date_ok: [] });
+  expect(await saved(host, ["2026-03-05"])).toEqual([["2026-03-05", 750]]);
+
+  await ok(host, "POST", "/recipes/cooks", { id: newId(CookId), recipe_id: recipe, made_g: 300, eaten_g: 300, meal: { entry_id: forgotten, eaten: [{ person_id: DEV_PERSON, grams: 300 }] }, save_finished_weight: false, deductions: [], shortfalls: [{ food_id: beans, amount: 300 }], leftovers: null });
+  // 200 g more of the chili, valued as the day saved it.
+  expect(await saved(host, ["2026-03-05"])).toEqual([["2026-03-05", 950]]);
 });
