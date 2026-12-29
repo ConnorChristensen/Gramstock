@@ -1,0 +1,2 @@
+ALTER TABLE `nutrition_snapshot_dish` ADD `added_later` integer DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE `nutrition_snapshot_eaten` ADD `plate_weighed` integer DEFAULT false NOT NULL;

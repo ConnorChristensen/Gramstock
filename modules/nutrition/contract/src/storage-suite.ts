@@ -193,12 +193,13 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
       group_missing: [flour],
       guessed: [],
       names: [{ food_id: flour, name: "Test flour" }],
+      added_later: false,
       ...stamps,
     };
     const skipped: SnapshotPersonRecord = { date: monday.date, person_id: newId(PersonId), skipped_share: 1 / 3, skipped_meals: 1, ...stamps };
     const value: SnapshotValueRecord = { dish_id: dish.id, nutrient_code: "protein", min: Per100.parse(0), avg: Per100.parse(500), max: Per100.parse(1000), partial: true, ...stamps };
     const group = { dish_id: dish.id, food_group_id: "fruit_veg" as const, min: Per100.parse(0), avg: Per100.parse(0), max: Per100.parse(0), partial: false, ...stamps };
-    const eaten: SnapshotEatenRecord = { dish_id: dish.id, person_id: skipped.person_id, grams: Grams.parse(350_000), ...stamps };
+    const eaten: SnapshotEatenRecord = { dish_id: dish.id, person_id: skipped.person_id, grams: Grams.parse(350_000), plate_weighed: true, ...stamps };
     await storage.transaction(async (tx) => {
       expectData(await tx.lastSnapshotDay(), null, "none saved");
       await tx.insertSnapshotDay(tuesday);
@@ -225,6 +226,17 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
       expectData(await tx.listSnapshotEaten(dish.id), [{ ...eaten, grams: Grams.parse(100_000), updated_at: T2 }], "corrected");
       await tx.setSnapshotEaten(dish.id, []);
       expectData(await tx.listSnapshotEaten(dish.id), [], "nobody");
+      await tx.setSnapshotEaten(dish.id, [eaten]);
+    });
+    await storage.transaction((tx) => tx.deleteSnapshotDish(dish.id));
+    await storage.transaction(async (tx) => {
+      await tx.deleteSnapshotDish(dish.id);
+      expectData(await tx.listSnapshotDishes(monday.date), [], "removed");
+      expectData(await tx.listSnapshotValues(dish.id), [], "its values");
+      expectData(await tx.listSnapshotGroups(dish.id), [], "its groups");
+      expectData(await tx.listSnapshotEaten(dish.id), [], "who ate it");
+      // The meal can be saved again.
+      await tx.insertSnapshotDish({ ...dish, id: newId(SnapshotDishId), added_later: true });
     });
   });
 

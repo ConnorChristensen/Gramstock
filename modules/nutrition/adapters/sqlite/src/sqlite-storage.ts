@@ -179,6 +179,13 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
             .all(),
         () => new StorageConflict("nutrition_snapshot_dish"),
       ),
+    deleteSnapshotDish: (dish) =>
+      run(() => {
+        db.delete(nutritionSnapshotValue).where(eq(nutritionSnapshotValue.dish_id, dish)).run();
+        db.delete(nutritionSnapshotGroup).where(eq(nutritionSnapshotGroup.dish_id, dish)).run();
+        db.delete(nutritionSnapshotEaten).where(eq(nutritionSnapshotEaten.dish_id, dish)).run();
+        db.delete(nutritionSnapshotDish).where(eq(nutritionSnapshotDish.id, dish)).run();
+      }),
     listSnapshotValues: (dish) =>
       run(() =>
         db.select().from(nutritionSnapshotValue).where(eq(nutritionSnapshotValue.dish_id, dish)).orderBy(asc(nutritionSnapshotValue.nutrient_code)).all().map((row) => SnapshotValueRecord.parse(row)),

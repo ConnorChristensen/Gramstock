@@ -287,8 +287,7 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
       return;
     }
     const { entries, skipped } = await planner.dayToSave(context, { date });
-    const portions = entries.find((entry) => entry.entry_id === entry_id)?.portions ?? [];
-    await figures.correctSnapshot(context, { date, entries: [{ entry_id, portions }], skipped });
+    await figures.correctSnapshot(context, { date, entries: entries.filter((entry) => entry.entry_id === entry_id), skipped });
   }
 
   /** E4: deletes the values of batches with no leftovers that no meal dated `from` or later is eaten from. */

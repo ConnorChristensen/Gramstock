@@ -182,7 +182,7 @@ describe("a meal of a saved day eaten afterwards (F10)", () => {
     await setValues(fixture, oats, 100);
     const correction = {
       date: day(4),
-      entries: [{ entry_id: lunch.entry_id, portions: [{ person_id: me, grams: 300 }, { person_id: other, grams: 100 }, { person_id: untracked, grams: 100 }] }],
+      entries: [{ ...lunch, portions: [{ person_id: me, grams: 300 }, { person_id: other, grams: 100 }, { person_id: untracked, grams: 100 }] }],
       skipped: [{ person_id: other, skipped_share: 0, skipped_meals: 0 }],
     };
     await nutrition.correctSnapshot(home, correction);
@@ -197,12 +197,56 @@ describe("a meal of a saved day eaten afterwards (F10)", () => {
     expect(events).toHaveLength(2);
   });
 
-  test("does nothing to a day that isn't saved, or a meal that wasn't", async () => {
+  test("does nothing to a day that isn't saved", async () => {
     const fixture = await saved();
     const { nutrition, home, me, lunch } = fixture;
-    await nutrition.correctSnapshot(home, { date: day(3), entries: [{ entry_id: lunch.entry_id, portions: [] }], skipped: [] });
-    await nutrition.correctSnapshot(home, { date: day(4), entries: [{ entry_id: newId(PlanEntryId), portions: [{ person_id: me, grams: 1 }] }], skipped: [] });
-    const result = await past(fixture, day(4));
+    await nutrition.correctSnapshot(home, { date: day(3), entries: [{ ...lunch, portions: [] }], removed: [lunch.entry_id], skipped: [] });
+    const result = await past(fixture, day(3), day(4));
     expect(result.days.find((each) => each.person_id === me)?.values.energy_kcal).toEqual(energy(2000));
+  });
+
+  test("values an added meal as it is now, and keeps that from then on", async () => {
+    const fixture = await saved();
+    const { nutrition, home, me, oats, lunch } = fixture;
+    await setValues(fixture, oats, 100);
+    const late = ate({ food: oats }, [me, 200]);
+    const correction = { date: day(4), entries: [late], skipped: [] };
+    await nutrition.correctSnapshot(home, correction);
+    await setValues(fixture, oats, 900);
+    await nutrition.correctSnapshot(home, correction);
+    const mine = async () => (await past(fixture, day(4))).days.find((each) => each.person_id === me)?.values.energy_kcal;
+    // The lunch saved at 400 per 100 g, and the meal added at 100.
+    expect(await mine()).toEqual(energy(2200));
+
+    const removal = { date: day(4), entries: [], removed: [lunch.entry_id], skipped: [] };
+    await nutrition.correctSnapshot(home, removal);
+    const events = (await nutrition.listEvents(home, {})).length;
+    await nutrition.correctSnapshot(home, removal);
+    expect((await nutrition.listEvents(home, {})).length).toBe(events);
+    expect(await mine()).toEqual(energy(200));
+  });
+
+  test("changes a skip only for those whose skips were changed", async () => {
+    const fixture = await household();
+    const { nutrition, home, me, oats } = fixture;
+    const skipping = (skipped_meals: number) => [{ person_id: me, skipped_share: skipped_meals / 4, skipped_meals }];
+    await nutrition.snapshot(home, { date: day(4), entries: [ate({ food: oats }, [me, 500])], skipped: skipping(1) });
+    const correct = async (meals: number, reskipped: PersonId[]) => {
+      await nutrition.correctSnapshot(home, { date: day(4), entries: [], skipped: skipping(meals), reskipped });
+      return (await past(fixture, day(4))).weeks[0]?.skipped_meals;
+    };
+    // As the plan would count it after a slot was removed: not a change anyone made to this day.
+    expect(await correct(0, [])).toBe(1);
+    expect(await correct(2, [me])).toBe(2);
+    expect(await correct(0, [me])).toBe(0);
+  });
+
+  test("says whether the week's plates were weighed", async () => {
+    const fixture = await saved();
+    const { nutrition, home, me, lunch } = fixture;
+    const mine = async () => (await past(fixture, day(4))).weeks.find((week) => week.person_id === me)?.plates_weighed;
+    expect(await mine()).toBe("none");
+    await nutrition.correctSnapshot(home, { date: day(4), entries: [{ ...lunch, portions: [{ person_id: me, grams: 500, plate_weighed: true }] }], skipped: [] });
+    expect(await mine()).toBe("all");
   });
 });

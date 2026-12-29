@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.14.0, breaking: correcting a past day (F10a). `correctSnapshot` takes the meals added or changed, each with what it serves, those removed and whose skips changed; an added meal is valued then and kept as `added_later`. Portions carry `plate_weighed`, and a week of `totals` has `plates_weighed` (F11). Storage gains `deleteSnapshotDish`, and the SQLite adapter a migration.
 - A food's value carries `per_measure`, what it is per 100 of when that isn't the food's measure, and is converted on each read (B3, B8a). New column, with a migration.
 - Contract version 0.13.0, breaking: a category's range leaves no product out for want of a density (`no_density` is gone); with none set it counts at 1 g/ml ± 15 %, and `assumed_density` names those products.
 - Contract version 0.12.0: past days (F10): `startSaving`, `daysToSave`, `snapshot` and `correctSnapshot`, called in process by the host, event `nutrition.day.changed`, and `listCooks`. `totals` takes `past`, the days to read as they were saved, and answers `not_saved` and `names` too. Storage gains the saved days and `listCooks`, and the SQLite adapter a migration.

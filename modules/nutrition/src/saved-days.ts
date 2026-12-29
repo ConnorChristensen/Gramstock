@@ -12,7 +12,7 @@ import type { Valued } from "./value-meals.ts";
 export interface ValuedDay {
   readonly person_id: PersonId;
   readonly date: LocalDate;
-  readonly meals: readonly (Valued & { readonly entry_id: PlanEntryId; readonly grams: number })[];
+  readonly meals: readonly (Valued & { readonly entry_id: PlanEntryId; readonly grams: number; readonly plate_weighed: boolean })[];
   readonly skipped_share: number;
   readonly skipped_meals: number;
 }
@@ -49,7 +49,7 @@ export async function savedDays(storage: NutritionStorage, dates: readonly Local
         const meals = dishes.flatMap(({ dish, figures, eaten }) => {
           const portion = eaten.find((each) => each.person_id === person_id);
           const estimated = dish.weight_estimated ? dish.food_id : null;
-          return portion === undefined ? [] : [{ entry_id: dish.plan_entry_id, grams: toNumber(portion.grams), figures, estimated }];
+          return portion === undefined ? [] : [{ entry_id: dish.plan_entry_id, grams: toNumber(portion.grams), plate_weighed: portion.plate_weighed, figures, estimated }];
         });
         if (meals.length > 0 || row.skipped_meals > 0) {
           days.push({ person_id, date, meals, skipped_share: row.skipped_share, skipped_meals: row.skipped_meals });

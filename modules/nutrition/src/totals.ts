@@ -36,6 +36,8 @@ interface Gathered {
   readonly days: (WeekDayValues & { readonly skipped: boolean })[];
   readonly accuracy: DayTotals["accuracy"][];
   readonly estimated: Set<FoodId>;
+  /** F11: the meals, and how many were on a weighed plate. */
+  readonly plates: { meals: number; weighed: number };
   readonly ranged: Map<FoodId, Record<NutrientCode, number>>;
   readonly flagged: FlagDay[];
   skipped: number;
@@ -84,19 +86,21 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
       const saved = await savedDays(storage, [...new Set(input.past)].sort(), [...stored.settings.keys()]);
       const all: ValuedDay[] = [
         ...saved.days,
-        ...asked.map((day) => ({ ...day, meals: day.meals.map((meal) => ({ entry_id: meal.entry_id, grams: meal.grams, ...valueOf(meal.served) })) })),
+        ...asked.map((day) => ({ ...day, meals: day.meals.map((meal) => ({ entry_id: meal.entry_id, grams: meal.grams, plate_weighed: meal.plate_weighed, ...valueOf(meal.served) })) })),
       ];
 
       const people = new Map<PersonId, Gathered>();
       const days = all.map((day): DayTotals => {
         const settings = stored.settings.get(day.person_id);
-        const person: Gathered = people.get(day.person_id) ?? { days: [], accuracy: [], estimated: new Set(), ranged: new Map(), flagged: [], skipped: 0, skippedDays: 0 };
+        const person: Gathered = people.get(day.person_id) ?? { days: [], accuracy: [], estimated: new Set(), plates: { meals: 0, weighed: 0 }, ranged: new Map(), flagged: [], skipped: 0, skippedDays: 0 };
         people.set(day.person_id, person);
         person.skipped += day.skipped_meals;
         const skipped = day.skipped_share > 0 || day.skipped_meals > 0;
         person.skippedDays += skipped ? 1 : 0;
         const meals = day.meals.map((meal) => {
           const { figures, estimated } = meal;
+          person.plates.meals += 1;
+          person.plates.weighed += meal.plate_weighed ? 1 : 0;
           if (estimated !== null) {
             person.estimated.add(estimated);
           }
@@ -155,6 +159,7 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
             .sort((a, b) => b.adds.energy_kcal - a.adds.energy_kcal || (a.food_id < b.food_id ? -1 : 1)),
           accuracy: mergeAccuracy(person.accuracy),
           estimated: [...person.estimated],
+          plates_weighed: person.plates.weighed === 0 ? "none" : person.plates.weighed === person.plates.meals ? "all" : "some",
           skipped_meals: person.skipped,
         };
       });

@@ -69,6 +69,8 @@ export interface NutritionTransaction {
   listSnapshotDishes(date: LocalDate): Promise<SnapshotDishRecord[]>;
   /** One per meal: a second of the same entry is a conflict. */
   insertSnapshotDish(row: SnapshotDishRecord): Promise<void>;
+  /** F10a: takes a dish off a saved day, with its values, groups and who ate it. One that isn't there is no error. */
+  deleteSnapshotDish(dish: SnapshotDishId): Promise<void>;
   listSnapshotValues(dish: SnapshotDishId): Promise<SnapshotValueRecord[]>;
   /** Adds values to a dish that has its row and none yet. */
   insertSnapshotValues(rows: readonly SnapshotValueRecord[]): Promise<void>;

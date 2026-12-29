@@ -159,6 +159,17 @@ function transactionOver(tables: Tables): NutritionTransaction {
         }
         insertAll(tables.dishes, [SnapshotDishRecord.parse(row)], (each) => each.id, "nutrition_snapshot_dish");
       }),
+    deleteSnapshotDish: (dish) =>
+      done(() => {
+        tables.dishes.delete(dish);
+        for (const table of [tables.dishValues, tables.dishGroups, tables.eaten]) {
+          for (const [key, row] of table) {
+            if (row.dish_id === dish) {
+              table.delete(key);
+            }
+          }
+        }
+      }),
     listSnapshotValues: (dish) => Promise.resolve(sorted(tables.dishValues).filter((row) => row.dish_id === dish)),
     insertSnapshotValues: (rows) => done(() => { insertAll(tables.dishValues, rows, (row) => `${row.dish_id} ${row.nutrient_code}`, "nutrition_snapshot_value"); }),
     listSnapshotGroups: (dish) => Promise.resolve(sorted(tables.dishGroups).filter((row) => row.dish_id === dish)),

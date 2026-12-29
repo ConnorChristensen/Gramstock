@@ -306,7 +306,7 @@ export const TotalsInput = z.object({
     z.object({
       person_id: PersonId,
       date: LocalDate,
-      meals: z.array(z.object({ entry_id: PlanEntryId, served: Served, grams: z.number().positive() })),
+      meals: z.array(z.object({ entry_id: PlanEntryId, served: Served, grams: z.number().positive(), plate_weighed: z.boolean().default(false) })),
       /** F2a: how much of the day the person eats without logging it. It lowers every target by that much. */
       skipped_share: skippedShare,
       /** How many meals that is. */
@@ -433,6 +433,8 @@ export const WeekTotals = z.object({
   accuracy: Accuracy,
   /** The dishes among the meals whose finished weight is estimated (F11). */
   estimated: z.array(FoodId),
+  /** F11: how many of those meals were on a weighed plate. */
+  plates_weighed: z.enum(["all", "some", "none"]),
   /** F2a: the meals of these days that weren't logged; the targets are lowered for them. */
   skipped_meals: z.int().nonnegative(),
 });
@@ -462,7 +464,7 @@ export type DaysToSaveInput = z.input<typeof DaysToSaveInput>;
 export const DaysToSave = z.object({ dates: z.array(LocalDate) });
 export type DaysToSave = z.infer<typeof DaysToSave>;
 
-const portions = z.array(z.object({ person_id: PersonId, grams: z.number().positive() }));
+const portions = z.array(z.object({ person_id: PersonId, grams: z.number().positive(), plate_weighed: z.boolean().default(false) }));
 const skips = z.array(z.object({ person_id: PersonId, skipped_share: skippedShare, skipped_meals: z.int().nonnegative().default(0) }));
 
 /** F10: a day that has ended: every meal with who ate how many grams, and what each person skipped. */
@@ -473,11 +475,17 @@ export const SnapshotInput = z.object({
 });
 export type SnapshotInput = z.input<typeof SnapshotInput>;
 
-/** F10: meals of a saved day with who ate them now; `skipped` as the plan has it now. */
+/**
+ * F10, F10a: what changed on a saved day. `entries` are the meals added or changed, each with everyone who ate it now,
+ * and `removed` those taken off the plan; a meal in neither is left as it is. `skipped` is as the plan has it now, and
+ * `reskipped` the people whose skips of the day were changed.
+ */
 export const CorrectSnapshotInput = z.object({
   date: LocalDate,
-  entries: z.array(z.object({ entry_id: PlanEntryId, portions })),
+  entries: z.array(z.object({ entry_id: PlanEntryId, served: Served, portions })),
+  removed: z.array(PlanEntryId).default([]),
   skipped: skips,
+  reskipped: z.array(PersonId).default([]),
 });
 export type CorrectSnapshotInput = z.input<typeof CorrectSnapshotInput>;
 

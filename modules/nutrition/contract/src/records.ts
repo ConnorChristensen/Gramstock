@@ -193,6 +193,8 @@ export const SnapshotDishRecord = z.object({
   food_id: FoodId,
   ...basis,
   names: z.array(z.object({ food_id: FoodId, name: z.string() })),
+  /** F10a: added after the day was saved, and valued then. */
+  added_later: z.boolean().default(false),
   created_at: Timestamp,
   updated_at: Timestamp,
 });
@@ -211,6 +213,8 @@ export const SnapshotEatenRecord = z.object({
   dish_id: SnapshotDishId,
   person_id: PersonId,
   grams: Grams,
+  /** F11. */
+  plate_weighed: z.boolean().default(false),
   created_at: Timestamp,
   updated_at: Timestamp,
 });

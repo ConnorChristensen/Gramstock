@@ -7488,6 +7488,14 @@
                               "format": "uuid"
                             }
                           },
+                          "plates_weighed": {
+                            "enum": [
+                              "all",
+                              "some",
+                              "none"
+                            ],
+                            "type": "string"
+                          },
                           "skipped_meals": {
                             "type": "integer",
                             "minimum": 0,
@@ -7504,6 +7512,7 @@
                           "ranged_by",
                           "accuracy",
                           "estimated",
+                          "plates_weighed",
                           "skipped_meals"
                         ]
                       }

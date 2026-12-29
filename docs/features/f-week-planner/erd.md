@@ -159,6 +159,7 @@ One row per plan entry of the day, eaten by anyone or not.
 | spreads | json | E1a, F11: for each of those in the recipe, how wide it makes each nutrient, per 100 g |
 | assumed_density | json | F11: ingredients counted with an assumed density (B8a) |
 | excluded_to_taste | json | F11: ingredients without an amount (E1c), left out of the values |
+| added_later | bool | F10a: added after the day was saved, and valued at that moment |
 | missing | json | F6: per nutrient, the foods with no value for it; empty when all is known |
 | group_missing | json | I3: the foods that leave the fruit and vegetables unknown or known in part |
 | guessed | json | I3: the foods counted as fruit or vegetables on an unconfirmed guess |
@@ -192,8 +193,7 @@ Only people who had nutrition on when the day was saved (A4).
 | dish_id | id → nutrition_snapshot_dish | |
 | person_id | ref → identity.person | primary key with `dish_id` |
 | grams | decimal | can be corrected later (F10, F10a) |
-
-Correcting a past day (F10a) adds `plate_weighed` here and `added_later` on the dish; neither is built.
+| plate_weighed | bool | F11: as on the plan when the day was saved or last corrected |
 
 ## Calls between planner and nutrition
 | Call | Notes |
@@ -202,7 +202,7 @@ Correcting a past day (F10a) adds `plate_weighed` here and `added_later` on the 
 | `nutrition.totals(days: person, date, skipped share and meals, entries with grams)` → per day: each nutrient's exact min/avg/max, or "at least" with the entries missing it, and the target marks; for the week: totals, target checks, guideline flags, accuracy notes | F6, F6a, F7, F11; computed live for today and the future; a day's figures are in the answer but not on screen |
 | `nutrition.start_saving(today)`, `nutrition.days_to_save(until)` | F10; the host sets `saving_since` once, and asks which ended days are still to save |
 | `nutrition.snapshot(date, entries with who ate how many grams, and what each person skipped)` | F10; run by the host's day-end workflow once the household's day has ended. Repeat-safe: a day already in `nutrition_snapshot_day` is left as it is |
-| `nutrition.correct_snapshot(date, entries, what each person skips now)` | F10's forgotten meals, and F10a; the host's workflow sends who ate and how much. A dish's values never change. A person newly among the eaters whose skip has ended gets the skipped share of now |
+| `nutrition.correct_snapshot(date, entries added or changed, entries removed, what each person skips now, whose skips changed)` | F10's forgotten meals, and F10a. A saved dish's values never change; an added entry is valued then. A person whose skip was added or ended, or who is newly among the eaters of a meal they skipped, gets the skipped share of now |
 
 For past days, totals read the snapshots: the planner names them as `past`, and gets back one week of saved and live days, the days with nothing saved for a person, and what the saved foods were called.
 
