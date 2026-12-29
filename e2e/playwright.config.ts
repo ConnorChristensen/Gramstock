@@ -21,16 +21,20 @@ const BROWSERS = [
 
 const NUTRITION_TESTS = "**/nutrition*.e2e.ts";
 
+/** A made-up stand-in for the download of USDA's foods. */
+const USDA_DATABASE = "e2e/usda-fdc.sqlite";
+
 /** A host in development mode with an empty in-memory database. */
-function host(port: number) {
+function host(port: number, first = "") {
   return {
-    command: "bun host/src/main.ts",
+    command: `${first}bun host/src/main.ts`,
     cwd: "..",
     env: {
       // Bun then reads `.env.test` and leaves `.env.local` alone.
       NODE_ENV: "test",
       GRAMSTOCK_DEV_MODE: "1",
       DATABASE_URL: "file::memory:",
+      GRAMSTOCK_USDA_DATABASE_URL: `file:${USDA_DATABASE}`,
       GRAMSTOCK_BACKEND_PORT: String(port),
       GRAMSTOCK_DEV_LOCALE: "en-US",
       GRAMSTOCK_OPEN_FOOD_FACTS_URL: `http://127.0.0.1:${String(STUB_PORT)}`,
@@ -72,7 +76,8 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     host(HOST_PORT),
-    host(NUTRITION_HOST_PORT),
+    // Only the nutrition tests search USDA's foods.
+    host(NUTRITION_HOST_PORT, `bun e2e/stub/usda-database.ts ${USDA_DATABASE} && `),
     {
       // A production build, as a household runs it (and the development server blocks its own scripts when opened by IP address).
       command: `node node_modules/next/dist/bin/next build && node node_modules/next/dist/bin/next start -p ${String(WEB_PORT)}`,

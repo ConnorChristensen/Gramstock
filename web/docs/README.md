@@ -61,8 +61,7 @@ No requirement describes these, and none is built:
 34. **A side bar that collapses** to icons.
 
 ### Nutrition without a design
-24. This is required and in no design. It needs one, or a yes to the plain version named here, before it is built:
-    - **Searching USDA's list** from the food form (B4), which is put off.
+24. **Searching USDA's list** from a loose food's form (B4) is in no design. It is built plainly, inside the nutrition box: a search box starting with the food's name, and matches with their main figures and "Use" ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-29-usda-search-uses-a-local-database-of-foundation-foods)).
 
 ### Where a nutrition design disagrees with the requirements
 The requirement wins:
@@ -70,7 +69,7 @@ The requirement wins:
 25. **Automatic portions of a template** show 503 g; they are rounded to 10 g (F3).
 26. **A recipe with no cooking** shows nutrition per portion; it is per 100 g (E4, and 10 above).
 27. **The phone's planned-meal designs** show an older week behind the panel. The plan behind it is "Plan, one day at a time".
-28. **Settings' "Food data"** names USDA, which is left out until its search is built.
+28. **Settings' "Food data"** says what USDA is used for in a sentence of its own.
 29. **Where a recipe's range comes from** lists each generic ingredient's own figures; it also says how much each adds to the recipe's range (E1a).
 30. **Scan** designs show a date entry for scanned packages. One that needs nothing typed is added at once, with no entry ([decision](../../docs/decisions/stock.md#2026-12-27-a-scan-in-that-needs-nothing-typed-is-added-at-once)).
 

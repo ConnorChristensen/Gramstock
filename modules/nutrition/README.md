@@ -33,4 +33,4 @@ Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-hou
 - **Events:** `nutrition.day.changed` (the date), `nutrition.food_values.changed` (the food), `nutrition.cook_values.changed` (the cook) and `nutrition.settings.changed` (the person), kept 30 days.
 
 ## Not built yet
-The USDA import and category estimates, and name words in the food group rules.
+Category estimates from USDA (B5a), and name words in the food group rules. Searching USDA's foods is the food form's and [sources/usda-fdc](../../sources/usda-fdc/README.md)'s; this module only stores the values picked.

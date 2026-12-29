@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- UI: a loose product's nutrition can be picked from a search of USDA's Foundation Foods (B4).
 - UI: a label per 100 of the other unit fills the boxes converted, says so, and is saved as the label has it (B3).
 - Contract version 0.16.0, breaking: every answer of `densities` carries the `density` to use, 1 g/ml where nothing sets one (B8a). The density box shows it as a placeholder and says it is a guess, a category's nutrition names the foods guessed, and a looked-up label per 100 of the other unit is converted.
 - UI: a product or category says whether it counts as fruit or vegetables, a guess can be confirmed, and "Data gaps" lists the unconfirmed guesses, for a person with nutrition on (I3, B11).

@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import type { FoodValuesWire } from "@gramstock/nutrition-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { SuggestedNutrition } from "@gramstock/shared/barcode-lookup";
+import type { FoodSuggestion } from "@gramstock/shared/food-lookup";
 import type { Timestamp } from "@gramstock/shared/dates";
 import { formatNutrient } from "@gramstock/shared/format-nutrient";
 import type { FoodId } from "@gramstock/shared/ids";
@@ -15,6 +16,7 @@ import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
 import { useCatalogApi } from "./api.tsx";
 import type { CatalogMessages } from "./messages.ts";
+import { UsdaSearch } from "./usda-search.tsx";
 import { inMeasure, NUTRIENT_BOXES, nutrientText, readNutrients, sameNutrients, type NutrientError, type NutrientValue, type TypedNutrients } from "./nutrition-model.ts";
 
 /** What the save sends to nutrition. */
@@ -57,10 +59,13 @@ export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boo
   const [typed, setTyped] = useState<TypedNutrients>({});
   const ready = shown && (foodId === null || opened !== undefined);
   const unit = settings.data?.energy_unit ?? "kcal";
-  const saved = opened?.values ?? NO_VALUES;
+  const stored = opened?.values ?? NO_VALUES;
   const { suggestion, measure, density } = options;
+  // B4: the USDA food picked from a search. Its values, per 100 g, take the place of all others, so two sources are never mixed.
+  const [picked, setPicked] = useState<FoodSuggestion | null>(null);
+  const saved: readonly NutrientValue[] = picked?.values.map((value) => ({ ...value, per_measure: measure === "g" ? null : "g", source: "usda_fdc" })) ?? stored;
   // Kept as the label has them, so that setting a density later corrects what is shown (B8a).
-  const suggested: readonly NutrientValue[] = suggestion?.values.map((value) => ({ ...value, per_measure: suggestion.per === measure ? null : suggestion.per, source: "open_food_facts" })) ?? NOTHING_SUGGESTED;
+  const suggested: readonly NutrientValue[] = (picked === null ? suggestion?.values.map((value) => ({ ...value, per_measure: suggestion.per === measure ? null : suggestion.per, source: "open_food_facts" as const })) : undefined) ?? NOTHING_SUGGESTED;
   /** A box's value in the food's measure. */
   const shownValue = (code: NutrientCode) => {
     const value = saved.find((each) => each.code === code) ?? suggested.find((each) => each.code === code);
@@ -80,7 +85,12 @@ export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boo
     convertedFrom,
     /** L11: the lookup's carbohydrate, while its box is empty because nobody knows whether fibre is in it. */
     carbohydrateToCheck:
-      suggestion?.carbohydrate_unclear == null || textOf("carbohydrate").trim() !== "" ? null : formatNutrient(inMeasure({ code: "carbohydrate", per_100: suggestion.carbohydrate_unclear, per_measure: suggestion.per, source: "open_food_facts" }, measure, density).per_100, "g", options.locale),
+      picked !== null || suggestion?.carbohydrate_unclear == null || textOf("carbohydrate").trim() !== "" ? null : formatNutrient(inMeasure({ code: "carbohydrate", per_100: suggestion.carbohydrate_unclear, per_measure: suggestion.per, source: "open_food_facts" }, measure, density).per_100, "g", options.locale),
+    picked,
+    take: (food: FoodSuggestion) => {
+      setPicked(food);
+      setTyped({});
+    },
     type: (code: NutrientCode, text: string) => { setTyped((current) => ({ ...current, [code]: text })); },
     /** Someone else saved values since the form read them. */
     changedElsewhere: ready && opened !== undefined && values.data !== undefined && values.data.updated_at !== opened.updated_at,
@@ -89,7 +99,7 @@ export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boo
         return { errors: {}, write: null };
       }
       const read = readNutrients(typed, saved, { unit, measure: options.measure, locale: options.locale, density }, suggested);
-      return { errors: read.errors, write: sameNutrients(read.values, saved) ? null : { values: read.values, expected_updated_at: opened?.updated_at ?? null } };
+      return { errors: read.errors, write: sameNutrients(read.values, stored) ? null : { values: read.values, expected_updated_at: opened?.updated_at ?? null } };
     },
   };
 }
@@ -101,9 +111,12 @@ export function NutritionFields(props: {
   errors: Partial<Readonly<Record<NutrientCode, NutrientError>>>;
   open: boolean;
   onToggle: (open: boolean) => void;
+  /** B4: for a loose product, its name, to search USDA's foods by; null for any other food. */
+  searchFor: { readonly name: string; readonly locale: string } | null;
 }) {
   const { t, boxes } = props;
   const checkId = useId();
+  const { foodSearch } = useCatalogApi();
   if (!boxes.ready && !boxes.failed) {
     return null;
   }
@@ -120,7 +133,8 @@ export function NutritionFields(props: {
         </div>
       ) : (
         <div className="mt-3 flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">{t("nutrition_hint")}</p>
+          {props.searchFor === null || foodSearch === undefined ? null : <UsdaSearch t={t} locale={props.searchFor.locale} unit={boxes.unit} name={props.searchFor.name} find={foodSearch} picked={boxes.picked} onPick={boxes.take} />}
+          <p className="text-sm text-muted-foreground">{t(props.searchFor === null ? "nutrition_hint" : "nutrition_hint_loose")}</p>
           {boxes.convertedFrom === null ? null : <p className="text-sm text-muted-foreground">{t("nutrition_converted", { from: boxes.convertedFrom, unit: props.measure })}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             {NUTRIENT_BOXES.map((code) => {

@@ -1,5 +1,6 @@
 "use client";
-// Where food details come from, at the foot of the personal settings: what Open Food Facts' licence asks to be said.
+// Where food details come from, at the foot of the personal settings: what Open Food Facts' licence asks to be said, and that
+// nutrition can come from USDA, which is public domain.
 import { useMemo } from "react";
 import { catalogMessages, type Locale } from "./messages.ts";
 
@@ -24,6 +25,7 @@ export function FoodData(props: { locale: Locale }) {
           ),
         )}
       </p>
+      <p className="text-muted-foreground">{t("food_data_usda")}</p>
     </section>
   );
 }

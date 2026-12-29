@@ -16,6 +16,7 @@ import { nutritionContract } from "@gramstock/nutrition-contract/routes";
 import { plannerContract } from "@gramstock/planner-contract/routes";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
+import { searchFoods } from "../lookup/search-foods.ts";
 import { SCANNER_PATH, ScannerState, type ScanMode } from "@gramstock/shared/scanner";
 
 /** `baseUrl` is read when a request is made, so a component can build the clients while it renders on the server, where `window` does not exist. */
@@ -27,7 +28,7 @@ export function createApi(baseUrl: () => string): StockApi & CatalogApi & Recipe
   const planner: ContractRouterClient<typeof plannerContract> = createORPCClient(new OpenAPILink(plannerContract, { url: () => `${baseUrl()}/planner` }));
   const nutrition: ContractRouterClient<typeof nutritionContract> = createORPCClient(new OpenAPILink(nutritionContract, { url: () => `${baseUrl()}/nutrition` }));
   // The planner's and nutrition's cache keys carry their names: `getSettings` and the like are words another module may use too.
-  return { nutrition: createTanstackQueryUtils(nutrition, { path: ["nutrition"] }), planner: createTanstackQueryUtils(planner, { path: ["planner"] }), identity: createTanstackQueryUtils(identity), catalog: createTanstackQueryUtils(catalog), stock: createTanstackQueryUtils(stock), recipes: createTanstackQueryUtils(recipes), scanner: scannerClient(baseUrl) };
+  return { nutrition: createTanstackQueryUtils(nutrition, { path: ["nutrition"] }), planner: createTanstackQueryUtils(planner, { path: ["planner"] }), identity: createTanstackQueryUtils(identity), catalog: createTanstackQueryUtils(catalog), stock: createTanstackQueryUtils(stock), recipes: createTanstackQueryUtils(recipes), scanner: scannerClient(baseUrl), foodSearch: (text) => searchFoods(baseUrl(), text) };
 }
 
 /** The phone scanner is the host's own, not a module's, so it has no contract client. */

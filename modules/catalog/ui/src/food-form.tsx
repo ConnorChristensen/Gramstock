@@ -20,7 +20,7 @@ import { formatAmount } from "@gramstock/shared/format-amount";
 import { useCatalogApi, type CatalogApi } from "./api.tsx";
 import { CategoryNutrition } from "./category-nutrition.tsx";
 import { FoodGroupField, useFoodGroup } from "./food-group-field.tsx";
-import { NutritionFields, useNutritionBoxes } from "./nutrition-fields.tsx";
+import { NutritionFields, useNutritionBoxes, type NutritionWrite } from "./nutrition-fields.tsx";
 import { errorMessage } from "./errors.ts";
 import {
   barcodeDigits,
@@ -41,8 +41,9 @@ import {
 import { changesOf, dropChildren, existingNode, joinCategory, readGraph, removeLink, startGraph, type Graph, type GraphNode } from "./food-graph.ts";
 import { FoodTree } from "./food-tree.tsx";
 import { RequiredMark } from "./required-mark.tsx";
-import { changedSinceOpened, newProgress, saveFood, type Origin, type Original } from "./food-save.ts";
+import { changedSinceOpened, newProgress, saveFood, type Origin, type Original, type UsdaOrigin } from "./food-save.ts";
 import type { BarcodeLookup } from "@gramstock/shared/barcode-lookup";
+import type { FoodSuggestion } from "@gramstock/shared/food-lookup";
 import { catalogMessages, type CatalogMessages, type Locale } from "./messages.ts";
 import { useFoodName } from "./product-name.ts";
 import { pickDraftOf } from "./shelf-life-model.ts";
@@ -317,6 +318,14 @@ function originOf(lookup: BarcodeLookup | undefined, kind: Kind, parsed: ParsedF
   };
 }
 
+/** B13: which USDA food the values came from, remembered only while some value saved now is still one of its own. */
+function usdaOriginOf(picked: FoodSuggestion | null, write: NutritionWrite | null): UsdaOrigin | null {
+  if (picked === null || write?.values.some((value) => value.source === "usda_fdc") !== true) {
+    return null;
+  }
+  return { external_id: String(picked.fdc_id), source_categories: picked.category === null ? [] : [picked.category] };
+}
+
 /** What the boxes hold when an edit opens. */
 function stateOf(original: Original, locale: Locale): FormState {
   const { view, shelfLife } = original;
@@ -517,7 +526,7 @@ function FoodFormBody(props: BodyProps) {
       setShelfPicked(true);
       await saveFood(
         api,
-        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes, nutrition: nutrients.write, foodGroup: group.write, origin: originOf(props.lookup, form.kind, read.value, locale), original },
+        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes, nutrition: nutrients.write, foodGroup: group.write, origin: originOf(props.lookup, form.kind, read.value, locale), usda: usdaOriginOf(nutrition.picked, nutrients.write), original },
         progress.current,
       );
     },
@@ -782,7 +791,7 @@ function FoodFormBody(props: BodyProps) {
         </>
       ) : null}
 
-      <NutritionFields t={t} boxes={nutrition} measure={form.measure} errors={nutrients.errors} open={props.folds.nutrition} onToggle={(open) => { props.onFold({ nutrition: open }); }} />
+      <NutritionFields t={t} boxes={nutrition} measure={form.measure} errors={nutrients.errors} open={props.folds.nutrition} onToggle={(open) => { props.onFold({ nutrition: open }); }} searchFor={form.kind === "product" && form.loose ? { name: typed, locale } : null} />
 
       <FoodGroupField t={t} group={group} foods={foodsQuery.data} />
 

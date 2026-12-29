@@ -93,6 +93,32 @@ test("turns nutrition on, keeps what is typed from the pack, and shows none of i
   await expect(section).toHaveCount(0);
 });
 
+test("fills a loose food's values from a search of USDA's foods (B4)", async ({ page, locale }) => {
+  const t = catalogMessages(languageOf(locale));
+  await setTrackingThroughTheApi(true);
+  const food = newId(FoodId);
+  await catalog.createFood({ kind: "product", id: food, name: uniqueName("Testfruit"), measure: "g", loose: true });
+  const box = (name: string) => page.getByRole("textbox", { name });
+  const section = page.getByText(t("nutrition_legend", { unit: "g" }));
+
+  await page.goto(`/foods/${food}`);
+  await section.click();
+  const search = page.getByLabel(t("usda_search_label"));
+  await search.fill("testfruit raw");
+  await search.press("Enter");
+  await page.getByRole("button", { name: t("usda_use_named", { name: "Testfruit, raw" }) }).click();
+  await expect(box(t("nutrient_energy_kcal"))).toHaveValue("97");
+  await expect(box(t("nutrient_sugars"))).toHaveValue("");
+  await page.getByRole("button", { name: t("save_edit") }).click();
+  await expect(page.getByRole("button", { name: t("saved_button") })).toBeVisible();
+
+  await page.reload();
+  await section.click();
+  await expect(box(t("nutrient_energy_kcal"))).toHaveValue("97");
+  await expect(box(t("nutrient_protein"))).toHaveValue(new Intl.NumberFormat(locale).format(0.5));
+  await setTrackingThroughTheApi(false);
+});
+
 test("fills a scanned product's values from its label, and lists it as lacking the one the label hasn't (B3, B11)", async ({ page, locale }) => {
   const t = catalogMessages(languageOf(locale));
   await setTrackingThroughTheApi(true);

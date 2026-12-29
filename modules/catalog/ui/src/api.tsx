@@ -9,6 +9,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import type { catalogContract } from "@gramstock/catalog-contract/routes";
 import type { nutritionContract } from "@gramstock/nutrition-contract/routes";
 import type { stockContract } from "@gramstock/stock-contract/routes";
+import type { FoodSearch } from "@gramstock/shared/food-lookup";
 
 export interface CatalogApi {
   readonly catalog: RouterUtils<ContractRouterClient<typeof catalogContract>>;
@@ -16,6 +17,8 @@ export interface CatalogApi {
   readonly stock: RouterUtils<ContractRouterClient<typeof stockContract>> | null;
   /** Null when the nutrition module is not installed. */
   readonly nutrition: RouterUtils<ContractRouterClient<typeof nutritionContract>> | null;
+  /** Searches USDA's foods by name for a loose product's nutrition (B4). Left out where the shell offers no search. */
+  readonly foodSearch?: (text: string) => Promise<FoodSearch>;
 }
 
 const CatalogApiContext = createContext<CatalogApi | null>(null);

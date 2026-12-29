@@ -10,6 +10,7 @@ The reference web app: a Next.js shell (React, server-side rendering) that shows
 | `src/app/foods/page.tsx` | The food tree, read in the browser |
 | `src/app/plan/page.tsx` | The week plan; `?add=<recipe id>` or `?template=<template id>` opens it to plan that recipe or template, `?date=` on that day's week |
 | `src/app/nav.tsx` | The side bar (wide screens), the bottom bar with its More sheet (phones) and the not-live line on every screen, labelled with the screens' own titles |
+| `src/lookup/` | The calls to the host's lookups: a barcode (D3), and a food by name in the local USDA copy (B4) |
 | `src/app/scan/page.tsx` | The scan screen; the camera and the lookups run in the browser |
 | `src/app/zxing-wasm/reader.wasm/route.ts` | Serves the barcode reader's `.wasm` from the installed `zxing-wasm` package, so scanning asks no CDN. It reads the file by path from `web/node_modules`, because the bundler would otherwise compile it into the app |
 | `src/app/foods/shelf-lives/page.tsx` | The shelf lives and their editor (C2b) |

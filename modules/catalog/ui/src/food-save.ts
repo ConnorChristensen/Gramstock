@@ -42,6 +42,12 @@ export interface Origin {
   readonly source_categories: readonly string[];
 }
 
+/** The USDA food whose values were picked (B4). Its name is English and not taken, so no language is kept. */
+export interface UsdaOrigin {
+  readonly external_id: string;
+  readonly source_categories: readonly string[];
+}
+
 export interface SaveInput {
   readonly id: FoodId;
   readonly kind: Kind;
@@ -55,6 +61,8 @@ export interface SaveInput {
   /** Null when nothing was picked, or the pick is what was saved. */
   readonly foodGroup: FoodGroupWrite | null;
   readonly origin: Origin | null;
+  /** Null when no value saved now was picked from USDA. */
+  readonly usda: UsdaOrigin | null;
   /** Null when creating. */
   readonly original: Original | null;
 }
@@ -120,6 +128,11 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
   if (input.origin !== null) {
     const { external_id, name_language, source_categories } = input.origin;
     await catalog.setExternalRef.call({ food_id: id, source: "open_food_facts", external_id, name_language, source_categories: [...source_categories] });
+  }
+
+  if (input.usda !== null) {
+    const { external_id, source_categories } = input.usda;
+    await catalog.setExternalRef.call({ food_id: id, source: "usda_fdc", external_id, name_language: null, source_categories: [...source_categories] });
   }
 
   if (stock !== null) {

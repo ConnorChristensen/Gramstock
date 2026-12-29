@@ -14,6 +14,7 @@ import { CatalogApiProvider, type CatalogApi } from "../src/api.tsx";
 import { FoodForm } from "../src/food-form.tsx";
 import { FoodFromBarcode } from "../src/food-from-barcode.tsx";
 import type { BarcodeLookup } from "@gramstock/shared/barcode-lookup";
+import type { FoodSearch } from "@gramstock/shared/food-lookup";
 import type { Locale } from "../src/messages.ts";
 
 afterEach(cleanup);
@@ -56,6 +57,8 @@ interface Options {
   readonly inherited?: number;
   /** Nutrition is installed, with the person's switch like this and the milk's values as given. */
   readonly nutrition?: { readonly tracking: boolean; readonly values?: readonly { readonly code: string; readonly per_100: number; readonly source: string }[] };
+  /** The shell offers a search of USDA's foods, answering with this. */
+  readonly foodSearch?: FoodSearch;
 }
 
 function bodyOf(input: unknown): Record<string, unknown> {
@@ -142,13 +145,20 @@ function fakeHost(options: Options = {}) {
   };
   const catalog = createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link));
   const stock = createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof stockContract>>(link));
-  const api: CatalogApi = { catalog, stock: options.stock === false ? null : stock, nutrition: options.nutrition === undefined ? null : createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof nutritionContract>>(link)) };
+  const { foodSearch } = options;
+  const searched: string[] = [];
+  const api: CatalogApi = {
+    catalog,
+    stock: options.stock === false ? null : stock,
+    nutrition: options.nutrition === undefined ? null : createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof nutritionContract>>(link)),
+    ...(foodSearch === undefined ? {} : { foodSearch: (text: string) => { searched.push(text); return Promise.resolve(foodSearch); } }),
+  };
   /** Someone else renames the milk on another phone: later reads of it show a newer version. */
   const changeElsewhere = () => {
     milk.food.name = "Test Milk 1 L Organic";
     milk.food.updated_at = "2026-12-21T10:00:00.000Z";
   };
-  return { api, calls, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "effectiveShelfLife", "listShelfLives", "likeProducts", "mostPickedShelfLife", "available", "densities", "getSettings", "getFoodValues", "getFoodGroup"].includes(path)) };
+  return { api, calls, searched, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "effectiveShelfLife", "listShelfLives", "likeProducts", "mostPickedShelfLife", "available", "densities", "getSettings", "getFoodValues", "getFoodGroup"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string, queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
@@ -938,4 +948,67 @@ test("C2: a shelf life is found by typing part of its name", async () => {
   await user.clear(box);
   await user.type(box, "zzz");
   expect(screen.getByText("No shelf life has that name.")).toBeTruthy();
+});
+
+const USDA: FoodSearch = {
+  status: "found",
+  foods: [{ fdc_id: 9000001, name: "Testfruit, raw", category: "Test Fruits", values: [{ code: "energy_kcal", per_100: 97 }, { code: "carbohydrate", per_100: 21.3 }] }],
+};
+
+test("fills a loose product's boxes from a picked USDA food, and remembers which it was (B4, B13)", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ nutrition: { tracking: true }, foodSearch: USDA });
+  show(host.api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Testfruit");
+  await user.click(screen.getByRole("radio", { name: /Grams/ }));
+  await user.click(await screen.findByText("Nutrition per 100 g"));
+  // A packaged product has its label, not this search.
+  expect(screen.queryByLabelText("Search USDA Foundation Foods")).toBeNull();
+  await user.click(screen.getByRole("checkbox", { name: /Loose/ }));
+  // The food's name is searched until something else is typed; Enter searches and saves nothing.
+  await user.type(screen.getByLabelText("Search USDA Foundation Foods"), "{Enter}");
+  expect(await screen.findByText(/Energy: 97 kcal · Protein: Unknown/)).toBeTruthy();
+  expect(host.searched).toEqual(["Testfruit"]);
+  await user.type(screen.getByRole("textbox", { name: /^Protein/ }), "9");
+  await user.click(screen.getByRole("button", { name: "Use Testfruit, raw" }));
+  expect(screen.getByRole("textbox", { name: /Energy/ })).toHaveProperty("value", "97");
+  expect(screen.getByRole("textbox", { name: /^Protein/ })).toHaveProperty("value", "");
+  await user.type(screen.getByRole("textbox", { name: /^Fat/ }), "1");
+  await pressSave(user);
+  await waitFor(() => { expect(host.calls.some((call) => call.path === "setFoodValues")).toBe(true); });
+  expect(host.calls.find((call) => call.path === "setExternalRef")?.input).toMatchObject({ source: "usda_fdc", external_id: "9000001", name_language: null, source_categories: ["Test Fruits"] });
+  expect(host.calls.find((call) => call.path === "setFoodValues")?.input["values"]).toEqual([
+    { code: "energy_kcal", per_100: 97, per_measure: null, source: "usda_fdc" },
+    { code: "fat", per_100: 1, source: "label" },
+    { code: "carbohydrate", per_100: 21.3, per_measure: null, source: "usda_fdc" },
+  ]);
+});
+
+test("a picked USDA food takes the place of every saved value, so that two sources are never mixed", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ nutrition: { tracking: true, values: [{ code: "protein", per_100: 3.5, source: "label" }] }, foodSearch: USDA });
+  show(host.api, "en", MILK);
+  await user.click(await screen.findByText("Nutrition per 100 ml"));
+  await user.click(screen.getByRole("checkbox", { name: /Loose/ }));
+  await user.click(screen.getByRole("button", { name: "Search" }));
+  await user.click(await screen.findByRole("button", { name: "Use Testfruit, raw" }));
+  expect(screen.getByRole("textbox", { name: /^Protein/ })).toHaveProperty("value", "");
+  await pressSave(user, "Save changes");
+  await waitFor(() => { expect(host.calls.some((call) => call.path === "setFoodValues")).toBe(true); });
+  // USDA's are per 100 g, and the milk is measured in ml: they are kept as they are and converted when shown (B8a).
+  expect(host.calls.find((call) => call.path === "setFoodValues")?.input["values"]).toEqual([
+    { code: "energy_kcal", per_100: 97, per_measure: "g", source: "usda_fdc" },
+    { code: "carbohydrate", per_100: 21.3, per_measure: "g", source: "usda_fdc" },
+  ]);
+});
+
+test("says how to get the USDA list when it isn't downloaded", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ nutrition: { tracking: true }, foodSearch: { status: "unavailable", reason: "not_downloaded" } });
+  show(host.api, "en");
+  await user.type(await screen.findByLabelText(/^Name/), "Testfruit");
+  await user.click(await screen.findByText(/^Nutrition per 100/));
+  await user.click(screen.getByRole("checkbox", { name: /Loose/ }));
+  await user.click(screen.getByRole("button", { name: "Search" }));
+  expect(await screen.findByText(/bun run usda:download/)).toBeTruthy();
 });
