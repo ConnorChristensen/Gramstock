@@ -400,6 +400,7 @@ export default {
   times_error: "Typ een getal boven 0, bijvoorbeeld 1,5.",
   times_too_large: "Dat is te veel om uit te rekenen. Typ een lager getal.",
   template_filled: "Elke keer gevuld met wat er in huis is.",
+  template_log: "Maaltijd loggen",
   template_never_cooked: "Nog nooit gekookt.",
   column_amount_stock: "Hoeveelheid / voorraad",
   rule_choose: "kies {count, number}",

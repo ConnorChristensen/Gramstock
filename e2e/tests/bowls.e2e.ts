@@ -144,9 +144,10 @@ test("F15: logs a bowl from a template by saying what went in", async ({ page, l
   await seedPackage(products.salmon, dateIn(20));
   await seedBowlTemplate(bowl, products.rice, [products.salmon, products.tofu]);
 
-  await page.goto("/log");
-  await page.getByRole("textbox", { name: t("log_what"), exact: true }).fill(bowl);
-  await page.getByRole("button", { name: new RegExp(bowl, "u") }).click();
+  await page.goto("/recipes");
+  await page.getByRole("link", { name: new RegExp(bowl, "u") }).filter({ visible: true }).click();
+  // In Dutch the navigation's link has the same words.
+  await page.locator("a[href^=\"/log?template=\"]").filter({ hasText: t("template_log") }).click();
   // One rice is filled in; the protein is asked.
   await expect(page.getByRole("textbox", { name: new RegExp(rice, "u") })).toHaveValue("90");
   await page.getByRole("group", { name: "Protein" }).getByRole("button", { name: new RegExp(tofu, "u") }).click();

@@ -400,6 +400,7 @@ export default {
   times_error: "Type a number above 0, such as 1.5.",
   times_too_large: "That is too much to work out. Type a smaller number.",
   template_filled: "Filled from what’s in the house each time.",
+  template_log: "Log meal",
   template_never_cooked: "Never cooked.",
   column_amount_stock: "Amount / in stock",
   rule_choose: "choose {count, number}",

@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: a template's page has "Log meal", which opens Log a meal with the template (F15).
 - Screens: Log a meal takes a template: each group asks what went in, showing the amount per person, and only a group that can be one food is filled in (F15). `LogMeal` takes a `templateId`. The box for "What was it?" lists recipes and templates without a plan too.
 - Contract version 0.28.0: `templateMeal` (`POST /templates/{id}/meal`) says what to ask of each group. `logMeal` takes a `template_id`, which makes its recipe a bowl of that template, and its `meal` is null when nobody ate (F15).
 - Screens: Log a meal takes any name: its foods are added one by one, what was made starts as their sum, and someone has to have eaten (F15). Save waits for the plan of what was just typed.

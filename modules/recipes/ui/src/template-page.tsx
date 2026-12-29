@@ -2,7 +2,7 @@
 // One template to read (E12): each group with the foods in the house it can be made of, and the steps, at a multiplier of one
 // person's bowl. The amounts are worked out here; what there is, and whether it is enough, is asked of the module.
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Pencil, TriangleAlert } from "lucide-react";
+import { CookingPot, Pencil, TriangleAlert } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { TemplateView } from "@gramstock/recipes-contract/inputs";
@@ -191,6 +191,12 @@ function Template(props: { t: RecipesMessages; locale: Locale; view: TemplateVie
             <a href={`/recipes/templates/${view.template.id}/edit`}>
               <Pencil className="size-4" aria-hidden="true" />
               {t("edit")}
+            </a>
+          </Button>
+          <Button asChild variant="outline" className="h-11 px-4">
+            <a href={`/log?template=${view.template.id}`}>
+              <CookingPot className="size-4" aria-hidden="true" />
+              {t("template_log")}
             </a>
           </Button>
           {props.action}
