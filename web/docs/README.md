@@ -57,7 +57,6 @@ No requirement describes these, and none is built:
 
 ### Nutrition without a design
 24. These are required and in no design. Each needs one, or a yes to the plain version named here, before it is built:
-    - **"Counts as fruit or vegetables"** on the food form (I3).
     - **Correcting a past day** (F10a) and **weighed plates** (F11).
     - **Searching USDA's list** from the food form (B4), which is put off.
 
@@ -94,9 +93,11 @@ The editor's design has it; the page's designs don't. The page says "choose at l
 ### Limits in settings, built without a design
 A fold "Limits, from the WHO guideline" in the "Nutrition and targets" card, under "How close counts", closed by default: a box each for salt, saturated fat, total fat, fibre, fruit and vegetables and sugars (I1). The two fats are in "% of energy". A box that differs from the guideline offers "Back to 5 g"; sugars starts empty.
 
-### Flags, built without a design
+### Flags and fruit or vegetables, built without a design
 - **The week's breakdown** (F7), a panel without a design ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-26-the-weeks-breakdown-is-a-panel)): "WHO guideline, for adults", a row per limit with what the week averages a day and "Met", "Over", "Under", "Could go either way" or "Not checked", naming the food without a value and counting the guesses. Under it, the plain grams of fibre, sugars, saturated fat and salt that no row shows. The accuracy notes (F11) are in "How exact is this?". A day has no such detail: its badges are all it shows, on purpose ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-26-a-day-shows-rough-marks-the-week-shows-the-numbers)).
 - **Under the week:** "2 WHO guidelines not met", only when one isn't.
+- **The food form** (I3): "Counts as fruit or vegetables", yes or no, under the nutrition box; a guess says so and has "That's right".
+- **The food list** (B11): an unconfirmed guess has the chip "Fruit or veg: our guess" and is among the "Data gaps".
 
 ### Small nutrition gaps, built without a design
 - A grey badge names its food: "Data missing: Pesto", or "Pesto and 2 more". Only the nutrients that lack a value are grey, not all four.

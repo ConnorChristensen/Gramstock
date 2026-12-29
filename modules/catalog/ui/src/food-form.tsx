@@ -18,6 +18,7 @@ import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { formatAmount } from "@gramstock/shared/format-amount";
 import { useCatalogApi, type CatalogApi } from "./api.tsx";
 import { CategoryNutrition } from "./category-nutrition.tsx";
+import { FoodGroupField, useFoodGroup } from "./food-group-field.tsx";
 import { NutritionFields, useNutritionBoxes } from "./nutrition-fields.tsx";
 import { errorMessage } from "./errors.ts";
 import {
@@ -378,6 +379,12 @@ function FoodFormBody(props: BodyProps) {
     suggestion: original === null && props.lookup?.status === "found" ? props.lookup.product.nutrition : null,
   });
   const nutrients = nutrition.read();
+  // I3: a product or category can be tagged; a recipe's dish counts by its recipe.
+  const group = useFoodGroup({
+    foodId: original === null ? null : id0,
+    applies: !(original?.view.kind === "product" && original.view.product.prepared),
+    justSaved: props.justSaved,
+  });
   const graphErrors = readGraph(graph);
   const errors: FormErrors = read.ok ? {} : read.errors;
   // What was typed wrong is marked at once. A box still to be filled isn't: the line beside Save names it.
@@ -500,7 +507,7 @@ function FoodFormBody(props: BodyProps) {
       setShelfPicked(true);
       await saveFood(
         api,
-        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes, nutrition: nutrients.write, origin: originOf(props.lookup, form.kind, read.value, locale), original },
+        { id, kind: form.kind, measure: form.measure, loose: form.loose, form: read.value, changes, nutrition: nutrients.write, foodGroup: group.write, origin: originOf(props.lookup, form.kind, read.value, locale), original },
         progress.current,
       );
     },
@@ -632,7 +639,7 @@ function FoodFormBody(props: BodyProps) {
 
   // J8: someone else changed the food while this form was open. Saving would be refused, so say so now, and offer to start again.
   // This form's own save is not someone else's change.
-  const changedElsewhere = !started && !save.isPending && !save.isSuccess && original !== null && props.original !== null && (changedSinceOpened(original, props.original) || nutrition.changedElsewhere);
+  const changedElsewhere = !started && !save.isPending && !save.isSuccess && original !== null && props.original !== null && (changedSinceOpened(original, props.original) || nutrition.changedElsewhere || group.changedElsewhere);
   const alerts = (
     <>
       {original === null && props.lookup !== undefined ? <LookupNote t={t} locale={locale} lookup={props.lookup} /> : null}
@@ -766,6 +773,8 @@ function FoodFormBody(props: BodyProps) {
       ) : null}
 
       <NutritionFields t={t} boxes={nutrition} measure={form.measure} errors={nutrients.errors} open={props.folds.nutrition} onToggle={(open) => { props.onFold({ nutrition: open }); }} />
+
+      <FoodGroupField t={t} group={group} foods={foodsQuery.data} />
 
       {api.stock !== null && product ? <ShelfLifePick t={t} stock={api.stock} draft={shelf} shelfLives={shelfLives.data} note={shelfNote} onChange={(picked) => { setShelfPicked(true); change({ shelf: picked }); }} /> : null}
 
