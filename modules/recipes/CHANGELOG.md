@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: "Log a meal" as a button for another screen's header.
 - Screens: Log a meal's day is today or one of the six before, and leftovers of an earlier day are dated from it (F15).
 - Contract version 0.29.0: a cook's `meal.add` can be up to six days back, and `meal_refused` says `day_too_old` beyond that (F15).
 - Screens: a template's page has "Log meal", which opens Log a meal with the template (F15).

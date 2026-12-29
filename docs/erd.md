@@ -219,6 +219,7 @@ gramstock/
       tests/
       README.md  LICENSE  CHANGELOG.md
     identity/ catalog/ recipes/ nutrition/ planner/ shopping/ ai/   (same shape)
+    today/              the Home screen (H): ui/ only, which belongs to no module
   sources/              lookup adapters: open-food-facts/, usda-fdc/
   host/                 mounts the installed modules; auth, routing, events, migrations
   web/                  the reference app shell: navigation, sign-in, and the installed modules' ui/

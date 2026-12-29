@@ -3,6 +3,15 @@ import type en from "./en.ts";
 
 const messages: Record<keyof typeof en, string> = {
   title: "Planning",
+  today_empty_title: "Vandaag niets gepland",
+  today_empty_body: "Plan een maaltijd en die staat hier, met ieders portie in grammen.",
+  today_plan: "Vandaag plannen",
+  today_yours: "Jij {amount}",
+  today_batch: "uit de portie van {day}",
+  today_batch_today: "uit de portie van vandaag",
+  today_cooked: "Gekookt",
+  today_eaten: "Gegeten",
+  open_week_plan: "Weekplan openen",
   previous_week: "Vorige week",
   next_week: "Volgende week",
   today: "Vandaag",

@@ -1,6 +1,15 @@
 // The planner screens' words, in English. The other languages have the same keys.
 export default {
   title: "Plan",
+  today_empty_title: "Nothing planned today",
+  today_empty_body: "Plan a meal and it shows here with everyone’s portion in grams.",
+  today_plan: "Plan today",
+  today_yours: "You {amount}",
+  today_batch: "from {day}’s batch",
+  today_batch_today: "from today’s batch",
+  today_cooked: "Cooked",
+  today_eaten: "Eaten",
+  open_week_plan: "Open the week plan",
   previous_week: "Previous week",
   next_week: "Next week",
   today: "Today",

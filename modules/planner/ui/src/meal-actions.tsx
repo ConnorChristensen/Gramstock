@@ -14,6 +14,7 @@ import { Failure } from "./card.tsx";
 import { errorMessage } from "./errors.ts";
 import { useNames } from "./food-name.ts";
 import { longDay } from "./format.ts";
+import { cookModeHref, convertHref, logHref } from "./meal-links.ts";
 import type { PlannerMessages } from "./messages.ts";
 
 interface ActionProps {
@@ -46,18 +47,16 @@ export function MealActions(props: ActionProps & { unsaved: boolean }) {
 
 function Cook(props: ActionProps & { recipe: string }) {
   const { t, meal } = props;
-  const make = meal.batch_g === null || meal.batch_g === 0 ? "" : `make=${String(meal.batch_g)}&`;
-  const query = `?${make}meal=${meal.id}&date=${meal.date}`;
   return (
     <div className="flex flex-wrap gap-2">
       <Button asChild className="h-11 px-4">
-        <a href={`/recipes/${props.recipe}/cook${query}`}>
+        <a href={cookModeHref(meal, props.recipe)}>
           <CookingPot className="size-4" aria-hidden="true" />
           {t("start_cooking")}
         </a>
       </Button>
       <Button asChild variant="outline" className="h-11 px-4">
-        <a href={`/log?recipe=${props.recipe}&${query.slice(1)}`}>
+        <a href={logHref(meal, props.recipe)}>
           <Check className="size-4" aria-hidden="true" />
           {t("cooked")}
         </a>
@@ -71,7 +70,7 @@ function ConvertFirst(props: ActionProps & { recipe: string }) {
   const { t, meal } = props;
   return (
     <Button asChild className="h-11 w-fit px-4">
-      <a href={`/recipes/${props.recipe}/edit?meal=${meal.id}&date=${meal.date}`}>
+      <a href={convertHref(meal, props.recipe)}>
         <CookingPot className="size-4" aria-hidden="true" />
         {t("start_cooking")}
       </a>

@@ -24,6 +24,7 @@
     "@gramstock/shared": "workspace:*",
     "@gramstock/stock-contract": "workspace:*",
     "@gramstock/stock-ui": "workspace:*",
+    "@gramstock/today-ui": "workspace:*",
     "@gramstock/ui": "workspace:*",
     "@orpc/client": "1.17.4",
     "@orpc/contract": "1.17.4",

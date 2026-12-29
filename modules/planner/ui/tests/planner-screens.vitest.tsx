@@ -18,6 +18,7 @@ import { FoodId, MealSlotId, PersonId } from "@gramstock/shared/ids";
 import { PlannerApiProvider, type PlannerApi } from "../src/api.tsx";
 import { SlotSharesCard } from "../src/slot-shares-card.tsx";
 import { PlanView } from "../src/plan-view.tsx";
+import { TodayMeals } from "../src/today-meals.tsx";
 import { SlotsCard } from "../src/slots-card.tsx";
 import { UsualPortionField } from "../src/usual-portion.tsx";
 import { WeekStartCard } from "../src/week-start-card.tsx";
@@ -606,4 +607,29 @@ test("when the only eater skips instead, the meal comes off the plan", async () 
   await user.click(within(panel).getByRole("checkbox", { name: "Test Alex skips, eats something else" }));
   await user.click(within(panel).getByRole("button", { name: "Remove and skip" }));
   await waitFor(() => { expect(writes.map((write) => write.path)).toEqual(["removeEntry", "skipMeal"]); });
+});
+
+test("H1: today's meals by slot with each person's grams, whose batch it is, what is missing and Cooked", async () => {
+  const today = "2026-03-04";
+  const portions = [{ person_id: ALEX, grams: 500, origin: "manual" }, { person_id: SAM, grams: 300, origin: "manual" }];
+  const soup = { ...meal(today), id: uuid(50), slot_id: LUNCH, kind: "from_batch", label: { ...label, name: "Test Soup" }, batch_date: "2026-03-02", missing: null, portions };
+  const porridge = { ...meal(today), id: uuid(51), slot_id: LUNCH, position: 1, label: { ...label, name: "Test Porridge" }, done: true, missing: null, portions };
+  const { api } = fakeHost({ as: SAM, meals: [soup, porridge, { ...meal(today), portions }, meal("2026-03-05")] });
+  show(api, <TodayMeals locale="en" />);
+  const [first, second, third, ...more] = await screen.findAllByRole("listitem");
+  expect(more).toEqual([]);
+  // The reader's own portion first, as "You".
+  expect(first?.textContent).toContain("Test LunchTest Soupfrom Monday’s batchYou 300 gTest Alex 500 g");
+  expect(within(first ?? document.body).queryByRole("link", { name: "Cooked" })).toBeNull();
+  expect(within(second ?? document.body).getByText("Cooked")).toBeTruthy();
+  expect(within(second ?? document.body).queryByRole("link", { name: "Cooked" })).toBeNull();
+  expect(within(third ?? document.body).getByText("1 food missing")).toBeTruthy();
+  expect(within(third ?? document.body).getByRole("link", { name: "Cooked" }).getAttribute("href")).toBe(`/log?recipe=${CHILI}&make=900&meal=${MEAL}&date=${today}`);
+});
+
+test("H1: with nothing planned today, Home offers to plan it", async () => {
+  const { api } = fakeHost({ meals: [meal("2026-03-05")] });
+  show(api, <TodayMeals locale="en" />);
+  expect(await screen.findByText("Nothing planned today")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Plan today" }).getAttribute("href")).toBe("/plan?date=2026-03-04");
 });

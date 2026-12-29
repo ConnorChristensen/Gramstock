@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: today's meals for Home, with everyone's grams, whose batch it is, what is missing and "Cooked", and "Open the week plan" (H1).
 - Screens: `log-plan` hands over the meals of the weeks a meal can be logged for, not only the current one (F15).
 - Contract version 0.19.0: `checkPastPlace`, called in process by the host, refuses what a meal of a day gone by can't be added to (F15).
 - Screens: a meal's Cook leads to Log a meal (F15); `log-plan` gives a shell the slots, meals and people that page needs, in place of `meal-to-cook`.

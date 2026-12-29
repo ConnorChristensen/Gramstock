@@ -9,6 +9,7 @@ import type { IdentityApi } from "@gramstock/identity-ui/api";
 import type { NutritionApi } from "@gramstock/nutrition-ui/api";
 import type { PlannerApi } from "@gramstock/planner-ui/api";
 import type { RecipesApi } from "@gramstock/recipes-ui/api";
+import type { TodayApi } from "@gramstock/today-ui/api";
 import type { StockApi } from "@gramstock/stock-ui/api";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { identityContract } from "@gramstock/identity-contract/routes";
@@ -20,7 +21,7 @@ import { searchFoods } from "../lookup/search-foods.ts";
 import { SCANNER_PATH, ScannerState, type ScanMode } from "@gramstock/shared/scanner";
 
 /** `baseUrl` is read when a request is made, so a component can build the clients while it renders on the server, where `window` does not exist. */
-export function createApi(baseUrl: () => string): StockApi & CatalogApi & RecipesApi & IdentityApi & PlannerApi & NutritionApi {
+export function createApi(baseUrl: () => string): StockApi & CatalogApi & RecipesApi & IdentityApi & PlannerApi & NutritionApi & TodayApi {
   const identity: ContractRouterClient<typeof identityContract> = createORPCClient(new OpenAPILink(identityContract, { url: () => `${baseUrl()}/identity` }));
   const catalog: ContractRouterClient<typeof catalogContract> = createORPCClient(new OpenAPILink(catalogContract, { url: () => `${baseUrl()}/catalog` }));
   const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new OpenAPILink(stockContract, { url: () => `${baseUrl()}/stock` }));
