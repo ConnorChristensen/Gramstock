@@ -103,7 +103,7 @@ A fold "Limits, from the WHO guideline" in the "Nutrition and targets" card, und
 - A grey badge names its food: "Data missing: Pesto", or "Pesto and 2 more". Only the nutrients that lack a value are grey, not all four.
 - A food that lacks several values has one chip: "Protein and 3 more unknown".
 - A nutrient without a target has no badge. With no targets at all, a day shows nothing and the week shows plain numbers.
-- A past day without saved nutrition says "No saved nutrition for this day" where its badges would be.
+- A past day without saved nutrition says "No saved nutrition for this day" where its badges would be, under a person's name when others have it saved. A saved day looks like any other.
 - A recipe whose finished weight isn't measured says "Per 100 g, from an estimated finished weight."
 
 **Left out until what it needs is built,** and not shown greyed: on the food list the Products and Categories filters beside its search box, and without nutrition all four, since All would then stand alone (what the search finds or Data gaps lists, a flat list, has no design either); on the plan "Add missing to shopping"; on the recipe screens "Add missing to shopping", the "Log meal" button (F15) and "about 1 egg" (B7) on a template's page, and the name and time in "Sam saved this recipe at 14:52", as a recipe doesn't record who saved it. Reasons: [what the first recipes build leaves out](../../docs/decisions/recipes.md#2026-12-24-what-the-first-recipes-build-leaves-out).

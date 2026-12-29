@@ -4,6 +4,15 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-29: Choices made while saving days, not yet confirmed
+- **Decision:**
+  - Undoing a forgotten meal of a saved day leaves that day's grams as the meal had them when cooked or eaten.
+  - A cooked batch's values, once deleted, are not brought back: if undoing an eaten meal returns its leftovers to stock, they count with the recipe's values of now.
+- **Alternatives:** send the grams to nutrition again on undo; keep the values for as long as an undo is possible.
+- **Why:** the plan keeps the grams after an undo, and the saved day follows the plan. An undo can come at any time, so waiting for it would keep every batch's values for good.
+- **Given up:** an undo doesn't put a saved day back as it was first saved, and leftovers brought back late are valued as the recipe is now.
+- **Affects:** F8a, F10, E4.
+
 ## 2026-12-29: A saved day keeps each named food with its name
 - **Decision:** a saved dish keeps the same things a cooked batch does (the foods that lack a value or make it a range by ID, and how wide each makes it), and beside them what each of those foods was called.
 - **Alternatives:** names only, with a yes or no for "has a generic ingredient"; IDs only, as a cooked batch has.
