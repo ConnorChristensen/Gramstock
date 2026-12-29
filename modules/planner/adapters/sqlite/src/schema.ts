@@ -72,6 +72,7 @@ export const plannerPortion = sqliteTable(
     dish_id: text("dish_id"),
     grams: integer("grams", { mode: "number" }).notNull(),
     origin: text("origin", { enum: ["manual", "default", "auto"] }).notNull(),
+    plate_weighed: integer("plate_weighed", { mode: "boolean" }).notNull().default(false),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },

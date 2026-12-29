@@ -37,7 +37,7 @@ describe("a day that has ended (F10)", () => {
     fixture.advance(86_400_000);
     expect((await mealOf(fixture, meal)).portions.map((row) => Number(row.grams))).toEqual([700_000]);
     const sent = await planner.dayToSave(home, { date: "2026-03-05" });
-    expect(sent.entries).toEqual([{ entry_id: meal, served: { kind: "recipe", recipe_id: recipe }, portions: [{ person_id: me, grams: 700 }] }]);
+    expect(sent.entries).toEqual([{ entry_id: meal, served: { kind: "recipe", recipe_id: recipe }, portions: [{ person_id: me, grams: 700, plate_weighed: false }] }]);
     // The day after is not stored.
     expect((await planner.dayToSave(home, { date: "2026-03-06" })).entries[0]).toMatchObject({ entry_id: later, portions: [{ grams: 100 }] });
   });

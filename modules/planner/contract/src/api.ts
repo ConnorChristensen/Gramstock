@@ -10,6 +10,7 @@ import type { PlannerEvent } from "./events.ts";
 import type {
   AddEntryInput,
   BatchOption,
+  CorrectEntryInput,
   CookedAsInput,
   CookedMealInput,
   EatenMealInput,
@@ -43,9 +44,15 @@ export interface Planner {
   /** F3a: the asking person's shares of the slots. */
   getSlotShares(context: RequestContext): Promise<SlotShares>;
   setSlotShares(context: RequestContext, input: SetSlotSharesInput): Promise<SlotShares>;
-  /** F2a: who eats a meal without logging it, from today on. Repeat-safe. */
+  /** F2a: who eats a meal without logging it, on any day. Repeat-safe. */
   skipMeal(context: RequestContext, input: SkipInput): Promise<void>;
   undoSkip(context: RequestContext, input: SkipInput): Promise<void>;
+  /** F10a: adds a meal to a day gone by. Repeat-safe by ID. Like the two after it, it touches no stock. */
+  addPastEntry(context: RequestContext, input: AddEntryInput): Promise<void>;
+  /** F10a: who ate a meal of a day gone by, cooked or not, and how much. */
+  correctEntry(context: RequestContext, input: CorrectEntryInput): Promise<void>;
+  /** F10a: takes a meal off a day gone by, cooked or not. One that isn't there is no error. */
+  removePastEntry(context: RequestContext, input: EntryIdInput): Promise<void>;
   /** L4: the first day of the week. */
   getSettings(context: RequestContext): Promise<SettingsView>;
   updateSettings(context: RequestContext, input: UpdateSettingsInput): Promise<SettingsView>;

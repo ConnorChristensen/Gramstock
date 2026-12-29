@@ -113,6 +113,20 @@ export const UpdateEntryInput = z.object({
 });
 export type UpdateEntryInput = z.input<typeof UpdateEntryInput>;
 
+/**
+ * F10a: who ate a meal of a day gone by, and how much. Nobody is allowed only for a meal marked cooked or eaten; one
+ * that wasn't is removed instead.
+ */
+export const CorrectEntryInput = z.object({
+  id: PlanEntryId,
+  portions: z
+    .array(PortionInput.pick({ person_id: true, grams: true }))
+    .max(100)
+    .refine((rows) => new Set(rows.map((row) => row.person_id)).size === rows.length, "duplicate_ids"),
+  expected_updated_at: Timestamp,
+});
+export type CorrectEntryInput = z.input<typeof CorrectEntryInput>;
+
 export const EntryIdInput = z.object({ id: PlanEntryId });
 export type EntryIdInput = z.input<typeof EntryIdInput>;
 
@@ -130,7 +144,7 @@ export type SettledPortion = z.infer<typeof SettledPortion>;
  * F8: a meal to be cooked as this cook, with who ate. `settled` are the automatic portions of this meal and of those
  * eaten from its batch, as `checkCooked` gave them before stock changed.
  */
-export const CookedMealInput = z.object({ entry_id: PlanEntryId, cook_id: CookId, recipe_id: RecipeId, eaten: Eaten, settled: z.array(SettledPortion).default([]) });
+export const CookedMealInput = z.object({ entry_id: PlanEntryId, cook_id: CookId, recipe_id: RecipeId, eaten: Eaten, plates_weighed: z.boolean().default(false), settled: z.array(SettledPortion).default([]) });
 export type CookedMealInput = z.input<typeof CookedMealInput>;
 
 export const CookedAsInput = z.object({ cook_id: CookId });
@@ -311,7 +325,7 @@ export const DayToSave = z.object({
       entry_id: PlanEntryId,
       served: Served,
       /** In grams, or ml for a liquid food; anyone with none is left out. */
-      portions: z.array(z.object({ person_id: PersonId, grams: z.number().positive() })),
+      portions: z.array(z.object({ person_id: PersonId, grams: z.number().positive(), plate_weighed: z.boolean() })),
     }),
   ),
   skipped: z.array(z.object({ person_id: PersonId, skipped_share: z.number().min(0).max(1), skipped_meals: z.int().nonnegative() })),

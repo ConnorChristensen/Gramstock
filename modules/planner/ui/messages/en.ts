@@ -146,6 +146,7 @@ export default {
   error_bowl: "This bowl can’t be made. The template or one of its foods may have been changed or deleted.",
   error_meal_unfinished: "This meal is still being saved. Try again in a moment.",
   error_day_past: "A day that has passed can’t be planned or changed.",
+  error_day_not_past: "Only a day that has passed can be corrected.",
   error_id_in_use: "That didn’t work. Close this and try again.",
   error_changed_since_read: "Someone changed this since you opened it. Close it and try again.",
   error_other: "That didn’t work. Try again.",

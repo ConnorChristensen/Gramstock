@@ -1,0 +1,1 @@
+ALTER TABLE `planner_portion` ADD `plate_weighed` integer DEFAULT false NOT NULL;

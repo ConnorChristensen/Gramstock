@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock planner",
-    "version": "0.16.0"
+    "version": "0.17.0"
   },
   "servers": [
     {
@@ -1727,6 +1727,17 @@
             "properties": {
               "code": {
                 "const": "day_past"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "day_not_past"
               }
             },
             "required": [

@@ -43,8 +43,10 @@ export const PlannerError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("meal_unfinished"), entry_id: PlanEntryId }),
   /** F14: recipes refused the template or the bowl: its own code says why. */
   z.object({ code: z.literal("recipes_refused"), refusal: RecipesError }),
-  /** F10: a past day isn't planned or changed; correcting one comes later (F10a). */
+  /** F10: a past day isn't planned or changed as a day to come is: it is corrected (F10a). */
   z.object({ code: z.literal("day_past") }),
+  /** F10a: only a day before today is corrected. */
+  z.object({ code: z.literal("day_not_past") }),
   /** A4: the person asking has nutrition off, or nutrition isn't installed. */
   z.object({ code: z.literal("nutrition_off") }),
   /** The ID already belongs to another meal (a repeat of the same request is fine). */

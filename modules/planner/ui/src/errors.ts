@@ -57,6 +57,8 @@ function refusalMessage(t: PlannerMessages, refusal: PlannerError): string {
       return refusal.refusal.code === "template_changed_since_read" ? t("error_template_changed") : t("error_bowl");
     case "day_past":
       return t("error_day_past");
+    case "day_not_past":
+      return t("error_day_not_past");
     case "id_in_use":
       return t("error_id_in_use");
     case "changed_since_read":

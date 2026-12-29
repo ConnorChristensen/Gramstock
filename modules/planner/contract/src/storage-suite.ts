@@ -69,7 +69,7 @@ function dish(of: EntryRecord): DishRecord {
 }
 
 function portion(of: EntryRecord): PortionRecord {
-  return { entry_id: of.id, person_id: newId(PersonId), dish_id: null, grams: Grams.parse(300_000), origin: "manual", ...stamps };
+  return { entry_id: of.id, person_id: newId(PersonId), dish_id: null, grams: Grams.parse(300_000), origin: "manual", plate_weighed: false, ...stamps };
 }
 
 function eventOf(at: Timestamp): EventRecord {
@@ -108,7 +108,7 @@ export function storageTests(create: () => PlannerStorage): StorageTest[] {
     const made = dish(cooked);
     const eater: EntryRecord = { ...entry(row.id, TUESDAY), kind: "from_batch", batch_dish_id: made.id };
     const food: EntryRecord = { ...entry(row.id, TUESDAY), kind: "food", food_id: newId(FoodId) };
-    const [first, second] = [portion(cooked), portion(cooked)];
+    const [first, second]: [PortionRecord, PortionRecord] = [portion(cooked), { ...portion(cooked), plate_weighed: true }];
     await storage.transaction(async (tx) => {
       await tx.insertSlot(row);
       await tx.insertEntry(cooked);

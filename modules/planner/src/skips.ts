@@ -12,7 +12,6 @@ import { fail, parseInput, requirePermission } from "./support.ts";
 export interface SkipDependencies {
   readonly storage: PlannerStorage;
   readonly now: () => Timestamp;
-  readonly todayOf: (context: RequestContext) => LocalDate;
   /** The people in the household now. */
   readonly currentPeople: (context: RequestContext) => Promise<readonly PersonId[]>;
 }
@@ -25,7 +24,7 @@ export async function endSkips(tx: PlannerTransaction, date: LocalDate, slot: Me
 }
 
 export function skipOperations(deps: SkipDependencies): Pick<Planner, "skipMeal" | "undoSkip"> {
-  const { storage, now, todayOf, currentPeople } = deps;
+  const { storage, now, currentPeople } = deps;
 
   async function skippers(tx: PlannerTransaction, date: LocalDate, slot: MealSlotId): Promise<ReadonlySet<PersonId>> {
     return new Set((await tx.listSkips(date, date)).filter((row) => row.slot_id === slot).map((row) => row.person_id));
@@ -35,9 +34,6 @@ export function skipOperations(deps: SkipDependencies): Pick<Planner, "skipMeal"
     async skipMeal(context, raw) {
       requirePermission(context, "planner:write");
       const input = parseInput(SkipInput, raw);
-      if (input.date < todayOf(context)) {
-        fail({ code: "day_past" });
-      }
       const current = await currentPeople(context);
       const unknown = input.people.find((person) => !current.includes(person));
       if (unknown !== undefined) {
@@ -69,9 +65,6 @@ export function skipOperations(deps: SkipDependencies): Pick<Planner, "skipMeal"
     async undoSkip(context, raw) {
       requirePermission(context, "planner:write");
       const input = parseInput(SkipInput, raw);
-      if (input.date < todayOf(context)) {
-        fail({ code: "day_past" });
-      }
       await storage.transaction(async (tx) => {
         const skipped = await skippers(tx, input.date, input.slot_id);
         const ended = input.people.filter((person) => skipped.has(person));

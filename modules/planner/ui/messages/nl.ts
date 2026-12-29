@@ -148,6 +148,7 @@ const messages: Record<keyof typeof en, string> = {
   error_bowl: "Deze kom kan niet worden gemaakt. Misschien is het sjabloon of een van de producten gewijzigd of verwijderd.",
   error_meal_unfinished: "Deze maaltijd wordt nog opgeslagen. Probeer het zo opnieuw.",
   error_day_past: "Een voorbije dag kun je niet plannen of wijzigen.",
+  error_day_not_past: "Alleen een voorbije dag kun je verbeteren.",
   error_id_in_use: "Dat is niet gelukt. Sluit dit en probeer het opnieuw.",
   error_changed_since_read: "Iemand heeft dit gewijzigd sinds je het opende. Sluit het en probeer opnieuw.",
   error_other: "Dat is niet gelukt. Probeer het opnieuw.",

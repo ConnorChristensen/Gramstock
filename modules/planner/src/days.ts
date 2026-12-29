@@ -71,7 +71,7 @@ export function dayOperations(deps: DayDependencies): Pick<Planner, "settleDay" 
         .sort((a, b) => compareMeals(plan, a, b))
         .flatMap((entry) => {
           const served = servedBy(plan, entry);
-          const portions = portionsOf(plan, entry, today, removed).flatMap((row) => (row.grams === 0 ? [] : [{ person_id: row.person_id, grams: toNumber(row.grams) }]));
+          const portions = portionsOf(plan, entry, today, removed).flatMap((row) => (row.grams === 0 ? [] : [{ person_id: row.person_id, grams: toNumber(row.grams), plate_weighed: row.plate_weighed }]));
           return served === null ? [] : [{ entry_id: entry.id, served, portions }];
         });
       return { entries, skipped: all.map((person_id) => ({ person_id, ...skippedOf(plan, date, person_id) })) };

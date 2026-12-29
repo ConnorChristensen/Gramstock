@@ -13,7 +13,7 @@ import { AddEntryInput, EntryIdInput, GetWeekInput, ListBatchesInput, PreviewPor
 import { BatchOptionWire, PortionPreviewWire, UsualPortionWire, WeekNutritionViewWire, WeekViewWire } from "./wire.ts";
 
 /** The version of the planner API and events (semantic versioning; a breaking change needs a new major version). */
-export const PLANNER_CONTRACT_VERSION = "0.16.0";
+export const PLANNER_CONTRACT_VERSION = "0.17.0";
 
 /** The named refusals of the HTTP API, each carrying a `PlannerError`. */
 export const plannerRefusals = {
@@ -54,6 +54,7 @@ export function refusalNameOf(error: PlannerError): keyof typeof plannerRefusals
     case "undo_blocked":
     case "entry_done":
     case "day_past":
+    case "day_not_past":
     case "has_meal":
       return "REFUSED";
     case "recipes_refused":

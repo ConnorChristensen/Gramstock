@@ -86,6 +86,8 @@ export const PortionRecord = z.object({
   dish_id: PlanDishId.nullable(),
   grams: amount,
   origin: PortionOrigin,
+  /** F11: the plate was weighed when the meal was cooked, not eyeballed. */
+  plate_weighed: z.boolean().default(false),
   created_at: Timestamp,
   updated_at: Timestamp,
 });

@@ -5,7 +5,7 @@
 // the household, catalog for foods, and recipes (when installed) for recipes and the stock check (F9).
 import type { z } from "zod";
 import type { Planner } from "@gramstock/planner-contract/api";
-import { AddEntryInput, CookedAsInput, CookedMealInput, EatenMealInput, EntryIdInput, GetWeekInput, ListBatchesInput, MealPlace, PreviewPortionsInput, SetUpInput, SetUsualPortionInput, SuggestBowlInput, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "@gramstock/planner-contract/inputs";
+import { AddEntryInput, CorrectEntryInput, CookedAsInput, CookedMealInput, EatenMealInput, EntryIdInput, GetWeekInput, ListBatchesInput, MealPlace, PreviewPortionsInput, SetUpInput, SetUsualPortionInput, SuggestBowlInput, UpdateEntryInput, UpdateSettingsInput, UpdateSlotsInput } from "@gramstock/planner-contract/inputs";
 import type { BatchOption, Meal, MealLabel, PortionPreview, SettledPortion, SlotsView, UsualPortion } from "@gramstock/planner-contract/inputs";
 import type { CatalogForPlanner, IdentityForPlanner, NutritionForPlanner, RecipesForPlanner } from "@gramstock/planner-contract/ports";
 import { SlotName } from "@gramstock/planner-contract/records";
@@ -18,7 +18,7 @@ import { addDays, localDateOf, timestampFromMillis, timestampToMillis } from "@g
 import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
 import { MealSlotId, newId, PlanDishId } from "@gramstock/shared/ids";
-import type { FoodId, PersonId, RecipeId } from "@gramstock/shared/ids";
+import type { FoodId, PersonId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { weekStartOf } from "./dates.ts";
 import { dayOperations } from "./days.ts";
@@ -246,9 +246,124 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     return portionsOf(await readPlan(tx, entry.date, entry.date), entry, todayOf(context), removed);
   }
 
+  /** F1 and F10a: a new meal, on a day from today on, or on one gone by. */
+  async function add(context: RequestContext, raw: unknown, days: "to_come" | "gone_by"): Promise<void> {
+    requirePermission(context, "planner:write");
+    const input = parseInput(AddEntryInput, raw);
+    const { what } = input;
+    const extra = what.kind === "cook" ? amountOf(what.extra_g, "what.extra_g", true) : null;
+    // F10a: nothing is worked out for a day gone by, so what was to be is as typed.
+    const asked = input.portions.map((row) => (days === "gone_by" && row.origin === "auto" ? { ...row, origin: "manual" as const } : row));
+
+    /** The same request again changes nothing; the ID on something else is refused. */
+    async function alreadyThere(tx: PlannerTransaction): Promise<boolean> {
+      const entry = await tx.getEntry(input.id);
+      if (entry === null) {
+        return false;
+      }
+      const [dish] = await tx.listDishes([entry.id]);
+      const same =
+        entry.date === input.date &&
+        entry.slot_id === input.slot_id &&
+        entry.kind === what.kind &&
+        (what.kind !== "cook" || (dish?.recipe_id === what.recipe_id && dish.extra_g === extra)) &&
+        (what.kind !== "from_batch" || entry.batch_dish_id === what.batch_dish_id) &&
+        (what.kind !== "food" || entry.food_id === what.food_id) &&
+        fingerprint(await tx.listPortions([entry.id])) === fingerprint(asked.map((row, index) => ({ ...row, grams: amountOf(row.grams, `portions.${String(index)}.grams`) })));
+      return same ? true : fail({ code: "id_in_use", id: input.id });
+    }
+
+    if (await storage.transaction(alreadyThere)) {
+      return;
+    }
+    if (days === "to_come" && input.date < todayOf(context)) {
+      fail({ code: "day_past" });
+    }
+    if (days === "gone_by" && input.date >= todayOf(context)) {
+      fail({ code: "day_not_past" });
+    }
+    const portions = portionsFrom(asked, (await peopleOf(context)).current);
+    if (what.kind === "cook") {
+      const view = recipes === undefined ? undefined : await recipes.getRecipe(context, { id: what.recipe_id });
+      if (view === undefined || view.recipe.archived_at !== null) {
+        fail({ code: "recipe_not_found", recipe_id: what.recipe_id });
+      }
+    }
+    if (what.kind === "food") {
+      const food = (await foodsOf(context, [what.food_id])).get(what.food_id);
+      if (food === undefined || food.food.archived_at !== null) {
+        fail({ code: "food_not_found", food_id: what.food_id });
+      }
+    }
+    await storage.transaction(async (tx) => {
+      if (await alreadyThere(tx)) {
+        return;
+      }
+      const slots = await tx.listSlots();
+      const slot = slots.find((row) => row.id === input.slot_id && row.archived_at === null) ?? fail({ code: "slot_not_found", slot_id: input.slot_id });
+      if (what.kind === "from_batch") {
+        const dish = (await tx.getDish(what.batch_dish_id)) ?? fail({ code: "batch_not_found", dish_id: what.batch_dish_id });
+        const source = (await tx.getEntry(dish.entry_id)) ?? fail({ code: "batch_not_found", dish_id: dish.id });
+        const row = slots.find((candidate) => candidate.id === source.slot_id)?.position ?? 0;
+        if (source.date > input.date || (source.date === input.date && row >= slot.position)) {
+          fail({ code: "batch_not_earlier", dish_id: dish.id });
+        }
+      }
+      const stamp = now();
+      const stamps = { created_at: stamp, updated_at: stamp };
+      const there = (await tx.listEntries(input.date, input.date)).filter((entry) => entry.slot_id === input.slot_id);
+      await tx.insertEntry({
+        id: input.id,
+        date: input.date,
+        slot_id: input.slot_id,
+        position: there.reduce((next, entry) => Math.max(next, entry.position + 1), 0),
+        kind: what.kind,
+        batch_dish_id: what.kind === "from_batch" ? what.batch_dish_id : null,
+        food_id: what.kind === "food" ? what.food_id : null,
+        done_at: null,
+        eaten_id: null,
+        ...stamps,
+      });
+      let dish_id: PlanDishId | null = null;
+      if (what.kind === "cook") {
+        dish_id = newId(PlanDishId);
+        await tx.insertDish({ id: dish_id, entry_id: input.id, recipe_id: what.recipe_id, extra_g: extra ?? Grams.parse(0), cook_id: null, ...stamps });
+      }
+      await tx.setPortions(input.id, portions.map((row) => ({ ...row, plate_weighed: false, entry_id: input.id, dish_id, ...stamps })));
+      await endSkips(tx, input.date, input.slot_id, portions.map((row) => row.person_id));
+      await publish(tx, stamp, { type: "planner.day.changed", subject: input.date, data: {} });
+    });
+  }
+
+  /** F1 and F10a: takes a meal off the plan. A day gone by is corrected, cooked or not; stock keeps what was taken. */
+  async function remove(id: PlanEntryId, days: "to_come" | "gone_by", today: LocalDate): Promise<void> {
+    await storage.transaction(async (tx) => {
+      const entry = await tx.getEntry(id);
+      if (entry === null) {
+        return;
+      }
+      const dishes = await tx.listDishes([entry.id]);
+      if (days === "to_come" && entry.date < today) {
+        fail({ code: "day_past" });
+      }
+      if (days === "gone_by" && entry.date >= today) {
+        fail({ code: "day_not_past" });
+      }
+      if (days === "to_come" && (entry.done_at !== null || dishes.some((dish) => dish.cook_id !== null))) {
+        fail({ code: "entry_done", entry_id: entry.id });
+      }
+      const eaters = await tx.listEntriesEating(dishes.map((dish) => dish.id));
+      if (eaters.length > 0) {
+        fail({ code: "batch_in_use", entry_ids: eaters.map((eater) => eater.id) });
+      }
+      await tx.deleteEntry(entry.id);
+      await publish(tx, now(), { type: "planner.day.changed", subject: entry.date, data: {} });
+    });
+  }
+
   return {
     ...slotShareOperations({ storage, nutrition, now }),
-    ...skipOperations({ storage, now, todayOf, currentPeople: async (context) => (await peopleOf(context)).current }),
+    ...skipOperations({ storage, now, currentPeople: async (context) => (await peopleOf(context)).current }),
     ...dayOperations({ storage, identity, nutrition, now, todayOf }),
 
     async setUp(raw) {
@@ -556,87 +671,53 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
       return dish?.recipe_id ?? null;
     },
 
-    async addEntry(context, raw) {
-      requirePermission(context, "planner:write");
-      const input = parseInput(AddEntryInput, raw);
-      const { what } = input;
-      const extra = what.kind === "cook" ? amountOf(what.extra_g, "what.extra_g", true) : null;
+    addEntry: (context, raw) => add(context, raw, "to_come"),
+    addPastEntry: (context, raw) => add(context, raw, "gone_by"),
 
-      /** The same request again changes nothing; the ID on something else is refused. */
-      async function alreadyThere(tx: PlannerTransaction): Promise<boolean> {
-        const entry = await tx.getEntry(input.id);
-        if (entry === null) {
-          return false;
+    async correctEntry(context, raw) {
+      requirePermission(context, "planner:write");
+      const input = parseInput(CorrectEntryInput, raw);
+      const today = todayOf(context);
+      const { current } = await peopleOf(context);
+      const asked = input.portions.map((row, index) => ({ person_id: row.person_id, grams: amountOf(row.grams, `portions.${String(index)}.grams`) }));
+      await storage.transaction(async (tx) => {
+        const entry = (await tx.getEntry(input.id)) ?? fail({ code: "entry_not_found", entry_id: input.id });
+        if (entry.date >= today) {
+          fail({ code: "day_not_past" });
         }
         const [dish] = await tx.listDishes([entry.id]);
-        const same =
-          entry.date === input.date &&
-          entry.slot_id === input.slot_id &&
-          entry.kind === what.kind &&
-          (what.kind !== "cook" || (dish?.recipe_id === what.recipe_id && dish.extra_g === extra)) &&
-          (what.kind !== "from_batch" || entry.batch_dish_id === what.batch_dish_id) &&
-          (what.kind !== "food" || entry.food_id === what.food_id) &&
-          fingerprint(await tx.listPortions([entry.id])) === fingerprint(input.portions.map((row, index) => ({ ...row, grams: amountOf(row.grams, `portions.${String(index)}.grams`) })));
-        return same ? true : fail({ code: "id_in_use", id: input.id });
-      }
-
-      if (await storage.transaction(alreadyThere)) {
-        return;
-      }
-      if (input.date < todayOf(context)) {
-        fail({ code: "day_past" });
-      }
-      const portions = portionsFrom(input.portions, (await peopleOf(context)).current);
-      if (what.kind === "cook") {
-        const view = recipes === undefined ? undefined : await recipes.getRecipe(context, { id: what.recipe_id });
-        if (view === undefined || view.recipe.archived_at !== null) {
-          fail({ code: "recipe_not_found", recipe_id: what.recipe_id });
+        const before = await tx.listPortions([entry.id]);
+        const unknown = asked.find((row) => !current.includes(row.person_id) && !before.some((old) => old.person_id === row.person_id));
+        if (unknown !== undefined) {
+          fail({ code: "person_not_found", person_id: unknown.person_id });
         }
-      }
-      if (what.kind === "food") {
-        const food = (await foodsOf(context, [what.food_id])).get(what.food_id);
-        if (food === undefined || food.food.archived_at !== null) {
-          fail({ code: "food_not_found", food_id: what.food_id });
-        }
-      }
-      await storage.transaction(async (tx) => {
-        if (await alreadyThere(tx)) {
+        const unchanged = (row: (typeof asked)[number]) => before.find((old) => old.person_id === row.person_id && old.grams === row.grams);
+        if (asked.length === before.length && asked.every((row) => unchanged(row) !== undefined)) {
           return;
         }
-        const slots = await tx.listSlots();
-        const slot = slots.find((row) => row.id === input.slot_id && row.archived_at === null) ?? fail({ code: "slot_not_found", slot_id: input.slot_id });
-        if (what.kind === "from_batch") {
-          const dish = (await tx.getDish(what.batch_dish_id)) ?? fail({ code: "batch_not_found", dish_id: what.batch_dish_id });
-          const source = (await tx.getEntry(dish.entry_id)) ?? fail({ code: "batch_not_found", dish_id: dish.id });
-          const row = slots.find((candidate) => candidate.id === source.slot_id)?.position ?? 0;
-          if (source.date > input.date || (source.date === input.date && row >= slot.position)) {
-            fail({ code: "batch_not_earlier", dish_id: dish.id });
-          }
+        if (asked.length === 0 && entry.done_at === null && (dish === undefined || dish.cook_id === null)) {
+          fail({ code: "invalid_input", field: "portions", reason: "too_small" });
+        }
+        if (entry.updated_at !== input.expected_updated_at) {
+          fail({ code: "changed_since_read", current_updated_at: entry.updated_at });
         }
         const stamp = now();
-        const stamps = { created_at: stamp, updated_at: stamp };
-        const there = (await tx.listEntries(input.date, input.date)).filter((entry) => entry.slot_id === input.slot_id);
-        await tx.insertEntry({
-          id: input.id,
-          date: input.date,
-          slot_id: input.slot_id,
-          position: there.reduce((next, entry) => Math.max(next, entry.position + 1), 0),
-          kind: what.kind,
-          batch_dish_id: what.kind === "from_batch" ? what.batch_dish_id : null,
-          food_id: what.kind === "food" ? what.food_id : null,
-          done_at: null,
-          eaten_id: null,
-          ...stamps,
-        });
-        let dish_id: PlanDishId | null = null;
-        if (what.kind === "cook") {
-          dish_id = newId(PlanDishId);
-          await tx.insertDish({ id: dish_id, entry_id: input.id, recipe_id: what.recipe_id, extra_g: extra ?? Grams.parse(0), cook_id: null, ...stamps });
-        }
-        await tx.setPortions(input.id, portions.map((row) => ({ ...row, entry_id: input.id, dish_id, ...stamps })));
-        await endSkips(tx, input.date, input.slot_id, portions.map((row) => row.person_id));
-        await publish(tx, stamp, { type: "planner.day.changed", subject: input.date, data: {} });
+        const updated_at = nextVersion(stamp, entry.updated_at);
+        await tx.updateEntry({ ...entry, updated_at });
+        await tx.setPortions(
+          entry.id,
+          // A portion left as it was stays what it was; a changed one is typed, and no longer as weighed.
+          asked.map((row) => unchanged(row) ?? { ...row, origin: "manual" as const, plate_weighed: false, entry_id: entry.id, dish_id: dish?.id ?? null, created_at: before.find((old) => old.person_id === row.person_id)?.created_at ?? stamp, updated_at }),
+        );
+        await endSkips(tx, entry.date, entry.slot_id, asked.map((row) => row.person_id));
+        await publish(tx, stamp, { type: "planner.day.changed", subject: entry.date, data: {} });
       });
+    },
+
+    async removePastEntry(context, raw) {
+      requirePermission(context, "planner:write");
+      const input = parseInput(EntryIdInput, raw);
+      await remove(input.id, "gone_by", todayOf(context));
     },
 
     async updateEntry(context, raw) {
@@ -669,7 +750,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
         }
         await tx.setPortions(
           entry.id,
-          portions.map((row) => ({ ...row, entry_id: entry.id, dish_id: dish?.id ?? null, created_at: before.find((old) => old.person_id === row.person_id)?.created_at ?? stamp, updated_at })),
+          portions.map((row) => ({ ...row, plate_weighed: false, entry_id: entry.id, dish_id: dish?.id ?? null, created_at: before.find((old) => old.person_id === row.person_id)?.created_at ?? stamp, updated_at })),
         );
         await endSkips(tx, entry.date, entry.slot_id, portions.map((row) => row.person_id));
         await publish(tx, stamp, { type: "planner.day.changed", subject: entry.date, data: {} });
@@ -679,26 +760,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
     async removeEntry(context, raw) {
       requirePermission(context, "planner:write");
       const input = parseInput(EntryIdInput, raw);
-      const today = todayOf(context);
-      await storage.transaction(async (tx) => {
-        const entry = await tx.getEntry(input.id);
-        if (entry === null) {
-          return;
-        }
-        const dishes = await tx.listDishes([entry.id]);
-        if (entry.date < today) {
-          fail({ code: "day_past" });
-        }
-        if (entry.done_at !== null || dishes.some((dish) => dish.cook_id !== null)) {
-          fail({ code: "entry_done", entry_id: entry.id });
-        }
-        const eaters = await tx.listEntriesEating(dishes.map((dish) => dish.id));
-        if (eaters.length > 0) {
-          fail({ code: "batch_in_use", entry_ids: eaters.map((eater) => eater.id) });
-        }
-        await tx.deleteEntry(entry.id);
-        await publish(tx, now(), { type: "planner.day.changed", subject: entry.date, data: {} });
-      });
+      await remove(input.id, "to_come", todayOf(context));
     },
 
     async checkCooked(context, raw) {
@@ -744,7 +806,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
             // Unchanged from what the plan said, stored or worked out: it stays what it was, and is freed by an undo.
             const kept = old !== undefined && (old.grams === row.grams || settled.get(`${entry.id} ${row.person_id}`) === row.grams);
             const origin = kept ? old.origin : "manual";
-            return { ...row, origin, entry_id: entry.id, dish_id: dish.id, created_at: old?.created_at ?? stamp, updated_at };
+            return { ...row, origin, plate_weighed: input.plates_weighed, entry_id: entry.id, dish_id: dish.id, created_at: old?.created_at ?? stamp, updated_at };
           }),
         );
         await endSkips(tx, entry.date, entry.slot_id, eaten.map((row) => row.person_id));

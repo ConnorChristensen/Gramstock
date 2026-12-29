@@ -64,7 +64,7 @@ F1: configurable meal slots.
 | done_at | timestamp, null | `from_batch` and `food` entries marked eaten, which takes their grams from stock |
 | eaten_id | ref → stock's cook id, null | set with `done_at`: what stock took the grams under, and puts them back under on undo (F8a). New each time, so eating again after an undo takes again |
 
-A `cook` entry has dishes; a `from_batch` entry has `batch_dish_id` and a `food` entry `food_id`. Entries are deleted when removed: only an uncooked entry from today on can be, and nothing outside the planner points at one.
+A `cook` entry has dishes; a `from_batch` entry has `batch_dish_id` and a `food` entry `food_id`. Entries are deleted when removed: an uncooked entry from today on, or any entry of a day gone by as a correction (F10a). What stock took for one stays taken. A saved day's copy of it is removed by the correction.
 
 ### planner_dish
 | Field | Type | Notes |
@@ -83,7 +83,7 @@ A `cook` entry has dishes; a `from_batch` entry has `batch_dish_id` and a `food`
 | dish_id | id → planner_dish, null | the dish of a `cook` entry; null for the other kinds |
 | grams | decimal | F3; the person's share as a weight (ml for a liquid food); never a portion count |
 | origin | enum(manual, auto, default) | `manual` = locked; `auto` = worked out when read, `grams` being the last saved result; `default` = the usual portion |
-| plate_weighed | bool | F11: weighed vs eyeballed; not built |
+| plate_weighed | bool | F11: weighed vs eyeballed; set for everyone's portion when the meal is cooked, and false again for a portion that is changed |
 
 ### planner_household_settings
 | Field | Type | Notes |

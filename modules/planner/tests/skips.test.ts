@@ -78,11 +78,13 @@ describe("skipping a meal (F2a)", () => {
     expect(await skipsOf(fixture)).toEqual([]);
   });
 
-  test("is from today on, in a slot there is", async () => {
+  test("is in a slot there is, and can be on a day gone by (F10a)", async () => {
     const fixture = await household();
     const past = { date: day("2026-03-03"), slot_id: slotOf(fixture, 0), people: [fixture.me] };
-    expect((await refusal(() => fixture.planner.skipMeal(fixture.home, past))).code).toBe("day_past");
-    expect((await refusal(() => fixture.planner.undoSkip(fixture.home, past))).code).toBe("day_past");
+    await fixture.planner.skipMeal(fixture.home, past);
+    expect((await week(fixture)).skips.map((row) => row.date)).toEqual([past.date]);
+    await fixture.planner.undoSkip(fixture.home, past);
+    expect((await week(fixture)).skips).toEqual([]);
     expect((await refusal(() => fixture.planner.skipMeal(fixture.home, { date: day(DAY), slot_id: newId(MealSlotId), people: [fixture.me] }))).code).toBe("slot_not_found");
   });
 
