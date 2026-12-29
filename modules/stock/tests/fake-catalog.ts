@@ -6,7 +6,7 @@ import { CatalogEvent } from "@gramstock/catalog-contract/events";
 import type { DensityView, FoodView } from "@gramstock/catalog-contract/inputs";
 import { BarcodeRecord, FoodRecord, ProductRecord } from "@gramstock/catalog-contract/records";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
-import { Density } from "@gramstock/shared/amounts/density";
+import { DEFAULT_DENSITY, Density } from "@gramstock/shared/amounts/density";
 import { gram } from "@gramstock/shared/amounts/gram";
 import { millilitre } from "@gramstock/shared/amounts/millilitre";
 import type { Measure } from "@gramstock/shared/amounts/shared";
@@ -109,7 +109,7 @@ export class FakeCatalog implements CatalogForStock {
       } else if (found.kind === "inherited" || found.kind === "chosen") {
         views.push({ kind: "inherited", food_id, density: found.value, from: found.from });
       } else {
-        views.push({ kind: "unset", food_id });
+        views.push({ kind: "unset", food_id, density: DEFAULT_DENSITY });
       }
     }
     return views;

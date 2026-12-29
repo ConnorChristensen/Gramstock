@@ -267,8 +267,6 @@ export const LineStock = z.discriminatedUnion("status", [
     have: amount,
     /** E5: set when the food is a dish there isn't enough of, and the rest is counted through its ingredients: those of them that are missing. */
     made_from: z.object({ missing: z.array(FoodId) }).nullable(),
-    /** Products in stock of the food that `in_stock` leaves out, being measured the other way (ml in a category of g). */
-    left_out: z.array(FoodId),
   }),
 ]);
 export type LineStock = z.infer<typeof LineStock>;

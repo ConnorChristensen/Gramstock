@@ -46,8 +46,6 @@ export default {
   it_can_be_made: "kan worden gemaakt",
   it_missing: "om het te maken ontbreekt: {names}",
   in_freezer: "{amount} in de vriezer",
-  left_out_fix: "Stel een dichtheid in voor {name}",
-  left_out_alert: "Niet alle voorraad van {name} is meegeteld. {name} wordt gemeten in {measure}, maar deze in {other}: {products}.",
   all_in_stock: "Alles is op voorraad.",
   foods_missing: "{count, plural, one {# voedingsmiddel ontbreekt of is te weinig} other {# voedingsmiddelen ontbreken of zijn te weinig}}.",
   optional: "Optioneel",

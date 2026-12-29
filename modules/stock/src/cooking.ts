@@ -160,8 +160,7 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
       const demands = asked
         .filter((food) => !untracked.has(food.id))
         .map((food) => {
-          // A product measured the other way is drawn from only with a density to convert by (B ERD).
-          const rates = new Map(food.products.flatMap((product) => (product.rate === null ? [] : [[product.id, product.rate] as const])));
+          const rates = new Map(food.products.map((product) => [product.id, product.rate]));
           const from = rows.filter((row) => rates.has(row.product_id));
           const byPackage = new Map(from.map((row) => [row.id, rates.get(row.product_id) ?? 1]));
           const products = new Set(from.map((row) => row.product_id));
@@ -196,16 +195,12 @@ export function cookingOperations({ storage, catalog, now }: CookingDeps): Cooki
         const wanted = (required.get(food.id) ?? 0) + (optional.get(food.id) ?? 0);
         const demand = demands.find((each) => each.key === food.id);
         const covered = demand === undefined ? 0 : coveredBy({ ...demand, wanted: required.get(food.id) ?? 0 }, shared[0]?.get(food.id) ?? new Map<PackageId, number>());
-        const leftOut = new Map<FoodId, Measure>(
-          food.products.filter((product) => product.rate === null && rows.some((row) => row.product_id === product.id)).map((product) => [product.id, product.measure]),
-        );
         return {
           status: "stocked",
           food_id: food.id,
           measure: food.measure,
           needed: sumIn(food.measure, wanted),
           short: sumIn(food.measure, (required.get(food.id) ?? 0) - covered),
-          left_out: Array.from(leftOut, ([product_id, measure]) => ({ product_id, measure })),
           deductions,
         };
       });

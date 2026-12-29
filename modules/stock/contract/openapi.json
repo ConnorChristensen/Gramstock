@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock stock",
-    "version": "0.16.0"
+    "version": "0.17.0"
   },
   "servers": [
     {
@@ -1033,29 +1033,6 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
-              "left_out": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "product_id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "measure": {
-                      "enum": [
-                        "g",
-                        "ml"
-                      ],
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "product_id",
-                    "measure"
-                  ]
-                }
-              },
               "holdings": {
                 "type": "array",
                 "items": {
@@ -1097,7 +1074,6 @@
               "amount",
               "packages",
               "probably_empty",
-              "left_out",
               "holdings"
             ]
           }
@@ -13918,29 +13894,6 @@
                                 "minimum": 0,
                                 "maximum": 1000000000
                               },
-                              "left_out": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "product_id": {
-                                      "type": "string",
-                                      "format": "uuid"
-                                    },
-                                    "measure": {
-                                      "enum": [
-                                        "g",
-                                        "ml"
-                                      ],
-                                      "type": "string"
-                                    }
-                                  },
-                                  "required": [
-                                    "product_id",
-                                    "measure"
-                                  ]
-                                }
-                              },
                               "deductions": {
                                 "type": "array",
                                 "items": {
@@ -13987,7 +13940,6 @@
                               "measure",
                               "needed",
                               "short",
-                              "left_out",
                               "deductions"
                             ]
                           }

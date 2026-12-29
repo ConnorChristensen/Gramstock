@@ -4,6 +4,15 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-29: A food with no density counts as 1 g/ml, give or take 15 %
+- **Decision:** a food nothing gives a density is assumed to be 1 g/ml everywhere g and ml cross, category ranges and stock totals included. Where nutrition is shown as a range, it spans ±15 % and names the foods assumed; where one number is needed, 1 is used. The density box shows 1 as a placeholder, says it is a guess, and nothing is stored.
+- **Alternatives:** exactly 1 g/ml with no range; leave such a food out of category ranges and stock totals.
+- **Why:** 1:1 is accurate enough for most people and foods, so nothing has to be looked up first. The range makes it plain that the figure rests on a guess, and gives anyone who wants better numbers something to chase down. Leaving foods out understated what is at home.
+- **Given up:** foods far from water fall outside the range (honey and syrups, about 1.4 g/ml). Stock totals and converted labels are single numbers that don't show the guess.
+- **Affects:** B3, B6, B7a, B8, B8a, B11, B14, D4, D7. Extends "A recipe line with no density assumes 1 g/ml ± 15 %" from recipe lines to category ranges and stock totals.
+
+---
+
 ## 2026-12-28: Categories are optional
 - **Decision:** a product can be in any number of categories, or none.
 - **Alternatives:** at least one category for every product.
@@ -237,7 +246,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 - **Given up:** products whose source gives total carbohydrate but no fibre have no carbohydrate value until someone adds fibre. The EU definition is the stored one, so US users see carbohydrate that differs from their labels by the fibre (the app says so).
 - **Affects:** L11, B3, B4, B5, E4.
 
-## 2026-12-19: Densities are pre-filled from databases; a category never mixes g and ml without one (recipe lines: superseded by the assumed density, above)
+## 2026-12-19: Densities are pre-filled from databases; a category never mixes g and ml without one (recipe lines and categories: superseded by [the assumed density](#2026-12-29-a-food-with-no-density-counts-as-1-gml-give-or-take-15))
 - **Decision:** every food's density is filled automatically from food databases (USDA FoodData Central portion weights, public domain; the FAO/INFOODS density table only if its licence allows), shown with its source and editable. If a product in a mixed g/ml category still has no density, it's left out of the category's range and stock total and listed as a data gap.
 - **Alternatives:** density optional and typed by the user (the earlier B8); show two ranges, one per unit; assume 1 g per ml.
 - **Why:** densities are published for nearly every food, so the user shouldn't have to find them. When none is found, leaving the product out is correct; assuming 1 g/ml would be quietly wrong (oil 0.92, honey 1.4) and break "never makes up values".

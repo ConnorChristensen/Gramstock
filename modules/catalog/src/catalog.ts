@@ -36,7 +36,7 @@ import type {
   ProductRecord,
 } from "@gramstock/catalog-contract/records";
 import type { CatalogStorage, CatalogTransaction } from "@gramstock/catalog-contract/storage";
-import { Density, MAX_DENSITY } from "@gramstock/shared/amounts/density";
+import { DEFAULT_DENSITY, Density, MAX_DENSITY } from "@gramstock/shared/amounts/density";
 import { gram } from "@gramstock/shared/amounts/gram";
 import { millilitre } from "@gramstock/shared/amounts/millilitre";
 import { AmountError } from "@gramstock/shared/amounts/shared";
@@ -120,7 +120,7 @@ function densityOf(value: number | null): FoodRecord["density_g_per_ml"] {
 }
 
 /**
- * B6, B8: the food's own density, else the nearest categories'. Categories that disagree give none. A deleted category gives none
+ * B6, B8: the food's own density, else the nearest categories'. Categories that disagree, and a food nothing gives one, have the default (B8a). A deleted category gives none
  * (B18), while what is above it still reaches through it.
  */
 async function densityFor(tx: CatalogTransaction, food: FoodRecord): Promise<DensityView> {
@@ -141,9 +141,9 @@ async function densityFor(tx: CatalogTransaction, food: FoodRecord): Promise<Den
     case "chosen":
       return { kind: "inherited", food_id: food.id, density: found.value, from: found.from };
     case "conflict":
-      return { kind: "conflict", food_id: food.id, candidates: found.candidates.map(({ category, value }) => ({ category_id: category, density: value })) };
+      return { kind: "conflict", food_id: food.id, density: DEFAULT_DENSITY, candidates: found.candidates.map(({ category, value }) => ({ category_id: category, density: value })) };
     case "unset":
-      return { kind: "unset", food_id: food.id };
+      return { kind: "unset", food_id: food.id, density: DEFAULT_DENSITY };
   }
 }
 

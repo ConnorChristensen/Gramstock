@@ -77,9 +77,6 @@ export function CategoryNutrition(props: { t: CatalogMessages; locale: Locale; f
     return view === undefined ? "…" : nameOf(view);
   };
   const leftOut = (left: LeftOut) => {
-    if (left.reason === "no_density") {
-      return t("category_left_out_density", { name: name(left.food_id), unit: props.measure === "g" ? "ml" : "g" });
-    }
     if (left.codes.length === NutrientCode.options.length) {
       return t("category_left_out_all", { name: name(left.food_id) });
     }
@@ -121,6 +118,16 @@ export function CategoryNutrition(props: { t: CatalogMessages; locale: Locale; f
         <h2 className="font-medium">{title}</h2>
         <p className="text-muted-foreground">{line}</p>
       </div>
+      {basis.assumed_density.length === 0 ? null : (
+        <div className="text-muted-foreground">
+          <p>{t("category_density_guessed")}</p>
+          <ul className="flex flex-col">
+            {basis.assumed_density.map((id) => (
+              <li key={id}><a href={`/foods/${id}`} className="break-words underline">{name(id)}</a></li>
+            ))}
+          </ul>
+        </div>
+      )}
       {any ? (
         <>
           {rows(MAIN)}
@@ -141,10 +148,7 @@ export function CategoryNutrition(props: { t: CatalogMessages; locale: Locale; f
             {omitted}
           </details>
         </>
-      ) : (
-        // A product left out for want of a density has values, so it is named even when there is nothing to show.
-        basis.left_out.some((left) => left.reason === "no_density") ? <div>{omitted}</div> : null
-      )}
+      ) : null}
     </section>
   );
 }

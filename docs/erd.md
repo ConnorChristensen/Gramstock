@@ -131,7 +131,7 @@ Several modules store per-food settings that inherit from categories: food group
 Resolution, the same for every setting, always leaving out what a deleted category set (B18):
 1. The food's own value, if set.
 2. Otherwise the nearest category that sets it (fewest steps up the tree).
-3. If two or more categories at that distance disagree, the one the household picked for this food and this setting (`catalog_inheritance_choice`). Density has no pick: categories that disagree give none, and the food uses the assumed density until one is typed on it (B8, B8a).
+3. If two or more categories at that distance disagree, the one the household picked for this food and this setting (`catalog_inheritance_choice`). Density has no pick: categories that disagree give neither value, and the food uses the assumed density until one is typed on it (B8, B8a).
 4. If they disagree and nobody has picked, the setting is shown as a conflict for the household to resolve (B11 lists it as a data gap). Until then the setting has no value.
 
 Catalog provides `ancestors(food) → [(category id, distance)]` and owns the tie-break choices; the owning module applies the rule to its own values. The rule lives in a small shared library so every module applies it the same way.
@@ -373,7 +373,7 @@ Eleven actions span several modules: **cooking** (F8), **undoing a cook** (F8a),
 | Plan a meal from a template | planner checks the day, slot and people, and recipes the template and its foods (else refuses) → recipes makes the bowl's recipe and dish → planner adds the meal. If the planner refuses only then (the day has passed, or its slot is gone), recipes deletes the bowl again and the run ends |
 | Remove a meal from a template | planner removes the meal (else refuses, and nothing is written) → recipes deletes the bowl's recipe and dish |
 | Put shopping away | for each checked entry: stock adds the package → shopping marks it put away |
-| Change measure | every installed module reports whether it refers to the food (any reference refuses, with the list) → nutrition converts the food's values with its density (none: refuse) → catalog changes `measure` |
+| Change measure | every installed module reports whether it refers to the food (any reference refuses, with the list) → nutrition converts the food's values with its density (B8a) → catalog changes `measure` |
 | Day-end snapshot | for each day that has ended and isn't saved, oldest first: planner stores the day's automatic portions → planner sends the day's entries → nutrition stores the snapshot → nutrition deletes cook values no longer needed (E) |
 | Correct a past day | planner checks the change (else refuses) and stores it → nutrition corrects the snapshot, valuing an added meal now (F10a). Stock isn't touched |
 

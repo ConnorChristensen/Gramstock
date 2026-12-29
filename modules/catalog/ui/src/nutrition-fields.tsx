@@ -32,9 +32,9 @@ const NOT_ASKED = ["nutrition", "not asked"];
 /**
  * The boxes' state. `foodId` is the food being edited, or null for a new one; `applies` says whether this food can have
  * values at all. `suggestion` is what a barcode lookup found, for a new food (B3): it fills the boxes nobody typed in,
- * while the food is in the measure the values are per 100 of.
+ * converted by `density` when the food is measured the other way (B8a).
  */
-export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boolean; locale: string; justSaved: boolean; measure: Measure; suggestion: SuggestedNutrition | null }) {
+export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boolean; locale: string; justSaved: boolean; measure: Measure; suggestion: SuggestedNutrition | null; density: number }) {
   const api = useCatalogApi().nutrition;
   const settings = useQuery({
     queryKey: api?.getSettings.queryKey() ?? NOT_ASKED,
@@ -58,8 +58,11 @@ export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boo
   const ready = shown && (foodId === null || opened !== undefined);
   const unit = settings.data?.energy_unit ?? "kcal";
   const saved = opened?.values ?? NO_VALUES;
-  const suggestion = options.suggestion?.per === options.measure ? options.suggestion : null;
-  const suggested: readonly NutrientValue[] = suggestion?.values.map((value) => ({ ...value, source: "open_food_facts" })) ?? NOTHING_SUGGESTED;
+  const { suggestion, measure, density } = options;
+  // How many of the values' unit one of the food's is: 1 ml is `density` g.
+  const rate = suggestion === null || suggestion.per === measure ? 1 : measure === "ml" ? density : 1 / density;
+  const converted = (value: number): number => Number((value * rate).toFixed(3));
+  const suggested: readonly NutrientValue[] = suggestion?.values.map((value) => ({ code: value.code, per_100: converted(value.per_100), source: "open_food_facts" })) ?? NOTHING_SUGGESTED;
   const textOf = (code: NutrientCode) =>
     typed[code] ?? nutrientText(saved.find((value) => value.code === code) ?? suggested.find((value) => value.code === code), code, unit, options.locale);
   return {
@@ -71,7 +74,7 @@ export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boo
     text: textOf,
     /** L11: the lookup's carbohydrate, while its box is empty because nobody knows whether fibre is in it. */
     carbohydrateToCheck:
-      suggestion?.carbohydrate_unclear == null || textOf("carbohydrate").trim() !== "" ? null : formatNutrient(suggestion.carbohydrate_unclear, "g", options.locale),
+      suggestion?.carbohydrate_unclear == null || textOf("carbohydrate").trim() !== "" ? null : formatNutrient(converted(suggestion.carbohydrate_unclear), "g", options.locale),
     type: (code: NutrientCode, text: string) => { setTyped((current) => ({ ...current, [code]: text })); },
     /** Someone else saved values since the form read them. */
     changedElsewhere: ready && opened !== undefined && values.data !== undefined && values.data.updated_at !== opened.updated_at,

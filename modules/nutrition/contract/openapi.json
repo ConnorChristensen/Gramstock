@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock nutrition",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "servers": [
     {
@@ -3533,58 +3533,45 @@
                             "left_out": {
                               "type": "array",
                               "items": {
-                                "anyOf": [
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "reason": {
-                                        "const": "no_value"
-                                      },
-                                      "food_id": {
-                                        "type": "string",
-                                        "format": "uuid"
-                                      },
-                                      "codes": {
-                                        "type": "array",
-                                        "minItems": 1,
-                                        "items": {
-                                          "enum": [
-                                            "energy_kcal",
-                                            "protein",
-                                            "carbohydrate",
-                                            "fat",
-                                            "fibre",
-                                            "sugars",
-                                            "saturated_fat",
-                                            "salt"
-                                          ],
-                                          "type": "string"
-                                        }
-                                      }
-                                    },
-                                    "required": [
-                                      "reason",
-                                      "food_id",
-                                      "codes"
-                                    ]
+                                "type": "object",
+                                "properties": {
+                                  "reason": {
+                                    "const": "no_value"
                                   },
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "reason": {
-                                        "const": "no_density"
-                                      },
-                                      "food_id": {
-                                        "type": "string",
-                                        "format": "uuid"
-                                      }
-                                    },
-                                    "required": [
-                                      "reason",
-                                      "food_id"
-                                    ]
+                                  "food_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "codes": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "items": {
+                                      "enum": [
+                                        "energy_kcal",
+                                        "protein",
+                                        "carbohydrate",
+                                        "fat",
+                                        "fibre",
+                                        "sugars",
+                                        "saturated_fat",
+                                        "salt"
+                                      ],
+                                      "type": "string"
+                                    }
                                   }
+                                },
+                                "required": [
+                                  "reason",
+                                  "food_id",
+                                  "codes"
                                 ]
+                              }
+                            },
+                            "assumed_density": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
                               }
                             }
                           },
@@ -3594,7 +3581,8 @@
                             "listed",
                             "in_stock",
                             "used",
-                            "left_out"
+                            "left_out",
+                            "assumed_density"
                           ]
                         },
                         {

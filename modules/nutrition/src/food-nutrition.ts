@@ -37,6 +37,7 @@ export function foodNutritionOperations(deps: TreeDependencies): Pick<Nutrition,
           in_stock: stock === null ? null : category.members.filter((member) => member.in_stock).length,
           used: category.used.map((product) => ({ ...product, energy: rounded(product.energy) })),
           left_out: [...category.left_out],
+          assumed_density: [...category.assumed_density],
         },
       };
     },

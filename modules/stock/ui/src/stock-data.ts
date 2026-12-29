@@ -25,7 +25,7 @@ export function useStockData() {
 
   const products = useMemo(() => {
     const map = new Map<FoodId, Product>();
-    const applies = new Map((densities.data ?? []).map((view) => [view.food_id, view.kind === "own" || view.kind === "inherited" ? view.density : null]));
+    const applies = new Map((densities.data ?? []).map((view) => [view.food_id, view.density]));
     for (const view of foods.data ?? []) {
       if (view.kind === "product") {
         map.set(view.food.id, { name: view.food.name, measure: view.food.measure, brand: view.product.brand, size: view.product.package_size, density: applies.get(view.food.id) });

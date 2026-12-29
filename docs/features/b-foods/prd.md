@@ -40,7 +40,7 @@ Products carry nutrition per 100 g / 100 ml (kcal, protein, carbs, fat, fibre, s
 ### B6. Settings flow down the tree
 **M** · For: [Organiser]
 
-**Food group, average unit weight and density** set on a category apply to everything inside it, unless set closer to the food. The food's own value wins first, then the nearest category; when two categories at the same distance disagree, the household picks which one wins for that food. **Density is the exception:** categories that disagree give the food no density, the form names them and their values, and the household types one on the food itself (B8).
+**Food group, average unit weight and density** set on a category apply to everything inside it, unless set closer to the food. The food's own value wins first, then the nearest category; when two categories at the same distance disagree, the household picks which one wins for that food. **Density is the exception:** categories that disagree give the food neither value, so the assumed density applies (B8a); the form names them and their values, and the household can type the right one on the food itself (B8).
 
 **Dates and shelf life don't flow down:** a product picks its shelf life itself (C2). A minimum in stock doesn't either (B9).
 
@@ -52,17 +52,17 @@ A food that comes in natural units of varying size (eggs, bananas, onions) can b
 ### B7a. Spoon measures for every food
 **M** · For: [Organiser]
 
-Teaspoon = 5 ml and tablespoon = 15 ml are built in, so no food needs its own spoon portions. For a food measured in grams they convert through its density (B8); with no density, through the assumed density (B8a). Cups, ounces, pieces and pinches are not measures (metric only, J5): a recipe asks for grams, millilitres or spoons. A pasted recipe may hold them until it is converted (E9a).
+Teaspoon = 5 ml and tablespoon = 15 ml are built in, so no food needs its own spoon portions. For a food measured in grams they convert through its density (B8); with none set, through the assumed density (B8a). Cups, ounces, pieces and pinches are not measures (metric only, J5): a recipe asks for grams, millilitres or spoons. A pasted recipe may hold them until it is converted (E9a).
 
 ### B8. Density
 **M** · For: [Organiser], [Nutrition tracker]
 
 **Density** (g per ml), so a recipe can use ml of something measured in g, or the reverse. **Pre-filled automatically** from food databases (USDA FoodData Central portion weights, and the FAO/INFOODS density table if its licence allows), always tried first, and shown with its source and editable. **For a food no database recognises,** the household can type a density, or weigh the food while converting a pasted recipe (E9b), which fills it in. Until it has one, the food is listed as a data gap (B11) and uses the assumed density (B8a). So does a food whose categories disagree (B6).
 
-### B8a. Assumed density when none is known
+### B8a. Assumed density where none is set
 **M** · For: [Organiser], [Nutrition tracker]
 
-Where an amount has to cross between g and ml (a recipe line in ml or spoons of a food measured in g, or in g of a food measured in ml) and the food has no density, it's assumed to be **1 g/ml ± a margin**: **15 % by default** (0.85–1.15 g/ml), which the household can change in its settings, from 0 % to 90 %. The setting says what it does and shows the range it gives. Changing it updates today's and future nutrition; past days keep their saved values (F10). The food's nutrition is **never left out** for lack of a density: the line's nutrients become a **min–max range** across those densities, carried up like a generic ingredient's range (E1a), and marked "assumed density" with the food named. Where one number is needed (automatic portions F3, deductions D7, cookable now E8, shopping G2), the middle, 1 g/ml, is used. The food stays a data gap (B11) until a density is found or entered. Category ranges and stock totals that mix g and ml don't use it (see the ERD).
+A food nothing gives a density is assumed to be **1 g/ml ± a margin**: **15 % by default** (0.85–1.15 g/ml), which the household can change in its settings, from 0 % to 90 %. The setting says what it does and shows the range it gives. It applies wherever an amount has to cross between g and ml. Its nutrition is **never left out** for lack of a density: a category's range and a recipe line get a **min–max range** across those densities, and say which foods were assumed, "assumed density" (F11). Where one number is needed (stock totals, what cooking takes, automatic portions F3, cookable now E8, shopping G2, a looked-up label per 100 of the other unit B3), the middle, 1 g/ml, is used. **Nothing is stored on the food:** the density box is empty, shows 1 as a placeholder (or the value its categories give, B6) and says it is a guess; a value can be typed at any time. The food stays a data gap (B11) until it has one, so it can be chased down ([decision](../../decisions/foods.md#2026-12-29-a-food-with-no-density-counts-as-1-gml-give-or-take-15)).
 
 ### B9. Keep stocked
 **M** · For: [Organiser]
@@ -87,7 +87,7 @@ Show data gaps: foods missing nutrition, package sizes, density or food group, a
 ### B14. Changing a food's measure
 **M** · For: [Organiser]
 
-**Changing a food's measure** (g ↔ ml) is allowed only while nothing refers to it: no packages, recipe lines, plan entries, keep-stocked rule or shopping entries. Its nutrient values are converted with its density at the same time, or the change is refused if it has none. Otherwise the app refuses and lists what refers to the food; the way out is a new food.
+**Changing a food's measure** (g ↔ ml) is allowed only while nothing refers to it: no packages, recipe lines, plan entries, keep-stocked rule or shopping entries. Its nutrient values are converted with the density that applies (B8, B8a) at the same time. Otherwise the app refuses and lists what refers to the food; the way out is a new food.
 
 ### B15. Duplicates
 **M** · For: [Organiser]

@@ -203,8 +203,8 @@ The batch's food-group grams per 100 g are in `nutrition_cook_group` (`cook_id`,
 | Value | Rule |
 |---|---|
 | Nutrient total of a recipe | Σ ingredient amount ÷ 100 × the ingredient's per-100 value, over ingredients with an amount, optional ones included; `to_taste` ingredients are listed as excluded (E1c). A category gives min, average and max (B5); a sub-recipe gives its own per-100 values, recursively |
-| Ingredient amount in the food's measure | the line's amount, converted through spoons (B7a) and, across g and ml, the food's density; with no density, the assumed density (B8a), giving a min–avg–max amount instead of one number |
-| Per 100 g of finished dish (E4) | total ÷ finished weight × 100. Finished weight = the one recipes gives: `finished_weight_g`, else the ingredient sum it estimates (E3), in which a ml with no density counts as 1 g. The estimate stays one number: an assumed density makes the line's nutrients a range, not the weight, and the recipe says its weight is estimated (F11) ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-nutrition-uses-the-finished-weight-recipes-gives)) |
+| Ingredient amount in the food's measure | the line's amount, converted through spoons (B7a) and, across g and ml, the food's density; with none set, the assumed density (B8a), giving a min–avg–max amount instead of one number |
+| Per 100 g of finished dish (E4) | total ÷ finished weight × 100. Finished weight = the one recipes gives: `finished_weight_g`, else the ingredient sum it estimates (E3), in which a ml with no density counts as 1 g. The estimate stays one number: and the recipe says its weight is estimated (F11) ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-nutrition-uses-the-finished-weight-recipes-gives)) |
 | Range contributions (E1a) | for each generic ingredient and each assumed-density ingredient, (max − min) of its share, per nutrient |
 | Unknown nutrients (E6) | per nutrient: the ingredients, at any depth, with no value for it; that nutrient is unknown for the recipe, the others are still calculated |
 | A dish inside a category (E5a) | counts with its recipe's values; a nutrient its recipe knows only in part is one it lacks, as for any product (B5a) |
@@ -260,7 +260,6 @@ A meal from a template cooks a recipe of its own, a **bowl**: `from_template_id`
    - An optional ingredient that is short says so without a warning, and isn't counted as missing.
    - "300 g in the freezer" is shown under a food whenever some of its stock is frozen.
    - A recipe with no ingredients, or in a loop, says nothing about stock: it isn't "cookable now".
-   - A product measured the other way from its category with no density isn't counted towards it. A recipe's page says so for its own ingredients; the recipe list, a template's page, cooking and the ingredients of a sub-recipe don't.
 5. **Built for food past its date but not confirmed by the product owner** (D7a, E8a):
    - An optional ingredient that only an old package covers gives no warning on the recipe's page, but is asked about before cooking.
    - An old package of a sub-recipe's dish isn't used while the dish can be made from ingredients in date.

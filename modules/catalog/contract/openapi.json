@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock catalog",
-    "version": "0.15.0"
+    "version": "0.16.0"
   },
   "servers": [
     {
@@ -2711,6 +2711,10 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "density": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
                           "candidates": {
                             "type": "array",
                             "items": {
@@ -2735,6 +2739,7 @@
                         "required": [
                           "kind",
                           "food_id",
+                          "density",
                           "candidates"
                         ]
                       },
@@ -2747,11 +2752,16 @@
                           "food_id": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "density": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
                           }
                         },
                         "required": [
                           "kind",
-                          "food_id"
+                          "food_id",
+                          "density"
                         ]
                       }
                     ]

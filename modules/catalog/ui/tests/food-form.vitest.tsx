@@ -746,9 +746,15 @@ test("B6, B8: the form shows the density a category gives, and saves one typed o
   const host = fakeHost({ inherited: 1.03 });
   show(host.api, "en", MILK);
   expect(await screen.findByText("From Test Dairy: 1.03. Type a number to use another.")).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: /^Density/u })).toHaveProperty("placeholder", "1.03");
   await user.type(screen.getByRole("textbox", { name: /^Density/u }), "1,02");
   await user.click(screen.getByRole("button", { name: /^Save/u }));
   await waitFor(() => { expect(host.calls.find((call) => call.path === "updateFood")?.input["density"]).toBe(1.02); });
+});
+
+test("B8a: the density box shows 1 where nothing sets one", async () => {
+  show(fakeHost().api, "en", MILK);
+  expect(await screen.findByRole("textbox", { name: /^Density/u })).toHaveProperty("placeholder", "1");
 });
 
 test("a person with nutrition off sees no nutrition boxes, and none are sent", async () => {
@@ -814,6 +820,17 @@ test("B3, L11: a label's values fill the boxes, with the carbohydrate to check, 
     { code: "carbohydrate", per_100: 11, source: "label" },
   ]);
   expect(host.calls.find((call) => call.path === "setExternalRef")?.input).toMatchObject({ source: "open_food_facts", external_id: "5449000000996", name_language: "nl", source_categories: ["en:colas"] });
+});
+
+test("B8a: a label per 100 ml is converted when the food is changed to grams", async () => {
+  const user = userEvent.setup();
+  showFromBarcode(fakeHost({ nutrition: { tracking: true } }).api, "en", () => Promise.resolve(WITH_VALUES));
+  expect(await screen.findByRole("textbox", { name: /^Energy/u })).toHaveProperty("value", "42");
+  await user.click(screen.getByRole("radio", { name: /gram/iu }));
+  expect(screen.getByRole("textbox", { name: /^Energy/u })).toHaveProperty("value", "42");
+  await user.type(screen.getByRole("textbox", { name: /^Density/u }), "1.05");
+  // 100 g is 95.238 ml.
+  expect(screen.getByRole("textbox", { name: /^Energy/u })).toHaveProperty("value", "40");
 });
 
 test("a guess at fruit or vegetables is confirmed and saved with the form (I3)", async () => {

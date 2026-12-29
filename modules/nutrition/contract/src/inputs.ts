@@ -111,11 +111,7 @@ export const RangeSource = z.enum(["in_stock", "all", "none"]);
 export type RangeSource = z.infer<typeof RangeSource>;
 
 /** A product that a category's range leaves out, wholly or for some nutrients. */
-export const LeftOut = z.discriminatedUnion("reason", [
-  z.object({ reason: z.literal("no_value"), food_id: FoodId, codes: z.array(NutrientCode).min(1) }),
-  /** Measured the other way from the category, with no density to convert by. */
-  z.object({ reason: z.literal("no_density"), food_id: FoodId }),
-]);
+export const LeftOut = z.object({ reason: z.literal("no_value"), food_id: FoodId, codes: z.array(NutrientCode).min(1) });
 export type LeftOut = z.infer<typeof LeftOut>;
 
 /** Where a food's figures come from. */
@@ -131,6 +127,8 @@ export const NutritionBasis = z.discriminatedUnion("kind", [
     used: z.array(z.object({ food_id: FoodId, in_stock: z.boolean(), energy: NutrientValue })),
     /** Among the products in stock, or among all when none is. */
     left_out: z.array(LeftOut),
+    /** The products in `used` whose values were converted with the default density, so with its margin (B8a). */
+    assumed_density: z.array(FoodId),
   }),
   /** A recipe's dish: its values come from the recipe (E4). */
   z.object({ kind: z.literal("recipe") }),

@@ -20,7 +20,7 @@ test("D4: a product's stock is the sum of its packages' remaining amounts and th
   await stocked(fixture, milk);
   await stocked(fixture, milk);
   const view = await fixture.stock.available(fixture.home, { food_id: milk });
-  expect(view).toMatchObject({ status: "stocked", food_id: milk, measure: "ml", packages: 2, probably_empty: 0, left_out: [] });
+  expect(view).toMatchObject({ status: "stocked", food_id: milk, measure: "ml", packages: 2, probably_empty: 0 });
   expect<number>(amountOf(view)).toBe(2_000_000);
 });
 
@@ -68,7 +68,7 @@ test("D4: a category's stock is every product inside it, counted once even throu
 
   const view = await fixture.stock.available(fixture.home, { food_id: chocolate });
   // 350 g across 3 products: counted twice it would be 500 g.
-  expect(view).toMatchObject({ status: "stocked", measure: "g", packages: 3, left_out: [] });
+  expect(view).toMatchObject({ status: "stocked", measure: "g", packages: 3 });
   expect<number>(amountOf(view)).toBe(350_000);
   const sub = await fixture.stock.available(fixture.home, { food_id: dark });
   expect<number>(amountOf(sub)).toBe(150_000);
@@ -109,19 +109,17 @@ test("D4: frozen packages are stock too", async () => {
   expect<number[]>([amountOf(view), packagesOf(view)]).toEqual([450_000, 1]);
 });
 
-test("B ERD: a product measured the other way from its category is left out of the total and named, when it has stock", async () => {
+test("B8a: a product measured the other way from its category counts at 1 g/ml when nothing sets a density", async () => {
   const fixture = newFixture();
   const fats = makeCategory(fixture, "Test Fats"); // measured in g
   const butter = await makeProduct(fixture, "Test Butter 250 g", { size: 250, parents: [fats] });
   const oil = await makeProduct(fixture, "Test Oil 1 L", { measure: "ml", size: 1000, parents: [fats] });
-  const lard = await makeProduct(fixture, "Test Lard", { measure: "ml", size: 500, parents: [fats] }); // no stock: nothing to name
   await stocked(fixture, butter);
   await stocked(fixture, oil);
-  expect(lard).not.toBe(oil);
 
   const view = await fixture.stock.available(fixture.home, { food_id: fats });
-  expect(view).toMatchObject({ status: "stocked", measure: "g", packages: 1, left_out: [{ product_id: oil, measure: "ml" }] });
-  expect<number>(amountOf(view)).toBe(250_000);
+  expect(view).toMatchObject({ status: "stocked", measure: "g", packages: 2 });
+  expect<number>(amountOf(view)).toBe(1_250_000);
 });
 
 test("B9a: a food that is not stocked is always available and has no total; stock of other foods is unaffected", async () => {
@@ -250,7 +248,7 @@ test("B8: a product measured the other way is converted with the density its cat
   fixture.catalog.setDensity(oils, 0.9);
 
   const view = await fixture.stock.available(fixture.home, { food_id: oils });
-  expect(view).toMatchObject({ status: "stocked", measure: "g", packages: 1, left_out: [], holdings: [{ product_id: oil, amount: 900_000, own_amount: 1_000_000 }] });
+  expect(view).toMatchObject({ status: "stocked", measure: "g", packages: 1, holdings: [{ product_id: oil, amount: 900_000, own_amount: 1_000_000 }] });
   expect<number>(amountOf(view)).toBe(900_000);
 });
 

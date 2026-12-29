@@ -24,10 +24,10 @@ test("ranges add end by end, and a missing piece makes the sum at least the rest
 
 const category = newId(FoodId);
 
-function product(energy: number | null, options: { in_stock?: boolean; fibre?: number; rate?: number | null } = {}): CategoryProduct {
+function product(energy: number | null, options: { in_stock?: boolean; fibre?: number; rate?: number } = {}): CategoryProduct {
   const exactly = (value: number) => ({ min: value, avg: value, max: value });
   const values = { ...(energy === null ? {} : { energy_kcal: exactly(energy) }), ...(options.fibre === undefined ? {} : { fibre: exactly(options.fibre) }) };
-  return { id: newId(FoodId), in_stock: options.in_stock ?? false, values, rate: options.rate === undefined ? 1 : options.rate };
+  return { id: newId(FoodId), in_stock: options.in_stock ?? false, values, rate: exactly(options.rate ?? 1), assumed: false };
 }
 
 test("the range is over the products in stock", () => {
@@ -64,13 +64,9 @@ test("the fallback is chosen for each nutrient on its own", () => {
   expect(figures.used).toHaveLength(2);
 });
 
-test("a product measured the other way counts through its density, and without one is left out", () => {
+test("a product measured the other way counts through its density", () => {
   // In a category of g, 100 ml at 0.8 g/ml is 80 g, so 100 kcal per 100 ml is 125 per 100 g.
   expect(categoryFigures(category, [product(100, { rate: 1.25 })]).values.energy_kcal).toEqual(known(125));
-  const dense = product(100, { rate: null });
-  const figures = categoryFigures(category, [dense]);
-  expect(figures.values.energy_kcal).toEqual({ status: "unknown", missing: [category] });
-  expect(figures.left_out).toEqual([{ reason: "no_density", food_id: dense.id }]);
 });
 
 const figured = (id: FoodId, values: Partial<Record<NutrientCode, NutrientValue>>, options: { generic?: boolean } = {}): Figures => {

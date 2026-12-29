@@ -46,8 +46,6 @@ export default {
   it_can_be_made: "it can be made",
   it_missing: "to make it, missing: {names}",
   in_freezer: "{amount} in the freezer",
-  left_out_fix: "Set a density for {name}",
-  left_out_alert: "Stock of {name} is not all counted. {name} is measured in {measure}, but these are measured in {other}: {products}.",
   all_in_stock: "Everything is in stock.",
   foods_missing: "{count, plural, one {# food is} other {# foods are}} missing or short.",
   optional: "Optional",

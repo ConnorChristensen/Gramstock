@@ -153,12 +153,12 @@ test("the registry lists the modules, at the contract version and migrations the
   const { app } = await createHost(configFor());
   const modules = z.array(z.object({ module: z.string(), contract_version: z.string(), schema_version: z.number() })).parse((await call(app, "GET", "/modules")).json);
   expect(modules).toEqual([
-    { module: "catalog", contract_version: "0.15.0", schema_version: 10 },
+    { module: "catalog", contract_version: "0.16.0", schema_version: 10 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
-    { module: "nutrition", contract_version: "0.12.0", schema_version: 7 },
+    { module: "nutrition", contract_version: "0.13.0", schema_version: 7 },
     { module: "planner", contract_version: "0.16.0", schema_version: 3 },
-    { module: "recipes", contract_version: "0.21.0", schema_version: 15 },
-    { module: "stock", contract_version: "0.16.0", schema_version: 9 },
+    { module: "recipes", contract_version: "0.22.0", schema_version: 15 },
+    { module: "stock", contract_version: "0.17.0", schema_version: 9 },
   ]);
 });
 

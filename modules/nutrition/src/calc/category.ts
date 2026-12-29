@@ -1,6 +1,6 @@
 // A category's figures (B5, B5a), each nutrient on its own: the lowest, highest and mean over the products in stock that
 // have it; over every product inside when none in stock does; else unknown, naming the category. A product measured the
-// other way counts through its density, and is left out without one.
+// other way counts through its density: the one set, or the default's range (B8a).
 import type { LeftOut, RangeSource } from "@gramstock/nutrition-contract/inputs";
 import type { NutrientValue, NutrientValues, ValueRange } from "@gramstock/nutrition-contract/values";
 import type { FoodId } from "@gramstock/shared/ids";
@@ -13,8 +13,9 @@ export interface CategoryProduct {
   readonly in_stock: boolean;
   /** Its known values per 100 of its own measure: a dish's can be a range (E4). */
   readonly values: Partial<Readonly<Record<NutrientCode, ValueRange>>>;
-  /** Turns a value per 100 of its measure into one per 100 of the category's: 1 for the same measure, null without a density. */
-  readonly rate: number | null;
+  /** Turns a value per 100 of its measure into one per 100 of the category's: 1 for the same measure, a range for the default density. */
+  readonly rate: ValueRange;
+  readonly assumed: boolean;
 }
 
 /**
@@ -39,13 +40,15 @@ export interface CategoryFigures {
   readonly sources: Readonly<Record<NutrientCode, RangeSource>>;
   readonly used: readonly { readonly food_id: FoodId; readonly in_stock: boolean; readonly energy: NutrientValue }[];
   readonly left_out: readonly LeftOut[];
+  /** The products behind a range that counted on the default density (B8a). */
+  readonly assumed_density: readonly FoodId[];
 }
 
 /** `values[code]` of a product in the category's measure, or null when it has none that can be counted. */
 function counted(product: CategoryProduct, code: NutrientCode): ValueRange | null {
   const value = product.values[code];
-  const rate = product.rate;
-  return value === undefined || rate === null ? null : { min: value.min * rate, avg: value.avg * rate, max: value.max * rate };
+  const { rate } = product;
+  return value === undefined ? null : { min: value.min * rate.min, avg: value.avg * rate.avg, max: value.max * rate.max };
 }
 
 export function categoryFigures(category: FoodId, products: readonly CategoryProduct[]): CategoryFigures {
@@ -75,9 +78,6 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
 
   const left_out = (stocked.length > 0 ? stocked : products).flatMap((product): LeftOut[] => {
     const codes = NutrientCode.options.filter((code) => product.values[code] === undefined);
-    if (product.rate === null && codes.length < NutrientCode.options.length) {
-      return [{ reason: "no_density", food_id: product.id }];
-    }
     return codes.length === 0 ? [] : [{ reason: "no_value", food_id: product.id, codes }];
   });
 
@@ -95,5 +95,6 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
         };
       }),
     left_out,
+    assumed_density: products.filter((product) => product.assumed && used.has(product.id)).map((product) => product.id),
   };
 }

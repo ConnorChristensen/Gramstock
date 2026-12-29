@@ -16,7 +16,7 @@ test("B6, B8: a category's density applies to what is inside it, and a food's ow
   const fixture = newFixture();
   const oils = await makeCategory(fixture, "Test Oils");
   const oil = await makeProduct(fixture, "Test Oil", [oils]);
-  expect(await densityOf(fixture, oil)).toEqual({ kind: "unset", food_id: oil });
+  expect(await densityOf(fixture, oil)).toMatchObject({ kind: "unset", food_id: oil, density: 1000 });
 
   const saved = await setDensity(fixture, oils, 0.9);
   expect(saved.food).toMatchObject({ density_g_per_ml: 900, density_source: "manual" });
@@ -28,7 +28,7 @@ test("B6, B8: a category's density applies to what is inside it, and a food's ow
   expect((await setDensity(fixture, oil, null)).food).toMatchObject({ density_g_per_ml: null, density_source: null });
 });
 
-test("B6: categories that disagree on density give none, and are named", async () => {
+test("B6, B8a: categories that disagree on density are named, and the default applies", async () => {
   const fixture = newFixture();
   const oils = await makeCategory(fixture, "Test Oils");
   const sauces = await makeCategory(fixture, "Test Sauces");
@@ -36,7 +36,7 @@ test("B6: categories that disagree on density give none, and are named", async (
   await setDensity(fixture, oils, 0.9);
   await setDensity(fixture, sauces, 1.1);
   const found = await densityOf(fixture, oil);
-  expect(found).toMatchObject({ kind: "conflict" });
+  expect(found).toMatchObject({ kind: "conflict", density: 1000 });
   expect(found?.kind === "conflict" ? found.candidates.map((candidate) => Number(candidate.density)).sort((a, b) => a - b) : []).toEqual([900, 1100]);
 });
 
@@ -47,7 +47,7 @@ test("B18: a deleted category gives no density, and what is above it still reach
   const oil = await makeProduct(fixture, "Test Oil", [oils]);
   await setDensity(fixture, oils, 0.9);
   await fixture.catalog.archiveFood(fixture.home, { id: oils });
-  expect(await densityOf(fixture, oil)).toEqual({ kind: "unset", food_id: oil });
+  expect(await densityOf(fixture, oil)).toMatchObject({ kind: "unset", food_id: oil, density: 1000 });
   await setDensity(fixture, liquids, 1.1);
   expect(await densityOf(fixture, oil)).toMatchObject({ kind: "inherited", density: 1100, from: liquids });
 });

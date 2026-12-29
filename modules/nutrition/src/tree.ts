@@ -5,7 +5,7 @@ import type { CatalogForNutrition, RecipesForNutrition, StockForNutrition } from
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
 import type { NutrientValue, ValueRange } from "@gramstock/nutrition-contract/values";
 import type { RecipeView } from "@gramstock/recipes-contract/inputs";
-import { rateOf } from "@gramstock/shared/amounts/density";
+import { DEFAULT_DENSITY, DEFAULT_DENSITY_MARGIN, rateOf } from "@gramstock/shared/amounts/density";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { FoodId } from "@gramstock/shared/ids";
@@ -69,7 +69,9 @@ export function linesOf(view: RecipeView): { food_id: FoodId; amount: number }[]
 interface Member {
   readonly id: FoodId;
   readonly in_stock: boolean;
-  readonly rate: number | null;
+  readonly rate: ValueRange;
+  /** Measured the other way from the category with no density set, so `rate` is the default's range (B8a). */
+  readonly assumed: boolean;
 }
 
 type Node =
@@ -90,12 +92,18 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
   const memberships = new Map<FoodId, Membership>();
   let groups: Awaited<ReturnType<typeof openGroups>> | null = null;
 
-  /** How a value per 100 of `measure` becomes one per 100 of `into`. Never the assumed density (B8a). */
-  function rate(into: Measure, measure: Measure, density: Awaited<ReturnType<CatalogForNutrition["densities"]>>[number] | undefined): number | null {
+  /** How a value per 100 of `measure` becomes one per 100 of `into`: by the density set (B8), else by the default's range (B8a). */
+  function conversion(into: Measure, measure: Measure, density: Awaited<ReturnType<CatalogForNutrition["densities"]>>[number] | undefined): Pick<Member, "rate" | "assumed"> {
+    const exactly = (rate: number) => ({ min: rate, avg: rate, max: rate });
     if (measure === into) {
-      return 1;
+      return { rate: exactly(1), assumed: false };
     }
-    return density?.kind === "own" || density?.kind === "inherited" ? rateOf(into, measure, density.density) : null;
+    if (density?.kind === "own" || density?.kind === "inherited") {
+      return { rate: exactly(rateOf(into, measure, density.density)), assumed: false };
+    }
+    const middle = rateOf(into, measure, DEFAULT_DENSITY);
+    const ends = [1 - DEFAULT_DENSITY_MARGIN, 1 + DEFAULT_DENSITY_MARGIN].map((share) => (into === "ml" ? share : 1 / share) * middle);
+    return { rate: { min: Math.min(...ends), avg: middle, max: Math.max(...ends) }, assumed: true };
   }
 
   async function dishRecipe(food: FoodId): Promise<RecipeView | null> {
@@ -157,7 +165,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
         nodes.set(view.food.id, {
           kind: "category",
           view,
-          members: products.map(({ food }) => ({ id: food.id, in_stock: stocked.has(food.id), rate: rate(view.food.measure, food.measure, densities.get(food.id)) })),
+          members: products.map(({ food }) => ({ id: food.id, in_stock: stocked.has(food.id), ...conversion(view.food.measure, food.measure, densities.get(food.id)) })),
         });
       }
     }
@@ -203,7 +211,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     } else if (node.kind === "category") {
       const result = categoryOf(id, node.members, path);
       const used = result.used.map((product) => figuresOf(product.food_id, new Set(path).add(id)).accuracy);
-      const accuracy = mergeAccuracy([{ ...EXACT, generic: [id] }, ...used]);
+      const accuracy = mergeAccuracy([{ ...EXACT, generic: [id], assumed_density: [...result.assumed_density] }, ...used]);
       const inside = node.members.map((member) => ({ ...member, ...figuresOf(member.id, new Set(path).add(id)) }));
       // A category with nothing inside to go by has its own answer.
       const share = categoryShare(inside) ?? (inside.length === 0 ? shareOf(id, memberships.get(id)) : { group: { status: "unknown" as const, missing: [id] }, guessed: [] });

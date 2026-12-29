@@ -3,15 +3,14 @@
 // however many sub-categories it sits in (the catalog's `descendants` lists each once). Nothing is stored:
 // totals are computed on read (ERD rule 6.9).
 // A product measured the other way from its category (ml in a category of g) is converted with the density
-// that applies to it (B8). Without one it is left out and named: an assumed density is never used for stock
-// totals (B ERD).
+// that applies to it (B8), 1 g/ml where nothing sets one (B8a).
 import { AvailableManyInput, AvailableOnInput, FoodIdInput, InStockProductsInput, LiveCooksInput } from "@gramstock/stock-contract/inputs";
 import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
 import type { PackageRecord } from "@gramstock/stock-contract/records";
 import type { StockStorage } from "@gramstock/stock-contract/storage";
-import { rateOf } from "@gramstock/shared/amounts/density";
+import { DEFAULT_DENSITY, rateOf } from "@gramstock/shared/amounts/density";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId, PackageId } from "@gramstock/shared/ids";
@@ -34,8 +33,8 @@ export type AvailabilityOperations = Pick<Stock, "available" | "availableMany" |
 export interface Asked {
   readonly id: FoodId;
   readonly measure: Measure;
-  /** `rate` turns an amount of the product into the food's measure; null when that takes a density nothing gives. */
-  readonly products: readonly { readonly id: FoodId; readonly measure: Measure; readonly rate: number | null }[];
+  /** `rate` turns an amount of the product into the food's measure. */
+  readonly products: readonly { readonly id: FoodId; readonly measure: Measure; readonly rate: number }[];
 }
 
 /** One food's stock, from the live packages of the products asked about. */
@@ -45,17 +44,12 @@ function viewOf(food: Asked, rows: readonly PackageRecord[]): AvailableView {
   const own = new Map<FoodId, { amount: number; frozen: number }>();
   let packages = 0;
   let probablyEmpty = 0;
-  const leftOut = new Map<FoodId, Measure>();
   for (const row of rows) {
     const product = products.get(row.product_id);
     if (product === undefined) {
       continue;
     }
-    if (product.rate === null) {
-      if (isInStock(row)) {
-        leftOut.set(row.product_id, product.measure);
-      }
-    } else if (isProbablyEmpty(row)) {
+    if (isProbablyEmpty(row)) {
       probablyEmpty += 1;
     } else {
       packages += 1;
@@ -74,7 +68,6 @@ function viewOf(food: Asked, rows: readonly PackageRecord[]): AvailableView {
     amount: sumIn(food.measure, holdings.reduce((sum, holding) => sum + holding.amount, 0)),
     packages,
     probably_empty: probablyEmpty,
-    left_out: Array.from(leftOut, ([product_id, measure]) => ({ product_id, measure })),
     holdings: holdings.map((holding) => ({
       product_id: holding.product_id,
       amount: sumIn(food.measure, holding.amount),
@@ -100,7 +93,7 @@ export async function askedOf(catalog: CatalogForStock, context: RequestContext,
     );
   }
   const measureOf = (id: FoodId): Measure => foods.get(id)?.food.measure ?? "g";
-  // Only a product measured the other way from its food needs a density, and most households have none.
+  // Only a product measured the other way from its food needs a density.
   const mixed = [...new Set([...inside].flatMap(([id, products]) => products.filter((product) => product.measure !== measureOf(id)).map((product) => product.id)))];
   const densities = new Map((mixed.length === 0 ? [] : await viaCatalog(() => catalog.densities(context, { ids: mixed }))).map((view) => [view.food_id, view]));
   return unique.map((id) => {
@@ -110,7 +103,7 @@ export async function askedOf(catalog: CatalogForStock, context: RequestContext,
         return { ...product, rate: 1 };
       }
       const density = densities.get(product.id);
-      return { ...product, rate: density?.kind === "own" || density?.kind === "inherited" ? rateOf(product.measure, measure, density.density) : null };
+      return { ...product, rate: rateOf(product.measure, measure, density?.density ?? DEFAULT_DENSITY) };
     });
     return { id, measure, products };
   });

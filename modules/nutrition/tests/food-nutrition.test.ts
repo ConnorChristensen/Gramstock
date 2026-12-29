@@ -47,7 +47,7 @@ test("a category covers what is inside at any depth, each food once, without the
   expect(await nutrition.getFoodNutrition(home, { food_id: chocolate })).toMatchObject({ values: { energy_kcal: range(510, 555, 600) }, basis: { in_stock: 2 } });
 });
 
-test("g and ml are mixed only through a density of the product's own or of its categories", async () => {
+test("g and ml are mixed through the density that applies, 1 g/ml ± 15 % where nothing sets one", async () => {
   const fixture = newFixture();
   await turnOn(fixture);
   const { nutrition, world, home } = fixture;
@@ -61,9 +61,9 @@ test("g and ml are mixed only through a density of the product's own or of its c
   world.inherited.set(inherited, { density: 800, from: newId(FoodId) });
   world.density.set(torn, "conflict");
   const { values, basis } = await nutrition.getFoodNutrition(home, { food_id: spread });
-  expect(values.energy_kcal).toEqual(range(125, 162.5, 200));
-  const withoutDensity = basis.kind === "category" ? basis.left_out.filter((left) => left.reason === "no_density").map((left) => left.food_id) : [];
-  expect(new Set(withoutDensity)).toEqual(new Set([torn, unset]));
+  // Torn and unset are guessed at 1 g/ml ± 15 %: 800 and 40 in the middle, 40 / 1.15 and 800 / 0.85 at the ends. The other two at 0.8: 125 and 200.
+  expect(values.energy_kcal).toEqual(range(34.783, 291.25, 941.176));
+  expect(basis.kind === "category" ? new Set(basis.assumed_density) : null).toEqual(new Set([torn, unset]));
 });
 
 test("without the stock module the range covers every product inside", async () => {

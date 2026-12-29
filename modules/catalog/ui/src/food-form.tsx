@@ -5,6 +5,7 @@
 // A new name is checked against the foods that already exist before saving (B15); a category with a new product's name is offered
 // as its category instead. The dates and "not stocked" belong to stock and
 // are left out when stock is not installed. A saved change keeps the form open and says so in the Save button.
+import { DEFAULT_DENSITY } from "@gramstock/shared/amounts/density";
 import { Check } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -34,6 +35,7 @@ import {
   type FormErrors,
   type FormState,
   type Kind,
+  parseDensity,
   type ParsedForm,
 } from "./food-form-model.ts";
 import { changesOf, dropChildren, existingNode, joinCategory, readGraph, removeLink, startGraph, type Graph, type GraphNode } from "./food-graph.ts";
@@ -274,6 +276,12 @@ interface BodyProps extends FormProps {
   readonly onBarcodeSaved?: (() => void) | undefined;
 }
 
+/** The density in g per ml that converts a lookup's values: the one typed, else the default (B8a). */
+function typedDensity(text: string): number {
+  const typed = parseDensity(text);
+  return typed.ok && typed.value !== null ? typed.value : DEFAULT_DENSITY / 1000;
+}
+
 /** A new food's form, with the barcode it was opened for (if any) already in the barcode box. */
 function withBarcode(form: FormState, barcode: string | undefined): FormState {
   return barcode === undefined || barcode.trim() === "" ? form : { ...form, barcode: barcode.trim() };
@@ -377,6 +385,7 @@ function FoodFormBody(props: BodyProps) {
     justSaved: props.justSaved,
     measure: form.measure,
     suggestion: original === null && props.lookup?.status === "found" ? props.lookup.product.nutrition : null,
+    density: typedDensity(form.density),
   });
   const nutrients = nutrition.read();
   // I3: a product or category can be tagged; a recipe's dish counts by its recipe.
@@ -783,7 +792,7 @@ function FoodFormBody(props: BodyProps) {
         <summary className="min-h-8 cursor-pointer font-medium">{t("rare_more")}</summary>
         <div className="mt-3 flex flex-col gap-3">
           <Field label={t("density_label")} hint={densityNote ?? t("density_hint")} error={fieldError(t, shown("density"))}>
-            <Input inputMode="decimal" value={form.density} aria-invalid={shown("density") !== null} onChange={(event) => { change({ density: event.target.value }); }} />
+            <Input inputMode="decimal" value={form.density} placeholder={densityText(applies?.kind === "inherited" ? applies.density : DEFAULT_DENSITY / 1000)} aria-invalid={shown("density") !== null} onChange={(event) => { change({ density: event.target.value }); }} />
           </Field>
           {stock ? (
             <label className="flex min-h-11 items-start gap-2 text-sm font-medium">

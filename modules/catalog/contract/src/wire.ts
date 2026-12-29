@@ -37,8 +37,8 @@ const densityNumber = z.number().positive();
 export const DensityViewWire = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("own"), food_id: FoodId, density: densityNumber }),
   z.object({ kind: z.literal("inherited"), food_id: FoodId, density: densityNumber, from: FoodId }),
-  z.object({ kind: z.literal("conflict"), food_id: FoodId, candidates: z.array(z.object({ category_id: FoodId, density: densityNumber })) }),
-  z.object({ kind: z.literal("unset"), food_id: FoodId }),
+  z.object({ kind: z.literal("conflict"), food_id: FoodId, density: densityNumber, candidates: z.array(z.object({ category_id: FoodId, density: densityNumber })) }),
+  z.object({ kind: z.literal("unset"), food_id: FoodId, density: densityNumber }),
 ]);
 export type DensityViewWire = z.infer<typeof DensityViewWire>;
 
@@ -48,9 +48,9 @@ export function densityViewToWire(view: DensityView): DensityViewWire {
     case "inherited":
       return { ...view, density: view.density / 1000 };
     case "conflict":
-      return { ...view, candidates: view.candidates.map((candidate) => ({ ...candidate, density: candidate.density / 1000 })) };
+      return { ...view, density: view.density / 1000, candidates: view.candidates.map((candidate) => ({ ...candidate, density: candidate.density / 1000 })) };
     case "unset":
-      return view;
+      return { ...view, density: view.density / 1000 };
   }
 }
 

@@ -81,7 +81,7 @@ export class FakeStock implements StockForRecipes {
         return held === undefined || held.amount === 0 || !counts(held, dates, without) ? [] : [{ product_id: product, amount: Grams.parse(held.amount), frozen: Grams.parse(held.frozen), own_amount: Grams.parse(held.amount) }];
       });
       const amount = Grams.parse(holdings.reduce((sum, holding) => sum + holding.amount, 0));
-      views.push({ status: "stocked", food_id: id, measure: "g", amount, packages: holdings.length, probably_empty: 0, left_out: [], holdings });
+      views.push({ status: "stocked", food_id: id, measure: "g", amount, packages: holdings.length, probably_empty: 0, holdings });
     }
     return views;
   };
@@ -137,7 +137,7 @@ export class FakeStock implements StockForRecipes {
         }
         const needed = lines.filter((line) => line.food_id === food).reduce((sum, line) => sum + Math.round(line.amount * 1000), 0);
         const deductions = [...(taken.get(food) ?? [])].map(([product, amount]) => ({ package: this.packageOf(product), amount: Grams.parse(amount), past: this.held.get(product)?.past ?? null, optional: !required.has(`${food} ${product}`) }));
-        return { status: "stocked", food_id: food, measure: "g", needed: Grams.parse(needed), short: Grams.parse(short.get(food) ?? 0), left_out: [], deductions };
+        return { status: "stocked", food_id: food, measure: "g", needed: Grams.parse(needed), short: Grams.parse(short.get(food) ?? 0), deductions };
       }),
     };
   };

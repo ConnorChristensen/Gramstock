@@ -8,7 +8,7 @@ import type { NutritionError } from "@gramstock/nutrition-contract/errors";
 import type { CatalogForNutrition, IdentityForNutrition, RecipesForNutrition, StockForNutrition } from "@gramstock/nutrition-contract/ports";
 import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
 import { createMemoryStorage } from "@gramstock/nutrition-memory/memory-storage";
-import { Density } from "@gramstock/shared/amounts/density";
+import { DEFAULT_DENSITY, Density } from "@gramstock/shared/amounts/density";
 import { timestampFromMillis } from "@gramstock/shared/dates";
 import { ExternalRefId, FoodId, HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
@@ -216,12 +216,12 @@ export class World {
           const own = this.density.get(food_id);
           const inherited = this.inherited.get(food_id);
           if (own === "conflict") {
-            return { kind: "conflict", food_id, candidates: [] };
+            return { kind: "conflict", food_id, density: DEFAULT_DENSITY, candidates: [] };
           }
           if (own !== undefined) {
             return { kind: "own", food_id, density: Density.parse(own) };
           }
-          return inherited === undefined ? { kind: "unset", food_id } : { kind: "inherited", food_id, density: Density.parse(inherited.density), from: inherited.from };
+          return inherited === undefined ? { kind: "unset", food_id, density: DEFAULT_DENSITY } : { kind: "inherited", food_id, density: Density.parse(inherited.density), from: inherited.from };
         }),
       ),
     getFoods: (_context, input) =>

@@ -253,8 +253,6 @@ export const StockedView = z.object({
   packages: z.int(),
   /** D10: packages at 0 that are waiting for a scan-out. They are not in `amount` or `packages`. */
   probably_empty: z.int(),
-  /** Products of the other measure inside a category, with stock, left out because no density applies to them (B ERD). */
-  left_out: z.array(z.object({ product_id: FoodId, measure: Measure })),
   /**
    * What makes up `amount`, by product: a product's is itself, a category's are the products inside it, and
    * one with nothing is left out. A caller asking for a product and a category holding it needs this to tell
@@ -363,8 +361,6 @@ export const PlannedFood = z.discriminatedUnion("status", [
     needed: PackageAmount,
     /** D11: how much of the required part of `needed` stock doesn't cover; 0 if it covers it all. */
     short: PackageAmount,
-    /** As in `available`: products of the other measure, which nothing is taken from. */
-    left_out: StockedView.shape.left_out,
     /**
      * The packages to take from, in draw order (D7), each as it is now, those past their date last (D7a). `past` is set on
      * those: they are taken only for what the others don't cover. `optional` is true when only an optional line needs it.

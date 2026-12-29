@@ -21,7 +21,7 @@ import { togetherNotes } from "./ingredient-notes.ts";
 import { recipesErrorOf } from "./errors.ts";
 import { BesideFood, FoodButton, useFoodPanel, type FoodCard, type FoodPanelContents } from "./food-panel.tsx";
 import { useFoodName, useOpenedFoodName } from "./foods.ts";
-import { amountText, namesText, scaledText, unitSymbol } from "./format.ts";
+import { amountText, namesText, scaledText } from "./format.ts";
 import { loopChain } from "./loop.ts";
 import { PastDateWarning, reliedOn } from "./past-dates.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
@@ -150,7 +150,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
   });
   const stock = check.data ? new Map(check.data.lines.map((line) => [line.ingredient_id, line])) : null;
   // What is missing inside a dish, and what is left out of a category, isn't among this recipe's own ingredients, so their names are read apart.
-  const missingIds = [...new Set((check.data?.lines ?? []).flatMap((line) => (line.status === "stocked" ? [...(line.made_from?.missing ?? []), ...line.left_out] : [])))].sort();
+  const missingIds = [...new Set((check.data?.lines ?? []).flatMap((line) => (line.status === "stocked" ? (line.made_from?.missing ?? []) : [])))].sort();
   const missingFoods = useQuery({ ...api.catalog.getFoods.queryOptions({ input: { ids: missingIds } }), enabled: missingIds.length > 0 });
   const missingName = (id: FoodId) => {
     const food = (missingFoods.data ?? []).find((other) => other.food.id === id);
@@ -197,14 +197,6 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
     return { ...first, need, have: Math.min(first.in_stock, need) };
   };
   const failure = bad ? t("make_error") : target !== null && scaled.isError ? t(recipesErrorOf(scaled.error)?.code === "invalid_amount" ? "make_too_large" : "make_failed") : null;
-
-  // Stock that is there and can't be counted, once for each food however many lines use it.
-  const uncounted = new Map(
-    lines.flatMap((line) => {
-      const found = stock?.get(line.row.id);
-      return found?.status === "stocked" && found.left_out.length > 0 ? [[line.row.food_id, { line, leftOut: found.left_out }] as const] : [];
-    }),
-  );
 
   // E9a: the line each ingredient of a pasted recipe came from.
   const pasted = lines.some((line) => line.row.original_text !== null);
@@ -262,16 +254,6 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
           <AlertDescription>{t("loop_alert", { chain: loopChain(view.loop, recipeName) })}</AlertDescription>
         </Alert>
       )}
-      {[...uncounted].map(([food, { line, leftOut }]) => {
-        const measure = line.view?.food.measure ?? "g";
-        return (
-          <Alert key={food} variant="destructive">
-            <AlertDescription>{t("left_out_alert", { name: line.name, measure: unitSymbol(measure), other: unitSymbol(measure === "g" ? "ml" : "g"), products: namesText(leftOut.map(missingName), locale) })}{" "}
-              <a href={`/foods/${food}`} className="underline">{t("left_out_fix", { name: line.name })}</a>
-            </AlertDescription>
-          </Alert>
-        );
-      })}
       {bad ? null : <PastDateWarning t={t} locale={locale} entries={reliedOn(plan.data)} />}
       {/* Two columns by the room the recipe has, not the window's width: the food's panel takes some of it. */}
       <div className="@container">

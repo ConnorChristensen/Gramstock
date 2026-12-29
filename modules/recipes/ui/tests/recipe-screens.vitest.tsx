@@ -60,8 +60,8 @@ const line = (id: number, stepId: number, position: number, foodId: string, amou
 const CHECK = {
   recipe_id: CHILI,
   lines: [
-    { status: "stocked", ingredient_id: uuid(30), in_stock: 150, frozen: 100, need: 200, have: 150, made_from: null, left_out: [] },
-    { status: "stocked", ingredient_id: uuid(31), in_stock: 50, frozen: 0, need: 300, have: 50, made_from: { missing: [BEANS] }, left_out: [] },
+    { status: "stocked", ingredient_id: uuid(30), in_stock: 150, frozen: 100, need: 200, have: 150, made_from: null },
+    { status: "stocked", ingredient_id: uuid(31), in_stock: 50, frozen: 0, need: 300, have: 50, made_from: { missing: [BEANS] } },
   ],
   missing: [ONIONS, BEANS],
 };
@@ -107,7 +107,7 @@ function oldPlan(without: unknown, optional: boolean) {
   };
 }
 
-function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; leftOut?: string[]; pasted?: boolean; twice?: boolean } = {}) {
+function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; pasted?: boolean; twice?: boolean } = {}) {
   const calls: Call[] = [];
   const chili = {
     recipe: { ...recipe(CHILI, CHILI_DISH, "Test Chili"), from_template_id: options.ofMeal === true ? uuid(50) : null },
@@ -148,10 +148,8 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
           return Promise.resolve({ id: body["id"], recipe_id: CHILI, cooked_at: VERSION, person_id: null, batch_g: body["made_g"], undone_at: null, created_at: VERSION, updated_at: VERSION });
         case "cookableNow":
           return Promise.resolve(options.stock === true ? { recipes: COOKABLE, templates: [{ template_id: uuid(50), missing: options.bowl === undefined ? [uuid(51), uuid(52)] : options.bowl }] } : null);
-        case "checkStock": {
-          const left = options.leftOut === undefined ? CHECK : { ...CHECK, lines: CHECK.lines.map((found, index) => (index === 0 ? { ...found, left_out: options.leftOut } : found)) };
-          return Promise.resolve(options.stock === true ? left : null);
-        }
+        case "checkStock":
+          return Promise.resolve(options.stock === true ? CHECK : null);
         case "scaleRecipe":
           return Promise.resolve({ recipe_id: CHILI, target_g: body["target_g"], ingredients: chili.ingredients.map((row) => ({ ...row, amount: (row.amount * Number(body["target_g"])) / 500 })) });
         default:
@@ -297,12 +295,6 @@ test("E8: the page says what there is of each ingredient and what is missing to 
   expect(sauce?.textContent).toContain("300 g / 50 g");
   expect(screen.getByText("100 g in the freezer")).toBeTruthy();
   expect(await screen.findByText("to make the rest, missing: Test Beans")).toBeTruthy();
-});
-
-test("E8: the page shows an error for stock it can't count, naming the products", async () => {
-  show(fakeHost({ stock: true, leftOut: [BEANS] }).api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} />);
-  await waitFor(() => { expect(screen.getByRole("alert").textContent).toBe("Stock of Test Onions is not all counted. Test Onions is measured in g, but these are measured in ml: Test Beans. Set a density for Test Onions"); });
-  expect(screen.getByRole("link", { name: "Set a density for Test Onions" }).getAttribute("href")).toBe(`/foods/${ONIONS}`);
 });
 
 test("E9a: a converted recipe shows the pasted lines on request", async () => {

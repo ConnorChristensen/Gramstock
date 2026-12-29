@@ -161,13 +161,13 @@ export type BrowseInput = z.input<typeof BrowseInput>;
 
 /**
  * B6, B8: the density that applies to a food. Its own, else that of the nearest categories that set one. Categories
- * that disagree give none, and there is no pick between them.
+ * that disagree give neither value, and there is no pick between them. Where nothing gives one, `density` is the default, 1 g/ml (B8a).
  */
 export const DensityView = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("own"), food_id: FoodId, density: Density }),
   z.object({ kind: z.literal("inherited"), food_id: FoodId, density: Density, from: FoodId }),
-  z.object({ kind: z.literal("conflict"), food_id: FoodId, candidates: z.array(z.object({ category_id: FoodId, density: Density })) }),
-  z.object({ kind: z.literal("unset"), food_id: FoodId }),
+  z.object({ kind: z.literal("conflict"), food_id: FoodId, density: Density, candidates: z.array(z.object({ category_id: FoodId, density: Density })) }),
+  z.object({ kind: z.literal("unset"), food_id: FoodId, density: Density }),
 ]);
 export type DensityView = z.infer<typeof DensityView>;
 
