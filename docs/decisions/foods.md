@@ -4,6 +4,13 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-30: A category can have default nutrition for the products inside
+- **Decision:** nutrition values can be set on a category, and a product inside uses them for each nutrient it has no value for. They follow the rule for inherited settings (nearest category first); categories that disagree on any nutrient give none. A category's range is still worked out from its products and never flows down.
+- **Alternatives:** (1) Several sizes and barcodes in one product. (2) One kind of product for processed food and another for commodities. (3) Copying values from one product to the next. (4) A product using either only its own values or only the category's.
+- **Why:** shops sell the same food, such as Brussels sprouts, under several brands and sizes. A barcode stands for one brand and size, so each is a product, and several in one product feels like products inside a product. What they share is what the food is, which their category already says, and density already flows down this way, so there is no new idea to learn. Whether brand matters differs per food and household (olive oil, eggs), so no fixed kind of product would fit. Copied values have to be corrected one by one. Filling each empty box lets a label that leaves out fibre still use the category's.
+- **Given up:** a product can mix its label's values with the category's, and the two may not add up. A nutrient can't be marked unknown on a product while its category has a default. Values on a broad category reach everything inside it that has none. Defaults don't cross between g and ml, though a density could convert them.
+- **Affects:** B5a, B5b, B6, B11, B18, `nutrition_food_value`. Extends [one package size per product](#2026-12-27-a-product-has-one-package-size-and-its-barcodes-have-no-amount), which had the same food in two sizes entered twice with its nutrition.
+
 ## 2026-12-29: Fruit and Vegetable are categories every household has
 - **Decision:** the catalog makes a Fruit and a Vegetable category for each household, marks them as special, and refuses to delete them (B20). Membership of one says a food is fruit or a vegetable ([I3](nutrition-and-planning.md#2026-12-29-fruit-and-vegetables-are-what-is-in-their-two-categories)). An existing category with the same name is taken for it.
 - **Alternatives:** a yes or no on every food; a tag kept by nutrition that looks like a category; making them only when someone turns nutrition on; a second category beside one the household already has.

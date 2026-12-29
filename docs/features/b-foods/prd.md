@@ -10,7 +10,7 @@ Mostly the [organiser], who builds and maintains the food list. Nutrition data, 
 ### B1. Products and categories
 **M** · For: [Organiser]
 
-The food list holds two kinds of **food**: **products**, the specific things you buy (a brand and size, usually with barcodes; or a loose product like "bananas"), and **categories**, collections the household names ("Milk chocolate", "Chocolate", "Pasta"). A category collects products, other categories, or both. Every food is measured in **grams or millilitres**. **Products have exact nutrition; categories have nutrition ranges** (B5).
+The food list holds two kinds of **food**: **products**, the specific things you buy (a brand and size, usually with barcodes; or a loose product like "bananas"), and **categories**, collections the household names ("Milk chocolate", "Chocolate", "Pasta"). A category collects products, other categories, or both. Every food is measured in **grams or millilitres**. **Products have exact nutrition; categories have nutrition ranges** (B5), and can have default values for the products inside (B5b).
 
 ### B2. Flexible membership
 **M** · For: [Organiser]
@@ -35,12 +35,24 @@ Products carry nutrition per 100 g / 100 ml (kcal, protein, carbs, fat, fibre, s
 ### B5a. Fallbacks when stock gives no range
 **M** · For: [Nutrition tracker]
 
-**Fallbacks when the stock can't give a range:** exactly one product in stock gives a single value, still marked as coming from a category. Nothing in stock: the range covers **every product in the category** in the food list, labelled "none in stock: range across all known chocolate". No product with nutrition at all: a USDA entry the household picked for the category (B4), marked as an estimate, otherwise a data gap (B11).
+**Fallbacks when the stock can't give a range:** exactly one product in stock gives a single value, still marked as coming from a category. Nothing in stock: the range covers **every product in the category** in the food list, labelled "none in stock: range across all known chocolate". No product inside with a value for a nutrient: the category's own default (B5b), otherwise a data gap (B11).
+
+### B5b. Default nutrition on a category
+**M** · For: [Organiser], [Nutrition tracker]
+
+**A category can have default nutrition values,** typed or picked from USDA (B4), that **the products inside it use for every nutrient they have no value for**. Brussels sprouts sold in four packages are four products with one set of values, typed once. A product's own value always wins, so a value can be typed over on any of them ([decision](../../decisions/foods.md#2026-12-30-a-category-can-have-default-nutrition-for-the-products-inside)).
+
+- **Which category's:** for each nutrient, the nearest category that has it (B6). A category's empty boxes are filled the same way from the categories above it.
+- **Categories that disagree:** when two at the same distance have different values for a nutrient, the food gets **no default at all**, and the form names them. Until values are typed on it, they are unknown.
+- **Only defaults flow down, never a category's range** (B5), so a category's figures can't feed back into themselves. The range counts each product with its own values and the defaults it uses.
+- **Only between foods with the same measure:** defaults per 100 ml aren't used by a product in g, and the form says so.
+
+The food form shows the defaults in grey in the empty boxes, and says which category they come from. They aren't copied to the product, so changing them on the category changes every product that uses them. A product whose values are all covered isn't a data gap (B11). A category's form says how many of the products behind its range are on default values.
 
 ### B6. Settings flow down the tree
 **M** · For: [Organiser]
 
-**Average unit weight and density** set on a category apply to everything inside it, unless set closer to the food. The food's own value wins first, then the nearest category; when two categories at the same distance disagree, the household picks which one wins for that food. **Density is the exception:** categories that disagree give the food neither value, so the assumed density applies (B8a); the form names them and their values, and the household can type the right one on the food itself (B8).
+**Average unit weight, density and default nutrition (B5b)** set on a category apply to everything inside it, unless set closer to the food. The food's own value wins first, then the nearest category; when two categories at the same distance disagree, the household picks which one wins for that food. **Density is the exception:** categories that disagree give the food neither value, so the assumed density applies (B8a); the form names them and their values, and the household can type the right one on the food itself (B8). Default nutrition does the same (B5b).
 
 **Dates and shelf life don't flow down:** a product picks its shelf life itself (C2). A minimum in stock doesn't either (B9).
 
@@ -111,7 +123,7 @@ A category is created **in place**, by typing its name wherever a food is chosen
 ### B18. Delete a food
 **M** · For: [Organiser]
 
-A food can be **deleted** from its own screen, after one confirmation that says what stays and what goes. **A deleted category's settings go with it** (minimum stock, density and average unit weight): they stop applying to the foods that were in it. Products keep their shelf life. A deleted food leaves the food list, the pickers and the scan screen's choices, and can't be edited or given packages. **Nothing that points at it breaks:** packages still on the shelf stay there and can be scanned out, and past days and cooks keep showing its name. Its barcodes stay taken, so scanning one says the product was deleted. The food is archived, not erased (ERD rule 6.3, [decision](../../decisions/foods.md#2026-12-22-deleting-a-food-archives-it-from-the-foods-own-screen-what-a-deleted-category-set-now-stops-applying)). A recipe's dish is the exception: it is renamed and deleted only from its recipe ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)).
+A food can be **deleted** from its own screen, after one confirmation that says what stays and what goes. **A deleted category's settings go with it** (minimum stock, density, average unit weight and default nutrition): they stop applying to the foods that were in it. Products keep their shelf life. A deleted food leaves the food list, the pickers and the scan screen's choices, and can't be edited or given packages. **Nothing that points at it breaks:** packages still on the shelf stay there and can be scanned out, and past days and cooks keep showing its name. Its barcodes stay taken, so scanning one says the product was deleted. The food is archived, not erased (ERD rule 6.3, [decision](../../decisions/foods.md#2026-12-22-deleting-a-food-archives-it-from-the-foods-own-screen-what-a-deleted-category-set-now-stops-applying)). A recipe's dish is the exception: it is renamed and deleted only from its recipe ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)).
 
 ### B19. How products are shown
 **M** · For: [Organiser], [Member]

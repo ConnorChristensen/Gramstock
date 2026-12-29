@@ -8,6 +8,8 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Memberships form a graph, not a tree.** `catalog_membership` is an edge from a category to a food (product or category). A food can have several parents (B2). The catalog refuses an edge that would create a loop.
 - **Nutrition is not in the catalog.** Nutrient values live in the nutrition module, so a catalog + stock app carries no nutrition at all. Catalog has no idea what a kcal is.
 - **Category ranges are computed, not stored** (B5). Nutrition walks the category down to its products, asks stock which of them are in stock (if stock is installed), and takes the min, max and average per nutrient. Fallbacks follow B5a.
+- **Default nutrition is resolved on read, never copied** (B5b). A category's defaults are ordinary `nutrition_food_value` rows on the category. Nutrition asks catalog for a food's ancestors and applies the [overview's rule](../../erd.md#7-settings-that-flow-down-the-food-tree-b6) to each nutrient, without a pick: one nutrient in conflict leaves the food without any default. Categories in the other measure are passed over. Resolved values come only from stored rows, so there is no loop between a category's range and its products.
+- **The form asks for the defaults of cards not saved yet:** `getFoodDefaults` takes the measure and the categories above the food with their distance, so a new product shows them before it exists.
 - **Recipe outputs are products.** Each recipe owns one product in the catalog (its "finished dish"), so it can sit in categories (E5a), be an ingredient of other recipes (E5), and be a package in stock (D12). The catalog marks it as `prepared`, without knowing about recipes. See [E](../e-recipes-and-nutrition/erd.md).
 - **A dish has operations of its own.** `save_dish` makes it (a loose product in grams) or renames it, and `archive_dish` archives it; only recipes calls them. The ordinary edit and delete refuse to rename or archive a `prepared` product (`food_is_dish`), so a recipe and its dish can't drift apart ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)). Its categories and barcodes stay editable as any product's.
 - **Inherited settings (B6)** follow the rule in the [overview](../../erd.md#7-settings-that-flow-down-the-food-tree-b6). Density and average unit weight are catalog settings. Shelf life and keep-stocked don't inherit: they are stock's, shelf life picked per product ([C](../c-expiry-defaults/erd.md)) and keep-stocked set per category.
@@ -139,12 +141,12 @@ Each code has one meaning everywhere (L11): `energy_kcal` is kcal (kJ is a displ
 Nutrient values per 100 of the food's measure, or of `per_measure`.
 | Field | Type | Notes |
 |---|---|---|
-| food_id | ref → catalog.food | a product; or a category, for the B5a last-resort estimate |
+| food_id | ref → catalog.food | a product; or a category, for its default values (B5b) |
 | nutrient_code | text → nutrition_nutrient | primary key with `food_id` |
 | per_100 | decimal | at most 3 decimals, in the nutrient's unit; typed values above what 100 g can hold (100 g of a nutrient, 900 kcal of energy) are refused for a value per 100 g |
 | per_measure | enum(g, ml), null | what `per_100` is per 100 of when that isn't the food's measure; null otherwise, and for a typed value (B3) |
 | source | enum(open_food_facts, usda_fdc, label, manual) | |
-| is_estimate | bool | true for a category's fallback USDA entry (B5a) |
+| is_estimate | bool | true for a category's default values (B5b): they stand in for a product's own |
 
 Recipe outputs (prepared products) have **no rows** here: their values are computed from the recipe (E4). An unknown nutrient has no row either, never a 0. A person changes a food's values as a whole, checked with `updated_at` like any other edit, in `nutrition_food` (`food_id`, `created_at`, `updated_at`).
 
@@ -170,6 +172,7 @@ A food listed here can have no packages, keep-stocked rule or shortfall: stock r
 | Value | Computed by | From |
 |---|---|---|
 | Category nutrition range (min, max, average, product list, which fallback) | nutrition | memberships, `nutrition_food_value`, in-stock products from stock (optional) |
+| The default values that apply to a food (B5b) | nutrition | `nutrition_food_value` of the categories above it, ancestors from catalog |
 | Ancestors with distance | catalog | `catalog_membership` |
 | Descendants of a category (every food inside, each once, archived included) | catalog | `catalog_membership` |
 | Data gaps (B11) | each module, combined by the UI | each module's own tables |

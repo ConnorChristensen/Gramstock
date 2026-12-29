@@ -124,14 +124,14 @@ The interface nutrition uses, provided by stock:
 13. **Every error is saved for 30 days** (J11). The host saves each one in `host_error` ([J](features/j-onboarding-and-hosting/erd.md#host_error)): its code, typed parameters, the IDs it was about and how often it occurred. A module's part is to refuse with a specific code and parameters that name the rows involved, so a person, or later the AI helper (K5), can tell what to put right.
 
 ## 7. Settings that flow down the food tree (B6)
-Several modules store per-food settings that inherit from categories: average unit weight and density (catalog). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
+Several modules store per-food settings that inherit from categories: average unit weight and density (catalog), and default nutrition (nutrition, B5b). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
 
 **Dates and shelf life don't flow down:** each product picks a named shelf life ([C](features/c-expiry-defaults/erd.md#working-out-a-default)). A minimum in stock doesn't pass down either.
 
 Resolution, the same for every setting, always leaving out what a deleted category set (B18):
 1. The food's own value, if set.
 2. Otherwise the nearest category that sets it (fewest steps up the tree).
-3. If two or more categories at that distance disagree, the one the household picked for this food and this setting (`catalog_inheritance_choice`). Density has no pick: categories that disagree give neither value, and the food uses the assumed density until one is typed on it (B8, B8a).
+3. If two or more categories at that distance disagree, the one the household picked for this food and this setting (`catalog_inheritance_choice`). Density has no pick: categories that disagree give neither value, and the food uses the assumed density until one is typed on it (B8, B8a). Default nutrition has no pick either: each nutrient is resolved on its own, and if any is in conflict the food gets no default for any of them (B5b).
 4. If they disagree and nobody has picked, the setting is shown as a conflict for the household to resolve (B11 lists it as a data gap). Until then the setting has no value.
 
 Catalog provides `ancestors(food) → [(category id, distance)]` and owns the tie-break choices; the owning module applies the rule to its own values. The rule lives in a small shared library so every module applies it the same way.
