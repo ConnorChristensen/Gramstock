@@ -27,7 +27,7 @@ const PAGE = "mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:p-6";
 /** The categories, products and recipes a part names, and the foods ticked in them. */
 const foodsOf = (part: TemplateView["parts"][number]): readonly FoodId[] => part.rows.flatMap((row) => [row.food_id, ...row.ticked]);
 
-export function RecipeList(props: { locale: Locale }) {
+export function RecipeList(props: { locale: Locale; cookable?: boolean }) {
   const t = useMemo(() => recipesMessages(props.locale), [props.locale]);
   const api = useRecipesApi();
   const recipes = useQuery(api.recipes.listRecipes.queryOptions());
@@ -52,7 +52,7 @@ export function RecipeList(props: { locale: Locale }) {
   const nameOf = useFoodName(props.locale);
   const names = useMemo(() => new Map<FoodId, string>((foods.data ?? []).map((view) => [view.food.id, nameOf(view)])), [foods.data, nameOf]);
   const [search, setSearch] = useState("");
-  const [onlyCookable, setOnlyCookable] = useState(false);
+  const [onlyCookable, setOnlyCookable] = useState(props.cookable === true);
   const [type, setType] = useState<RecipeType | null>(null);
   const wanted = foldText(search.trim());
   const isCookable = (id: RecipeId) => stock?.get(id)?.length === 0;

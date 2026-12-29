@@ -9,6 +9,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
 import { StockApiProvider, type StockApi } from "../src/api.tsx";
+import { ExpiryLines } from "../src/attention.tsx";
 import { FoodStock } from "../src/food-stock.tsx";
 import { idleScanner } from "./idle-scanner.ts";
 import type { Locale } from "../src/messages.ts";
@@ -579,4 +580,47 @@ test("one food's stock shows alone: a product's packages with their actions, a c
   await userEvent.click(screen.getByRole("button", { name: "Test Dairy" }));
   // The category itself is what the panel is on, so it gets no link.
   expect(screen.queryByRole("link", { name: "Open this category" })).toBeNull();
+});
+
+test("H2: Home's lines say what is past its date or close to it, worst first, and how much is open", async () => {
+  const item = (id: string, product: string, status: string, days: number, date: string, changes: object = {}) => ({ package: { id, product_id: product, remaining: 750, opened_at: null, date, date_origin: "printed", ...changes }, status, date_type: "use_by", days_left: days });
+  const link: ClientLink<ClientContext> = {
+    call: (path) => {
+      switch (path.join(".")) {
+        case "expiryList":
+          return Promise.resolve({
+            today: "2026-12-22",
+            items: [
+              item("a", MILK, "expired", -2, "2026-12-20"),
+              item("b", LOOSE, "expiring_soon", 1, "2026-12-23", { date_origin: "default" }),
+              item("c", MILK, "expiring_soon", 5, "2026-12-27", { opened_at: "2026-12-21T10:00:00.000Z" }),
+            ],
+          });
+        case "getFoods":
+          return Promise.resolve([MILK, LOOSE].map((id) => ({ kind: "product", food: { id, name: id === MILK ? "Test Milk" : "Test Rice", measure: "ml" }, product: { brand: null, package_size: null } })));
+        case "personSettings":
+          return Promise.resolve({ product_name_format: "{name}", updated_at: null });
+        default:
+          return Promise.resolve([]);
+      }
+    },
+  };
+  const api: StockApi = { stock: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof stockContract>>(link)), catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)), scanner: idleScanner };
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <StockApiProvider api={api}>
+        <ul>
+          <ExpiryLines locale="en" />
+        </ul>
+      </StockApiProvider>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText("Use by Dec 20, 2 days ago")).toBeTruthy();
+  expect(screen.getAllByRole("listitem").map((line) => line.textContent)).toEqual([
+    "Test MilkUse by Dec 20, 2 days agoExpired",
+    "Test RiceUse by tomorrow, estimatedExpiring soon",
+    "Test Milk750 mL open, use by Dec 27Expiring soon",
+  ]);
+  // Milk has an expired package too, so its expiring line opens the filter that lists it.
+  expect(screen.getAllByRole("link").map((line) => line.getAttribute("href"))).toEqual(["/stock?filter=expired", "/stock?filter=expiring_soon", "/stock?filter=expired"]);
 });

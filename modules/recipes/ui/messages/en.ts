@@ -1,4 +1,7 @@
 export default {
+  attention_short_recipe: "{recipe}, cooked {date}, needed more than there was",
+  attention_cookable: "{count, plural, one {# recipe} other {# recipes}} you can make now",
+  attention_cookable_detail: "Using what’s in stock",
   title: "Recipes",
   new_recipe: "New recipe",
   new_template: "New template",

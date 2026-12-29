@@ -1,8 +1,10 @@
 import { TodayMeals } from "@gramstock/planner-ui/today-meals";
 import { WeekPlanLink } from "@gramstock/planner-ui/week-plan-link";
 import { LogMealLink } from "@gramstock/recipes-ui/log-meal-link";
+import { SeeAllInStock } from "@gramstock/stock-ui/attention";
 import { HomeView } from "@gramstock/today-ui/home-view";
 import { requestLocale } from "../../locale.ts";
+import { Attention } from "./attention.tsx";
 
 // Home is read in the browser, so the page itself has nothing to fetch.
 export const dynamic = "force-dynamic";
@@ -20,7 +22,8 @@ export default async function Page() {
         </>
       }
       meals={<TodayMeals locale={locale} />}
-      attention={null}
+      attention={<Attention locale={locale} />}
+      footer={<SeeAllInStock locale={locale} />}
     />
   );
 }

@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: Home's lines for packages expired, overdue, expiring soon and open, and for shortfalls ("check stock"), and "See all in stock" (H2, D11). The stock view can open on a status filter.
 - Contract version 0.18.0, breaking: the household settings carry `expiring_soon_days` (0 to 365, 7 until changed), which `updateHouseholdSettings` requires, and `expiryList` without `within_days` uses it (D14). Migration adds the column. Screens: the "Expiry caution" card in settings.
 - Contract version 0.17.0, breaking: `left_out` is gone from `available` and the cooking plan. A product measured the other way from its category counts at its density, 1 g/ml where none is set (B8a).
 - Contract version 0.16.0: `liveCooks`, called in process by the host: the cooks whose leftovers are still there (E4).

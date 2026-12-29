@@ -1,4 +1,7 @@
 export default {
+  attention_short_recipe: "Voor {recipe}, gekookt op {date}, was meer nodig dan er was",
+  attention_cookable: "{count, plural, one {# recept dat} other {# recepten die}} je nu kunt maken",
+  attention_cookable_detail: "Met wat er in voorraad is",
   title: "Recepten",
   new_recipe: "Nieuw recept",
   new_template: "Nieuw sjabloon",

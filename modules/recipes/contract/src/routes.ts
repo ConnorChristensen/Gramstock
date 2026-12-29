@@ -11,7 +11,7 @@ import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow,
 import { CookPlanWire, MealPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire, TemplateStockWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.29.0";
+export const RECIPES_CONTRACT_VERSION = "0.30.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -144,6 +144,7 @@ export const recipesContract = {
     .route({ method: "POST", path: "/cooks", tags, summary: "Take from stock, record the cook and keep the leftovers (F8, D11, D12). The host's workflow: repeat-safe by id." })
     .input(CookRequest)
     .output(CookWire),
+  getCook: procedure.route({ method: "GET", path: "/cooks/{cook_id}", tags, summary: "One cook, undone or not." }).input(CookIdInput).output(CookWire),
   checkUndo: procedure.route({ method: "GET", path: "/cooks/{cook_id}/undo", tags, summary: "Why a cook can't be undone, if it can't (F8a)." }).input(CookIdInput).output(UndoCheck),
   undoCook: procedure.route({ method: "POST", path: "/cooks/{cook_id}/undo", tags, summary: "Put stock back and mark the cook undone, or refuse with the reason (F8a). Repeat-safe." }).input(CookIdInput).output(CookWire),
   listEvents: procedure

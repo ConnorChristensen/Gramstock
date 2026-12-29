@@ -27,20 +27,31 @@ const PAGE = "flex min-w-0 flex-1 flex-col gap-5 p-4 md:p-6";
 /** From this width the details sit in a panel beside the list; below it they open over it. */
 const WIDE = "(min-width: 1024px)";
 
+const FILTERS: readonly Filter[] = ["all", "expiring_soon", "overdue", "expired"];
+
 /** What the details show: a category's row, a product, or a product reached from a category. */
 interface Selection {
   readonly category: FoodId | null;
   readonly product: FoodId | null;
 }
 
-export function StockView(props: { locale: Locale }) {
+/** `filter` is the one the address asks for, as Home's lines do: the view then opens product by product, so what it links to is listed. */
+export function StockView(props: { locale: Locale; filter?: string | undefined }) {
   const { locale } = props;
   const t = useMemo(() => stockMessages(locale), [locale]);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const asked = FILTERS.find((each) => each === props.filter);
+  const [filter, setFilter] = useState<Filter>(asked ?? "all");
   const [sort, setSort] = useState<Sort>({ by: "date", ascending: true });
   // 0 is a row per product, 1 the categories products are directly in, and each step above that their parents.
-  const [chosenLevel, setLevel] = useStoredLevel();
+  const [storedLevel, storeLevel] = useStoredLevel();
+  // Opened by a link, the level is the link's until the person changes it; the one remembered stays as it was.
+  const [linked, setLinked] = useState(asked === undefined ? null : 0);
+  const chosenLevel = linked ?? storedLevel;
+  const setLevel = (next: number) => {
+    setLinked(null);
+    storeLevel(next);
+  };
   const [selection, setSelection] = useState<Selection | null>(null);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);

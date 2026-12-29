@@ -14,7 +14,9 @@ function quietly(request: Promise<unknown>): Promise<void> {
   );
 }
 
-export default async function Page() {
+/** `?filter=` opens the view on one status, as Home's lines do. */
+export default async function Page(props: { searchParams: Promise<{ filter?: string | string[] }> }) {
+  const { filter } = await props.searchParams;
   const locale = await requestLocale();
   const api = createApi(hostUrl);
   // The server fetches what the view shows first, so the page arrives with its data; the browser then keeps it fresh.
@@ -32,7 +34,7 @@ export default async function Page() {
   ]);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <StockView locale={locale} />
+      <StockView locale={locale} filter={typeof filter === "string" ? filter : undefined} />
     </HydrationBoundary>
   );
 }

@@ -31,7 +31,7 @@ Requirements C1, C2, C4, C5, C6 (the date typed from a package arrives as a date
 Failures throw `StockFailure`, whose `error` is a code with typed parameters (`contract/src/errors.ts`).
 
 ## Not built yet
-- The "check stock" message (D11, on Today) and dismissing a shortfall. 
+- Dismissing a shortfall.
 - Keep-stocked rules (B9, `below_minimum`), the daily reminder, the history and drift report (D15), and listing dated packages of a food that now never expires.
 
 ## Using it
