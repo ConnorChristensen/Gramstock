@@ -124,7 +124,7 @@ The interface nutrition uses, provided by stock:
 13. **Every error is saved for 30 days** (J11). The host saves each one in `host_error` ([J](features/j-onboarding-and-hosting/erd.md#host_error)): its code, typed parameters, the IDs it was about and how often it occurred. A module's part is to refuse with a specific code and parameters that name the rows involved, so a person, or later the AI helper (K5), can tell what to put right.
 
 ## 7. Settings that flow down the food tree (B6)
-Several modules store per-food settings that inherit from categories: food group (nutrition), average unit weight and density (catalog). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
+Several modules store per-food settings that inherit from categories: average unit weight and density (catalog). Each module stores its values in its own table, keyed by food ID; any of them may be unset.
 
 **Dates and shelf life don't flow down:** each product picks a named shelf life ([C](features/c-expiry-defaults/erd.md#working-out-a-default)). A minimum in stock doesn't pass down either.
 
@@ -177,7 +177,7 @@ erDiagram
 | `nutrition_snapshot_day`, `nutrition_snapshot_person`, `nutrition_snapshot_dish`, `nutrition_snapshot_value`, `nutrition_snapshot_group`, `nutrition_snapshot_eaten`, `nutrition_household_settings` | nutrition | [F](features/f-week-planner/erd.md) |
 | `shopping_entry` | shopping | [G](features/g-shopping/erd.md) |
 | none | – | [H](features/h-today/erd.md) |
-| `nutrition_person_settings`, `nutrition_target`, `nutrition_food_group_tag` (and `nutrition_guideline`, `nutrition_guideline_rule`, `nutrition_food_group`, `nutrition_food_group_match`, built in) | nutrition | [I](features/i-targets-and-guidelines/erd.md) |
+| `nutrition_person_settings`, `nutrition_target` (and `nutrition_guideline`, `nutrition_guideline_rule`, `nutrition_food_group`, built in) | nutrition | [I](features/i-targets-and-guidelines/erd.md) |
 | `host_module`, `host_workflow_run`, `host_error`, `host_signing_key`; each module's `<module>_event` and `<module>_subscription` (section 12) | host, every module | [J](features/j-onboarding-and-hosting/erd.md) |
 | `ai_provider`, `ai_household_settings`, `ai_suggestion` | ai | [K](features/k-ai-helpers/erd.md) |
 | none of its own; adds fields to identity, catalog, stock, planner and nutrition tables, and `planner_household_settings` | several | [L](features/l-languages-and-regions/erd.md) |

@@ -29,7 +29,7 @@ function show(locale: Locale, top: unknown[], barcoded: unknown = null, nutritio
         case "getSettings":
           return Promise.resolve({ tracking: nutrition?.tracking === true, energy_unit: "kcal", energy_unit_is_default: true, updated_at: null });
         case "listGaps":
-          return Promise.resolve({ gaps: nutrition?.gaps ?? [], unconfirmed: [] });
+          return Promise.resolve({ gaps: nutrition?.gaps ?? [] });
         case "browse":
           return Promise.resolve("category_id" in body && body.category_id === DAIRY ? [view(MILK, "Test Milk 1 L", "product")] : top);
         case "parents":

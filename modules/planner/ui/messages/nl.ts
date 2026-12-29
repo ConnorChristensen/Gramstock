@@ -218,7 +218,6 @@ const messages: Record<keyof typeof en, string> = {
   flag_under: "Te weinig",
   flag_could_go_either_way: "Kan beide kanten op",
   flag_not_checked: "Niet gecontroleerd",
-  flag_guessed: "{count, plural, one {# voedingsmiddel is onze gok} other {# voedingsmiddelen zijn onze gok}}",
   flags_not_met: "{count, plural, one {# WHO-richtlijn niet gehaald} other {# WHO-richtlijnen niet gehaald}}",
   per_day_title: "Gemiddelde per dag deze week",
   at_least: "minstens {value}",

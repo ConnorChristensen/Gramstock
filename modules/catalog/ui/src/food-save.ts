@@ -1,5 +1,5 @@
 // Saving the food form (B17). A food's settings live in several modules, so the form sends one write per module in turn: catalog's
-// create or edit, its categories and barcodes, then stock's shelf life and "not stocked", then nutrition's values and food group. Every write is repeat-safe (ERD rule 6.8):
+// create or edit, its categories and barcodes, then stock's shelf life and "not stocked", then nutrition's values. Every write is repeat-safe (ERD rule 6.8):
 // the caller chose the IDs, so if one step fails the form stays open and saving again sends them all, adding nothing twice. No
 // workflow is needed because the person is there to try again. Until it succeeds, the missing settings show as data gaps (B11).
 import type { FoodRecord } from "@gramstock/catalog-contract/records";
@@ -11,7 +11,6 @@ import type { FoodId } from "@gramstock/shared/ids";
 import type { ShelfLifeView } from "@gramstock/stock-contract/inputs";
 import type { CatalogApi } from "./api.tsx";
 import type { NutritionWrite } from "./nutrition-fields.tsx";
-import type { FoodGroupWrite } from "./food-group-field.tsx";
 import type { Changes } from "./food-graph.ts";
 import { cleanText, parseSize, type Kind, type ParsedForm } from "./food-form-model.ts";
 import { pickDraftOf, pickOf } from "./shelf-life-model.ts";
@@ -58,8 +57,6 @@ export interface SaveInput {
   readonly changes: Changes;
   /** Null when the values are as they were, or the form has no nutrition boxes. */
   readonly nutrition: NutritionWrite | null;
-  /** Null when nothing was picked, or the pick is what was saved. */
-  readonly foodGroup: FoodGroupWrite | null;
   readonly origin: Origin | null;
   /** Null when no value saved now was picked from USDA. */
   readonly usda: UsdaOrigin | null;
@@ -149,9 +146,6 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
 
   if (input.nutrition !== null && api.nutrition !== null) {
     await api.nutrition.setFoodValues.call({ food_id: id, expected_updated_at: input.nutrition.expected_updated_at, values: [...input.nutrition.values] });
-  }
-  if (input.foodGroup !== null && api.nutrition !== null) {
-    await api.nutrition.setFoodGroup.call({ food_id: id, ...input.foodGroup });
   }
 }
 

@@ -48,8 +48,6 @@ const basis = {
   missing: z.partialRecord(NutrientCode, z.array(FoodId).min(1)),
   /** The foods that leave the fruit and vegetables unknown or known in part. */
   group_missing: z.array(FoodId),
-  /** The foods counted as fruit and vegetables on an unconfirmed guess. */
-  guessed: z.array(FoodId),
 };
 
 /** nutrition_cook: what a cooked batch's values rest on (E4, D12). */
@@ -135,19 +133,6 @@ export const TargetRecord = z
   })
   .refine((row) => (row.nutrient_code === null) !== (row.food_group_code === null), { error: "nutrient_or_food_group" });
 export type TargetRecord = z.infer<typeof TargetRecord>;
-
-/**
- * nutrition_food_group_tag: what the household answered about a product or category. Without a row the categories above
- * it answer, else the match rules (I3). `in_group` false is a removed guess, which stays removed.
- */
-export const GroupTagRecord = z.object({
-  food_id: FoodId,
-  food_group_code: FoodGroupCode,
-  in_group: z.boolean(),
-  created_at: Timestamp,
-  updated_at: Timestamp,
-});
-export type GroupTagRecord = z.infer<typeof GroupTagRecord>;
 
 /** nutrition_household_settings: the instance's one household has one row. */
 export const NutritionHouseholdRecord = z.object({

@@ -59,7 +59,7 @@ Nutrient names, the guideline's rules and explanations, food groups, the default
 ### L10. Food data in the household's language
 **M** · For: [Organiser]
 
-A product from Open Food Facts takes its name in the household's language when there is one, otherwise another language, marked as such. Matching food groups (I3) works whatever the language of the food's name: it uses Open Food Facts' language-neutral category codes first, then words in the household's language. Searching USDA for loose products (B4) works only in English; the app says so instead of returning nothing silently.
+A product from Open Food Facts takes its name in the household's language when there is one, otherwise another language, marked as such. The Fruit and Vegetable categories are made with names in the household's language (B20), and what counts doesn't depend on any food's name (I3). Searching USDA for loose products (B4) works only in English; the app says so instead of returning nothing silently.
 
 ### L11. Comparable nutrition labels
 **M** · For: [Nutrition tracker]

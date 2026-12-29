@@ -10,7 +10,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Category ranges are computed, not stored** (B5). Nutrition walks the category down to its products, asks stock which of them are in stock (if stock is installed), and takes the min, max and average per nutrient. Fallbacks follow B5a.
 - **Recipe outputs are products.** Each recipe owns one product in the catalog (its "finished dish"), so it can sit in categories (E5a), be an ingredient of other recipes (E5), and be a package in stock (D12). The catalog marks it as `prepared`, without knowing about recipes. See [E](../e-recipes-and-nutrition/erd.md).
 - **A dish has operations of its own.** `save_dish` makes it (a loose product in grams) or renames it, and `archive_dish` archives it; only recipes calls them. The ordinary edit and delete refuse to rename or archive a `prepared` product (`food_is_dish`), so a recipe and its dish can't drift apart ([decision](../../decisions/recipes.md#2026-12-24-a-dish-is-renamed-and-deleted-only-from-its-recipe)). Its categories and barcodes stay editable as any product's.
-- **Inherited settings (B6)** follow the rule in the [overview](../../erd.md#7-settings-that-flow-down-the-food-tree-b6). Density and average unit weight are catalog settings; food group is nutrition's ([I](../i-targets-and-guidelines/erd.md)). Shelf life and keep-stocked don't inherit: they are stock's, shelf life picked per product ([C](../c-expiry-defaults/erd.md)) and keep-stocked set per category.
+- **Inherited settings (B6)** follow the rule in the [overview](../../erd.md#7-settings-that-flow-down-the-food-tree-b6). Density and average unit weight are catalog settings. Shelf life and keep-stocked don't inherit: they are stock's, shelf life picked per product ([C](../c-expiry-defaults/erd.md)) and keep-stocked set per category.
 - **The average unit weight is never an amount** (B7). It is one number on the food. Recipes divide by it to show "about 3", and conversion multiplies by it to suggest a weight (E9b). USDA lists several sizes for some foods ("1 medium", "1 large"); the household can change the one filled in.
 - **Spoons are units, not portions** (B7a): `tsp` (5 ml) and `tbsp` (15 ml) are defined once in `shared/` and convert through density, so there are no per-food spoon rows.
 - **Densities are pre-filled, not asked for** (B8). When a food is created or matched, the density lookup in `sources/` fills `density_g_per_ml` from USDA FoodData Central portion weights (e.g. 1 cup = 244 g → 1.03 g/ml) or, if its licence allows, the FAO/INFOODS density table. A density set on a category flows down to its products (B6), but two categories that disagree give neither value: there is no pick for density. A food no source matches gets its density typed, or from weighing it while converting a pasted recipe (E9b); both are `manual`.
@@ -98,7 +98,7 @@ Where a food's data was pre-filled from, so it can be refreshed or contributed b
 | source | enum(open_food_facts, usda_fdc) | |
 | external_id | text | barcode or FDC id |
 | name_language | text, null | the language of the name taken from the source, when it isn't the household's (L10) |
-| source_categories | json, null | e.g. Open Food Facts category tags, used to suggest a shelf life (C2a), categories (D3) and food group (I3) |
+| source_categories | json, null | e.g. Open Food Facts category tags, used to suggest a shelf life (C2a) and categories (D3) |
 | fetched_at | timestamp | |
 
 ### catalog_household_settings
@@ -118,7 +118,7 @@ The household's pick when two categories at the same distance disagree on a sett
 | Field | Type | Notes |
 |---|---|---|
 | food_id | id → catalog_food | |
-| setting_key | text | namespaced: `catalog.unit_weight`, `nutrition.food_group`, … |
+| setting_key | text | namespaced: `catalog.unit_weight`, … |
 | winning_category_id | id → catalog_food | primary key: `food_id` + `setting_key` |
 
 ## nutrition tables

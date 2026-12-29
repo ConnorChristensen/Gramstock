@@ -5,7 +5,7 @@ import type { Identity } from "@gramstock/identity-contract/api";
 import type { Recipes } from "@gramstock/recipes-contract/api";
 import type { Stock } from "@gramstock/stock-contract/api";
 
-export type CatalogForNutrition = Pick<Catalog, "getFoods" | "listFoods" | "descendants" | "densities" | "ancestors" | "inheritanceChoices" | "externalRefs">;
+export type CatalogForNutrition = Pick<Catalog, "getFoods" | "listFoods" | "descendants" | "densities">;
 export type IdentityForNutrition = Pick<Identity, "listPeople" | "getHousehold">;
 /** Optional: without it a category's range covers every product inside it (B5a). */
 export type StockForNutrition = Pick<Stock, "inStockProducts">;

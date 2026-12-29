@@ -14,7 +14,7 @@ const PESTO = [newFixture().world.food("Test pesto")];
 const atLeast = (min: number): NutrientValue => ({ status: "at_least", range: { min, avg: min, max: min }, missing: PESTO });
 
 function day(values: Partial<Record<keyof FlagDay["values"], NutrientValue>>, limits: Partial<Record<LimitCode, number>>, skipped = false): FlagDay {
-  return { values: eachNutrient((code) => values[code] ?? known(0)), group: known(0), guessed: [], limits, skipped };
+  return { values: eachNutrient((code) => values[code] ?? known(0)), group: known(0), limits, skipped };
 }
 
 const stateOf = (days: FlagDay[], code: LimitCode) => flagsOf(days).find((flag) => flag.code === code)?.state;
@@ -48,20 +48,20 @@ describe("fruit and vegetables", () => {
     const fixture = newFixture();
     await turnOn(fixture);
     const { world, nutrition, home } = fixture;
-    const vegetables = world.food("Test vegetables", { kind: "category" });
+    const vegetables = world.food("Vegetable", { kind: "category", special: "vegetable" });
+    const fruit = world.food("Fruit", { kind: "category", special: "fruit" });
     const [leek, apple, oats] = [world.food("Test leek"), world.food("Test apple"), world.food("Test oats")];
     world.put(vegetables, leek);
-    world.categories.set(apple, ["en:fruits"]);
-    await nutrition.setFoodGroup(home, { food_id: vegetables, in_group: true, expected_updated_at: null });
+    world.put(fruit, apple);
     const sauce = world.recipe("Test sauce", [[vegetables, 300], [oats, 100]], { finished: 200 });
     const pie = world.recipe("Test pie", [[sauce.dish, 100], [apple, 100]], { finished: 200 });
     const cooked = await nutrition.prepareCook(home, { recipe_id: pie.id });
     // 100 g of sauce holds 150 g of vegetables; with 100 g of apple that is 250 g in 200 g of pie.
-    expect(cooked).toMatchObject({ fruit_veg: { status: "known", range: { min: 125, max: 125 } }, guessed: [apple] });
+    expect(cooked).toMatchObject({ fruit_veg: { status: "known", range: { min: 125, max: 125 } } });
     const cook_id = newId(CookId);
     await nutrition.saveCook(home, { cook_id, nutrition: cooked });
-    // Untagged afterwards, the batch keeps what it was cooked with.
-    await nutrition.setFoodGroup(home, { food_id: apple, in_group: false, expected_updated_at: null });
+    // Taken out of Fruit afterwards, the batch keeps what it was cooked with.
+    world.members.delete(fruit);
     const meal = (served: Parameters<typeof nutrition.totals>[1]["days"][number]["meals"][number]["served"]) => ({ entry_id: newId(PlanEntryId), served, grams: 200 });
     const totals = await nutrition.totals(home, {
       days: [
@@ -70,6 +70,6 @@ describe("fruit and vegetables", () => {
       ],
     });
     expect(totals.days.map((each) => each.fruit_veg)).toMatchObject([{ range: { avg: 250 } }, { range: { avg: 150 } }]);
-    expect(totals.weeks[0]?.flags.find((flag) => flag.code === "fruit_veg")).toMatchObject({ state: "not_met", limit: 400, value: { avg: 200 }, guessed: [apple] });
+    expect(totals.weeks[0]?.flags.find((flag) => flag.code === "fruit_veg")).toMatchObject({ state: "not_met", limit: 400, value: { avg: 200 } });
   });
 });

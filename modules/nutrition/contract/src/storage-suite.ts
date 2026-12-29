@@ -7,7 +7,7 @@ import type { EventRecord } from "@gramstock/shared/events";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { CookId, EventId, FoodId, newId, PersonId, PlanEntryId, SnapshotDishId, TargetId } from "@gramstock/shared/ids";
 import { Per100, PerDay } from "./nutrients.ts";
-import type { CookGroupRecord, CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, SnapshotDayRecord, SnapshotDishRecord, SnapshotEatenRecord, SnapshotPersonRecord, SnapshotValueRecord, TargetRecord } from "./records.ts";
+import type { CookGroupRecord, CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, PersonSettingsRecord, SnapshotDayRecord, SnapshotDishRecord, SnapshotEatenRecord, SnapshotPersonRecord, SnapshotValueRecord, TargetRecord } from "./records.ts";
 import { StorageConflict, StorageNotFound } from "./storage.ts";
 import type { NutritionStorage } from "./storage.ts";
 
@@ -121,7 +121,6 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
       excluded_to_taste: [],
       missing: { salt: [flour] },
       group_missing: [],
-      guessed: [flour],
       ...stamps,
     });
     const cookValue = (cook_id: CookRecord["cook_id"], nutrient_code: CookValueRecord["nutrient_code"], partial: boolean): CookValueRecord => ({
@@ -163,7 +162,7 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
     const household = { saving_since: LocalDate.parse("2026-01-01"), ...stamps };
     await storage.transaction(async (tx) => {
       expectData(await tx.listCooks(), [], "no cook");
-      await tx.insertCook({ cook_id, weight_estimated: false, generic: [], spreads: [], assumed_density: [], excluded_to_taste: [], missing: {}, group_missing: [], guessed: [], ...stamps });
+      await tx.insertCook({ cook_id, weight_estimated: false, generic: [], spreads: [], assumed_density: [], excluded_to_taste: [], missing: {}, group_missing: [], ...stamps });
       expectData(await tx.listCooks(), [cook_id], "one");
       expectData(await tx.getHouseholdSettings(), null, "not begun");
       await tx.insertHouseholdSettings(household);
@@ -191,7 +190,6 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
       excluded_to_taste: [],
       missing: { salt: [flour] },
       group_missing: [flour],
-      guessed: [],
       names: [{ food_id: flour, name: "Test flour" }],
       added_later: false,
       ...stamps,
@@ -282,27 +280,6 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
     await storage.transaction((tx) => tx.putTarget(replaced));
     await storage.transaction(async (tx) => {
       expectData(await tx.listTargets(mine), [replaced, later, group, protein], "one row per day, only mine");
-    });
-  });
-
-  add("a food group answer is put, replaced and deleted", async (storage) => {
-    const [mine, other] = [newId(FoodId), newId(FoodId)].toSorted();
-    if (mine === undefined || other === undefined) {
-      return;
-    }
-    const tag = (food_id: GroupTagRecord["food_id"], in_group: boolean): GroupTagRecord => ({ food_id, food_group_code: "fruit_veg", in_group, ...stamps });
-    await storage.transaction(async (tx) => {
-      expectData(await tx.getGroupTag(mine, "fruit_veg"), null, "none yet");
-      await tx.putGroupTag(tag(other, true));
-      await tx.putGroupTag(tag(mine, true));
-      await tx.putGroupTag(tag(mine, false));
-    });
-    await storage.transaction(async (tx) => {
-      expectData(await tx.getGroupTag(mine, "fruit_veg"), tag(mine, false), "replaced");
-      expectData(await tx.listGroupTags(), [tag(mine, false), tag(other, true)], "by food");
-      check(await tx.deleteGroupTag(mine, "fruit_veg"), "deleted");
-      check(!(await tx.deleteGroupTag(mine, "fruit_veg")), "gone already");
-      expectData(await tx.listGroupTags(), [tag(other, true)], "the other's stays");
     });
   });
 

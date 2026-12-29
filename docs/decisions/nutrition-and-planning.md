@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-29: Fruit and vegetables are what is in their two categories
+- **Decision:** a food counts as fruit or vegetables when it is inside the household's Fruit or Vegetable category ([B20](../features/b-foods/prd.md#b20-special-categories)), at any depth. There is no tag or yes or no on a food, and nothing is guessed: only the household puts foods in.
+- **Alternatives:** tags of nutrition's own on products and categories, pre-filled from a source's category codes; a yes or no on every product; the categories, with the codes pre-choosing them on a new product's form; the app putting matching foods in by itself.
+- **Why:** one way of grouping foods is enough to learn: the household already makes categories, fills them and browses them, and one "Apples" category inside Fruit answers for every apple. A yes or no on each product is one more thing to fill in. Without guesses there is nothing to confirm, nothing that changes because a rule did, and no rule data to keep up.
+- **Given up:** nothing counts until someone puts it in, so fruit and vegetables read low at first, and the app can't say that they do: a food in neither category looks like one that isn't fruit. The catalog knows two words from nutrition. A food can't be taken out of the group while it stays in a category inside one of the two.
+- **Affects:** I3, I2, F7, B11, B20, L10. Supersedes the decisions of 2026-12-19 on separate food groups and pre-filled tags, of 2026-12-26 on working out matches, and of 2026-12-29 on matching codes and on categories that disagree.
+
 ## 2026-12-29: USDA search uses a local database of Foundation Foods
 - **Decision:** the food form searches a copy of USDA FoodData Central's Foundation Foods, downloaded by a script into a SQLite database of its own. The adapter is a source behind a small interface, served by the host; no module knows about it. The script reads USDA's JSON download and is written against it, not ported.
 - **Alternatives:** call USDA's API; commit the data as a file in the source; put it in a module's tables; take SR Legacy too.
@@ -38,14 +45,14 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Given up:** a name is stored once for every dish that names it, and a week that mentions a renamed food shows the old name.
 - **Affects:** F6a, F10, F11; `nutrition_snapshot_dish`.
 
-## 2026-12-29: Food groups are matched by Open Food Facts category codes, not by name
+## 2026-12-29: Food groups are matched by Open Food Facts category codes, not by name (superseded by [the two categories](#2026-12-29-fruit-and-vegetables-are-what-is-in-their-two-categories))
 - **Decision:** the built-in match rules list Open Food Facts category codes only. Fruit and vegetables are the fresh, frozen, canned and dried fruit and vegetable categories; potatoes, sweet potatoes, cassava, taro and juices are excluded. There are no rules on words in a food's name.
 - **Alternatives:** name words from Open Food Facts' category taxonomy, which has them in English and Dutch; words written by hand.
 - **Why:** the taxonomy is under ODbL, which would bind a list derived from it, and words from memory are invented data with no source. Codes are facts that can be checked against the taxonomy. A food with no code is tagged by hand, once, or through its category.
 - **Given up:** loose fruit and vegetables, and anything typed in without a barcode, don't count until someone says so, so the fruit and vegetable flag can read low. I3's and L10's name matching waits for a source with a licence that allows it.
 - **Affects:** I3, L10; `food-group-matches.json`.
 
-## 2026-12-29: Categories that disagree about a food group give no answer
+## 2026-12-29: Categories that disagree about a food group give no answer (superseded by [the two categories](#2026-12-29-fruit-and-vegetables-are-what-is-in-their-two-categories))
 - **Decision:** when a food's nearest categories disagree and nobody has picked, it is neither in the group nor out of it, so a flag that depends on it says "not checked" and names it, until the food gets its own answer.
 - **Alternatives:** count it as not in the group; fall back to the match rules.
 - **Why:** "no" would be a guess that reads as a fact (unknown is not low, F7), and a guess must not overrule what the household said about the categories. Answering on the food takes one tap.
@@ -200,7 +207,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Given up:** someone who turns nutrition on sees no figures for earlier days, and nor do days planned with nutrition on before saving was installed.
 - **Affects:** A4, F10, `nutrition_household_settings`, `nutrition_snapshot_day`, `nutrition_snapshot_eaten`.
 
-## 2026-12-26: A food-group match is worked out, not stored
+## 2026-12-26: A food-group match is worked out, not stored (superseded by [the two categories](#2026-12-29-fruit-and-vegetables-are-what-is-in-their-two-categories))
 - **Decision:** whether a food counts as fruit or vegetables is worked out when needed: the household's answer on the food, else what its categories give it, else the built-in rules applied to its source's categories and its name. Only the household's answers are stored.
 - **Alternatives:** store every match as an unconfirmed tag when a food is created.
 - **Why:** foods already in the list would need a job to tag them, and each correction of the rules another. Values that can be computed aren't stored, and ended days keep theirs in the snapshot.
@@ -208,7 +215,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** I3, `nutrition_food_group_tag`.
 
 ## 2026-12-26: Nutrition's built-in data is files in the module
-- **Decision:** nutrients, the guideline, food groups and match rules are versioned files in the nutrition module, checked when they are loaded, not database tables.
+- **Decision:** nutrients, the guideline and food groups are versioned files in the nutrition module, checked when they are loaded, not database tables.
 - **Alternatives:** tables filled by migrations; a shared `data/` folder that the module may not import.
 - **Why:** nobody edits them in use, and a module's folder is complete on its own ([ERD section 10](../erd.md#rules-that-keep-modules-separable)).
 - **Given up:** correcting a rule takes a release.
@@ -362,7 +369,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Given up:** a person with nutrition off can't look at a partner's totals, for instance to help plan a meal for them, without turning it on.
 - **Affects:** A4, F6, H1; the settings and nutrition-off [designs](../../web/docs/README.md#the-designs).
 
-## 2026-12-19: Food-group tags are pre-filled and count before they're confirmed
+## 2026-12-19: Food-group tags are pre-filled and count before they're confirmed (superseded by [the two categories](#2026-12-29-fruit-and-vegetables-are-what-is-in-their-two-categories))
 - **Decision:** food-group tags are pre-filled from built-in rules (Open Food Facts categories, USDA food categories, name words), count straight away, and are marked unconfirmed until the household confirms or removes them. Flags say how many unconfirmed tags they rest on.
 - **Alternatives:** households tag each food by hand (the earlier I3); pre-fill but count only confirmed tags.
 - **Why:** in the author's glue service all 197 food-group guesses are still unconfirmed: people don't tag by hand. Counting only confirmed tags would leave the fruit-and-veg flag permanently "not checked". The user's rule is to pre-fill published data rather than ask for it.
@@ -383,7 +390,7 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Given up:** no fish or red-meat flags (WHO sets no amounts for them), no sugar flag, and fewer food groups than the earlier Eatwell-based flags in the author's current system. WHO's values are for adults, so children's flags aren't adjusted. Users can still edit their own limits.
 - **Affects:** I2, I3, F7; supersedes the averaged-guideline decision below.
 
-## 2026-12-19: Food groups stay separate from categories
+## 2026-12-19: Food groups stay separate from categories (superseded by [the two categories](#2026-12-29-fruit-and-vegetables-are-what-is-in-their-two-categories))
 - **Decision:** food groups are nutrition's own tag, put on products or categories and flowing down the tree, not categories in the catalog.
 - **Alternative:** a category per food group ("Fruit & veg") in the household's tree.
 - **Why:** separation of concerns. The catalog must work without nutrition, and guideline-defined categories would sit in the user's own tree where renaming or moving them would break guideline rules.

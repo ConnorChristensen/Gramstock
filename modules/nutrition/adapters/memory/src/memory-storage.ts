@@ -3,7 +3,7 @@
 import { StorageConflict, StorageNotFound } from "@gramstock/nutrition-contract/storage";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
 import { CookRecord, SnapshotDishRecord } from "@gramstock/nutrition-contract/records";
-import type { CookGroupRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, NutritionHouseholdRecord, PersonSettingsRecord, SnapshotDayRecord, SnapshotEatenRecord, SnapshotGroupRecord, SnapshotPersonRecord, SnapshotValueRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
+import type { CookGroupRecord, CookValueRecord, FoodRecord, FoodValueRecord, NutritionHouseholdRecord, PersonSettingsRecord, SnapshotDayRecord, SnapshotEatenRecord, SnapshotGroupRecord, SnapshotPersonRecord, SnapshotValueRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 
@@ -16,7 +16,6 @@ interface Tables {
   cookGroups: Map<string, CookGroupRecord>;
   people: Map<string, PersonSettingsRecord>;
   targets: Map<string, TargetRecord>;
-  groupTags: Map<string, GroupTagRecord>;
   household: Map<string, NutritionHouseholdRecord>;
   days: Map<string, SnapshotDayRecord>;
   dayPeople: Map<string, SnapshotPersonRecord>;
@@ -193,11 +192,6 @@ function transactionOver(tables: Tables): NutritionTransaction {
     // The key sorts by nutrient or food group, then kind, then first day.
     putTarget: (row) => done(() => void tables.targets.set(`${row.person_id} ${row.nutrient_code ?? row.food_group_code ?? ""} ${row.kind} ${row.valid_from}`, { ...row })),
 
-    getGroupTag: (food, group) => Promise.resolve(copyOrNull(tables.groupTags.get(`${food} ${group}`))),
-    listGroupTags: () => Promise.resolve(sorted(tables.groupTags)),
-    putGroupTag: (row) => done(() => void tables.groupTags.set(`${row.food_id} ${row.food_group_code}`, { ...row })),
-    deleteGroupTag: (food, group) => Promise.resolve(tables.groupTags.delete(`${food} ${group}`)),
-
     insertEvent: (row) =>
       done(() => {
         if (tables.events.has(row.id)) {
@@ -227,14 +221,14 @@ function transactionOver(tables: Tables): NutritionTransaction {
 
 /** A new, empty in-memory storage. */
 export function createMemoryStorage(): NutritionStorage {
-  let tables: Tables = { foods: new Map(), values: new Map(), cooks: new Map(), cookValues: new Map(), cookGroups: new Map(), people: new Map(), targets: new Map(), groupTags: new Map(), household: new Map(), days: new Map(), dayPeople: new Map(), dishes: new Map(), dishValues: new Map(), dishGroups: new Map(), eaten: new Map(), events: new Map() };
+  let tables: Tables = { foods: new Map(), values: new Map(), cooks: new Map(), cookValues: new Map(), cookGroups: new Map(), people: new Map(), targets: new Map(), household: new Map(), days: new Map(), dayPeople: new Map(), dishes: new Map(), dishValues: new Map(), dishGroups: new Map(), eaten: new Map(), events: new Map() };
   // Transactions queue up, so two calls never interleave their reads and writes.
   let queue: Promise<unknown> = Promise.resolve();
 
   return {
     transaction<Result>(work: (tx: NutritionTransaction) => Promise<Result>): Promise<Result> {
       const run = async (): Promise<Result> => {
-        const working: Tables = { foods: copied(tables.foods), values: copied(tables.values), cooks: copied(tables.cooks), cookValues: copied(tables.cookValues), cookGroups: copied(tables.cookGroups), people: copied(tables.people), targets: copied(tables.targets), groupTags: copied(tables.groupTags), household: copied(tables.household), days: copied(tables.days), dayPeople: copied(tables.dayPeople), dishes: copied(tables.dishes), dishValues: copied(tables.dishValues), dishGroups: copied(tables.dishGroups), eaten: copied(tables.eaten), events: copied(tables.events) };
+        const working: Tables = { foods: copied(tables.foods), values: copied(tables.values), cooks: copied(tables.cooks), cookValues: copied(tables.cookValues), cookGroups: copied(tables.cookGroups), people: copied(tables.people), targets: copied(tables.targets), household: copied(tables.household), days: copied(tables.days), dayPeople: copied(tables.dayPeople), dishes: copied(tables.dishes), dishValues: copied(tables.dishValues), dishGroups: copied(tables.dishGroups), eaten: copied(tables.eaten), events: copied(tables.events) };
         const result = await work(transactionOver(working));
         tables = working; // only reached if `work` didn't throw
         return result;

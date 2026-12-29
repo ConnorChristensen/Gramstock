@@ -83,7 +83,7 @@ identity.json      people (not users or credentials)
 catalog.json       foods, products, memberships, barcodes, external refs, household settings, inheritance choices
 stock.json         packages, movements, shortfalls, keep-stocked, shelf lives
 recipes.json       recipes, ingredients, steps, tags, containers, cooks
-nutrition.json     food values, person settings, targets, food-group tags, snapshots
+nutrition.json     food values, person settings, targets, snapshots
 planner.json       slots, entries, portions, person settings
 shopping.json      entries
 ai.json            household settings, suggestions (later)

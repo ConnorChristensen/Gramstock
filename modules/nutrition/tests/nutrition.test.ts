@@ -144,7 +144,7 @@ test("B11: the gaps are the products that lack a value, without categories, dish
   const all = NUTRIENTS.map((nutrient) => nutrient.code);
   await nutrition.setFoodValues(home, { food_id: water, values: all.map((code) => ({ code, per_100: 0, source: "label" })), expected_updated_at: null });
   await nutrition.setFoodValues(home, { food_id: oats, values: all.filter((code) => code !== "protein").map((code) => ({ code, per_100: 1, source: "label" })), expected_updated_at: null });
-  expect(await nutrition.listGaps(home)).toEqual({ gaps: [{ food_id: oats, missing: ["protein"] }], unconfirmed: [] });
+  expect(await nutrition.listGaps(home)).toEqual({ gaps: [{ food_id: oats, missing: ["protein"] }] });
 });
 
 test("B11: the gaps are refused to a person with nutrition off", async () => {

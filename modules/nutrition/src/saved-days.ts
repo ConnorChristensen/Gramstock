@@ -34,7 +34,7 @@ export async function savedDays(storage: NutritionStorage, dates: readonly Local
       const dishes = [];
       for (const dish of await tx.listSnapshotDishes(date)) {
         const kept = figuresOfKept(dish, await tx.listSnapshotValues(dish.id), await tx.listSnapshotGroups(dish.id));
-        const figures = { ...kept, group: kept.group ?? nothingKnown(dish.food_id).group, guessed: kept.guessed ?? [] };
+        const figures = { ...kept, group: kept.group ?? nothingKnown(dish.food_id).group };
         for (const { food_id, name } of dish.names) {
           names.set(food_id, name);
         }

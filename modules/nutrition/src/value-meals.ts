@@ -69,7 +69,7 @@ export async function valueMeals(deps: TreeDependencies, context: RequestContext
       return live;
     }
     // A batch from before food groups were kept counts them as its recipe has them now.
-    const figures = { ...saved, group: saved.group ?? live.figures.group, guessed: saved.group === undefined ? live.figures.guessed : (saved.guessed ?? []) };
+    const figures = { ...saved, group: saved.group ?? live.figures.group };
     return { figures, estimated: saved.accuracy.weight_estimated ? (views.get(item.recipe_id)?.recipe.output_food_id ?? null) : null };
   };
 }

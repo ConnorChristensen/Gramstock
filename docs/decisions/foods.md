@@ -5,7 +5,7 @@ The food list: products and categories, barcodes, measures, densities, portions 
 ---
 
 ## 2026-12-29: Fruit and Vegetable are categories every household has
-- **Decision:** the catalog makes a Fruit and a Vegetable category for each household, marks them as special, and refuses to delete them (B20). Membership of one says a food is fruit or a vegetable ([I3](../features/i-targets-and-guidelines/prd.md#i3-food-groups)). An existing category with the same name is taken for it.
+- **Decision:** the catalog makes a Fruit and a Vegetable category for each household, marks them as special, and refuses to delete them (B20). Membership of one says a food is fruit or a vegetable ([I3](nutrition-and-planning.md#2026-12-29-fruit-and-vegetables-are-what-is-in-their-two-categories)). An existing category with the same name is taken for it.
 - **Alternatives:** a yes or no on every food; a tag kept by nutrition that looks like a category; making them only when someone turns nutrition on; a second category beside one the household already has.
 - **Why:** a category is something the household already fills, browses and renames, and one "Apples" category inside Fruit answers for every apple. A yes or no on each product is one more thing to fill in, and a second way of grouping foods to learn. The mark, not the name, carries the meaning, so renaming is safe and only deletion has to be refused.
 - **Given up:** the catalog knows two words from nutrition, so a catalog without nutrition has these categories too. A household that doesn't want them can't remove them. A category taken for its name may hold something that isn't fruit, such as juice, which then counts until it is moved out.

@@ -15,7 +15,7 @@ export type KeptValue = Omit<CookValueRecord, "cook_id" | "created_at" | "update
 export type KeptGroup = Omit<CookGroupRecord, "cook_id" | "created_at" | "updated_at">;
 
 /** Kept figures; `group` is missing for a batch cooked before food groups were kept. */
-export type SavedFigures = Omit<Figures, "group" | "guessed"> & Partial<Pick<Figures, "group" | "guessed">>;
+export type SavedFigures = Omit<Figures, "group"> & Partial<Pick<Figures, "group">>;
 
 /** Per 100 is stored in whole thousandths. */
 const thousandths = (value: number): Per100 => Per100.parse(Math.round(value * 1000));
@@ -31,7 +31,6 @@ export function keptOf(figures: Figures): CookNutrition {
     assumed_density,
     to_taste,
     fruit_veg: rounded(figures.group),
-    guessed: [...figures.guessed],
   };
 }
 
@@ -49,14 +48,14 @@ export function rowsOf(nutrition: CookNutrition): { basis: Basis; values: KeptVa
       values.push({ nutrient_code: code, min: thousandths(min), avg: thousandths(avg), max: thousandths(max), partial: value.status === "at_least" });
     }
   }
-  const { weight_estimated, generic, spreads, assumed_density, to_taste, fruit_veg, guessed } = nutrition;
+  const { weight_estimated, generic, spreads, assumed_density, to_taste, fruit_veg } = nutrition;
   const group_missing = fruit_veg === undefined || fruit_veg.status === "known" ? [] : fruit_veg.missing;
   const groups: KeptGroup[] = [];
   if (fruit_veg !== undefined && fruit_veg.status !== "unknown") {
     const { min, avg, max } = fruit_veg.range;
     groups.push({ food_group_id: "fruit_veg", min: thousandths(min), avg: thousandths(avg), max: thousandths(max), partial: fruit_veg.status === "at_least" });
   }
-  return { basis: { weight_estimated, generic, spreads, assumed_density, excluded_to_taste: to_taste, missing, group_missing, guessed }, values, groups };
+  return { basis: { weight_estimated, generic, spreads, assumed_density, excluded_to_taste: to_taste, missing, group_missing }, values, groups };
 }
 
 function valueOf(basis: Basis, row: KeptValue | undefined, code: NutrientCode): NutrientValue {
@@ -84,6 +83,6 @@ export function figuresOfKept(basis: Basis, values: readonly KeptValue[], groups
     values: eachNutrient((code) => valueOf(basis, rows.get(code), code)),
     accuracy: { weight_estimated: basis.weight_estimated, generic: basis.generic, assumed_density: basis.assumed_density, to_taste: basis.excluded_to_taste },
     spreads: new Map(basis.spreads.map((spread) => [spread.food_id, spread.adds])),
-    ...(group === undefined ? {} : { group, guessed: basis.guessed }),
+    ...(group === undefined ? {} : { group }),
   };
 }

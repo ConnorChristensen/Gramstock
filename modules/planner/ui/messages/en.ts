@@ -216,7 +216,6 @@ export default {
   flag_under: "Under",
   flag_could_go_either_way: "Could go either way",
   flag_not_checked: "Not checked",
-  flag_guessed: "{count, plural, one {# food is our guess} other {# foods are our guess}}",
   flags_not_met: "{count, plural, one {# WHO guideline not met} other {# WHO guidelines not met}}",
   per_day_title: "Average per day this week",
   at_least: "at least {value}",

@@ -162,7 +162,6 @@ One row per plan entry of the day, eaten by anyone or not.
 | added_later | bool | F10a: added after the day was saved, and valued at that moment |
 | missing | json | F6: per nutrient, the foods with no value for it; empty when all is known |
 | group_missing | json | I3: the foods that leave the fruit and vegetables unknown or known in part |
-| guessed | json | I3: the foods counted as fruit or vegetables on an unconfirmed guess |
 | names | json | what each food named in this row was called that day ([decision](../../decisions/nutrition-and-planning.md#2026-12-29-a-saved-day-keeps-each-named-food-with-its-name)) |
 
 ### nutrition_snapshot_value

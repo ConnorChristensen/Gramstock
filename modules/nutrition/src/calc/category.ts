@@ -20,14 +20,14 @@ export interface CategoryProduct {
  * The grams per 100 of a food group over the same products as the ranges (I3): those in stock that have a known share,
  * else all that do. A share by weight needs no density. Null when no product inside has one.
  */
-export function categoryShare(products: readonly { readonly in_stock: boolean; readonly group: NutrientValue; readonly guessed: readonly FoodId[] }[]): { group: NutrientValue; guessed: FoodId[] } | null {
+export function categoryShare(products: readonly { readonly in_stock: boolean; readonly group: NutrientValue }[]): NutrientValue | null {
   for (const among of [products.filter((product) => product.in_stock), products]) {
-    const found = among.flatMap((product) => (product.group.status === "known" ? [{ range: product.group.range, guessed: product.guessed }] : []));
+    const found = among.flatMap((product) => (product.group.status === "known" ? [product.group.range] : []));
     if (found.length > 0) {
-      const min = Math.min(...found.map((each) => each.range.min));
-      const max = Math.max(...found.map((each) => each.range.max));
-      const avg = Math.min(max, Math.max(min, found.reduce((total, each) => total + each.range.avg, 0) / found.length));
-      return { group: { status: "known", range: { min, avg, max } }, guessed: [...new Set(found.flatMap((each) => each.guessed))] };
+      const min = Math.min(...found.map((range) => range.min));
+      const max = Math.max(...found.map((range) => range.max));
+      const avg = Math.min(max, Math.max(min, found.reduce((total, range) => total + range.avg, 0) / found.length));
+      return { status: "known", range: { min, avg, max } };
     }
   }
   return null;

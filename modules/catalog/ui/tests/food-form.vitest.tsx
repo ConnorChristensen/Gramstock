@@ -86,8 +86,6 @@ function fakeHost(options: Options = {}) {
           return Promise.resolve({ tracking: options.nutrition?.tracking === true, energy_unit: "kcal", energy_unit_is_default: true, updated_at: null });
         case "getFoodNutrition":
           return Promise.resolve({ food_id: MILK, per: "ml", values: {}, basis: { kind: "product" }, accuracy: {} });
-        case "getFoodGroup":
-          return Promise.resolve({ food_id: MILK, food_group: "fruit_veg", in_group: true, basis: "rule", from: null, updated_at: null });
         case "getFoodValues":
           return Promise.resolve({ food_id: MILK, values: options.nutrition?.values ?? [], updated_at: options.nutrition?.values === undefined ? null : VERSION });
         case "listFoods":
@@ -160,7 +158,7 @@ function fakeHost(options: Options = {}) {
     milk.food.name = "Test Milk 1 L Organic";
     milk.food.updated_at = "2026-12-21T10:00:00.000Z";
   };
-  return { api, calls, searched, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "effectiveShelfLife", "listShelfLives", "likeProducts", "mostPickedShelfLife", "available", "densities", "getSettings", "getFoodValues", "getFoodGroup"].includes(path)) };
+  return { api, calls, searched, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "effectiveShelfLife", "listShelfLives", "likeProducts", "mostPickedShelfLife", "available", "densities", "getSettings", "getFoodValues"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string, queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
@@ -864,16 +862,6 @@ test("B8a: a converted label is saved as the label has it", async () => {
   await pressSave(user, "Save food");
   await waitFor(() => { expect(host.names()).toContain("setFoodValues"); });
   expect(host.calls.find((call) => call.path === "setFoodValues")?.input["values"]).toContainEqual({ code: "energy_kcal", per_100: 42, per_measure: "ml", source: "open_food_facts" });
-});
-
-test("a guess at fruit or vegetables is confirmed and saved with the form (I3)", async () => {
-  const user = userEvent.setup();
-  const { api, calls } = fakeHost({ nutrition: { tracking: true } });
-  show(api, "en", MILK);
-  await user.click(await screen.findByRole("button", { name: "That’s right" }));
-  await pressSave(user, "Save changes");
-  await waitFor(() => { expect(calls.map((call) => call.path)).toContain("setFoodGroup"); });
-  expect(calls.find((call) => call.path === "setFoodGroup")?.input).toEqual({ food_id: MILK, in_group: true, expected_updated_at: null });
 });
 
 test("a person with nutrition off saves a scanned product without its values", async () => {

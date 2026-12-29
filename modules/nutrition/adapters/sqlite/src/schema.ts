@@ -40,7 +40,6 @@ export const nutritionCook = sqliteTable("nutrition_cook", {
   excluded_to_taste: text("excluded_to_taste").notNull(),
   missing: text("missing").notNull(),
   group_missing: text("group_missing").notNull().default("[]"),
-  guessed: text("guessed").notNull().default("[]"),
   created_at: text("created_at").notNull(),
   updated_at: text("updated_at").notNull(),
 });
@@ -117,20 +116,6 @@ export const nutritionTarget = sqliteTable(
   ],
 );
 
-/** What the household answered about a food's group. */
-export const nutritionFoodGroupTag = sqliteTable(
-  "nutrition_food_group_tag",
-  {
-    /** A food of the catalog: no foreign key across modules. */
-    food_id: text("food_id").notNull(),
-    food_group_code: text("food_group_code", { enum: ["fruit_veg"] }).notNull(),
-    in_group: integer("in_group", { mode: "boolean" }).notNull(),
-    created_at: text("created_at").notNull(),
-    updated_at: text("updated_at").notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.food_id, table.food_group_code] })],
-);
-
 /** The instance's one row (`id` 1). */
 export const nutritionHouseholdSettings = sqliteTable("nutrition_household_settings", {
   id: integer("id", { mode: "number" }).primaryKey(),
@@ -181,7 +166,6 @@ export const nutritionSnapshotDish = sqliteTable(
     excluded_to_taste: text("excluded_to_taste").notNull(),
     missing: text("missing").notNull(),
     group_missing: text("group_missing").notNull(),
-    guessed: text("guessed").notNull(),
     names: text("names").notNull(),
     added_later: integer("added_later", { mode: "boolean" }).notNull().default(false),
     created_at: text("created_at").notNull(),

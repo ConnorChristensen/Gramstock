@@ -28,7 +28,7 @@ export interface DayDependencies extends TreeDependencies {
 /** Every food a kept figure names, so that its name can be kept with it. */
 function namedIn(nutrition: CookNutrition): FoodId[] {
   const lacking = [...Object.values(nutrition.values), ...(nutrition.fruit_veg === undefined ? [] : [nutrition.fruit_veg])].flatMap((value) => (value.status === "known" ? [] : value.missing));
-  return [...new Set([...lacking, ...nutrition.generic, ...nutrition.spreads.map((spread) => spread.food_id), ...nutrition.assumed_density, ...nutrition.to_taste, ...nutrition.guessed])];
+  return [...new Set([...lacking, ...nutrition.generic, ...nutrition.spreads.map((spread) => spread.food_id), ...nutrition.assumed_density, ...nutrition.to_taste])];
 }
 
 type Meals = ReturnType<typeof SnapshotInput.parse>["entries"];

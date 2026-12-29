@@ -30,7 +30,7 @@ Answer "how do I…" questions about the app, grounded in its own help pages.
 ### K4. Suggest a match
 **L** (re-check before building) · For: [Organiser]
 
-Suggest a food group for foods the deterministic matching (I3) couldn't place.
+Suggest which foods to put in the Fruit or Vegetable category (B20); nothing counts until it is put there (I3).
 
 ### K5. Put the data right
 **L** (re-check before building) · For: [Organiser]

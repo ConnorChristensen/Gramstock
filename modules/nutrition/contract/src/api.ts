@@ -4,7 +4,7 @@
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { NutritionEvent } from "./events.ts";
-import type { CorrectSnapshotInput, DaysToSave, DaysToSaveInput, KeptCooks, SnapshotInput, StartSavingInput, ClearFoodGroupInput, FoodGroupView, GetFoodGroupInput, SetFoodGroupInput, AutoPortions, AutoPortionsInput, CookNutrition, PrepareCookInput, RemoveCookInput, SaveCookInput, FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import type { CorrectSnapshotInput, DaysToSave, DaysToSaveInput, KeptCooks, SnapshotInput, StartSavingInput, AutoPortions, AutoPortionsInput, CookNutrition, PrepareCookInput, RemoveCookInput, SaveCookInput, FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
 
 export interface Nutrition {
   /** A4, L5: the asking person's own settings. */
@@ -59,12 +59,6 @@ export interface Nutrition {
   /** F10: changes who ate the meals of a saved day, and how much; their values stay. Nothing happens to a day not saved. */
   correctSnapshot(context: RequestContext, input: CorrectSnapshotInput): Promise<void>;
 
-  /** I3: whether a product or category counts in a food group, and who says so. */
-  getFoodGroup(context: RequestContext, input: GetFoodGroupInput): Promise<FoodGroupView>;
-  /** I3: the household's answer. Repeat-safe; refused with `changed_since_read` as `setFoodValues` is. */
-  setFoodGroup(context: RequestContext, input: SetFoodGroupInput): Promise<FoodGroupView>;
-  /** I3: takes the answer back, so the categories and rules speak again. */
-  clearFoodGroup(context: RequestContext, input: ClearFoodGroupInput): Promise<FoodGroupView>;
 
   /** B3: a food's own values. */
   getFoodValues(context: RequestContext, input: GetFoodValuesInput): Promise<FoodValues>;

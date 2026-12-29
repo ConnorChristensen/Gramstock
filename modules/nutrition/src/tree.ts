@@ -16,8 +16,7 @@ import { amountInMeasure } from "./amounts.ts";
 import { categoryFigures, categoryShare } from "./calc/category.ts";
 import type { CategoryFigures, CategoryProduct } from "./calc/category.ts";
 import { eachNutrient } from "./calc/figures.ts";
-import type { Membership } from "./calc/groups.ts";
-import { openGroups } from "./group-reader.ts";
+import { fruitAndVegetables } from "./group-reader.ts";
 import { EXACT, mergeAccuracy, nothingKnown, recipeFigures, spreadOf } from "./calc/recipe.ts";
 import type { Figures } from "./calc/recipe.ts";
 
@@ -72,16 +71,13 @@ function productValues(measure: Measure, rows: readonly FoodValueRecord[], densi
   return { values, printed, assumed };
 }
 
-/** A product's share of a food group: all of it, none, or unknown while its categories disagree (I3). */
-function shareOf(food: FoodId, membership: Membership | undefined): { group: NutrientValue; guessed: FoodId[] } {
-  if (membership?.in_group === null) {
-    return { group: { status: "unknown", missing: [food] }, guessed: [] };
-  }
-  const grams = membership?.in_group === true ? 100 : 0;
-  return { group: { status: "known", range: { min: grams, avg: grams, max: grams } }, guessed: membership?.basis === "rule" && membership.in_group ? [food] : [] };
+/** A product's share of fruit and vegetables (I3): all of it, or none. */
+function shareOf(inGroup: boolean): NutrientValue {
+  const grams = inGroup ? 100 : 0;
+  return { status: "known", range: { min: grams, avg: grams, max: grams } };
 }
 
-function ownFigures(food: FoodId, { values, assumed }: ProductNode, membership: Membership | undefined): Figures {
+function ownFigures(food: FoodId, { values, assumed }: ProductNode, inGroup: boolean): Figures {
   return {
     values: eachNutrient((code) => {
       const range = values[code];
@@ -89,7 +85,7 @@ function ownFigures(food: FoodId, { values, assumed }: ProductNode, membership: 
     }),
     accuracy: assumed ? { ...EXACT, assumed_density: [food] } : EXACT,
     spreads: new Map(),
-    ...shareOf(food, membership),
+    group: shareOf(inGroup),
   };
 }
 
@@ -135,8 +131,8 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
   const nodes = new Map<FoodId, Node>();
   const computed = new Map<FoodId, Figures>();
   const categories = new Map<FoodId, CategoryResult>();
-  const memberships = new Map<FoodId, Membership>();
-  let groups: Awaited<ReturnType<typeof openGroups>> | null = null;
+  let group: ReadonlySet<FoodId> = new Set();
+  let groupRead = false;
 
   async function dishRecipe(food: FoodId): Promise<RecipeView | null> {
     const record = recipes === null ? null : await recipes.recipeOfFood(context, { food_id: food });
@@ -158,11 +154,9 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
       }
     }
     const fresh = [...views.values()].filter((view) => !nodes.has(view.food.id));
-    // A dish counts by what is in it, so only products and categories are asked about.
-    groups ??= await openGroups(deps, context);
-    const asking = fresh.filter((view) => view.kind === "category" || !view.product.prepared).map((view) => view.food.id);
-    for (const [food, membership] of await groups.of(asking)) {
-      memberships.set(food, membership);
+    if (!groupRead) {
+      group = await fruitAndVegetables(catalog, context);
+      groupRead = true;
     }
     const own = fresh.filter((view) => view.kind === "product" && !view.product.prepared);
     const rows = await storage.transaction(async (tx) => {
@@ -252,15 +246,15 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     }
     let figures: Figures;
     if (node.kind === "product") {
-      figures = ownFigures(id, node, memberships.get(id));
+      figures = ownFigures(id, node, group.has(id));
     } else if (node.kind === "category") {
       const result = categoryOf(id, node.members, path);
       const used = result.used.map((product) => figuresOf(product.food_id, new Set(path).add(id)).accuracy);
       const accuracy = mergeAccuracy([{ ...EXACT, generic: [id], assumed_density: [...result.assumed_density] }, ...used]);
       const inside = node.members.map((member) => ({ ...member, ...figuresOf(member.id, new Set(path).add(id)) }));
-      // A category with nothing inside to go by has its own answer.
-      const share = categoryShare(inside) ?? (inside.length === 0 ? shareOf(id, memberships.get(id)) : { group: { status: "unknown" as const, missing: [id] }, guessed: [] });
-      figures = { values: result.values, accuracy, spreads: new Map([[id, spreadOf(result.values)]]), ...share };
+      // One inside Fruit or Vegetable holds nothing else; any other counts by its products, and has none with nothing inside.
+      const share = group.has(id) ? shareOf(true) : (categoryShare(inside) ?? (inside.length === 0 ? shareOf(false) : { status: "unknown" as const, missing: [id] }));
+      figures = { values: result.values, accuracy, spreads: new Map([[id, spreadOf(result.values)]]), group: share };
     } else {
       const lines = node.recipe === null ? [] : linesOf(node.recipe);
       const finished = node.recipe?.finished.weight_g ?? null;

@@ -66,7 +66,7 @@ test("the fallback is chosen for each nutrient on its own", () => {
 
 const figured = (id: FoodId, values: Partial<Record<NutrientCode, NutrientValue>>, options: { generic?: boolean } = {}): Figures => {
   const all: NutrientValues = eachNutrient<NutrientValue>((code) => values[code] ?? { status: "unknown", missing: [id] });
-  return { values: all, accuracy: EXACT, spreads: options.generic === true ? new Map([[id, spreadOf(all)]]) : new Map(), group: known(0), guessed: [] };
+  return { values: all, accuracy: EXACT, spreads: options.generic === true ? new Map([[id, spreadOf(all)]]) : new Map(), group: known(0) };
 };
 
 test("a recipe is per 100 g of its finished weight, and a category's width is carried up through sub-recipes (E1a, E4, E5)", () => {

@@ -448,29 +448,14 @@ test("spreads the day over the meals, and skipping dinner leaves the other porti
   await setTrackingThroughTheApi(false);
 });
 
-test("guesses that a food is a vegetable from its category, and takes a yes for it (I3, B11)", async ({ page, locale }) => {
+test("has a Vegetable category that can be renamed but not deleted (B20)", async ({ page, locale }) => {
   const t = catalogMessages(languageOf(locale));
-  await setTrackingThroughTheApi(true);
-  const food = newId(FoodId);
-  const name = uniqueName("Spinach");
-  await catalog.createFood({ kind: "product", id: food, name, measure: "g", package_size: 500 });
-  await catalog.setExternalRef({ food_id: food, source: "open_food_facts", external_id: uniqueBarcode(), name_language: null, source_categories: ["en:vegetables"] });
-
-  await page.goto("/foods");
-  await page.getByRole("button", { name: t("browse_filter_gaps") }).click();
-  const row = page.getByRole("listitem").filter({ hasText: name });
-  await expect(row).toContainText(t("browse_gap_group"));
-
-  await page.goto(`/foods/${food}`);
-  const field = page.getByRole("group", { name: t("group_legend") });
-  await expect(field.getByRole("radio", { name: t("group_yes") })).toBeChecked();
-  await expect(field).toContainText(t("group_guess"));
-  await field.getByRole("button", { name: t("group_confirm") }).click();
-  await page.getByRole("button", { name: t("save_edit") }).click();
-  await expect(page.getByRole("button", { name: t("saved_button") })).toBeVisible();
-
-  await page.reload();
-  await expect(field.getByRole("radio", { name: t("group_yes") })).toBeChecked();
-  await expect(field).not.toContainText(t("group_guess"));
-  await setTrackingThroughTheApi(false);
+  const vegetable = (await catalog.listFoods()).find((view) => view.food.special === "vegetable");
+  if (vegetable === undefined) {
+    throw new Error("the household has no Vegetable category");
+  }
+  await page.goto(`/foods/${vegetable.food.id}`);
+  await expect(page.getByText(t("special_vegetable"))).toBeVisible();
+  await expect(page.getByRole("button", { name: t("save_edit") })).toBeVisible();
+  await expect(page.getByRole("button", { name: t("delete_food") })).toHaveCount(0);
 });

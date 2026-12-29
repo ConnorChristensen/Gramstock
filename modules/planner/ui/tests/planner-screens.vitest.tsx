@@ -485,8 +485,8 @@ const NUTRITION = {
       estimated: [],
       skipped_meals: 0,
       flags: [
-        { code: "salt", limit: 5, state: "not_met", value: { min: 5.6, avg: 5.6, max: 5.6 }, partial: false, missing: [], guessed: [] },
-        { code: "fat", limit: 30, state: "could_go_either_way", value: { min: 28, avg: 30, max: 33 }, partial: false, missing: [], guessed: [] },
+        { code: "salt", limit: 5, state: "not_met", value: { min: 5.6, avg: 5.6, max: 5.6 }, partial: false, missing: [] },
+        { code: "fat", limit: 30, state: "could_go_either_way", value: { min: 28, avg: 30, max: 33 }, partial: false, missing: [] },
       ],
       skipped_days: 0,
     },

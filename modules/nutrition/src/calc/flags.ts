@@ -17,7 +17,6 @@ const KCAL_PER_GRAM_OF_FAT = 9;
 export interface FlagDay {
   readonly values: NutrientValues;
   readonly group: NutrientValue;
-  readonly guessed: readonly FoodId[];
   /** That day's limits and minima. */
   readonly limits: Partial<Readonly<Record<LimitCode, number>>>;
   /** A meal of it was skipped, so what was eaten is unknown. */
@@ -71,13 +70,12 @@ export function flagsOf(days: readonly FlagDay[]): Flag[] {
     const counted = set.filter((day) => !day.skipped);
     const over = counted.length === 0 ? set : counted;
     const limit = over.reduce((total, day) => total + (day.limits[code] ?? 0), 0) / over.length;
-    const guessed = "food_group" in subject ? [...new Set(counted.flatMap((day) => day.guessed))] : [];
     if (counted.length === 0) {
-      return [{ code, limit, state: "not_checked", value: null, partial: false, missing: [], guessed }];
+      return [{ code, limit, state: "not_checked", value: null, partial: false, missing: [] }];
     }
     const total = sum(counted.map((day) => ("nutrient" in subject ? day.values[subject.nutrient] : day.group)));
     if (unit === "percent_energy") {
-      return [{ code, limit, ...shareOfEnergy(total, sum(counted.map((day) => day.values.energy_kcal)), limit), guessed }];
+      return [{ code, limit, ...shareOfEnergy(total, sum(counted.map((day) => day.values.energy_kcal)), limit) }];
     }
     const average = scaledValue(total, 1 / counted.length);
     return [
@@ -88,7 +86,6 @@ export function flagsOf(days: readonly FlagDay[]): Flag[] {
         value: average.status === "unknown" ? null : average.range,
         partial: average.status === "at_least",
         missing: [...missingOf(average)],
-        guessed,
       },
     ];
   });

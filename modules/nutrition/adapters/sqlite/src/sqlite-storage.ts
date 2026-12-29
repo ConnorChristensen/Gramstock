@@ -6,13 +6,13 @@
 import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { CookGroupRecord, CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, NutritionHouseholdRecord, PersonSettingsRecord, SnapshotDayRecord, SnapshotDishRecord, SnapshotEatenRecord, SnapshotGroupRecord, SnapshotPersonRecord, SnapshotValueRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
+import { CookGroupRecord, CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, NutritionHouseholdRecord, PersonSettingsRecord, SnapshotDayRecord, SnapshotDishRecord, SnapshotEatenRecord, SnapshotGroupRecord, SnapshotPersonRecord, SnapshotValueRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/nutrition-contract/storage";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { nutritionCook, nutritionCookGroup, nutritionCookValue, nutritionEvent, nutritionFood, nutritionFoodGroupTag, nutritionFoodValue, nutritionHouseholdSettings, nutritionPersonSettings, nutritionSnapshotDay, nutritionSnapshotDish, nutritionSnapshotEaten, nutritionSnapshotGroup, nutritionSnapshotPerson, nutritionSnapshotValue, nutritionTarget } from "./schema.ts";
+import { nutritionCook, nutritionCookGroup, nutritionCookValue, nutritionEvent, nutritionFood, nutritionFoodValue, nutritionHouseholdSettings, nutritionPersonSettings, nutritionSnapshotDay, nutritionSnapshotDish, nutritionSnapshotEaten, nutritionSnapshotGroup, nutritionSnapshotPerson, nutritionSnapshotValue, nutritionTarget } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -23,7 +23,7 @@ export interface SqliteStorageOptions {
 }
 
 /** The columns of a cook, and of a saved day's dish, that hold JSON. */
-const BasisRow = z.object({ generic: z.string(), spreads: z.string(), assumed_density: z.string(), excluded_to_taste: z.string(), missing: z.string(), group_missing: z.string(), guessed: z.string() }).loose();
+const BasisRow = z.object({ generic: z.string(), spreads: z.string(), assumed_density: z.string(), excluded_to_taste: z.string(), missing: z.string(), group_missing: z.string() }).loose();
 
 const fromJson = (text: string): unknown => JSON.parse(text);
 
@@ -37,7 +37,6 @@ function basisOf(stored: unknown) {
     excluded_to_taste: fromJson(row.excluded_to_taste),
     missing: fromJson(row.missing),
     group_missing: fromJson(row.group_missing),
-    guessed: fromJson(row.guessed),
   };
 }
 
@@ -48,7 +47,7 @@ function dishOf(stored: unknown): SnapshotDishRecord {
   return SnapshotDishRecord.parse({ ...row, names: fromJson(z.object({ names: z.string() }).loose().parse(row).names) });
 }
 
-function basisColumns(row: Pick<CookRecord, "generic" | "spreads" | "assumed_density" | "excluded_to_taste" | "missing" | "group_missing" | "guessed">) {
+function basisColumns(row: Pick<CookRecord, "generic" | "spreads" | "assumed_density" | "excluded_to_taste" | "missing" | "group_missing">) {
   return {
     generic: JSON.stringify(row.generic),
     spreads: JSON.stringify(row.spreads),
@@ -56,7 +55,6 @@ function basisColumns(row: Pick<CookRecord, "generic" | "spreads" | "assumed_den
     excluded_to_taste: JSON.stringify(row.excluded_to_taste),
     missing: JSON.stringify(row.missing),
     group_missing: JSON.stringify(row.group_missing),
-    guessed: JSON.stringify(row.guessed),
   };
 }
 
@@ -245,18 +243,6 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
           .run();
         db.insert(nutritionTarget).values(row).run();
       }),
-
-    getGroupTag: (food, group) =>
-      run(() => {
-        const row = db.select().from(nutritionFoodGroupTag).where(and(eq(nutritionFoodGroupTag.food_id, food), eq(nutritionFoodGroupTag.food_group_code, group))).get();
-        return row === undefined ? null : GroupTagRecord.parse(row);
-      }),
-    listGroupTags: () =>
-      run(() => db.select().from(nutritionFoodGroupTag).orderBy(asc(nutritionFoodGroupTag.food_id), asc(nutritionFoodGroupTag.food_group_code)).all().map((row) => GroupTagRecord.parse(row))),
-    putGroupTag: (row) =>
-      run(() => void db.insert(nutritionFoodGroupTag).values(row).onConflictDoUpdate({ target: [nutritionFoodGroupTag.food_id, nutritionFoodGroupTag.food_group_code], set: row }).run()),
-    deleteGroupTag: (food, group) =>
-      run(() => db.delete(nutritionFoodGroupTag).where(and(eq(nutritionFoodGroupTag.food_id, food), eq(nutritionFoodGroupTag.food_group_code, group))).returning().all().length > 0),
 
     insertEvent: (row) =>
       write(

@@ -7324,13 +7324,6 @@
                                     "type": "string",
                                     "format": "uuid"
                                   }
-                                },
-                                "guessed": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  }
                                 }
                               },
                               "required": [
@@ -7339,8 +7332,7 @@
                                 "state",
                                 "value",
                                 "partial",
-                                "missing",
-                                "guessed"
+                                "missing"
                               ]
                             }
                           },

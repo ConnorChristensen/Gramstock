@@ -34,9 +34,8 @@ function useGaps() {
   return {
     shown,
     missing: shown && gaps.data !== undefined ? new Map(gaps.data.gaps.map((gap) => [gap.food_id, gap.missing])) : null,
-    unconfirmed: new Set(shown ? gaps.data?.unconfirmed : []),
     /** How many foods the Data gaps filter lists. */
-    count: shown && gaps.data !== undefined ? new Set([...gaps.data.gaps.map((gap) => gap.food_id), ...gaps.data.unconfirmed]).size : undefined,
+    count: shown ? gaps.data?.gaps.length : undefined,
     failed: shown && gaps.isError && gaps.data === undefined,
     retry: () => { void gaps.refetch(); },
   };
@@ -136,7 +135,7 @@ function Results(props: { t: CatalogMessages; locale: Locale; wanted: string; on
   }
   const text = foldText(props.wanted);
   const byBarcode = scanned.data?.product.food.id;
-  const among = props.onlyGaps ? foods.data.filter((view) => gaps.missing?.has(view.food.id) === true || gaps.unconfirmed.has(view.food.id)) : foods.data;
+  const among = props.onlyGaps ? foods.data.filter((view) => gaps.missing?.has(view.food.id) === true) : foods.data;
   const matches = among.filter((view) => view.food.id === byBarcode || [view.food.name, view.kind === "product" ? (view.product.brand ?? "") : ""].some((value) => foldText(value).includes(text)));
   // Any word may be a barcode, so the list waits for that answer only when nothing else matches.
   if (matches.length === 0 && barcode.success && scanned.data === undefined) {
@@ -246,7 +245,6 @@ function Node(props: { t: CatalogMessages; locale: Locale; food: FoodViewWire; d
           </span>
         </a>
         {gap === null ? null : <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium">{gap}</span>}
-        {gaps.unconfirmed.has(food.food.id) ? <span className="shrink-0 rounded-full border border-dashed px-2 py-0.5 text-xs font-medium">{t("browse_gap_group")}</span> : null}
       </div>
       {isCategory && open && !inLoop ? <Level t={t} locale={props.locale} categoryId={food.food.id} depth={props.depth + 1} path={props.path} /> : null}
     </li>

@@ -105,7 +105,7 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
             person.estimated.add(estimated);
           }
           addSpreads(person.ranged, figures.spreads, meal.grams / 100);
-          return { entry_id: meal.entry_id, accuracy: figures.accuracy, group: scaledValue(figures.group, meal.grams / 100), guessed: figures.guessed, values: eachNutrient((code): NutrientValue => scaledValue(figures.values[code], meal.grams / 100)) };
+          return { entry_id: meal.entry_id, accuracy: figures.accuracy, group: scaledValue(figures.group, meal.grams / 100), values: eachNutrient((code): NutrientValue => scaledValue(figures.values[code], meal.grams / 100)) };
         });
         const values = eachNutrient((code) => sum(meals.map((meal) => meal.values[code])));
         const targets = targetAmounts(targetsOn(stored.targets.get(day.person_id) ?? [], day.date), day.skipped_share);
@@ -121,7 +121,7 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
         const group = sum(meals.map((meal) => meal.group));
         if (meals.length > 0) {
           const limits = Object.fromEntries(limitsOn(stored.targets.get(day.person_id) ?? [], day.date).map((limit) => [limit.code, limit.amount]));
-          person.flagged.push({ values, group, guessed: [...new Set(meals.flatMap((meal) => meal.guessed))], limits, skipped });
+          person.flagged.push({ values, group, limits, skipped });
           person.days.push({ date: day.date, values, targets, skipped });
           person.accuracy.push(accuracy);
         }

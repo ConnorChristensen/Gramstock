@@ -7,8 +7,6 @@ import { CookId, FoodId, PersonId } from "@gramstock/shared/ids";
 
 export const NutritionEvent = z.discriminatedUnion("type", [
   eventSchema("nutrition", "nutrition.food_values.changed", FoodId, EventData),
-  /** The household's answer about a food's group (I3). */
-  eventSchema("nutrition", "nutrition.food_group.changed", FoodId, EventData),
   /** A cooked batch's values were saved or deleted (D12, F8a). */
   eventSchema("nutrition", "nutrition.cook_values.changed", CookId, EventData),
   /** A day that ended was saved, or a saved day corrected (F10). */

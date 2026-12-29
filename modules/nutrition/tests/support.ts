@@ -1,7 +1,7 @@
 // What the nutrition tests share: the module on the in-memory adapter with fakes of the modules it asks, a clock moved
 // by hand, a request context, and a way to read the code of a refusal.
 import { expect } from "bun:test";
-import { ExternalRefRecord, FoodRecord, InheritanceChoiceRecord, ProductRecord } from "@gramstock/catalog-contract/records";
+import { FoodRecord, ProductRecord } from "@gramstock/catalog-contract/records";
 import { HouseholdRecord, PersonRecord } from "@gramstock/identity-contract/records";
 import { NutritionFailure } from "@gramstock/nutrition-contract/errors";
 import type { NutritionError } from "@gramstock/nutrition-contract/errors";
@@ -10,7 +10,7 @@ import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
 import { createMemoryStorage } from "@gramstock/nutrition-memory/memory-storage";
 import { DEFAULT_DENSITY, Density } from "@gramstock/shared/amounts/density";
 import { timestampFromMillis } from "@gramstock/shared/dates";
-import { ExternalRefId, FoodId, HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
+import { FoodId, HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { RecipeView, TemplateStock, TemplateView } from "@gramstock/recipes-contract/inputs";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
@@ -36,9 +36,9 @@ export class World {
     return id;
   }
 
-  food(name: string, options: { kind?: "product" | "category"; measure?: "g" | "ml"; prepared?: boolean } = {}): FoodId {
+  food(name: string, options: { kind?: "product" | "category"; measure?: "g" | "ml"; prepared?: boolean; special?: "fruit" | "vegetable" } = {}): FoodId {
     const id = newId(FoodId);
-    const food = FoodRecord.parse({ id, kind: options.kind ?? "product", name, measure: options.measure ?? "g", archived_at: null, created_at: STAMP, updated_at: STAMP });
+    const food = FoodRecord.parse({ id, kind: options.kind ?? "product", name, measure: options.measure ?? "g", special: options.special ?? null, archived_at: null, created_at: STAMP, updated_at: STAMP });
     this.foods.set(id, { food, prepared: options.prepared ?? false });
     return id;
   }
@@ -161,11 +161,6 @@ export class World {
     inStockProducts: (_context, input) => Promise.resolve(input.among.map((id) => FoodId.parse(id)).filter((id) => this.stocked.has(id))),
   };
 
-  /** A food's Open Food Facts categories. */
-  readonly categories = new Map<FoodId, string[]>();
-  /** The category picked for a food whose categories disagree. */
-  readonly choices = new Map<FoodId, FoodId>();
-
   rename(id: FoodId, name: string): void {
     const found = this.foods.get(id);
     if (found !== undefined) {
@@ -181,32 +176,25 @@ export class World {
     }
   }
 
+  /** Read directly by the other fakes, so a test counting `getFoods` counts only the module's calls. */
+  private readonly read: CatalogForNutrition["getFoods"] = (_context, input) =>
+    Promise.resolve(
+      input.ids.flatMap((id): Awaited<ReturnType<CatalogForNutrition["getFoods"]>> => {
+        const found = this.foods.get(FoodId.parse(id));
+        if (found === undefined) {
+          return [];
+        }
+        const { food, prepared } = found;
+        return food.kind === "category"
+          ? [{ kind: "category", food }]
+          : [{ kind: "product", food, product: ProductRecord.parse({ food_id: food.id, brand: null, package_size: null, loose: false, prepared, listed: true, created_at: STAMP, updated_at: STAMP }) }];
+      }),
+    );
+
   readonly catalog: CatalogForNutrition = {
-    externalRefs: (_context, input) =>
-      Promise.resolve(
-        input.ids.flatMap((raw) => {
-          const food_id = FoodId.parse(raw);
-          const source_categories = this.categories.get(food_id);
-          return source_categories === undefined
-            ? []
-            : [ExternalRefRecord.parse({ id: newId(ExternalRefId), food_id, source: "open_food_facts", external_id: "1", name_language: null, source_categories, fetched_at: STAMP, created_at: STAMP, updated_at: STAMP })];
-        }),
-      ),
-    ancestors: (_context, input) => {
-      const above = (food: FoodId, distance: number): { category: FoodId; distance: number }[] =>
-        [...this.members].flatMap(([category, inside]) => (inside.includes(food) ? [{ category, distance }, ...above(category, distance + 1)] : []));
-      return Promise.resolve(above(FoodId.parse(input.id), 1));
-    },
-    inheritanceChoices: (_context, input) => {
-      const food_id = FoodId.parse(input.id);
-      const winning_category_id = this.choices.get(food_id);
-      return Promise.resolve(
-        winning_category_id === undefined ? [] : [InheritanceChoiceRecord.parse({ food_id, setting_key: "nutrition.food_group", winning_category_id, created_at: STAMP, updated_at: STAMP })],
-      );
-    },
-    listFoods: (context) => this.catalog.getFoods(context, { ids: [...this.foods.keys()].filter((id) => !this.archived.has(id)) }),
+    listFoods: (context) => this.read(context, { ids: [...this.foods.keys()].filter((id) => !this.archived.has(id)) }),
     descendants: async (context, input) => {
-      const views = await this.catalog.getFoods(context, { ids: [...this.inside(FoodId.parse(input.id))] });
+      const views = await this.read(context, { ids: [...this.inside(FoodId.parse(input.id))] });
       return views.map((view) => (this.archived.has(view.food.id) ? { ...view, food: { ...view.food, archived_at: view.food.created_at } } : view));
     },
     densities: (_context, input) =>
@@ -224,19 +212,7 @@ export class World {
           return inherited === undefined ? { kind: "unset", food_id, density: DEFAULT_DENSITY } : { kind: "inherited", food_id, density: Density.parse(inherited.density), from: inherited.from };
         }),
       ),
-    getFoods: (_context, input) =>
-      Promise.resolve(
-        input.ids.flatMap((id): Awaited<ReturnType<CatalogForNutrition["getFoods"]>> => {
-          const found = this.foods.get(FoodId.parse(id));
-          if (found === undefined) {
-            return [];
-          }
-          const { food, prepared } = found;
-          return food.kind === "category"
-            ? [{ kind: "category", food }]
-            : [{ kind: "product", food, product: ProductRecord.parse({ food_id: food.id, brand: null, package_size: null, loose: false, prepared, listed: true, created_at: STAMP, updated_at: STAMP }) }];
-        }),
-      ),
+    getFoods: (context, input) => this.read(context, input),
   };
 }
 

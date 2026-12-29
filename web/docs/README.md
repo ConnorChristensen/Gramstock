@@ -99,11 +99,9 @@ A fold "Limits, from the WHO guideline" in the "Nutrition and targets" card, und
 ### Special categories, built without a design
 The form of the Fruit or the Vegetable category (B20) has a "Special category" notice above the name: it can be renamed but not deleted, what being in it means, and for Vegetable that potatoes and other starchy roots don't belong. It has no "Delete food" button. The food list says "Special category" under its name.
 
-### Flags and fruit or vegetables, built without a design
-- **The week's breakdown** (F7), a panel without a design ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-26-the-weeks-breakdown-is-a-panel)): "WHO guideline, for adults", a row per limit with what the week averages a day and "Met", "Over", "Under", "Could go either way" or "Not checked", naming the food without a value and counting the guesses. Under it, the plain grams of fibre, sugars, saturated fat and salt that no row shows. The accuracy notes (F11) are in "How exact is this?". A day has no such detail: its badges are all it shows, on purpose ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-26-a-day-shows-rough-marks-the-week-shows-the-numbers)).
+### Flags, built without a design
+- **The week's breakdown** (F7), a panel without a design ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-26-the-weeks-breakdown-is-a-panel)): "WHO guideline, for adults", a row per limit with what the week averages a day and "Met", "Over", "Under", "Could go either way" or "Not checked", naming the food without a value. Under it, the plain grams of fibre, sugars, saturated fat and salt that no row shows. The accuracy notes (F11) are in "How exact is this?". A day has no such detail: its badges are all it shows, on purpose ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-26-a-day-shows-rough-marks-the-week-shows-the-numbers)).
 - **Under the week:** "2 WHO guidelines not met", only when one isn't.
-- **The food form** (I3): "Counts as fruit or vegetables", yes or no, under the nutrition box; a guess says so and has "That's right".
-- **The food list** (B11): an unconfirmed guess has the chip "Fruit or veg: our guess" and is among the "Data gaps".
 
 ### Correcting a past day and weighed plates, built without a design
 - **A planned meal of a past day** (F10a) has "Correct this meal". Its amounts become boxes to type in, none automatic, with "Who ate" for "Who eats", "Stock doesn’t change." above Save, and the same ways to skip. "Remove from the plan" asks first. A corrected meal has no mark.
