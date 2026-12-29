@@ -188,7 +188,6 @@ async function cooked(host: Host, date: string) {
   const [recipe, dish, step] = [newId(RecipeId), newId(FoodId), newId(RecipeStepId)];
   await ok(host, "POST", "/recipes", { id: recipe, output_food_id: dish, name: "Test Chili", type: "main", steps: [{ id: step, text: "Simmer." }], ingredients: [{ id: newId(RecipeIngredientId), step_id: step, food_id: beans, amount: 500 }] });
   const entry = await eats(host, date, { kind: "cook", recipe_id: recipe }, 250);
-  const plan = z.object({ stock: z.object({ packages: z.array(z.object({ package: z.object({ id: PackageId, updated_at: z.string() }), amount: z.number() })) }) }).parse(await ok(host, "POST", `/recipes/${recipe}/cook-plan`, {}));
   const [cook, leftovers] = [newId(CookId), newId(PackageId)];
   await ok(host, "POST", "/recipes/cooks", {
     id: cook,
@@ -197,8 +196,7 @@ async function cooked(host: Host, date: string) {
     eaten_g: 250,
     meal: { entry_id: entry, eaten: [{ person_id: DEV_PERSON, grams: 250 }] },
     save_finished_weight: true,
-    deductions: plan.stock.packages.map((row) => ({ package_id: row.package.id, amount: row.amount, expected_updated_at: row.package.updated_at })),
-    shortfalls: [],
+    used: [{ for_food: beans, food_id: beans, amount: 500 }],
     leftovers: { package_id: leftovers, frozen: false, date: "2026-03-09", date_is_default: false },
   });
   return { cook, recipe, entry, leftovers, beans };
@@ -249,7 +247,7 @@ test("F10: a forgotten meal eaten or cooked after its day changes how much was e
   await ok(host, "POST", `/planner/entries/${bar}/eat`, { eaten_id: newId(CookId), without: [], past_date_ok: [] });
   expect(await saved(host, ["2026-03-05"])).toEqual([["2026-03-05", 750]]);
 
-  await ok(host, "POST", "/recipes/cooks", { id: newId(CookId), recipe_id: recipe, made_g: 300, eaten_g: 300, meal: { entry_id: forgotten, eaten: [{ person_id: DEV_PERSON, grams: 300 }] }, save_finished_weight: false, deductions: [], shortfalls: [{ food_id: beans, amount: 300 }], leftovers: null });
+  await ok(host, "POST", "/recipes/cooks", { id: newId(CookId), recipe_id: recipe, made_g: 300, eaten_g: 300, meal: { entry_id: forgotten, eaten: [{ person_id: DEV_PERSON, grams: 300 }] }, save_finished_weight: false, used: [{ for_food: beans, food_id: beans, amount: 300 }], leftovers: null });
   // 200 g more of the chili, valued as the day saved it.
   expect(await saved(host, ["2026-03-05"])).toEqual([["2026-03-05", 950]]);
 });

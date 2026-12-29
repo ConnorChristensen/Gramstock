@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.25.0"
+    "version": "0.26.0"
   },
   "servers": [
     {
@@ -11896,44 +11896,36 @@
                     "default": false
                   },
                   "used": {
-                    "anyOf": [
-                      {
-                        "type": "array",
-                        "maxItems": 500,
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "for_food": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "food_id": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "for_food": {
+                          "anyOf": [
+                            {
                               "type": "string",
                               "format": "uuid"
                             },
-                            "amount": {
-                              "type": "number"
+                            {
+                              "type": "null"
                             }
-                          },
-                          "required": [
-                            "for_food",
-                            "food_id",
-                            "amount"
                           ]
+                        },
+                        "food_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "amount": {
+                          "type": "number"
                         }
                       },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
+                      "required": [
+                        "for_food",
+                        "food_id",
+                        "amount"
+                      ]
+                    }
                   },
                   "target_g": {
                     "anyOf": [
@@ -11955,59 +11947,12 @@
                     },
                     "default": []
                   },
-                  "deductions": {
-                    "type": "array",
-                    "maxItems": 2000,
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "package_id": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "amount": {
-                          "type": "number"
-                        },
-                        "expected_updated_at": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      },
-                      "required": [
-                        "package_id",
-                        "amount",
-                        "expected_updated_at"
-                      ]
-                    },
-                    "default": []
-                  },
                   "past_date_ok": {
                     "type": "array",
                     "maxItems": 2000,
                     "items": {
                       "type": "string",
                       "format": "uuid"
-                    },
-                    "default": []
-                  },
-                  "shortfalls": {
-                    "type": "array",
-                    "maxItems": 2000,
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "food_id": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "amount": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "food_id",
-                        "amount"
-                      ]
                     },
                     "default": []
                   },
@@ -12125,7 +12070,8 @@
                 "required": [
                   "id",
                   "recipe_id",
-                  "made_g"
+                  "made_g",
+                  "used"
                 ]
               }
             }

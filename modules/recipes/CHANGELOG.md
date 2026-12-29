@@ -3,6 +3,8 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.26.0, breaking: a cook says what was `used`, which is required, and `deductions` and `shortfalls` are gone from `cookRecipe` (F8).
+- Screens: "Log a meal" at `/log` takes the place of the cook confirmation: what it was, the day and meal, what came out of stock with the question which product and "Anything else?", how much was made, who ate with "The rest", and the leftovers. A meal that wasn't planned goes on today's plan (F15).
 - Contract version 0.25.0: a cook's `meal` can carry `add` (day and slot), which puts it on the plan; `meal_refused` also says `slot_not_found`, `day_past` and `entry_exists` (F15).
 - `cookRecipe` takes what was `used`, with the `target_g` it stands against and the packages not to use (`without`), in place of `deductions` and `shortfalls`: stock then picks the packages (F8, D7). `checkCook` answers with what stock is to take.
 - Contract version 0.24.0, breaking: `planCook` is a `POST`, takes what was `used` (lines of product and amount, each in place of a recipe food or extra), and answers with the recipe's `rows` (amount, the line to start with, the products to choose from) and what is `held` of each food named (F8).

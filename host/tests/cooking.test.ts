@@ -51,6 +51,7 @@ async function ok(host: Host, method: string, path: string, body?: unknown): Pro
 const Refused = z.object({ data: z.object({ code: z.string(), refusal: z.object({ code: z.string() }).loose().optional() }).loose() });
 
 const Plan = z.object({
+  rows: z.array(z.object({ food_id: FoodId, fill: z.object({ food_id: FoodId, amount: z.number() }).nullable() })),
   stock: z.object({
     packages: z.array(z.object({ package: z.object({ id: PackageId, updated_at: z.string() }), amount: z.number() })),
     shortfalls: z.array(z.object({ food_id: FoodId, amount: z.number() })),
@@ -58,6 +59,9 @@ const Plan = z.object({
 });
 
 const Packages = z.array(z.object({ product_id: FoodId, remaining: z.number(), opened_at: z.string().nullable(), frozen: z.boolean(), date: z.string().nullable(), date_origin: z.string(), cook_id: CookId.nullable(), removed_at: z.string().nullable() }));
+
+/** The recipe's amounts as what was used. */
+const usedOf = (plan: z.infer<typeof Plan>) => plan.rows.flatMap((row) => (row.fill === null ? [] : [{ for_food: row.food_id, ...row.fill }]));
 
 /** Gives a dish, which has the leftovers shelf life, values of its own. */
 async function keepDish(host: Host, dish: FoodId, values: object) {
@@ -92,8 +96,7 @@ async function kitchen(host: Host) {
     made_g: 500,
     eaten_g: 200,
     save_finished_weight: true,
-    deductions: plan.stock.packages.map((entry) => ({ package_id: entry.package.id, amount: entry.amount, expected_updated_at: entry.package.updated_at })),
-    shortfalls: plan.stock.shortfalls,
+    used: usedOf(plan),
     leftovers: { package_id: newId(PackageId), frozen: true, date: "2027-03-01", date_is_default: true },
   };
   return { beans, rice, dish, recipe, request };
@@ -144,9 +147,8 @@ test("a refused cook writes nothing, and the same ID can be confirmed again", as
   const host = await hostOn("refused.sqlite");
   const made = await kitchen(host);
   const before = await seen(host, made);
-  const stale = made.request.deductions.map((entry) => ({ ...entry, expected_updated_at: "2020-01-01T00:00:00.000Z" }));
-  const refused = await call(host, "POST", "/recipes/cooks", { ...made.request, deductions: stale });
-  expect([refused.status, Refused.parse(refused.json).data.refusal?.code]).toEqual([409, "package_changed_since_read"]);
+  const refused = await call(host, "POST", "/recipes/cooks", { ...made.request, leftovers: null });
+  expect([refused.status, Refused.parse(refused.json).data.code]).toEqual([422, "leftovers_mismatch"]);
   expect(await seen(host, made)).toEqual(before);
   await ok(host, "POST", "/recipes/cooks", made.request);
 });
@@ -240,9 +242,8 @@ test("F8: a cook that says what was used takes that, once however often it is se
   const host = await hostOn("used.sqlite");
   const made = await kitchen(host);
   const before = await seen(host, made);
-  const { deductions: _, shortfalls: __, ...confirmed } = made.request;
   // The rice is left out, and more beans went in than the recipe says.
-  const request = { ...confirmed, used: [{ for_food: made.beans, food_id: made.beans, amount: 600 }] };
+  const request = { ...made.request, used: [{ for_food: made.beans, food_id: made.beans, amount: 600 }] };
   await ok(host, "POST", "/recipes/cooks", request);
   const after = await seen(host, made);
   expect(after.stock.map((row) => [row.food, row.remaining])).toEqual([["beans", 0], ["chili", 300], ["rice", 500]]);
@@ -265,7 +266,7 @@ test("D7a: a package past its date is refused until it is confirmed, and can be 
   expect(declined.stock.packages.some((row) => row.package.id === old)).toBe(false);
   expect(declined.stock.shortfalls).toEqual([{ food_id: made.beans, amount: 300 }]);
 
-  const request = { ...made.request, deductions: [{ package_id: old, amount: 300, expected_updated_at: entry?.package.updated_at }] };
+  const request = { ...made.request, target_g: 1000, made_g: 1000, used: usedOf(await planOf([])) };
   const refused = await call(host, "POST", "/recipes/cooks", request);
   expect(Refused.parse(refused.json).data.refusal?.code).toBe("package_past_date");
   await ok(host, "POST", "/recipes/cooks", { ...request, past_date_ok: [old] });
@@ -467,7 +468,7 @@ test("F14: a meal from a template is planned with a recipe of its own, cooked, u
   // Its recipe can't be deleted by itself, and it cooks and is undone like any planned meal.
   expect(Refused.parse((await call(host, "POST", `/recipes/${request.recipe_id}/archive`)).json).data.code).toBe("recipe_of_meal");
   const plan = Plan.parse(await ok(host, "POST", `/recipes/${request.recipe_id}/cook-plan`, { target_g: 300 }));
-  const cook = { id: newId(CookId), recipe_id: request.recipe_id, made_g: 300, eaten_g: 300, deductions: plan.stock.packages.map((entry) => ({ package_id: entry.package.id, amount: entry.amount, expected_updated_at: entry.package.updated_at })), shortfalls: [], leftovers: null, meal: { entry_id: request.id, eaten: [{ person_id: DEV_PERSON, grams: 300 }] } };
+  const cook = { id: newId(CookId), recipe_id: request.recipe_id, made_g: 300, eaten_g: 300, target_g: 300, used: usedOf(plan), leftovers: null, meal: { entry_id: request.id, eaten: [{ person_id: DEV_PERSON, grams: 300 }] } };
   await ok(host, "POST", "/recipes/cooks", cook);
   const left = Packages.parse(await ok(host, "GET", "/stock/packages")).reduce((sum, row) => sum + row.remaining, 0);
   expect(left).toBe(700);
@@ -587,8 +588,7 @@ async function bars(host: Host) {
     made_g: 100,
     eaten_g: 100,
     save_finished_weight: false,
-    deductions: plan.stock.packages.map((entry) => ({ package_id: entry.package.id, amount: entry.amount, expected_updated_at: entry.package.updated_at })),
-    shortfalls: plan.stock.shortfalls,
+    used: usedOf(plan),
     leftovers: null,
   };
   return { held, recipe, request };
@@ -678,9 +678,8 @@ async function logged(host: Host) {
   const { slots } = z.object({ slots: z.array(z.object({ id: z.string() })) }).parse(await ok(host, "GET", "/planner/slots"));
   const { today } = Week.parse(await ok(host, "GET", "/planner/week"));
   const entry = newId(PlanEntryId);
-  const { deductions: _, shortfalls: __, ...confirmed } = made.request;
   const meal = { entry_id: entry, eaten: [{ person_id: DEV_PERSON, grams: 200 }], add: { date: today, slot_id: slots[2]?.id } };
-  const request = { ...confirmed, used: [{ for_food: made.beans, food_id: made.beans, amount: 300 }], meal };
+  const request = { ...made.request, used: [{ for_food: made.beans, food_id: made.beans, amount: 300 }], meal };
   return { ...made, request, today, entry, slots };
 }
 

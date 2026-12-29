@@ -106,7 +106,7 @@ test("an unconverted recipe isn't cooked or scaled", async () => {
   const waiting = view.ingredients.filter((row) => row.amount === null).map((row) => row.id);
   const refused = { code: "not_converted", recipe_id: id, ingredient_ids: waiting } as const;
   expect(await refusal(() => fixture.recipes.planCook(fixture.home, { id }))).toEqual(refused);
-  expect(await refusal(() => fixture.recipes.checkCook(fixture.home, { id: newId(CookId), recipe_id: id, made_g: 100, leftovers: null }))).toEqual(refused);
+  expect(await refusal(() => fixture.recipes.checkCook(fixture.home, { id: newId(CookId), recipe_id: id, made_g: 100, used: [], leftovers: null }))).toEqual(refused);
   expect(await fixture.recipes.checkStock(fixture.home, { id })).toBeNull();
   expect(await refusal(() => fixture.recipes.scaleRecipe(fixture.home, { id, target_g: 500 }))).toEqual({ code: "no_finished_weight", recipe_id: id });
 

@@ -1469,7 +1469,10 @@
                           "entry_not_found",
                           "entry_done",
                           "wrong_meal",
-                          "person_not_found"
+                          "person_not_found",
+                          "slot_not_found",
+                          "day_past",
+                          "entry_exists"
                         ],
                         "type": "string"
                       }

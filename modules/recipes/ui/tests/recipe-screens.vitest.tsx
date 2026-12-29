@@ -10,8 +10,11 @@ import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
+import { LocalDate } from "@gramstock/shared/dates";
+import { MealSlotId, PersonId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
 import { RecipesApiProvider, type RecipesApi } from "../src/api.tsx";
-import { CookConfirmation } from "../src/cook-confirmation.tsx";
+import { LogMeal } from "../src/log-meal.tsx";
+import type { LogMealPlan, LogMealProps } from "../src/log-parts.tsx";
 import { CookMode } from "../src/cook-mode.tsx";
 import { RecipeEditor } from "../src/recipe-editor.tsx";
 import { RecipeList } from "../src/recipe-list.tsx";
@@ -90,6 +93,11 @@ const PLAN = {
     shortfalls: [{ food_id: BEANS, amount: 100 }],
     leftovers: { not_stocked: false, date_type: "best_before", sealed_days: 3, frozen_days: 90, usually_frozen: false, today: "2026-03-01", date_order: "dmy" },
   },
+  rows: [
+    { food_id: ONIONS, amount: 200, optional_amount: 0, fill: { food_id: ONIONS, amount: 200 }, choices: [{ food_id: ONIONS, amount: 200 }] },
+    { food_id: SAUCE_DISH, amount: 300, optional_amount: 0, fill: null, choices: [{ food_id: SAUCE_DISH, amount: 300 }, { food_id: BEANS, amount: 300 }] },
+  ],
+  held: [{ food_id: ONIONS, amount: 300, packages: 1 }],
 };
 
 /** The same, with only an overdue bag of onions; once that is declined the onions are short. */
@@ -531,45 +539,107 @@ test("deleting asks once and names the recipes that use this one", async () => {
   expect(host.writes().map((call) => call.path)).toEqual(["archiveRecipe"]);
 });
 
-test("F8: the confirmation shows what each package keeps, and saves what was changed with the leftovers", async () => {
+const PERSON = uuid(60);
+const DINNER = uuid(61);
+const MEAL = uuid(62);
+/** The plan as the shell hands it over, parsed as it would be. */
+const planOf = (meals: readonly { done: boolean }[]) =>
+  ({
+    today: LocalDate.parse("2026-03-01"),
+    slots: [{ id: MealSlotId.parse(DINNER), name: "Dinner" }],
+    meals: meals.map(({ done }) => ({ entry_id: PlanEntryId.parse(MEAL), recipe_id: RecipeId.parse(CHILI), slot_id: MealSlotId.parse(DINNER), date: LocalDate.parse("2026-03-01"), done, portions: [] })),
+    people: [{ person_id: PersonId.parse(PERSON), name: "Alex", colour: "blue" }],
+  }) satisfies LogMealPlan;
+
+const logMeal = (props: Partial<LogMealProps> = {}) => <LogMeal locale="en" recipeId={CHILI} make={null} entryId={null} plan={null} onSaved={() => undefined} {...props} />;
+const sentCook = (host: ReturnType<typeof fakeHost>) => host.calls.find((call) => call.path === "cookRecipe")?.input;
+const save = () => screen.getByRole("button", { name: "Save meal" });
+
+test("F8: without a plan, a row asks which product, and what was used is saved with the leftovers", async () => {
   const user = userEvent.setup();
   const host = fakeHost();
   const saved = vi.fn();
-  show(host.api, <CookConfirmation locale="en" recipeId={CHILI} make={null} onSaved={saved} />);
-  expect(await screen.findByRole("heading", { name: "Test Chili is cooked" })).toBeTruthy();
-  expect(await screen.findByText("Loose, best before Jun 1, 2026")).toBeTruthy();
-  expect(screen.getByText("100 g left")).toBeTruthy();
-  expect(screen.getByText("To make Test Sauce, loose, none in stock")).toBeTruthy();
+  show(host.api, logMeal({ onSaved: saved }));
+  expect(await screen.findByRole("heading", { name: "Log a meal" })).toBeTruthy();
+  expect(await screen.findByText("300 g in stock, loose. 100 g left after")).toBeTruthy();
+  expect(save()).toHaveProperty("disabled", true);
+  expect(screen.getByText("Can’t save yet: choose which test sauce you used.")).toBeTruthy();
+  await user.click(within(screen.getByRole("group", { name: "Test Sauce" })).getByRole("button", { name: "Left it out" }));
 
-  const take = screen.getByRole("textbox", { name: "Take out of Test Onions" });
-  await user.clear(take);
-  await user.type(take, "301");
-  expect(screen.getByText("Type from 0 to 300 g.")).toBeTruthy();
-  await user.clear(take);
-  await user.type(take, "300");
-  expect(screen.getByText("Used up")).toBeTruthy();
+  const amount = screen.getByRole("textbox", { name: "How much Test Onions was used" });
+  await user.clear(amount);
+  await user.type(amount, "400");
+  expect(screen.getByText("100 g more than in stock. Stock goes to 0.")).toBeTruthy();
+  await user.clear(amount);
+  await user.type(amount, "300");
+  expect(screen.getByText("300 g in stock, loose. Used up")).toBeTruthy();
 
-  await user.click(screen.getByRole("button", { name: "Save as cooked" }));
-  expect(host.calls.some((call) => call.path === "cookRecipe")).toBe(false);
   await user.type(screen.getByRole("textbox", { name: /Eaten now/u }), "200");
   expect(screen.getByText("300 g, as one package of Test Chili (leftovers).")).toBeTruthy();
   expect(screen.getByRole("textbox", { name: /Best before date/u })).toHaveProperty("value", "04-03-26");
   await user.click(screen.getByRole("checkbox", { name: "Put it in the freezer" }));
   expect(screen.getByRole("textbox", { name: /Best before date/u })).toHaveProperty("value", "30-05-26");
   await user.click(screen.getByRole("checkbox", { name: "Save as the recipe's finished weight" }));
-  await user.click(screen.getByRole("button", { name: "Save as cooked" }));
+  await waitFor(() => { expect(save()).toHaveProperty("disabled", false); });
+  await user.click(save());
 
-  await waitFor(() => { expect(saved).toHaveBeenCalledWith(CHILI); });
-  const sent = host.calls.find((call) => call.path === "cookRecipe")?.input;
-  expect(sent).toMatchObject({
+  await waitFor(() => { expect(saved).toHaveBeenCalledWith(CHILI, null); });
+  expect(sentCook(host)).toMatchObject({
     recipe_id: CHILI,
     made_g: 500,
     eaten_g: 200,
     save_finished_weight: true,
-    deductions: [{ package_id: PACKAGE.id, amount: 300, expected_updated_at: VERSION }],
-    shortfalls: PLAN.stock.shortfalls,
+    used: [{ for_food: ONIONS, food_id: ONIONS, amount: 300 }],
+    target_g: null,
+    without: [],
+    meal: null,
     leftovers: { frozen: true, date: "2026-05-30", date_is_default: true },
   });
+});
+
+test("F15: a meal planned today is marked, with the rest given to whoever is left", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost();
+  const saved = vi.fn();
+  show(host.api, logMeal({ plan: planOf([{ done: false }]), onSaved: saved }));
+  expect(await screen.findByText("Planned for today: Dinner. Saving marks it as cooked.")).toBeTruthy();
+  await user.click(within(await screen.findByRole("group", { name: "Test Sauce" })).getByRole("button", { name: /Test Beans/u }));
+  await user.click(screen.getByRole("button", { name: "Alex ate the rest, 500 g" }));
+  await waitFor(() => { expect(save()).toHaveProperty("disabled", false); });
+  await user.click(save());
+
+  await waitFor(() => { expect(saved).toHaveBeenCalledWith(CHILI, "2026-03-01"); });
+  expect(sentCook(host)).toMatchObject({
+    eaten_g: 500,
+    used: [{ for_food: ONIONS, food_id: ONIONS, amount: 200 }, { for_food: SAUCE_DISH, food_id: BEANS, amount: 300 }],
+    meal: { entry_id: MEAL, eaten: [{ person_id: PERSON, grams: 500 }] },
+    leftovers: null,
+  });
+});
+
+test("F15: a meal not planned is added to today once a meal is chosen", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost();
+  show(host.api, logMeal({ plan: planOf([]) }));
+  await user.click(within(await screen.findByRole("group", { name: "Test Sauce" })).getByRole("button", { name: "Left it out" }));
+  await user.type(screen.getByRole("textbox", { name: "How much Alex ate" }), "200");
+  expect(screen.getByText("Can’t save yet: choose a meal.")).toBeTruthy();
+  await user.selectOptions(screen.getByRole("combobox", { name: /^Meal/u }), "Dinner");
+  await waitFor(() => { expect(save()).toHaveProperty("disabled", false); });
+  await user.click(save());
+
+  await waitFor(() => { expect(sentCook(host)).toBeDefined(); });
+  expect(sentCook(host)?.["meal"]).toMatchObject({ eaten: [{ person_id: PERSON, grams: 200 }], add: { date: "2026-03-01", slot_id: DINNER } });
+});
+
+test("F15: with no recipe in the address, choosing one fills in its foods", async () => {
+  const user = userEvent.setup();
+  show(fakeHost().api, logMeal({ recipeId: null }));
+  await user.type(await screen.findByRole("combobox", { name: "What was it?" }), "Chili");
+  await user.click(await screen.findByRole("option", { name: /Test Chili/u }));
+  expect(await screen.findByRole("group", { name: "Test Onions" })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Choose something else" }));
+  expect(screen.getByRole("combobox", { name: "What was it?" })).toBeTruthy();
 });
 
 test("E11: cook mode shows the steps once everything is gathered, keeps its ticks over a reload and writes nothing", async () => {
@@ -599,7 +669,7 @@ test("E11: cook mode shows the steps once everything is gathered, keeps its tick
   show(host.api, <CookMode locale="en" recipeId={CHILI} make="1000" />);
   expect(await screen.findByText("1 of 2 done")).toBeTruthy();
   expect(screen.getByRole("checkbox", { name: "Got everything" })).toHaveProperty("checked", true);
-  expect(screen.getByRole("link", { name: "Cooked" }).getAttribute("href")).toBe(`/recipes/${CHILI}/cooked?make=1000`);
+  expect(screen.getByRole("link", { name: "Cooked" }).getAttribute("href")).toBe(`/log?recipe=${CHILI}&make=1000`);
   expect(host.calls.filter((call) => !/^(get|list|scale|check|plan|personSettings)/u.test(call.path))).toEqual([]);
 });
 
@@ -636,17 +706,20 @@ test("D7a: cook mode asks about food past its date first, with nothing picked, a
   cleanup();
 
   const saved: string[] = [];
-  show(host.api, <CookConfirmation locale="en" recipeId={CHILI} make={null} onSaved={(id) => { saved.push(id); }} />);
-  await user.type(await screen.findByRole("textbox", { name: /Eaten now/u }), "500");
+  show(host.api, logMeal({ onSaved: (id) => { saved.push(id); } }));
+  await user.click(within(await screen.findByRole("group", { name: "Test Sauce" })).getByRole("button", { name: "Left it out" }));
+  await user.type(screen.getByRole("textbox", { name: /Eaten now/u }), "500");
   expect(screen.getByRole("region", { name: WARNING })).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "Save as cooked" }));
+  await waitFor(() => { expect(save()).toHaveProperty("disabled", false); });
+  await user.click(save());
   await waitFor(() => { expect(saved).toEqual([CHILI]); });
   expect(host.calls.find((call) => call.path === "cookRecipe")?.input["past_date_ok"]).toEqual([PACKAGE.id]);
   cleanup();
 
   // Nothing is remembered for the next cook.
-  show(host.api, <CookConfirmation locale="en" recipeId={CHILI} make={null} onSaved={() => undefined} />);
+  show(host.api, logMeal());
   expect(await screen.findByRole("group", { name: "Test Onions" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
 });
 
 test("D7a: saying no shows what is then missing before cooking, and cooking anyway takes nothing from the old package", async () => {
@@ -662,6 +735,6 @@ test("D7a: saying no shows what is then missing before cooking, and cooking anyw
   expect(await screen.findByRole("heading", { name: "Cooking Test Chili" })).toBeTruthy();
   expect(screen.queryByRole("region", { name: WARNING })).toBeNull();
   cleanup();
-  show(host.api, <CookConfirmation locale="en" recipeId={CHILI} make={null} onSaved={() => undefined} />);
-  expect(await screen.findByRole("heading", { name: "Test Chili is cooked" })).toBeTruthy();
+  show(host.api, logMeal());
+  expect(await screen.findByRole("heading", { name: "Log a meal" })).toBeTruthy();
 });

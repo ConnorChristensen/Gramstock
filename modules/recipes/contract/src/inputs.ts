@@ -385,18 +385,14 @@ export const CookRequest = z.object({
   eaten_g: z.number().default(0),
   /** E2: save `made_g` as the recipe's finished weight; only while that weight is estimated. */
   save_finished_weight: z.boolean().default(false),
-  /** What was used (F8): stock then picks the packages, and `deductions` and `shortfalls` are left empty. Null to say those instead. */
-  used: z.array(UsedLine).max(500).nullable().default(null),
+  /** What was used (F8), from which stock picks the packages. */
+  used: z.array(UsedLine).max(500),
   /** The batch the recipe's amounts were shown for, in grams, which `used` stands against; null for the recipe's own. */
   target_g: z.number().nullable().default(null),
-  /** D7a, with `used`: packages the person won't use. */
+  /** D7a: packages the person won't use. */
   without: z.array(PackageId).max(2_000).default([]),
-  /** One entry per package, as the person left the plan's; an amount of 0 takes nothing. */
-  deductions: z.array(z.object({ package_id: PackageId, amount: z.number(), expected_updated_at: Timestamp })).max(2_000).default([]),
   /** D7a: the packages past their date that the person said to use. */
   past_date_ok: z.array(PackageId).max(2_000).default([]),
-  /** The plan's. */
-  shortfalls: z.array(z.object({ food_id: FoodId, amount: z.number() })).max(2_000).default([]),
   /**
    * The meal this cooks, with who ate and how much; `eaten_g` is their sum. A planned one is marked cooked; with `add`
    * it isn't on the plan yet and is put there, under `entry_id`, by someone eating it. Null for a cook off the plan.
@@ -429,7 +425,11 @@ export type CookRequest = z.input<typeof CookRequest>;
 export type CookCommand = z.output<typeof CookRequest>;
 
 /** What stock is asked to take for a cook, and what it can't cover. */
-export const CookTakes = CookRequest.pick({ deductions: true, shortfalls: true });
+export const CookTakes = z.object({
+  /** One per package. */
+  deductions: z.array(z.object({ package_id: PackageId, amount: z.number(), expected_updated_at: Timestamp })),
+  shortfalls: z.array(z.object({ food_id: FoodId, amount: z.number() })),
+});
 export type CookTakes = z.output<typeof CookTakes>;
 
 export const CookIdInput = z.object({ cook_id: CookId });

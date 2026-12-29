@@ -267,7 +267,7 @@ function Cooking(props: CookingProps) {
       <div className="sticky bottom-14 z-10 flex flex-wrap items-center justify-between gap-3 border-t bg-background p-4 md:bottom-0 md:px-6">
         <p className="text-sm text-muted-foreground">{t("cooking_footer")}</p>
         <Button asChild className="ms-auto h-11 px-4">
-          <a href={`${back}/cooked${after === "" ? "" : `?${after}`}`}>
+          <a href={`/log?recipe=${props.id}${after === "" ? "" : `&${after}`}`}>
             <CookingPot className="size-4" aria-hidden="true" />
             {t("cooked")}
           </a>

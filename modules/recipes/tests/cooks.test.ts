@@ -18,7 +18,7 @@ function takes(plan: CookPlan): [FoodId, number][] {
 }
 
 function request(recipe_id: CookRequest["recipe_id"], made_g: number, rest: Partial<CookRequest> = {}): CookRequest {
-  return { id: newId(CookId), recipe_id, made_g, ...rest };
+  return { id: newId(CookId), recipe_id, made_g, used: [], ...rest };
 }
 
 /** A sauce of 200 g of tomatoes that weighs 200 g, and a dish of 100 g of it and 50 g of optional cheese. */
@@ -250,5 +250,4 @@ test("F8: a cook that says what was used has stock pick the packages, and too mu
     { food_id: beef, amount: 100 },
     { food_id: flour, amount: 10 },
   ]);
-  expect(await refusal(() => fixture.recipes.checkCook(fixture.home, request(made.recipe.id, 500, { used, leftovers, shortfalls: [{ food_id: beef, amount: 1 }] })))).toEqual({ code: "invalid_input", field: "deductions", reason: "used_is_given" });
 });

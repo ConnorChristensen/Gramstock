@@ -234,7 +234,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
           {view.loop !== null ? null : (
             <>
               <Button asChild variant="outline" className="h-11 px-4">
-                <a href={`/recipes/${view.recipe.id}/cooked${batch}`}>
+                <a href={`/log?recipe=${view.recipe.id}${batch === "" ? "" : `&${batch.slice(1)}`}`}>
                   <CookingPot className="size-4" aria-hidden="true" />
                   {t("cooked")}
                 </a>

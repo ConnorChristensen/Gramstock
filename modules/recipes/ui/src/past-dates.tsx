@@ -17,7 +17,7 @@ import type { Locale, RecipesMessages } from "./messages.ts";
 
 const PAGE = "mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-6";
 
-const pastOf = (plan: CookPlanWire | undefined): PlannedPackageWire[] => (plan?.stock?.packages ?? []).filter((entry) => entry.past !== null);
+export const pastOf = (plan: CookPlanWire | undefined): PlannedPackageWire[] => (plan?.stock?.packages ?? []).filter((entry) => entry.past !== null);
 
 /** The packages past their date that the recipe relies on: an optional ingredient stops nothing (E8a). */
 export const reliedOn = (plan: CookPlanWire | undefined): PlannedPackageWire[] => pastOf(plan).filter((entry) => !entry.optional);
@@ -104,6 +104,7 @@ export function useAnsweredPlan(recipeId: RecipeId, make: number | null, enabled
     /** The old packages the plan takes from, all of them agreed to once the state is "ready". */
     past: pastOf(plan.data),
     use: answers.use,
+    leave: answers.leave,
     pending,
     short,
     settling,

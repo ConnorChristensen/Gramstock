@@ -57,7 +57,7 @@ function Cook(props: ActionProps & { recipe: string }) {
         </a>
       </Button>
       <Button asChild variant="outline" className="h-11 px-4">
-        <a href={`/recipes/${props.recipe}/cooked${query}`}>
+        <a href={`/log?recipe=${props.recipe}&${query.slice(1)}`}>
           <Check className="size-4" aria-hidden="true" />
           {t("cooked")}
         </a>

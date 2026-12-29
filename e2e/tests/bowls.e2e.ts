@@ -72,11 +72,11 @@ test("plans a bowl for two from a template, swaps the protein, cooks it and find
     await card.click();
     await panel.getByRole("link", { name: plan("start_cooking") }).click();
     await page.getByRole("link", { name: cook("cooked"), exact: true }).click();
-    await expect(page.getByRole("textbox", { name: cook("cooked_who_label", { name: eater }) })).toHaveValue("190");
+    await expect(page.getByRole("textbox", { name: cook("log_who_label", { name: eater }) })).toHaveValue("190");
     // 120 g is left over.
     await page.getByRole("textbox", { name: new RegExp(`^${cook("cooked_made_label")}`, "u") }).fill("500");
     await page.getByRole("checkbox", { name: cook("cooked_freezer") }).check();
-    await page.getByRole("button", { name: cook("cooked_save") }).click();
+    await page.getByRole("button", { name: cook("log_save") }).click();
     await expect(page).toHaveURL(/\/plan\?date=/u);
     await expect(card.getByText(plan("done"))).toHaveCount(1);
     expect(await packagesOf(products.rice)).toEqual([{ remaining: 820, frozen: false }]);

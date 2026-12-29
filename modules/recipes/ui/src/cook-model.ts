@@ -1,6 +1,6 @@
-// What the cook confirmation works out from what is typed, as pure functions. Amounts are summed in whole
+// What "Log a meal" works out about amounts and the leftovers, as pure functions. Amounts are summed in whole
 // thousandths of a g or ml, so that 1000.3 less 0.1 is exactly 1000.2.
-import type { CookPlanWire, PlannedPackageWire } from "@gramstock/recipes-contract/wire";
+import type { CookPlanWire } from "@gramstock/recipes-contract/wire";
 import { addDays, type LocalDate } from "@gramstock/shared/dates";
 import type { DateOrder } from "@gramstock/shared/printed-date";
 
@@ -14,20 +14,6 @@ export function amountFromZero(text: string): number | null {
 
 export const thousandths = (amount: number): number => Math.round(amount * 1000);
 export const difference = (from: number, take: number): number => (thousandths(from) - thousandths(take)) / 1000;
-
-export type Afterwards = { readonly kind: "no_change" | "used_up" } | { readonly kind: "left" | "opened_left"; readonly amount: number };
-
-/** What taking `take` leaves of a package: a sealed one left with some is opened (D5). */
-export function afterwards(entry: PlannedPackageWire, take: number, loose: boolean): Afterwards {
-  if (take === 0) {
-    return { kind: "no_change" };
-  }
-  const left = difference(entry.package.remaining, take);
-  if (left <= 0) {
-    return { kind: "used_up" };
-  }
-  return { kind: entry.package.opened_at === null && !loose ? "opened_left" : "left", amount: left };
-}
 
 /** The leftovers' default date (C1, C2): today plus the dish's shelf life for where they go, or none without one. */
 export function defaultDate(leftovers: Leftovers, frozen: boolean): { readonly date: LocalDate; readonly days: number } | null {

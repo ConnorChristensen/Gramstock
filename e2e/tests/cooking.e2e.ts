@@ -9,6 +9,12 @@ function languageOf(locale: string | undefined): Language {
   return locale === "nl" || locale === "en-XA" || locale === "en-XB" ? locale : "en";
 }
 
+/** Says the first person ate it all or some, which puts it on today's plan in the first meal (F15). */
+async function ate(page: Page, t: ReturnType<typeof recipesMessages>, grams: string): Promise<void> {
+  await page.getByRole("group", { name: t("cooked_who") }).getByRole("textbox").first().fill(grams);
+  await page.getByRole("combobox", { name: t("log_meal"), exact: true }).selectOption({ index: 1 });
+}
+
 /** Nothing on the page is wider than the screen. */
 async function fits(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -25,15 +31,18 @@ test("cooks a recipe: stock gives the ingredients and takes the leftovers, and u
 
   await page.goto(`/recipes/${recipe}`);
   await page.getByRole("link", { name: t("cooked"), exact: true }).click();
-  await expect(page.getByRole("heading", { name: t("cooked_title", { name }) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("log_title") })).toBeVisible();
   await fits(page);
   // The recipe takes 200 g of the 1000 g package, and weighs 200 g until someone weighs it.
   await expect(page.getByRole("textbox", { name: new RegExp(rice, "u") })).toHaveValue("200");
-  await page.getByRole("textbox", { name: t("cooked_eaten_label") }).fill("50");
+  await ate(page, t, "50");
   await page.getByRole("checkbox", { name: t("cooked_freezer") }).check();
-  await page.getByRole("button", { name: t("cooked_save") }).click();
+  await page.getByRole("button", { name: t("log_save") }).click();
 
-  await expect(page).toHaveURL(new RegExp(`/recipes/${recipe}$`, "u"));
+  // Saved, it is on today's plan.
+  await expect(page).toHaveURL(/\/plan\?date=/u);
+  await expect(page.locator("[data-slot=meal]").filter({ hasText: name, visible: true })).toBeVisible();
+  await page.goto(`/recipes/${recipe}`);
   await expect(page.getByText(t("last_cooked_today"))).toBeVisible();
   await fits(page);
   expect(await packagesOf(product)).toEqual([{ remaining: 800, frozen: false }]);
@@ -70,12 +79,13 @@ test("E11: cooks in cook mode, keeps the ticks over a reload and changes stock o
   expect(await packagesOf(product)).toEqual([{ remaining: 1000, frozen: false }]);
 
   await page.getByRole("link", { name: t("cooked"), exact: true }).click();
-  await page.getByRole("textbox", { name: t("cooked_eaten_label") }).fill("200");
-  await page.getByRole("button", { name: t("cooked_save") }).click();
-  await expect(page.getByText(t("last_cooked_today"))).toBeVisible();
+  await ate(page, t, "200");
+  await page.getByRole("button", { name: t("log_save") }).click();
+  await expect(page).toHaveURL(/\/plan\?date=/u);
   expect(await packagesOf(product)).toEqual([{ remaining: 800, frozen: false }]);
 
   // The next time starts with nothing ticked.
+  await page.goto(`/recipes/${recipe}`);
   await page.getByRole("link", { name: t("start_cooking") }).click();
   await expect(page.getByText(t("cooking_steps_next"))).toBeVisible();
 });
@@ -109,9 +119,9 @@ test("D7a, E8a: a recipe that relies on food past its date warns, and asks befor
   await fits(page);
 
   await page.getByRole("link", { name: t("cooked"), exact: true }).click();
-  await page.getByRole("textbox", { name: t("cooked_eaten_label") }).fill("200");
-  await page.getByRole("button", { name: t("cooked_save") }).click();
-  await expect(page.getByText(t("last_cooked_today"))).toBeVisible();
+  await ate(page, t, "200");
+  await page.getByRole("button", { name: t("log_save") }).click();
+  await expect(page).toHaveURL(/\/plan\?date=/u);
   expect(await packagesOf(product)).toEqual([{ remaining: 800, frozen: false }]);
 
   // Once there is enough in date, nothing is said of the old package.

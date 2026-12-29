@@ -363,7 +363,7 @@ test("converts a planned recipe from its meal's Cook button, goes back to the me
   await expect(panel.getByRole("link", { name: plan("start_cooking") })).toBeVisible();
   await fits(page);
   await panel.getByRole("link", { name: plan("cooked"), exact: true }).click();
-  await page.getByRole("button", { name: t("cooked_save") }).click();
+  await page.getByRole("button", { name: t("log_save") }).click();
   await expect(page).toHaveURL(/\/plan\?date=[0-9-]+$/u);
   await expect(meal).not.toContainText(plan("unconverted_short"));
   await meal.click();

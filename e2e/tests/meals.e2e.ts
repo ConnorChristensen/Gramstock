@@ -35,11 +35,11 @@ test("cooks a planned meal, eats its leftovers, and undoes both", async ({ page,
   await card("kind_cook").click();
   await panel.getByRole("link", { name: plan("start_cooking") }).click();
   await page.getByRole("link", { name: cook("cooked"), exact: true }).click();
-  await expect(page.getByRole("heading", { name: cook("cooked_title", { name }) })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: cook("cooked_who_label", { name: eater }) })).toHaveValue("50");
+  await expect(page.getByRole("heading", { name: cook("log_title") })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: cook("log_who_label", { name: eater }) })).toHaveValue("50");
   await fits(page);
   await page.getByRole("checkbox", { name: cook("cooked_freezer") }).check();
-  await page.getByRole("button", { name: cook("cooked_save") }).click();
+  await page.getByRole("button", { name: cook("log_save") }).click();
 
   await expect(page).toHaveURL(/\/plan\?date=/u);
   await doneCard("kind_cook", true);

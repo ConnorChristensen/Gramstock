@@ -682,18 +682,14 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           fail({ code: "finished_weight_known", recipe_id: input.recipe_id });
         }
       }
-      const said = { deductions: input.deductions, shortfalls: input.shortfalls };
-      if (input.used !== null && said.deductions.length + said.shortfalls.length > 0) {
-        fail({ code: "invalid_input", field: "deductions", reason: "used_is_given" });
-      }
       // Read even without stock, so that a line that can't be read is refused either way.
-      const batch = batchOf(view, input.used === null ? null : input.target_g);
-      const lines = input.used === null ? null : usedLines(input.used, rowsOf(batch.ingredients));
+      const batch = batchOf(view, input.target_g);
+      const lines = usedLines(input.used, rowsOf(batch.ingredients));
       if (stock === undefined) {
-        if (input.leftovers !== null || said.deductions.length > 0 || said.shortfalls.length > 0) {
-          fail({ code: "invalid_input", field: "deductions", reason: "no_stock" });
+        if (input.leftovers !== null) {
+          fail({ code: "invalid_input", field: "leftovers", reason: "no_stock" });
         }
-        return said;
+        return { deductions: [], shortfalls: [] };
       }
       const leftovers = await leftoverPlan(context, stock, view.recipe, now());
       const kept = left > 0 && !leftovers.not_stocked;
@@ -701,9 +697,6 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         fail({ code: "leftovers_mismatch" });
       }
       const takes = async (): Promise<CookTakes> => {
-        if (lines === null) {
-          return said;
-        }
         const planned = await stockPlanFor(context, stock, view.recipe, batch.ingredients, lines, input.without);
         return {
           deductions: planned.packages.map((entry) => ({ package_id: entry.package.id, amount: toNumber(entry.amount), expected_updated_at: entry.package.updated_at })),
