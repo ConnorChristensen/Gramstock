@@ -17,6 +17,7 @@ Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-hou
 - **Targets** (I1): each person's own kcal, protein, carbs and fat to aim for, from the household's today on, and how close counts for their marks (10 % and 20 % until changed). Someone with nutrition off sets none, and theirs aren't shown.
 - **Limits and minima** (I1, I2): salt, saturated fat, total fat, fibre, fruit and vegetables and sugars. Turning nutrition on fills in [WHO's](src/data/guideline-who-2026-01.json) (none for sugars); a person's changes apply from that day.
 - **Food groups** (I3): whether a product or category is fruit or vegetables: the household's answer, else its categories', else the [match rules](src/data/food-group-matches.json) on its Open Food Facts categories, unconfirmed. Categories that disagree give no answer.
+- **Flags** (F7): grams of fruit and vegetables are followed through categories and recipes, and kept with a cooked batch. A week's average per day, over the days with a meal and none skipped, is met, not met, could go either way or not checked against each limit and minimum, with the guessed tags the fruit and vegetables rest on.
 - **Totals** (F6, F6a, F11): given each person's meals and grams, every nutrient's exact value per day, a mark against each target by the person's own percentages, and the week over its complete days, with what makes it a range and what it rests on. A cooked batch is valued as it was cooked.
 - **Automatic portions** (F3): for one person and day, the grams of the meals that aren't fixed, chosen together toward their targets and rounded to 10 g; or why the day can't be balanced, naming the meals and foods that lack a value. With meal shares (F3a) each meal keeps close to its share of the day.
 - **Skipped meals** (F2a): a day is given how much of it isn't logged, which lowers every target for portions, marks and the week.
@@ -30,4 +31,4 @@ Nutrition facts and who tracks them ([A4](../../docs/features/a-accounts-and-hou
 - **Events:** `nutrition.food_values.changed` (the food), `nutrition.cook_values.changed` (the cook) and `nutrition.settings.changed` (the person), kept 30 days.
 
 ## Not built yet
-The USDA import and category estimates, saved values for past days, deleting a cooked batch's values once its leftovers are gone, and food groups.
+The USDA import and category estimates, saved values for past days, deleting a cooked batch's values once its leftovers are gone, and name words in the food group rules.

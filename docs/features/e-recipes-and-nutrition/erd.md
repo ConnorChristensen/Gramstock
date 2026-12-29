@@ -192,8 +192,10 @@ What a batch's values rest on. It names foods by ID, not by name as [a saved day
 | assumed_density | json | F11: ingredients counted with an assumed density (B8a) |
 | excluded_to_taste | json | F11: ingredients without an amount (E1c), left out of the values |
 | missing | json | E6: per nutrient, the foods with no value for it; empty when all is known |
+| group_missing | json | I3: the foods that leave the fruit and vegetables unknown or known in part |
+| guessed | json | I3: the foods counted as fruit or vegetables on an unconfirmed guess |
 
-The batch's food-group grams per 100 g are in `nutrition_cook_group` (`cook_id`, `food_group_id`, `min`, `avg`, `max`; a category holding foods in and out of the group gives a range), empty until food groups are built.
+The batch's food-group grams per 100 g are in `nutrition_cook_group` (`cook_id`, `food_group_id`, `min`, `avg`, `max`, `partial`; a category holding foods in and out of the group gives a range). A batch with neither a row nor `group_missing` was cooked before they were kept, and counts them as its recipe has them now.
 
 **Deleted when no longer needed,** so these rows don't pile up: at the day-end workflow, nutrition deletes a cook's rows once (1) stock has no live package from that cook (all eaten or binned) and (2) every plan day that ate from it has been saved (F10 copies the values into the day's snapshot). No new foods are created per cook: every batch of a recipe is the same output product; only these values are per cook.
 

@@ -7,11 +7,11 @@ import type { RecipeView } from "@gramstock/recipes-contract/inputs";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import type { RecipeId } from "@gramstock/shared/ids";
 import { eachNutrient, rounded, roundedAll, roundedNumber } from "./calc/figures.ts";
-import { EXACT, recipeFigures } from "./calc/recipe.ts";
+import { EXACT, nothingKnown, recipeFigures } from "./calc/recipe.ts";
 import { viaRecipes } from "./recipes-access.ts";
 import { requireTracking } from "./settings.ts";
 import { fail, parseInput, requirePermission } from "./support.ts";
-import { linesOf, openTree, unknownValues } from "./tree.ts";
+import { linesOf, openTree } from "./tree.ts";
 import type { TreeDependencies } from "./tree.ts";
 
 function problemOf(view: RecipeView): RecipeProblem | null {
@@ -39,7 +39,7 @@ export function recipeNutritionOperations(deps: TreeDependencies): Pick<Nutritio
       const problem = problemOf(view);
       const finished = view.finished.weight_g;
       if (problem !== null || finished === null) {
-        return { recipe_id, values: unknownValues(view.recipe.output_food_id), accuracy: EXACT, problem, ranges: [] };
+        return { recipe_id, values: nothingKnown(view.recipe.output_food_id).values, accuracy: EXACT, problem, ranges: [] };
       }
       // A deleted recipe still says what it held.
       const lines = linesOf({ ...view, recipe: { ...view.recipe, archived_at: null } });

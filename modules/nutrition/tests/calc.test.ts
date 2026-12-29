@@ -75,7 +75,7 @@ test("a product measured the other way counts through its density, and without o
 
 const figured = (id: FoodId, values: Partial<Record<NutrientCode, NutrientValue>>, options: { generic?: boolean } = {}): Figures => {
   const all: NutrientValues = eachNutrient<NutrientValue>((code) => values[code] ?? { status: "unknown", missing: [id] });
-  return { values: all, accuracy: EXACT, spreads: options.generic === true ? new Map([[id, spreadOf(all)]]) : new Map() };
+  return { values: all, accuracy: EXACT, spreads: options.generic === true ? new Map([[id, spreadOf(all)]]) : new Map(), group: known(0), guessed: [] };
 };
 
 test("a recipe is per 100 g of its finished weight, and a category's width is carried up through sub-recipes (E1a, E4, E5)", () => {

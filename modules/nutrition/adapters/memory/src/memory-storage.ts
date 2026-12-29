@@ -3,7 +3,7 @@
 import { StorageConflict, StorageNotFound } from "@gramstock/nutrition-contract/storage";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
 import { CookRecord } from "@gramstock/nutrition-contract/records";
-import type { CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
+import type { CookGroupRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import { timestampToMillis } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 
@@ -13,6 +13,7 @@ interface Tables {
   values: Map<string, FoodValueRecord>;
   cooks: Map<string, CookRecord>;
   cookValues: Map<string, CookValueRecord>;
+  cookGroups: Map<string, CookGroupRecord>;
   people: Map<string, PersonSettingsRecord>;
   targets: Map<string, TargetRecord>;
   groupTags: Map<string, GroupTagRecord>;
@@ -91,11 +92,27 @@ function transactionOver(tables: Tables): NutritionTransaction {
           tables.cookValues.set(key, { ...row });
         }
       }),
+    listCookGroups: (cook) => Promise.resolve(sorted(tables.cookGroups).filter((row) => row.cook_id === cook)),
+    insertCookGroups: (rows) =>
+      done(() => {
+        for (const row of rows) {
+          const key = `${row.cook_id} ${row.food_group_id}`;
+          if (tables.cookGroups.has(key)) {
+            throw new StorageConflict("nutrition_cook_group");
+          }
+          tables.cookGroups.set(key, { ...row });
+        }
+      }),
     deleteCook: (id) =>
       Promise.resolve().then(() => {
         for (const [key, row] of tables.cookValues) {
           if (row.cook_id === id) {
             tables.cookValues.delete(key);
+          }
+        }
+        for (const [key, row] of tables.cookGroups) {
+          if (row.cook_id === id) {
+            tables.cookGroups.delete(key);
           }
         }
         return tables.cooks.delete(id);
@@ -143,14 +160,14 @@ function transactionOver(tables: Tables): NutritionTransaction {
 
 /** A new, empty in-memory storage. */
 export function createMemoryStorage(): NutritionStorage {
-  let tables: Tables = { foods: new Map(), values: new Map(), cooks: new Map(), cookValues: new Map(), people: new Map(), targets: new Map(), groupTags: new Map(), events: new Map() };
+  let tables: Tables = { foods: new Map(), values: new Map(), cooks: new Map(), cookValues: new Map(), cookGroups: new Map(), people: new Map(), targets: new Map(), groupTags: new Map(), events: new Map() };
   // Transactions queue up, so two calls never interleave their reads and writes.
   let queue: Promise<unknown> = Promise.resolve();
 
   return {
     transaction<Result>(work: (tx: NutritionTransaction) => Promise<Result>): Promise<Result> {
       const run = async (): Promise<Result> => {
-        const working: Tables = { foods: copied(tables.foods), values: copied(tables.values), cooks: copied(tables.cooks), cookValues: copied(tables.cookValues), people: copied(tables.people), targets: copied(tables.targets), groupTags: copied(tables.groupTags), events: copied(tables.events) };
+        const working: Tables = { foods: copied(tables.foods), values: copied(tables.values), cooks: copied(tables.cooks), cookValues: copied(tables.cookValues), cookGroups: copied(tables.cookGroups), people: copied(tables.people), targets: copied(tables.targets), groupTags: copied(tables.groupTags), events: copied(tables.events) };
         const result = await work(transactionOver(working));
         tables = working; // only reached if `work` didn't throw
         return result;

@@ -37,6 +37,8 @@ export const nutritionCook = sqliteTable("nutrition_cook", {
   assumed_density: text("assumed_density").notNull(),
   excluded_to_taste: text("excluded_to_taste").notNull(),
   missing: text("missing").notNull(),
+  group_missing: text("group_missing").notNull().default("[]"),
+  guessed: text("guessed").notNull().default("[]"),
   created_at: text("created_at").notNull(),
   updated_at: text("updated_at").notNull(),
 });
@@ -59,7 +61,7 @@ export const nutritionCookValue = sqliteTable(
   (table) => [primaryKey({ columns: [table.cook_id, table.nutrient_code] })],
 );
 
-/** A batch's grams of each food group per 100 g. Empty until food groups are built. */
+/** A batch's grams of each food group per 100 g, in whole thousandths. */
 export const nutritionCookGroup = sqliteTable(
   "nutrition_cook_group",
   {
@@ -70,6 +72,7 @@ export const nutritionCookGroup = sqliteTable(
     min: integer("min", { mode: "number" }).notNull(),
     avg: integer("avg", { mode: "number" }).notNull(),
     max: integer("max", { mode: "number" }).notNull(),
+    partial: integer("partial", { mode: "boolean" }).notNull().default(false),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },

@@ -8,7 +8,7 @@ import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 import type { CookId, EventId, FoodId, PersonId } from "@gramstock/shared/ids";
 import type { FoodGroupCode } from "./limits.ts";
-import type { CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
+import type { CookGroupRecord, CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
 
 /** An insert would duplicate a key. */
 export class StorageConflict extends Error {
@@ -46,6 +46,10 @@ export interface NutritionTransaction {
   listCookValues(cook: CookId): Promise<CookValueRecord[]>;
   /** Adds values to a cook that has its row and none yet. */
   insertCookValues(rows: readonly CookValueRecord[]): Promise<void>;
+  /** The food groups of a cook that has its row. */
+  listCookGroups(cook: CookId): Promise<CookGroupRecord[]>;
+  /** Adds food groups to a cook that has its row and none yet. */
+  insertCookGroups(rows: readonly CookGroupRecord[]): Promise<void>;
   /** Deletes the cook's row with its values and food groups, and says whether there was one. */
   deleteCook(id: CookId): Promise<boolean>;
 

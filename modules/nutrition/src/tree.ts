@@ -3,7 +3,7 @@
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import type { CatalogForNutrition, RecipesForNutrition, StockForNutrition } from "@gramstock/nutrition-contract/ports";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
-import type { NutrientValues, ValueRange } from "@gramstock/nutrition-contract/values";
+import type { NutrientValue, ValueRange } from "@gramstock/nutrition-contract/values";
 import type { RecipeView } from "@gramstock/recipes-contract/inputs";
 import { rateOf } from "@gramstock/shared/amounts/density";
 import { toNumber } from "@gramstock/shared/amounts/shared";
@@ -12,10 +12,12 @@ import type { FoodId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { amountInMeasure } from "./amounts.ts";
-import { categoryFigures } from "./calc/category.ts";
+import { categoryFigures, categoryShare } from "./calc/category.ts";
 import type { CategoryFigures, CategoryProduct } from "./calc/category.ts";
 import { eachNutrient } from "./calc/figures.ts";
-import { EXACT, mergeAccuracy, recipeFigures, spreadOf } from "./calc/recipe.ts";
+import type { Membership } from "./calc/groups.ts";
+import { openGroups } from "./group-reader.ts";
+import { EXACT, mergeAccuracy, nothingKnown, recipeFigures, spreadOf } from "./calc/recipe.ts";
 import type { Figures } from "./calc/recipe.ts";
 
 export interface TreeDependencies {
@@ -35,12 +37,16 @@ export async function ownValues(tx: NutritionTransaction, food: FoodId): Promise
   return values;
 }
 
-/** Figures of which nothing is known, naming the food that lacks them. */
-export function unknownValues(food: FoodId): NutrientValues {
-  return eachNutrient(() => ({ status: "unknown", missing: [food] }));
+/** A product's share of a food group: all of it, none, or unknown while its categories disagree (I3). */
+function shareOf(food: FoodId, membership: Membership | undefined): { group: NutrientValue; guessed: FoodId[] } {
+  if (membership?.in_group === null) {
+    return { group: { status: "unknown", missing: [food] }, guessed: [] };
+  }
+  const grams = membership?.in_group === true ? 100 : 0;
+  return { group: { status: "known", range: { min: grams, avg: grams, max: grams } }, guessed: membership?.basis === "rule" && membership.in_group ? [food] : [] };
 }
 
-function ownFigures(food: FoodId, values: Partial<Readonly<Record<NutrientCode, number>>>): Figures {
+function ownFigures(food: FoodId, values: Partial<Readonly<Record<NutrientCode, number>>>, membership: Membership | undefined): Figures {
   return {
     values: eachNutrient((code) => {
       const value = values[code];
@@ -48,6 +54,7 @@ function ownFigures(food: FoodId, values: Partial<Readonly<Record<NutrientCode, 
     }),
     accuracy: EXACT,
     spreads: new Map(),
+    ...shareOf(food, membership),
   };
 }
 
@@ -80,6 +87,8 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
   const nodes = new Map<FoodId, Node>();
   const computed = new Map<FoodId, Figures>();
   const categories = new Map<FoodId, CategoryResult>();
+  const memberships = new Map<FoodId, Membership>();
+  let groups: Awaited<ReturnType<typeof openGroups>> | null = null;
 
   /** How a value per 100 of `measure` becomes one per 100 of `into`. Never the assumed density (B8a). */
   function rate(into: Measure, measure: Measure, density: Awaited<ReturnType<CatalogForNutrition["densities"]>>[number] | undefined): number | null {
@@ -109,6 +118,12 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
       }
     }
     const fresh = [...views.values()].filter((view) => !nodes.has(view.food.id));
+    // A dish counts by what is in it, so only products and categories are asked about.
+    groups ??= await openGroups(deps, context);
+    const asking = fresh.filter((view) => view.kind === "category" || !view.product.prepared).map((view) => view.food.id);
+    for (const [food, membership] of await groups.of(asking)) {
+      memberships.set(food, membership);
+    }
     const own = fresh.filter((view) => view.kind === "product" && !view.product.prepared);
     const values = await storage.transaction(async (tx) => {
       const found = new Map<FoodId, Partial<Record<NutrientCode, number>>>();
@@ -180,21 +195,24 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     const node = nodes.get(id);
     // Recipes refuses a loop (E5); the path is a guard against one made while this was being read.
     if (node === undefined || path.has(id)) {
-      return { values: unknownValues(id), accuracy: EXACT, spreads: new Map() };
+      return nothingKnown(id);
     }
     let figures: Figures;
     if (node.kind === "product") {
-      figures = ownFigures(id, node.values);
+      figures = ownFigures(id, node.values, memberships.get(id));
     } else if (node.kind === "category") {
       const result = categoryOf(id, node.members, path);
       const used = result.used.map((product) => figuresOf(product.food_id, new Set(path).add(id)).accuracy);
       const accuracy = mergeAccuracy([{ ...EXACT, generic: [id] }, ...used]);
-      figures = { values: result.values, accuracy, spreads: new Map([[id, spreadOf(result.values)]]) };
+      const inside = node.members.map((member) => ({ ...member, ...figuresOf(member.id, new Set(path).add(id)) }));
+      // A category with nothing inside to go by has its own answer.
+      const share = categoryShare(inside) ?? (inside.length === 0 ? shareOf(id, memberships.get(id)) : { group: { status: "unknown" as const, missing: [id] }, guessed: [] });
+      figures = { values: result.values, accuracy, spreads: new Map([[id, spreadOf(result.values)]]), ...share };
     } else {
       const lines = node.recipe === null ? [] : linesOf(node.recipe);
       const finished = node.recipe?.finished.weight_g ?? null;
       if (lines.length === 0 || finished === null || node.recipe === null) {
-        return { values: unknownValues(id), accuracy: EXACT, spreads: new Map() };
+        return nothingKnown(id);
       }
       const inner = new Set(path).add(id);
       figures = recipeFigures(

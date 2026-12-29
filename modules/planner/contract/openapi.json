@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock planner",
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "servers": [
     {
@@ -6644,6 +6644,107 @@
                               ]
                             }
                           },
+                          "fruit_veg": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "const": "known"
+                                  },
+                                  "range": {
+                                    "type": "object",
+                                    "properties": {
+                                      "min": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      "avg": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      "max": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "avg",
+                                      "max"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "status",
+                                  "range"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "const": "at_least"
+                                  },
+                                  "range": {
+                                    "type": "object",
+                                    "properties": {
+                                      "min": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      "avg": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      "max": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "avg",
+                                      "max"
+                                    ]
+                                  },
+                                  "missing": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "status",
+                                  "range",
+                                  "missing"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "const": "unknown"
+                                  },
+                                  "missing": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "status",
+                                  "missing"
+                                ]
+                              }
+                            ]
+                          },
                           "marks": {
                             "type": "object",
                             "propertyNames": {
@@ -6804,6 +6905,7 @@
                           "person_id",
                           "date",
                           "values",
+                          "fruit_veg",
                           "marks",
                           "accuracy",
                           "causes"
@@ -7008,121 +7110,220 @@
                             }
                           },
                           "per_day": {
-                            "type": "object",
-                            "propertyNames": {
-                              "enum": [
-                                "energy_kcal",
-                                "protein",
-                                "carbohydrate",
-                                "fat",
-                                "fibre",
-                                "sugars",
-                                "saturated_fat",
-                                "salt"
-                              ],
-                              "type": "string"
-                            },
-                            "additionalProperties": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "status": {
-                                      "const": "known"
-                                    },
-                                    "range": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "propertyNames": {
+                                  "enum": [
+                                    "energy_kcal",
+                                    "protein",
+                                    "carbohydrate",
+                                    "fat",
+                                    "fibre",
+                                    "sugars",
+                                    "saturated_fat",
+                                    "salt"
+                                  ],
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
                                       "type": "object",
                                       "properties": {
-                                        "min": {
-                                          "type": "number",
-                                          "minimum": 0
+                                        "status": {
+                                          "const": "known"
                                         },
-                                        "avg": {
-                                          "type": "number",
-                                          "minimum": 0
-                                        },
-                                        "max": {
-                                          "type": "number",
-                                          "minimum": 0
+                                        "range": {
+                                          "type": "object",
+                                          "properties": {
+                                            "min": {
+                                              "type": "number",
+                                              "minimum": 0
+                                            },
+                                            "avg": {
+                                              "type": "number",
+                                              "minimum": 0
+                                            },
+                                            "max": {
+                                              "type": "number",
+                                              "minimum": 0
+                                            }
+                                          },
+                                          "required": [
+                                            "min",
+                                            "avg",
+                                            "max"
+                                          ]
                                         }
                                       },
                                       "required": [
-                                        "min",
-                                        "avg",
-                                        "max"
+                                        "status",
+                                        "range"
                                       ]
-                                    }
-                                  },
-                                  "required": [
-                                    "status",
-                                    "range"
-                                  ]
-                                },
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "status": {
-                                      "const": "at_least"
                                     },
-                                    "range": {
+                                    {
                                       "type": "object",
                                       "properties": {
-                                        "min": {
-                                          "type": "number",
-                                          "minimum": 0
+                                        "status": {
+                                          "const": "at_least"
                                         },
-                                        "avg": {
-                                          "type": "number",
-                                          "minimum": 0
+                                        "range": {
+                                          "type": "object",
+                                          "properties": {
+                                            "min": {
+                                              "type": "number",
+                                              "minimum": 0
+                                            },
+                                            "avg": {
+                                              "type": "number",
+                                              "minimum": 0
+                                            },
+                                            "max": {
+                                              "type": "number",
+                                              "minimum": 0
+                                            }
+                                          },
+                                          "required": [
+                                            "min",
+                                            "avg",
+                                            "max"
+                                          ]
                                         },
-                                        "max": {
-                                          "type": "number",
-                                          "minimum": 0
+                                        "missing": {
+                                          "type": "array",
+                                          "minItems": 1,
+                                          "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          }
                                         }
                                       },
                                       "required": [
-                                        "min",
-                                        "avg",
-                                        "max"
+                                        "status",
+                                        "range",
+                                        "missing"
                                       ]
                                     },
-                                    "missing": {
-                                      "type": "array",
-                                      "minItems": 1,
-                                      "items": {
-                                        "type": "string",
-                                        "format": "uuid"
-                                      }
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "status": {
+                                          "const": "unknown"
+                                        },
+                                        "missing": {
+                                          "type": "array",
+                                          "minItems": 1,
+                                          "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "status",
+                                        "missing"
+                                      ]
                                     }
-                                  },
-                                  "required": [
-                                    "status",
-                                    "range",
-                                    "missing"
-                                  ]
-                                },
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "status": {
-                                      "const": "unknown"
-                                    },
-                                    "missing": {
-                                      "type": "array",
-                                      "minItems": 1,
-                                      "items": {
-                                        "type": "string",
-                                        "format": "uuid"
-                                      }
-                                    }
-                                  },
-                                  "required": [
-                                    "status",
-                                    "missing"
                                   ]
                                 }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "flags": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "salt",
+                                    "saturated_fat",
+                                    "fat",
+                                    "fibre",
+                                    "fruit_veg",
+                                    "sugars"
+                                  ],
+                                  "type": "string"
+                                },
+                                "limit": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "state": {
+                                  "enum": [
+                                    "met",
+                                    "not_met",
+                                    "could_go_either_way",
+                                    "not_checked"
+                                  ],
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "min": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
+                                        "avg": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
+                                        "max": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        }
+                                      },
+                                      "required": [
+                                        "min",
+                                        "avg",
+                                        "max"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "partial": {
+                                  "type": "boolean"
+                                },
+                                "missing": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "guessed": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "limit",
+                                "state",
+                                "value",
+                                "partial",
+                                "missing",
+                                "guessed"
                               ]
                             }
+                          },
+                          "skipped_days": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
                           },
                           "mix": {
                             "type": "object",
@@ -7273,6 +7474,8 @@
                           "person_id",
                           "nutrients",
                           "per_day",
+                          "flags",
+                          "skipped_days",
                           "mix",
                           "ranged_by",
                           "accuracy",

@@ -10,6 +10,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Targets have a start date.** Changing a target adds a row valid from that day instead of overwriting, so each past day is judged against the targets of that day (F10) and trends can show when targets changed.
 - **How close counts has no start date,** unlike a target: a mark is worked out when it is shown and never saved, so a change re-marks past days too (I1).
 - **Food groups are separate from categories.** They're nutrition's concept, tagged onto catalog foods; making them categories would put guideline ideas into the user's own category tree and into the catalog, which must stay usable without nutrition.
+- **Grams of a group** follow the food: all of a product in the group, 100 g per 100 (1 ml counts as 1 g, as in a recipe's finished weight). A dish counts its ingredients, weighed raw, so a cooked-down sauce can hold more than 100 g per 100 g. A category counts the range over the same products as its nutrients (B5a); one with nothing inside has its own answer. Canned and dried fruit and vegetables count at their weight, as WHO doesn't say otherwise.
 - **Weights only:** food-group rules are in grams ("400 g of fruit and veg a day"), never in portion counts.
 
 ```mermaid

@@ -12,10 +12,12 @@ import { toNumber } from "@gramstock/shared/amounts/shared";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import type { FoodId, PersonId, RecipeId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
-import { eachNutrient, roundedAll, roundedNumber } from "./calc/figures.ts";
+import { eachNutrient, rounded, roundedAll, roundedNumber } from "./calc/figures.ts";
+import { flagsOf } from "./calc/flags.ts";
+import type { FlagDay } from "./calc/flags.ts";
 import { judge } from "./calc/judge.ts";
 import { lowered } from "./calc/portions.ts";
-import { addSpreads, EXACT, mergeAccuracy, recipeFigures, scaledValue, widthOf } from "./calc/recipe.ts";
+import { addSpreads, mergeAccuracy, nothingKnown, recipeFigures, scaledValue, widthOf } from "./calc/recipe.ts";
 import type { Figures } from "./calc/recipe.ts";
 import { sum } from "./calc/sum.ts";
 import { mixOf, perDay, weekNutrient } from "./calc/week.ts";
@@ -24,8 +26,8 @@ import { savedFigures } from "./cooks.ts";
 import { viaRecipes } from "./recipes-access.ts";
 import { requireTracking, usualEnergyUnit } from "./settings.ts";
 import { fail, parseInput, requirePermission } from "./support.ts";
-import { targetsOn } from "./target-rows.ts";
-import { linesOf, openTree, unknownValues } from "./tree.ts";
+import { limitsOn, targetsOn } from "./target-rows.ts";
+import { linesOf, openTree } from "./tree.ts";
 import type { TreeDependencies } from "./tree.ts";
 
 export interface TotalsDependencies extends TreeDependencies {
@@ -64,7 +66,7 @@ export async function valueMeals(deps: TreeDependencies, context: RequestContext
     const held = lines.get(id) ?? [];
     const finished = view.finished.weight_g;
     if (held.length === 0 || finished === null) {
-      byRecipe.set(id, { figures: { values: unknownValues(view.recipe.output_food_id), accuracy: EXACT, spreads: new Map() }, estimated: null });
+      byRecipe.set(id, { figures: nothingKnown(view.recipe.output_food_id), estimated: null });
       continue;
     }
     const figures = recipeFigures(
@@ -89,17 +91,21 @@ export async function valueMeals(deps: TreeDependencies, context: RequestContext
     if (saved === undefined) {
       return live;
     }
-    return { figures: saved, estimated: saved.accuracy.weight_estimated ? (views.get(item.recipe_id)?.recipe.output_food_id ?? null) : null };
+    // A batch from before food groups were kept counts them as its recipe has them now.
+    const figures = { ...saved, group: saved.group ?? live.figures.group, guessed: saved.group === undefined ? live.figures.guessed : (saved.guessed ?? []) };
+    return { figures, estimated: saved.accuracy.weight_estimated ? (views.get(item.recipe_id)?.recipe.output_food_id ?? null) : null };
   };
 }
 
 /** What is gathered of a person's days, for the week. */
 interface Gathered {
-  readonly days: WeekDayValues[];
+  readonly days: (WeekDayValues & { readonly skipped: boolean })[];
   readonly accuracy: DayTotals["accuracy"][];
   readonly estimated: Set<FoodId>;
   readonly ranged: Map<FoodId, Record<NutrientCode, number>>;
+  readonly flagged: FlagDay[];
   skipped: number;
+  skippedDays: number;
 }
 
 const roundedRange = (range: ValueRange | null): ValueRange | null => (range === null ? null : { min: roundedNumber(range.min), avg: roundedNumber(range.avg), max: roundedNumber(range.max) });
@@ -144,16 +150,18 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
       const people = new Map<PersonId, Gathered>();
       const days = asked.map((day): DayTotals => {
         const settings = stored.settings.get(day.person_id);
-        const person: Gathered = people.get(day.person_id) ?? { days: [], accuracy: [], estimated: new Set(), ranged: new Map(), skipped: 0 };
+        const person: Gathered = people.get(day.person_id) ?? { days: [], accuracy: [], estimated: new Set(), ranged: new Map(), flagged: [], skipped: 0, skippedDays: 0 };
         people.set(day.person_id, person);
         person.skipped += day.skipped_meals;
+        const skipped = day.skipped_share > 0 || day.skipped_meals > 0;
+        person.skippedDays += skipped ? 1 : 0;
         const meals = day.meals.map((meal) => {
           const { figures, estimated } = valueOf(meal.served);
           if (estimated !== null) {
             person.estimated.add(estimated);
           }
           addSpreads(person.ranged, figures.spreads, meal.grams / 100);
-          return { entry_id: meal.entry_id, accuracy: figures.accuracy, values: eachNutrient((code): NutrientValue => scaledValue(figures.values[code], meal.grams / 100)) };
+          return { entry_id: meal.entry_id, accuracy: figures.accuracy, group: scaledValue(figures.group, meal.grams / 100), guessed: figures.guessed, values: eachNutrient((code): NutrientValue => scaledValue(figures.values[code], meal.grams / 100)) };
         });
         const values = eachNutrient((code) => sum(meals.map((meal) => meal.values[code])));
         const targets = targetAmounts(targetsOn(stored.targets.get(day.person_id) ?? [], day.date), day.skipped_share);
@@ -166,8 +174,11 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
           }
         }
         const accuracy = mergeAccuracy(meals.map((meal) => meal.accuracy));
+        const group = sum(meals.map((meal) => meal.group));
         if (meals.length > 0) {
-          person.days.push({ date: day.date, values, targets });
+          const limits = Object.fromEntries(limitsOn(stored.targets.get(day.person_id) ?? [], day.date).map((limit) => [limit.code, limit.amount]));
+          person.flagged.push({ values, group, guessed: [...new Set(meals.flatMap((meal) => meal.guessed))], limits, skipped });
+          person.days.push({ date: day.date, values, targets, skipped });
           person.accuracy.push(accuracy);
         }
         const causes = meals.flatMap((meal): MealCause[] => {
@@ -175,7 +186,7 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
           const lacking = NutrientCode.options.filter((code) => meal.values[code].status !== "known");
           return ranged.length === 0 && lacking.length === 0 ? [] : [{ entry_id: meal.entry_id, ranged, lacking }];
         });
-        return { person_id: day.person_id, date: day.date, values: roundedAll(values), marks, accuracy, causes };
+        return { person_id: day.person_id, date: day.date, values: roundedAll(values), fruit_veg: rounded(group), marks, accuracy, causes };
       });
 
       // A week is of the days with a meal: skipped meals alone make none.
@@ -190,10 +201,13 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
           const week = nutrients[code];
           nutrients[code] = { ...week, total: roundedRange(week.total), average: roundedRange(week.average), average_target: roundedOrNull(week.average_target) };
         }
+        const whole = person.days.filter((day) => !day.skipped).map((day) => day.values);
         return {
           person_id,
           nutrients,
-          per_day: roundedAll(eachNutrient((code) => perDay(person.days.map((day) => day.values), code))),
+          per_day: whole.length === 0 ? null : roundedAll(eachNutrient((code) => perDay(whole, code))),
+          flags: flagsOf(person.flagged).map((flag) => ({ ...flag, limit: roundedNumber(flag.limit), value: roundedRange(flag.value) })),
+          skipped_days: person.skippedDays,
           mix: { planned, target: aimed },
           ranged_by: [...person.ranged]
             .map(([food_id, spread]) => ({ food_id, adds: eachNutrient((code) => roundedNumber(spread[code])) }))

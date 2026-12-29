@@ -41,9 +41,9 @@ export function Breakdown(props: { t: PlannerMessages; locale: string; title: st
   };
   const incomplete = MARKED.filter((code) => code !== "energy_kcal").flatMap((code) => {
     const { left_out } = week.nutrients[code];
-    const value = week.per_day[code];
+    const value = week.per_day?.[code];
     // Energy's days are said under its bar.
-    return left_out.length === 0 || value.status === "known" ? [] : [{ code, days: left_out, missing: value.missing }];
+    return left_out.length === 0 || value === undefined || value.status === "known" ? [] : [{ code, days: left_out, missing: value.missing }];
   });
   return (
     <Panel closeLabel={t("close")} close={props.close}>
@@ -67,11 +67,12 @@ export function Breakdown(props: { t: PlannerMessages; locale: string; title: st
             </p>
           ))}
         </div>
+        {week.per_day === null ? null : (
         <section className="flex flex-col border-t pt-3">
           <h3 className="font-semibold">{t("per_day_title")}</h3>
           <dl className="flex flex-col">
             {OTHER.map((code) => {
-              const value = week.per_day[code];
+              const value = week.per_day?.[code] ?? { status: "unknown" as const, missing: [] };
               return (
                 <div key={code} className="flex justify-between gap-3 border-b py-2 last:border-b-0">
                   <dt className="min-w-0">
@@ -84,6 +85,7 @@ export function Breakdown(props: { t: PlannerMessages; locale: string; title: st
             })}
           </dl>
         </section>
+        )}
         <section className="flex flex-col gap-1 border-t pt-3">
           <h3 className="font-semibold">{t("exact_title")}</h3>
           <ul className="flex flex-col gap-1">

@@ -12,6 +12,10 @@ export interface Figures {
   readonly accuracy: Accuracy;
   /** For each generic food at any depth: how wide it makes each nutrient, per 100. */
   readonly spreads: ReadonlyMap<FoodId, Spread>;
+  /** Grams of fruit and vegetables per 100 (I3). */
+  readonly group: NutrientValue;
+  /** The foods counted in them on an unconfirmed guess. */
+  readonly guessed: readonly FoodId[];
 }
 
 export interface FiguredLine {
@@ -54,6 +58,12 @@ export function mergeAccuracy(parts: readonly Accuracy[], weightEstimated = fals
   };
 }
 
+/** Figures of which nothing is known, naming the food that lacks them. */
+export function nothingKnown(food: FoodId): Figures {
+  const unknown: NutrientValue = { status: "unknown", missing: [food] };
+  return { values: eachNutrient(() => unknown), accuracy: EXACT, spreads: new Map(), group: unknown, guessed: [] };
+}
+
 /** `lines` is not empty, and `finished_g` is above 0. */
 export function recipeFigures(lines: readonly FiguredLine[], finished_g: number, estimated: boolean): Figures {
   const spreads = new Map<FoodId, Spread>();
@@ -64,5 +74,7 @@ export function recipeFigures(lines: readonly FiguredLine[], finished_g: number,
     values: eachNutrient((code) => sum(lines.map((line) => scaledValue(line.figures.values[code], line.amount / finished_g)))),
     accuracy: mergeAccuracy(lines.map((line) => line.figures.accuracy), estimated),
     spreads,
+    group: sum(lines.map((line) => scaledValue(line.figures.group, line.amount / finished_g))),
+    guessed: [...new Set(lines.flatMap((line) => line.figures.guessed))],
   };
 }

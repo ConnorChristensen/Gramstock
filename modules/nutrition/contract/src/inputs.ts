@@ -281,6 +281,10 @@ export const CookNutrition = z.object({
   spreads: z.array(z.object({ food_id: FoodId, adds: Spread })),
   assumed_density: z.array(FoodId),
   to_taste: z.array(FoodId),
+  /** Grams of fruit and vegetables per 100 g; left out by cook runs saved before it was kept. */
+  fruit_veg: NutrientValue.optional(),
+  /** The foods counted in it on an unconfirmed guess (I3). */
+  guessed: z.array(FoodId).default([]),
 });
 export type CookNutrition = z.infer<typeof CookNutrition>;
 
@@ -360,6 +364,8 @@ export const DayTotals = z.object({
   person_id: PersonId,
   date: LocalDate,
   values: NutrientValues,
+  /** Grams of fruit and vegetables (I3). */
+  fruit_veg: NutrientValue,
   marks,
   accuracy: Accuracy,
   causes: z.array(MealCause),
@@ -385,13 +391,40 @@ export const WeekNutrient = z.object({
 });
 export type WeekNutrient = z.infer<typeof WeekNutrient>;
 
+export const FlagState = z.enum(["met", "not_met", "could_go_either_way", "not_checked"]);
+export type FlagState = z.infer<typeof FlagState>;
+
+/**
+ * F7: a week against one limit or minimum, on the average per day. `limit` and `value` are in the unit `LIMITS` gives
+ * the code. `value` is null when nothing can be said of it; `partial`: it is the known part only, and `missing` are the
+ * foods that lack a value.
+ */
+export const Flag = z.object({
+  code: LimitCode,
+  limit: z.number().positive(),
+  state: FlagState,
+  value: ValueRange.nullable(),
+  partial: z.boolean(),
+  missing: z.array(FoodId),
+  /** The foods the fruit and vegetables rest on whose tag nobody has confirmed (I3); empty for any other limit. */
+  guessed: z.array(FoodId),
+});
+export type Flag = z.infer<typeof Flag>;
+
 const shares = z.object({ protein: z.number(), carbohydrate: z.number(), fat: z.number() });
 
 export const WeekTotals = z.object({
   person_id: PersonId,
   nutrients: z.record(TargetNutrient, WeekNutrient),
-  /** Per day over every day with a meal, incomplete ones with their known part (F7). */
-  per_day: NutrientValues,
+  /**
+   * Per day over the days with a meal and none skipped, incomplete ones with their known part (F7); null when there is
+   * no such day.
+   */
+  per_day: NutrientValues.nullable(),
+  /** F7: the person's limits and minima, in the order they are listed. */
+  flags: z.array(Flag),
+  /** Days left out of `per_day` and the flags for a skipped meal. */
+  skipped_days: z.int().nonnegative(),
   /** Each of protein, carbs and fat as a share of the grams of the three; null when it can't be told. */
   mix: z.object({ planned: shares.nullable(), target: shares.nullable() }),
   /** The generic foods that make the week a range, and how much each adds to it over the week. */

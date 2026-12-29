@@ -43,6 +43,10 @@ export const CookRecord = z.object({
   assumed_density: z.array(FoodId),
   excluded_to_taste: z.array(FoodId),
   missing: z.partialRecord(NutrientCode, z.array(FoodId).min(1)),
+  /** The foods that leave the fruit and vegetables unknown or known in part. */
+  group_missing: z.array(FoodId),
+  /** The foods counted as fruit and vegetables on an unconfirmed guess. */
+  guessed: z.array(FoodId),
   created_at: Timestamp,
   updated_at: Timestamp,
 });
@@ -61,6 +65,22 @@ export const CookValueRecord = z.object({
   updated_at: Timestamp,
 });
 export type CookValueRecord = z.infer<typeof CookValueRecord>;
+
+/**
+ * nutrition_cook_group: a batch's grams of a food group per 100 g of finished dish. A batch with no row and no
+ * `group_missing` was cooked before they were kept. `partial`: the known part only.
+ */
+export const CookGroupRecord = z.object({
+  cook_id: CookId,
+  food_group_id: FoodGroupCode,
+  min: Per100,
+  avg: Per100,
+  max: Per100,
+  partial: z.boolean(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type CookGroupRecord = z.infer<typeof CookGroupRecord>;
 
 /** How close to a target counts as on it and as close, in whole percent, until a person changes them (I1). */
 export const DEFAULT_ON_TARGET_PERCENT = 10;

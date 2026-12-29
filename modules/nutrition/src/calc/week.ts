@@ -57,7 +57,7 @@ export function mixOf(protein: number | null, carbohydrate: number | null, fat: 
   return { protein: protein / all, carbohydrate: carbohydrate / all, fat: fat / all };
 }
 
-/** The average per day over every day with a meal, incomplete ones included with their known part (F7). */
+/** The average per day over the days given, incomplete ones included with their known part (F7). At least one day. */
 export function perDay(days: readonly NutrientValues[], code: keyof NutrientValues): NutrientValue {
-  return scaledValue(sum(days.map((values) => values[code])), days.length === 0 ? 0 : 1 / days.length);
+  return scaledValue(sum(days.map((values) => values[code])), 1 / days.length);
 }

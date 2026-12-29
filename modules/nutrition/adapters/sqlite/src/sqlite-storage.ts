@@ -6,7 +6,7 @@
 import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
+import { CookGroupRecord, CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/nutrition-contract/storage";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
 import { EventData, EventRecord } from "@gramstock/shared/events";
@@ -23,7 +23,7 @@ export interface SqliteStorageOptions {
 }
 
 /** The columns of a cook that hold JSON. */
-const CookRow = z.object({ generic: z.string(), spreads: z.string(), assumed_density: z.string(), excluded_to_taste: z.string(), missing: z.string() }).loose();
+const CookRow = z.object({ generic: z.string(), spreads: z.string(), assumed_density: z.string(), excluded_to_taste: z.string(), missing: z.string(), group_missing: z.string(), guessed: z.string() }).loose();
 
 const fromJson = (text: string): unknown => JSON.parse(text);
 
@@ -36,6 +36,8 @@ function cookOf(stored: unknown): CookRecord {
     assumed_density: fromJson(row.assumed_density),
     excluded_to_taste: fromJson(row.excluded_to_taste),
     missing: fromJson(row.missing),
+    group_missing: fromJson(row.group_missing),
+    guessed: fromJson(row.guessed),
   });
 }
 
@@ -97,6 +99,8 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
               assumed_density: JSON.stringify(row.assumed_density),
               excluded_to_taste: JSON.stringify(row.excluded_to_taste),
               missing: JSON.stringify(row.missing),
+              group_missing: JSON.stringify(row.group_missing),
+              guessed: JSON.stringify(row.guessed),
             })
             .onConflictDoNothing()
             .returning()
@@ -109,6 +113,14 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
       run(() => {
         if (rows.length > 0) {
           db.insert(nutritionCookValue).values([...rows]).run();
+        }
+      }),
+    listCookGroups: (cook) =>
+      run(() => db.select().from(nutritionCookGroup).where(eq(nutritionCookGroup.cook_id, cook)).orderBy(asc(nutritionCookGroup.food_group_id)).all().map((row) => CookGroupRecord.parse(row))),
+    insertCookGroups: (rows) =>
+      run(() => {
+        if (rows.length > 0) {
+          db.insert(nutritionCookGroup).values([...rows]).run();
         }
       }),
     deleteCook: (id) =>
