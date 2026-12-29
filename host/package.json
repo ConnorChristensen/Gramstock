@@ -25,6 +25,7 @@
     "@gramstock/stock": "workspace:*",
     "@gramstock/stock-contract": "workspace:*",
     "@gramstock/stock-sqlite": "workspace:*",
+    "@gramstock/usda-fdc": "workspace:*",
     "@orpc/json-schema": "1.17.4",
     "@orpc/openapi": "1.17.4",
     "@orpc/server": "1.17.4",

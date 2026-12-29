@@ -47,6 +47,12 @@ test("the Open Food Facts server is the public one unless set, and must be an ht
   expect(problemsOf({ ...GOOD, GRAMSTOCK_OPEN_FOOD_FACTS_URL: "nope" }).map((problem) => problem.setting)).toEqual(["GRAMSTOCK_OPEN_FOOD_FACTS_URL"]);
 });
 
+test("USDA's foods are read from a file beside the database unless set elsewhere", () => {
+  expect(loadConfig(GOOD).usdaDatabasePath).toBe("./usda-fdc.sqlite");
+  expect(loadConfig({ ...GOOD, GRAMSTOCK_USDA_DATABASE_URL: "file:/tmp/foods.sqlite" }).usdaDatabasePath).toBe("/tmp/foods.sqlite");
+  expect(problemsOf({ ...GOOD, GRAMSTOCK_USDA_DATABASE_URL: "nope" }).map((problem) => problem.setting)).toEqual(["GRAMSTOCK_USDA_DATABASE_URL"]);
+});
+
 test("the wait between Open Food Facts lookups keeps its rate limit unless set lower, and must be a whole number of milliseconds", () => {
   expect(loadConfig(GOOD).openFoodFactsGapMs).toBe(4000);
   expect(loadConfig({ ...GOOD, GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS: "0" }).openFoodFactsGapMs).toBe(0);

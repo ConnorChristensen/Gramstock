@@ -26,6 +26,7 @@ import type { HostConfig } from "./config.ts";
 import { migrateAll, openDatabase } from "./database.ts";
 import type { HostDatabase } from "./database.ts";
 import { DEV_PERSON, devContext } from "./dev-context.ts";
+import { openUsdaFoods } from "./usda.ts";
 import { createWorkflows } from "./workflows.ts";
 import { version } from "../package.json" with { type: "json" };
 
@@ -80,8 +81,9 @@ export async function createHost(
   // What the catalog changed while stock wasn't listening (ERD section 12).
   await stock.followCatalog(await contextOf());
   const workflows = createWorkflows({ db, serialize, recipes, stock, planner, nutrition, checkpoint, now });
-  const app = createApp({ db, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, contextOf });
-  return { app, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, db, contextOf };
+  const foodLookup = openUsdaFoods(config.usdaDatabasePath);
+  const app = createApp({ db, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, foodLookup, contextOf });
+  return { app, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, foodLookup, db, contextOf };
 }
 
 /** What the previous run of this file left to end, when `bun --hot` ran it again in the same process. */

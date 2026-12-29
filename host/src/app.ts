@@ -39,6 +39,7 @@ import type { StockModule } from "@gramstock/stock/stock";
 import { createStockRouter, refuseInvalidInput as refuseInvalidStockInput } from "@gramstock/stock/router";
 import { BARCODE_LOOKUP_PATH, type BarcodeLookupPort } from "@gramstock/shared/barcode-lookup";
 import { MAX_EVENTS_PER_PAGE } from "@gramstock/shared/events";
+import { FOOD_LOOKUP_PATH, type FoodLookupPort } from "@gramstock/shared/food-lookup";
 import { EventId } from "@gramstock/shared/ids";
 import { SCANNER_PATH } from "@gramstock/shared/scanner";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
@@ -62,6 +63,8 @@ export interface AppDependencies {
   readonly workflows: CookWorkflows & MealWorkflows;
   /** Where a barcode the catalog doesn't know is looked up (D3). */
   readonly lookup: BarcodeLookupPort;
+  /** Where a food's nutrition is searched by name (B4). */
+  readonly foodLookup: FoodLookupPort;
   /** Who is making this request (ERD section 12). Development mode answers with one fixed person. */
   readonly contextOf: (request: Request) => Promise<RequestContext>;
   /** How the live stream looks for changes. Tests make it quick. */
@@ -116,7 +119,7 @@ function refusalOf(error: unknown): { name: string; status: 400 | 403 | 404 | 40
 }
 
 export function createApp(deps: AppDependencies): Hono {
-  const { db, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, contextOf } = deps;
+  const { db, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, foodLookup, contextOf } = deps;
   const liveTiming = deps.liveTiming ?? DEFAULT_LIVE_TIMING;
   const now = deps.now ?? Date.now;
   // A query string holds only text: the plugin reads "7" as the number and "true" as the boolean where the schema says so.
@@ -194,6 +197,12 @@ export function createApp(deps: AppDependencies): Hono {
     const request = await contextOf(c.req.raw);
     const language = new Intl.Locale(request.locale).language;
     return c.json(await lookup.lookupBarcode(c.req.param("barcode"), language));
+  });
+
+  // B4: foods whose name holds what was typed, for the person to pick from. It writes nothing, and the search stays on this computer.
+  app.get(FOOD_LOOKUP_PATH, async (c) => {
+    await contextOf(c.req.raw);
+    return c.json(await foodLookup.searchFoods(c.req.query("q") ?? ""));
   });
 
   // D17: barcodes from a scanner app on a phone, and the mode they are handled in.

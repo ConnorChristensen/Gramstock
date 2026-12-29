@@ -290,6 +290,11 @@ test("a barcode lookup asks the source in the person's language and answers with
   expect(asked).toEqual([{ barcode: "11111111", language: "en" }, { barcode: "22222222", language: "en" }]);
 });
 
+test("a food search answers from the local USDA database, and says when there is none (B4)", async () => {
+  const { app } = await createHost({ ...configFor(), usdaDatabasePath: "/nowhere/usda.sqlite" });
+  expect(await call(app, "GET", "/lookup/foods?q=banana")).toEqual({ status: 200, json: { status: "unavailable", reason: "not_downloaded" } });
+});
+
 test("E8: what is in stock decides what can be cooked, over HTTP", async () => {
   const { app } = await createHost(configFor());
   const [beans, rice, kidney] = [newId(FoodId), newId(FoodId), newId(FoodId)];

@@ -8,8 +8,9 @@ One Hono process on Bun that mounts the installed modules (identity, catalog, st
 | `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
 | `src/backup.ts` | Copies the database before a risky migration, and by hand with `bun run db:backup` |
 | `src/dev-context.ts` | The request context of development mode |
-| `src/app.ts` | The routes: `/identity/*`, `/catalog/*`, `/stock/*`, `/recipes/*`, `/nutrition/*`, `/planner/*`, `/lookup/barcode/{barcode}`, `/events`, `/live`, `/modules` |
+| `src/app.ts` | The routes: `/identity/*`, `/catalog/*`, `/stock/*`, `/recipes/*`, `/nutrition/*`, `/planner/*`, `/lookup/barcode/{barcode}`, `/lookup/foods?q=`, `/events`, `/live`, `/modules` |
 | `src/workflows.ts` | Cooking, eating and their undo, planning and removing a meal from a template, saving each day that has ended (F10) and correcting one (F10a), as repeat-safe steps saved in `host_workflow_run`; unfinished runs are retried at start and then once a minute, backing off. Days that are due are looked for at the same times, so one missed while the host was off is saved at the next start |
+| `src/usda.ts` | Opens the local copy of USDA's foods ([sources/usda-fdc](../sources/usda-fdc/README.md)) for the food search |
 | `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
 | `src/main.ts` | Wires the modules together on one connection and one serializer (catalog into stock, recipes and the planner; stock into recipes; catalog and identity into nutrition; identity and recipes into the planner), makes the household and the plan's slots if there are none, and starts the server |
 | `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`, `host_workflow_run`) and their migrations |
@@ -153,6 +154,7 @@ curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/j
 | `GRAMSTOCK_BACKEND_HOST`, `GRAMSTOCK_BACKEND_PORT` | `127.0.0.1`, `3000` | where to listen |
 | `GRAMSTOCK_OPEN_FOOD_FACTS_URL` | `https://world.openfoodfacts.org` | where unknown barcodes are looked up; an `http` or `https` address |
 | `GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS` | `4000` | the wait between two lookups; 4000 keeps under Open Food Facts' 15 reads a minute per IP address, so lower it only for a server of your own or a test stand-in |
+| `GRAMSTOCK_USDA_DATABASE_URL` | `file:./usda-fdc.sqlite` | the local copy of USDA's foods, made by `bun run usda:download` ([sources/usda-fdc](../sources/usda-fdc/README.md)) |
 | `GRAMSTOCK_DEV_LOCALE` | `en-US` | the development person's language; a new household's language, and its country, from the language's region (`en-US` is `US`) |
 | `GRAMSTOCK_DEV_TIME_ZONE` | the machine's | a new household's time zone |
 | `GRAMSTOCK_DEV_HOUSEHOLD_NAME`, `GRAMSTOCK_DEV_PERSON_NAME` | `Household`, `Organiser` | what a new household and its first person are called |

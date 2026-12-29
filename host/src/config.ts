@@ -22,6 +22,11 @@ const Settings = z.object({
     .string()
     .regex(/^file:.+$/u, "database_url_must_be_a_file")
     .default("file:./gramstock.sqlite"),
+  /** `file:<path>` of the local copy of USDA's foods (`bun run usda:download`). Without the file the search says so. */
+  GRAMSTOCK_USDA_DATABASE_URL: z
+    .string()
+    .regex(/^file:.+$/u, "usda_database_url_must_be_a_file")
+    .default("file:./usda-fdc.sqlite"),
   /** The address to listen on. Loopback by default: in development mode anyone who can reach the host is the household. */
   GRAMSTOCK_BACKEND_HOST: z.string().min(1).default("127.0.0.1"),
   GRAMSTOCK_BACKEND_PORT: z.coerce.number().pipe(z.int().min(1).max(65_535)).default(3000),
@@ -43,6 +48,8 @@ const Settings = z.object({
 export interface HostConfig {
   /** Where the SQLite file is, or `:memory:`. */
   readonly databasePath: string;
+  /** Where the copy of USDA's foods is. */
+  readonly usdaDatabasePath: string;
   readonly host: string;
   readonly port: number;
   readonly devLocale: Locale;
@@ -86,6 +93,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): H
   const target = settings.DATABASE_URL.slice("file:".length);
   return {
     databasePath: target === ":memory:" ? ":memory:" : target,
+    usdaDatabasePath: settings.GRAMSTOCK_USDA_DATABASE_URL.slice("file:".length),
     host: settings.GRAMSTOCK_BACKEND_HOST,
     port: settings.GRAMSTOCK_BACKEND_PORT,
     devLocale: settings.GRAMSTOCK_DEV_LOCALE,
