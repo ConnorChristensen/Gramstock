@@ -241,9 +241,10 @@ A meal from a template cooks a recipe of its own, a **bowl**: `from_template_id`
 - **Made in two calls.** The first checks the bowl and works out the whole recipe, IDs included; the second writes it. The host saves the first one's answer, so a retry doesn't depend on a template or food that changed meanwhile.
 - `create_recipe`'s counterparts `update_recipe` and `archive_recipe` refuse a bowl: it changes only with its meal.
 
-## A meal logged by name (F15)
+## A meal logged by name or from a template (F15)
 It cooks a recipe of its own too ([decision](../../decisions/recipes.md#2026-12-29-a-meal-logged-by-name-has-a-recipe-of-its-own)), with `of_meal` set and no template. It is treated as a bowl everywhere: not listed, nothing made from it, refused by `update_recipe` and `archive_recipe`, and deleted with its meal.
 - **Its recipe** has one step, the names of the foods, and the amounts that went in. `no_cooking` is set. The recipe has the typed name and its dish the date as well.
+- **From a template** it has `from_template_id` and not `of_meal`, the template's name, and what was used, which needn't be what the template allows: it is a bowl like any other. Undoing its cook deletes it unless its meal stays on the plan. `template_meal` says what to ask: for each group, the products in the house among its foods, else its foods, and the one to fill in when there is only one.
 - **Before it exists** (`plan_meal`), recipes says what stock would take for those foods, and plans the leftovers of a dish without a shelf life, so their date is typed.
 
 ## Open questions

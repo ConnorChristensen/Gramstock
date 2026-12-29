@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-29: Logging a template asks what went in
+- **Decision:** a template logged asks, group by group, which food was used, and fills in only a group that can be just one food. A food picked this way has its amount typed; one filled in starts at one person's. A group's counts aren't enforced. The meal gets a recipe of its own, as one planned from the template does. A bowl already planned is not matched: it is cooked from the plan.
+- **Alternatives:** fill the groups as planning does (F14), for the person to change; refuse a meal that breaks a group's minimum or maximum; mark a planned bowl of the same template as cooked.
+- **Why:** planning suggests what to eat, but logging records what was eaten, and a suggestion saved unread becomes a wrong record. A minimum can't change what happened. A planned bowl already says its foods, so its own Cook button asks less.
+- **Given up:** more taps than accepting a filled bowl, and amounts to type. A bowl planned and then logged by its template is on the plan twice.
+- **Affects:** E12, F14, F15, `recipes_recipe.from_template_id`.
+
 ## 2026-12-29: A meal logged by name has a recipe of its own
 - **Decision:** a meal that is neither a recipe nor from a template gets a recipe of its own, made of the foods that went in, as a meal from a template has (F14). It isn't listed, picked or counted as cookable, and is deleted when its meal is removed or its cooking undone. Its dish is named with the day. Someone has to have eaten some of it, and it needs the planner, as the meal is where it is found again. The date of its leftovers is typed.
 - **Alternatives:** a new kind of plan entry that holds foods itself; a recipe in the household's list, to be kept or deleted by hand.

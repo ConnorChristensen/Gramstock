@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-29: A meal can be logged for the six days before today
+- **Decision:** Log a meal takes today or one of the six days before. Stock changes when it is saved, and the meal counts on its own day: a saved day gets it with the values of that moment, and its other meals keep theirs. Leftovers are dated from the meal's day. Correcting a day from the plan still leaves stock alone.
+- **Alternatives:** today only, and an earlier meal added as a correction with its stock taken out by hand; any past day; leftovers dated from the day of logging.
+- **Why:** last night's dinner is often logged the next morning, and the food is gone from the kitchen whenever it is written down. A week covers what people remember, and further back stock has likely been counted again, so taking from it would be wrong. Food cooked on Monday is a day older on Tuesday, so dating it from Tuesday would call it good for too long.
+- **Given up:** a meal older than a week is only corrected, with stock changed by hand. Stock taken for an earlier day comes from the packages there now, which may not be the ones used then.
+- **Affects:** F15, F10, F10a.
+
 ## 2026-12-29: Fruit and vegetables are what is in their two categories
 - **Decision:** a food counts as fruit or vegetables when it is inside the household's Fruit or Vegetable category ([B20](../features/b-foods/prd.md#b20-special-categories)), at any depth. There is no tag or yes or no on a food, and nothing is guessed: only the household puts foods in.
 - **Alternatives:** tags of nutrition's own on products and categories, pre-filled from a source's category codes; a yes or no on every product; the categories, with the codes pre-choosing them on a new product's form; the app putting matching foods in by itself.
