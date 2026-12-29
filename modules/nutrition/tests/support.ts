@@ -1,7 +1,7 @@
 // What the nutrition tests share: the module on the in-memory adapter with fakes of the modules it asks, a clock moved
 // by hand, a request context, and a way to read the code of a refusal.
 import { expect } from "bun:test";
-import { FoodRecord, ProductRecord } from "@gramstock/catalog-contract/records";
+import { ExternalRefRecord, FoodRecord, InheritanceChoiceRecord, ProductRecord } from "@gramstock/catalog-contract/records";
 import { HouseholdRecord, PersonRecord } from "@gramstock/identity-contract/records";
 import { NutritionFailure } from "@gramstock/nutrition-contract/errors";
 import type { NutritionError } from "@gramstock/nutrition-contract/errors";
@@ -10,7 +10,7 @@ import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
 import { createMemoryStorage } from "@gramstock/nutrition-memory/memory-storage";
 import { Density } from "@gramstock/shared/amounts/density";
 import { timestampFromMillis } from "@gramstock/shared/dates";
-import { FoodId, HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
+import { ExternalRefId, FoodId, HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
 import { RecipeView, TemplateStock, TemplateView } from "@gramstock/recipes-contract/inputs";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
@@ -161,7 +161,42 @@ export class World {
     inStockProducts: (_context, input) => Promise.resolve(input.among.map((id) => FoodId.parse(id)).filter((id) => this.stocked.has(id))),
   };
 
+  /** A food's Open Food Facts categories. */
+  readonly categories = new Map<FoodId, string[]>();
+  /** The category picked for a food whose categories disagree. */
+  readonly choices = new Map<FoodId, FoodId>();
+
+  archive(id: FoodId): void {
+    this.archived.add(id);
+    const found = this.foods.get(id);
+    if (found !== undefined) {
+      this.foods.set(id, { ...found, food: { ...found.food, archived_at: found.food.created_at } });
+    }
+  }
+
   readonly catalog: CatalogForNutrition = {
+    externalRefs: (_context, input) =>
+      Promise.resolve(
+        input.ids.flatMap((raw) => {
+          const food_id = FoodId.parse(raw);
+          const source_categories = this.categories.get(food_id);
+          return source_categories === undefined
+            ? []
+            : [ExternalRefRecord.parse({ id: newId(ExternalRefId), food_id, source: "open_food_facts", external_id: "1", name_language: null, source_categories, fetched_at: STAMP, created_at: STAMP, updated_at: STAMP })];
+        }),
+      ),
+    ancestors: (_context, input) => {
+      const above = (food: FoodId, distance: number): { category: FoodId; distance: number }[] =>
+        [...this.members].flatMap(([category, inside]) => (inside.includes(food) ? [{ category, distance }, ...above(category, distance + 1)] : []));
+      return Promise.resolve(above(FoodId.parse(input.id), 1));
+    },
+    inheritanceChoices: (_context, input) => {
+      const food_id = FoodId.parse(input.id);
+      const winning_category_id = this.choices.get(food_id);
+      return Promise.resolve(
+        winning_category_id === undefined ? [] : [InheritanceChoiceRecord.parse({ food_id, setting_key: "nutrition.food_group", winning_category_id, created_at: STAMP, updated_at: STAMP })],
+      );
+    },
     listFoods: (context) => this.catalog.getFoods(context, { ids: [...this.foods.keys()].filter((id) => !this.archived.has(id)) }),
     descendants: async (context, input) => {
       const views = await this.catalog.getFoods(context, { ids: [...this.inside(FoodId.parse(input.id))] });

@@ -9,6 +9,7 @@ import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events"
 import { autoPortionOperations } from "./auto-portions.ts";
 import { cookOperations } from "./cooks.ts";
 import { eventOf } from "./events.ts";
+import { foodGroupOperations } from "./food-groups.ts";
 import { foodNutritionOperations } from "./food-nutrition.ts";
 import { foodValuesOperations } from "./food-values.ts";
 import { gapOperations } from "./gaps.ts";
@@ -50,6 +51,7 @@ export function createNutrition(options: NutritionOptions): NutritionModule {
     ...foodNutritionOperations({ storage, catalog, stock, recipes }),
     ...recipeNutritionOperations({ storage, catalog, stock, recipes }),
     ...templateNutritionOperations({ storage, catalog, stock, recipes }),
+    ...foodGroupOperations({ storage, catalog, now }),
     ...gapOperations({ storage, catalog }),
 
     async listEvents(context, raw) {

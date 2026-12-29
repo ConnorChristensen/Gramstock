@@ -56,6 +56,9 @@ export function createNutritionRouter(nutrition: Nutrition) {
     getFoodNutrition: os.getFoodNutrition.handler(({ input, context }) => nutrition.getFoodNutrition(context.request, input)),
     getRecipeNutrition: os.getRecipeNutrition.handler(({ input, context }) => nutrition.getRecipeNutrition(context.request, input)),
     getTemplateNutrition: os.getTemplateNutrition.handler(({ input, context }) => nutrition.getTemplateNutrition(context.request, input)),
+    getFoodGroup: os.getFoodGroup.handler(({ input, context }) => nutrition.getFoodGroup(context.request, input)),
+    setFoodGroup: os.setFoodGroup.handler(({ input, context }) => nutrition.setFoodGroup(context.request, input)),
+    clearFoodGroup: os.clearFoodGroup.handler(({ input, context }) => nutrition.clearFoodGroup(context.request, input)),
     listGaps: os.listGaps.handler(({ context }) => nutrition.listGaps(context.request)),
     listEvents: os.listEvents.handler(({ input, context }) => nutrition.listEvents(context.request, input)),
   });

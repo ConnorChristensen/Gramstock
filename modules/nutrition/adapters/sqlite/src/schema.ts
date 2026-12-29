@@ -112,6 +112,20 @@ export const nutritionTarget = sqliteTable(
   ],
 );
 
+/** What the household answered about a food's group. */
+export const nutritionFoodGroupTag = sqliteTable(
+  "nutrition_food_group_tag",
+  {
+    /** A food of the catalog: no foreign key across modules. */
+    food_id: text("food_id").notNull(),
+    food_group_code: text("food_group_code", { enum: ["fruit_veg"] }).notNull(),
+    in_group: integer("in_group", { mode: "boolean" }).notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.food_id, table.food_group_code] })],
+);
+
 /** The module's events (ERD section 12): saved in the transaction of the change, kept 30 days. */
 export const nutritionEvent = sqliteTable(
   "nutrition_event",

@@ -4,7 +4,7 @@
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { NutritionEvent } from "./events.ts";
-import type { AutoPortions, AutoPortionsInput, CookNutrition, PrepareCookInput, RemoveCookInput, SaveCookInput, FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import type { ClearFoodGroupInput, FoodGroupView, GetFoodGroupInput, SetFoodGroupInput, AutoPortions, AutoPortionsInput, CookNutrition, PrepareCookInput, RemoveCookInput, SaveCookInput, FoodNutrition, FoodValues, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Totals, TotalsInput, Tracking, UpdateSettingsInput } from "./inputs.ts";
 
 export interface Nutrition {
   /** A4, L5: the asking person's own settings. */
@@ -40,6 +40,13 @@ export interface Nutrition {
   saveCook(context: RequestContext, input: SaveCookInput): Promise<void>;
   /** F8a: deletes them; nothing to delete is fine. No HTTP route. */
   removeCook(context: RequestContext, input: RemoveCookInput): Promise<void>;
+
+  /** I3: whether a product or category counts in a food group, and who says so. */
+  getFoodGroup(context: RequestContext, input: GetFoodGroupInput): Promise<FoodGroupView>;
+  /** I3: the household's answer. Repeat-safe; refused with `changed_since_read` as `setFoodValues` is. */
+  setFoodGroup(context: RequestContext, input: SetFoodGroupInput): Promise<FoodGroupView>;
+  /** I3: takes the answer back, so the categories and rules speak again. */
+  clearFoodGroup(context: RequestContext, input: ClearFoodGroupInput): Promise<FoodGroupView>;
 
   /** B3: a food's own values. */
   getFoodValues(context: RequestContext, input: GetFoodValuesInput): Promise<FoodValues>;

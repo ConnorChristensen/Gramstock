@@ -111,3 +111,16 @@ export const TargetRecord = z
   })
   .refine((row) => (row.nutrient_code === null) !== (row.food_group_code === null), { error: "nutrient_or_food_group" });
 export type TargetRecord = z.infer<typeof TargetRecord>;
+
+/**
+ * nutrition_food_group_tag: what the household answered about a product or category. Without a row the categories above
+ * it answer, else the match rules (I3). `in_group` false is a removed guess, which stays removed.
+ */
+export const GroupTagRecord = z.object({
+  food_id: FoodId,
+  food_group_code: FoodGroupCode,
+  in_group: z.boolean(),
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type GroupTagRecord = z.infer<typeof GroupTagRecord>;

@@ -7,7 +7,8 @@
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 import type { CookId, EventId, FoodId, PersonId } from "@gramstock/shared/ids";
-import type { CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
+import type { FoodGroupCode } from "./limits.ts";
+import type { CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, TargetRecord } from "./records.ts";
 
 /** An insert would duplicate a key. */
 export class StorageConflict extends Error {
@@ -57,6 +58,14 @@ export interface NutritionTransaction {
   listTargets(person: PersonId): Promise<TargetRecord[]>;
   /** Inserts the row, or replaces the one with its person, nutrient or food group, kind and first day. */
   putTarget(row: TargetRecord): Promise<void>;
+
+  getGroupTag(food: FoodId, group: FoodGroupCode): Promise<GroupTagRecord | null>;
+  /** Every answer, ordered by food and group. */
+  listGroupTags(): Promise<GroupTagRecord[]>;
+  /** Inserts or replaces the food's answer for the group. */
+  putGroupTag(row: GroupTagRecord): Promise<void>;
+  /** Says whether there was one. */
+  deleteGroupTag(food: FoodId, group: FoodGroupCode): Promise<boolean>;
 
   insertEvent(row: EventRecord): Promise<void>;
   listEvents(after: EventId | null, limit: number): Promise<EventRecord[]>;

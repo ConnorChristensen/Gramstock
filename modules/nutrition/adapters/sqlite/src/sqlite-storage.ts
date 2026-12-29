@@ -6,13 +6,13 @@
 import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
+import { CookRecord, CookValueRecord, FoodRecord, FoodValueRecord, GroupTagRecord, PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/nutrition-contract/storage";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { nutritionCook, nutritionCookGroup, nutritionCookValue, nutritionEvent, nutritionFood, nutritionFoodValue, nutritionPersonSettings, nutritionTarget } from "./schema.ts";
+import { nutritionCook, nutritionCookGroup, nutritionCookValue, nutritionEvent, nutritionFood, nutritionFoodGroupTag, nutritionFoodValue, nutritionPersonSettings, nutritionTarget } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -145,6 +145,18 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
           .run();
         db.insert(nutritionTarget).values(row).run();
       }),
+
+    getGroupTag: (food, group) =>
+      run(() => {
+        const row = db.select().from(nutritionFoodGroupTag).where(and(eq(nutritionFoodGroupTag.food_id, food), eq(nutritionFoodGroupTag.food_group_code, group))).get();
+        return row === undefined ? null : GroupTagRecord.parse(row);
+      }),
+    listGroupTags: () =>
+      run(() => db.select().from(nutritionFoodGroupTag).orderBy(asc(nutritionFoodGroupTag.food_id), asc(nutritionFoodGroupTag.food_group_code)).all().map((row) => GroupTagRecord.parse(row))),
+    putGroupTag: (row) =>
+      run(() => void db.insert(nutritionFoodGroupTag).values(row).onConflictDoUpdate({ target: [nutritionFoodGroupTag.food_id, nutritionFoodGroupTag.food_group_code], set: row }).run()),
+    deleteGroupTag: (food, group) =>
+      run(() => db.delete(nutritionFoodGroupTag).where(and(eq(nutritionFoodGroupTag.food_id, food), eq(nutritionFoodGroupTag.food_group_code, group))).returning().all().length > 0),
 
     insertEvent: (row) =>
       write(

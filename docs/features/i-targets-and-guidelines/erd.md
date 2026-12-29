@@ -5,7 +5,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 ## Design notes
 - **Nutrition on/off is per person and lives here** (A4), not in identity.
 - **One built-in guideline: WHO's healthy diet recommendations** (I2), shipped as a file in the nutrition module with a version, each rule citing its WHO source ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-nutritions-built-in-data-is-files-in-the-module)). Its rules fill each person's limits and minima when nutrition is switched on, and at the host's start for people who had it on already, only where the person never had a row, so an emptied box stays empty. The rows are valid from that day; after that the person's own rows are what count, and editing them doesn't touch the guideline.
-- **Food groups belong to the guideline** and are tagged per household on products or categories (I3), **pre-filled from built-in match rules** and confirmed later. A match is worked out when it is needed, from the food's name and its source's categories (`catalog_external_ref`), so foods already in the list and better rules need nothing done; only what the household answered is stored ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-a-food-group-match-is-worked-out-not-stored)). In the author's current system none of 197 guessed food groups was ever confirmed by hand, so the flags must work from good guesses that are clearly marked. A tag on a category flows down the tree (B6), with setting key `nutrition.food_group`.
+- **Food groups belong to the guideline** and are tagged per household on products or categories (I3), **pre-filled from built-in match rules** (Open Food Facts category codes; no words in names yet, [why](../../decisions/nutrition-and-planning.md#2026-12-29-food-groups-are-matched-by-open-food-facts-category-codes-not-by-name)) and confirmed later. A match is worked out when it is needed, from the food's name and its source's categories (`catalog_external_ref`), so foods already in the list and better rules need nothing done; only what the household answered is stored ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-a-food-group-match-is-worked-out-not-stored)). In the author's current system none of 197 guessed food groups was ever confirmed by hand, so the flags must work from good guesses that are clearly marked. A tag on a category flows down the tree (B6), with setting key `nutrition.food_group`.
 - **Targets are rows, not columns**, one per nutrient and kind, so new nutrients need no schema change.
 - **Targets have a start date.** Changing a target adds a row valid from that day instead of overwriting, so each past day is judged against the targets of that day (F10) and trends can show when targets changed.
 - **How close counts has no start date,** unlike a target: a mark is worked out when it is shown and never saved, so a change re-marks past days too (I1).
@@ -89,9 +89,9 @@ What the guideline flags (F7) and the default targets it fills (I2).
 What the household answered. A food without a row has the tag its categories give it (B6), else what the match rules say, unconfirmed.
 | Field | Type | Notes |
 |---|---|---|
-| food_id | ref → catalog.food | product or category; primary key with `food_group_id` |
-| food_group_id | id → nutrition_food_group | |
-| in_group | bool | true = confirmed or added; false = the household removed it, and a later match doesn't bring it back |
+| food_id | ref → catalog.food | product or category, never a dish, which counts by its recipe; primary key with `food_group_code` |
+| food_group_code | text → nutrition_food_group | |
+| in_group | bool | true = confirmed or added; false = the household removed it, and a later match doesn't bring it back. Categories that disagree give no answer until one is picked or the food has its own ([why](../../decisions/nutrition-and-planning.md#2026-12-29-categories-that-disagree-about-a-food-group-give-no-answer)) |
 
 ### nutrition_food_group_match
 Rules for pre-filling tags (I3).

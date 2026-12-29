@@ -6,11 +6,11 @@ import { ListEventsInput } from "@gramstock/shared/events";
 import type { NutritionError } from "./errors.ts";
 import { NutritionError as NutritionErrorSchema } from "./errors.ts";
 import { NutritionEvent } from "./events.ts";
-import { FoodNutrition, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
+import { ClearFoodGroupInput, FoodGroupView, GetFoodGroupInput, SetFoodGroupInput, FoodNutrition, Gaps, GetFoodNutritionInput, GetFoodValuesInput, GetRecipeNutritionInput, GetTargetsInput, GetTemplateNutritionInput, RecipeNutrition, TemplateNutrition, SetFoodValuesInput, SetTargetsInput, SettingsView, TargetsView, Tracking, UpdateSettingsInput } from "./inputs.ts";
 import { FoodValuesWire } from "./wire.ts";
 
 /** The version of the nutrition API and events (semantic versioning; a breaking change needs a new major version). */
-export const NUTRITION_CONTRACT_VERSION = "0.9.0";
+export const NUTRITION_CONTRACT_VERSION = "0.10.0";
 
 /** The named refusals of the HTTP API, each carrying a `NutritionError`. */
 export const nutritionRefusals = {
@@ -74,6 +74,18 @@ export const nutritionContract = {
     .route({ method: "GET", path: "/templates/{template_id}/nutrition", tags, summary: "One bowl of a template, or a multiple of it, as a range (E12)." })
     .input(GetTemplateNutritionInput)
     .output(TemplateNutrition),
+  getFoodGroup: procedure
+    .route({ method: "GET", path: "/foods/{food_id}/food-group", tags, summary: "Whether a product or category counts as fruit or vegetables, and who says so (I3)." })
+    .input(GetFoodGroupInput)
+    .output(FoodGroupView),
+  setFoodGroup: procedure
+    .route({ method: "PUT", path: "/foods/{food_id}/food-group", tags, summary: "Say it is or isn't. Refused with changed_since_read if the answer changed after expected_updated_at." })
+    .input(SetFoodGroupInput)
+    .output(FoodGroupView),
+  clearFoodGroup: procedure
+    .route({ method: "DELETE", path: "/foods/{food_id}/food-group", tags, summary: "Take the answer back (I3)." })
+    .input(ClearFoodGroupInput)
+    .output(FoodGroupView),
   listGaps: procedure.route({ method: "GET", path: "/gaps", tags, summary: "The products that lack a value, and which (B11)." }).output(Gaps),
   listEvents: procedure
     .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })

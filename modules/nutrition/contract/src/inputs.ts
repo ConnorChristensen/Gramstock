@@ -5,7 +5,7 @@ import { Measure } from "@gramstock/shared/amounts/shared";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { CookId, FoodId, PersonId, PlanEntryId, RecipeId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
-import { LimitCode, LIMITS } from "./limits.ts";
+import { FoodGroupCode, LimitCode, LIMITS } from "./limits.ts";
 import { Per100, TargetNutrient } from "./nutrients.ts";
 import { EnergyUnit, FoodValueSource, TargetKind } from "./records.ts";
 import { Accuracy, Mark, NutrientValue, NutrientValues, Spread, ValueRange } from "./values.ts";
@@ -221,11 +221,39 @@ export const TemplateNutrition = z.object({
 });
 export type TemplateNutrition = z.infer<typeof TemplateNutrition>;
 
+const foodGroup = FoodGroupCode.default("fruit_veg");
+
+export const GetFoodGroupInput = z.object({ food_id: FoodId, food_group: foodGroup });
+export type GetFoodGroupInput = z.input<typeof GetFoodGroupInput>;
+
+/** I3: the household says a product or category is, or isn't, in the group. `expected_updated_at` is null before any answer. */
+export const SetFoodGroupInput = z.object({ food_id: FoodId, food_group: foodGroup, in_group: z.boolean(), expected_updated_at: Timestamp.nullable() });
+export type SetFoodGroupInput = z.input<typeof SetFoodGroupInput>;
+
+export const ClearFoodGroupInput = z.object({ food_id: FoodId, food_group: foodGroup, expected_updated_at: Timestamp.nullable() });
+export type ClearFoodGroupInput = z.input<typeof ClearFoodGroupInput>;
+
+/**
+ * I3: whether a food counts in a group, and who says so. `own`: the household said; `category`: the category `from`
+ * did; `rule`: a guess nobody confirmed; `none`: nothing says it does; `conflict`: its categories disagree, so
+ * `in_group` is null. `updated_at` is of the food's own answer.
+ */
+export const FoodGroupView = z.object({
+  food_id: FoodId,
+  food_group: FoodGroupCode,
+  in_group: z.boolean().nullable(),
+  basis: z.enum(["own", "category", "rule", "none", "conflict"]),
+  from: FoodId.nullable(),
+  updated_at: Timestamp.nullable(),
+});
+export type FoodGroupView = z.infer<typeof FoodGroupView>;
+
 /** B11: a product with no value for some of the nutrients, in the order they are listed. */
 export const Gap = z.object({ food_id: FoodId, missing: z.array(NutrientCode).min(1) });
 export type Gap = z.infer<typeof Gap>;
 
-export const Gaps = z.object({ gaps: z.array(Gap) });
+/** `unconfirmed`: the products a rule counts as fruit or vegetables that nobody has confirmed (I3). */
+export const Gaps = z.object({ gaps: z.array(Gap), unconfirmed: z.array(FoodId) });
 export type Gaps = z.infer<typeof Gaps>;
 
 /** Who in the household has nutrition on. */

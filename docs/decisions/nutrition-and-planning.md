@@ -4,6 +4,20 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-29: Food groups are matched by Open Food Facts category codes, not by name
+- **Decision:** the built-in match rules list Open Food Facts category codes only. Fruit and vegetables are the fresh, frozen, canned and dried fruit and vegetable categories; potatoes, sweet potatoes, cassava, taro and juices are excluded. There are no rules on words in a food's name.
+- **Alternatives:** name words from Open Food Facts' category taxonomy, which has them in English and Dutch; words written by hand.
+- **Why:** the taxonomy is under ODbL, which would bind a list derived from it, and words from memory are invented data with no source. Codes are facts that can be checked against the taxonomy. A food with no code is tagged by hand, once, or through its category.
+- **Given up:** loose fruit and vegetables, and anything typed in without a barcode, don't count until someone says so, so the fruit and vegetable flag can read low. I3's and L10's name matching waits for a source with a licence that allows it.
+- **Affects:** I3, L10; `food-group-matches.json`.
+
+## 2026-12-29: Categories that disagree about a food group give no answer
+- **Decision:** when a food's nearest categories disagree and nobody has picked, it is neither in the group nor out of it, so a flag that depends on it says "not checked" and names it, until the food gets its own answer.
+- **Alternatives:** count it as not in the group; fall back to the match rules.
+- **Why:** "no" would be a guess that reads as a fact (unknown is not low, F7), and a guess must not overrule what the household said about the categories. Answering on the food takes one tap.
+- **Given up:** one unanswered food can leave a week's flag unchecked.
+- **Affects:** B6, I3, F7.
+
 ## 2026-12-29: A cooked batch names the foods behind its values by ID
 - **Decision:** what is kept with a cooked batch names the foods that lack a value or make it a range by their ID, and keeps how wide each generic ingredient makes each nutrient.
 - **Alternatives:** keep their names and a yes or no for "has a generic ingredient", as a saved day does.

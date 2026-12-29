@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.10.0: food groups (I3): `getFoodGroup`, `setFoodGroup`, `clearFoodGroup`, event `nutrition.food_group.changed`, and `listGaps` lists the unconfirmed guesses. The catalog port also needs `ancestors`, `inheritanceChoices` and `externalRefs`; storage gains the answers.
 - Contract version 0.9.0: limits and minima (salt, saturated fat, total fat, fibre, fruit and vegetables, sugars) beside the targets, in `getTargets` and `setTargets` (I1, I2). Turning nutrition on fills in WHO's; `fillGuidelines`, called by the host at start, does so for people who already had it on. A target row is about a nutrient or a food group, with a unit and an origin; the SQLite table is rebuilt.
 - Screens: the fold "Limits, from the WHO guideline" in the settings card.
 - Contract version 0.8.0: `prepareCook`, `saveCook` and `removeCook`, called in process by the cook workflow: a batch keeps the values it was cooked with (E4, D12). A meal of a cook with saved values is valued from them. Event `nutrition.cook_values.changed`; storage gains the cook's rows.
