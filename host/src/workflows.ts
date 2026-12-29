@@ -1,10 +1,10 @@
 // The host's workflows (ERD section 12): actions that span modules, as repeat-safe steps retried forward. All
 // workflow code lives here. So far: cooking and eating (F8), undoing
-// them (F8a), and planning and removing a meal from a template (F14).
+// them (F8a), planning and removing a meal from a template (F14), and saving a day that has ended (F10).
 //
 // Each run is a row of `host_workflow_run` holding what was asked, so that a run cut short is finished at the
 // next start with nothing but the database. A step may run again after it succeeded: every step is repeat-safe by
-// the cook's ID, the meal's own or its `eaten_id`. Everything that can refuse is checked before a run is saved, or by its
+// the cook's ID, the meal's own, its `eaten_id` or the day's date. Everything that can refuse is checked before a run is saved, or by its
 // first step, and then nothing is written and the row is dropped. One run goes back instead: a meal from a template
 // that the plan refuses at the last (its day has passed meanwhile) has its recipe deleted again.
 import { and, eq } from "drizzle-orm";
@@ -26,7 +26,7 @@ import type { ApplyDeductionsInput } from "@gramstock/stock-contract/inputs";
 import type { StockModule } from "@gramstock/stock/stock";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { toNumber } from "@gramstock/shared/amounts/shared";
-import { Timestamp, timestampFromMillis } from "@gramstock/shared/dates";
+import { addDays, LocalDate, localDateOf, Timestamp, timestampFromMillis } from "@gramstock/shared/dates";
 import { CookId, newId, PackageId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
 import type { FoodId } from "@gramstock/shared/ids";
 import { hasPermission, RequestContext } from "@gramstock/shared/request-context";
@@ -52,9 +52,10 @@ const UndoEatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryI
 /** The bowl's recipe, and the shelf life its dish starts with, as they were when it was asked for. */
 const AddBowlRunInput = z.object({ context: RequestContext, request: AddBowlInput, bowl: BowlRecipe });
 const RemoveBowlRunInput = z.object({ context: RequestContext, recipe_id: RecipeId });
+const DayEndRunInput = z.object({ context: RequestContext });
 
 type Kind = Run["kind"];
-type Step = "deduct" | "record" | "nutrition" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone" | "make" | "unmake";
+type Step = "deduct" | "record" | "nutrition" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone" | "make" | "unmake" | "settle" | "snapshot" | "forget_cooks";
 type Run = typeof hostWorkflowRun.$inferSelect;
 
 export interface WorkflowDependencies {
@@ -76,6 +77,11 @@ export interface WorkflowDependencies {
 export interface Workflows extends CookWorkflows, MealWorkflows {
   /** Finishes unfinished runs: all of them at start, later only those whose wait is over. */
   resume(which: "all" | "due"): Promise<void>;
+  /**
+   * F10: saves every day that has ended in the household's time zone and isn't saved, oldest first, stopping at one
+   * that fails. Does nothing without the planner and nutrition.
+   */
+  saveDays(context: RequestContext): Promise<void>;
 }
 
 export function createWorkflows({ db, serialize, recipes, stock, planner, nutrition: figures, now = Date.now, checkpoint = () => undefined }: WorkflowDependencies): Workflows {
@@ -85,12 +91,12 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
   /** One statement on the host's table, in its turn. */
   const query = <Result>(statement: () => Result): Promise<Result> => serialize(() => Promise.resolve(statement()));
 
-  const find = (kind: Kind, subject: CookId | PlanEntryId) =>
+  const find = (kind: Kind, subject: CookId | PlanEntryId | LocalDate) =>
     query(() => db.select().from(hostWorkflowRun).where(and(eq(hostWorkflowRun.kind, kind), eq(hostWorkflowRun.subject_id, subject))).get());
 
   const unfinished = () => query(() => db.select().from(hostWorkflowRun).where(eq(hostWorkflowRun.status, "running")).all());
 
-  async function start(kind: Kind, subject: CookId | PlanEntryId, input: unknown): Promise<Run> {
+  async function start(kind: Kind, subject: CookId | PlanEntryId | LocalDate, input: unknown): Promise<Run> {
     const stamp = timestampFromMillis(now());
     const run: Run = { id: uuidv7(), kind, subject_id: subject, input, steps_done: [], status: "running", attempts: 0, last_error: null, next_attempt_at: null, created_at: stamp, updated_at: stamp };
     await query(() => db.insert(hostWorkflowRun).values(run).run());
@@ -269,7 +275,37 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
     );
   }
 
-  const runners: Record<Kind, (run: Run) => Promise<void>> = { cook: runCook, undo_cook: runUndo, eat: runEat, undo_eat: runUndoEat, add_bowl: runAddBowl, remove_bowl: runRemoveBowl };
+  /** E4: deletes the values of batches with no leftovers that no meal dated `from` or later is eaten from. */
+  async function forgetCooks(context: RequestContext, from: LocalDate): Promise<void> {
+    const kept = figures === undefined ? [] : (await figures.listCooks(context)).cook_ids;
+    if (kept.length === 0) {
+      return;
+    }
+    const live = new Set(stock === undefined ? [] : await stock.liveCooks(context, { among: kept }));
+    // A cook still being saved or undone has no leftovers yet, or not any more.
+    const busy = new Set((await unfinished()).flatMap((run) => (run.kind === "cook" || run.kind === "undo_cook" ? [run.subject_id] : [])));
+    const gone = kept.filter((id) => !live.has(id) && !busy.has(id));
+    const toCome = new Set(await plannerOf().cooksToCome(context, { from, among: gone }));
+    for (const cook_id of gone.filter((id) => !toCome.has(id))) {
+      await figures?.removeCook(context, { cook_id });
+    }
+  }
+
+  async function runDayEnd(run: Run): Promise<void> {
+    const { context } = DayEndRunInput.parse(run.input);
+    const date = LocalDate.parse(run.subject_id);
+    await finish(
+      run,
+      [
+        ["settle", () => plannerOf().settleDay(context, { date })],
+        ["snapshot", async () => figures?.snapshot(context, { date, ...(await plannerOf().dayToSave(context, { date })) })],
+        ["forget_cooks", () => forgetCooks(context, addDays(date, 1))],
+      ],
+      () => null,
+    );
+  }
+
+  const runners: Record<Kind, (run: Run) => Promise<void>> = { cook: runCook, undo_cook: runUndo, eat: runEat, undo_eat: runUndoEat, add_bowl: runAddBowl, remove_bowl: runRemoveBowl, day_end_snapshot: runDayEnd };
 
   function plannerOf(): PlannerModule {
     if (planner === undefined) {
@@ -489,6 +525,34 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
         }
         if (run.status !== "done") {
           await runRemoveBowl(run);
+        }
+      }),
+
+    saveDays: (context) =>
+      oneRun(async () => {
+        if (planner === undefined || figures === undefined) {
+          return;
+        }
+        const at = timestampFromMillis(now());
+        const { dates } = await figures.daysToSave(context, { until: addDays(localDateOf(at, context.time_zone), -1) });
+        for (const date of dates) {
+          let run = await find("day_end_snapshot", date);
+          // Days are saved in order: one that is waiting to be tried again holds back the rest.
+          if (run?.status === "running" && run.next_attempt_at !== null && run.next_attempt_at > at) {
+            return;
+          }
+          // Run before without saving anything, as when nobody had nutrition on by then.
+          if (run?.status === "done") {
+            await drop(run);
+            run = undefined;
+          }
+          run ??= await start("day_end_snapshot", date, { context });
+          try {
+            await runDayEnd(run);
+          } catch (error) {
+            console.error(`${run.kind} of ${run.subject_id} is not finished:`, error);
+            return;
+          }
         }
       }),
 

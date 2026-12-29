@@ -17,6 +17,7 @@ import { createStock } from "@gramstock/stock/stock";
 import { createSqliteStorage as createStockStorage } from "@gramstock/stock-sqlite/sqlite-storage";
 import { createOpenFoodFacts } from "@gramstock/open-food-facts/open-food-facts";
 import type { BarcodeLookupPort } from "@gramstock/shared/barcode-lookup";
+import { localDateOf, timestampFromMillis } from "@gramstock/shared/dates";
 import type { Locale } from "@gramstock/shared/request-context";
 import { createSerializer } from "@gramstock/shared/serializer";
 import { createApp } from "./app.ts";
@@ -43,7 +44,10 @@ export async function createHost(
   lookup: BarcodeLookupPort = createOpenFoodFacts({ baseUrl: config.openFoodFactsUrl, minGapMs: config.openFoodFactsGapMs, version, fetch: (url, init) => fetch(url, init), sleep: (milliseconds) => Bun.sleep(milliseconds) }),
   /** Tests stop a workflow partway with this. */
   checkpoint?: (at: string) => void,
+  /** The time, in milliseconds. Tests move it. */
+  now: () => number = Date.now,
 ) {
+  const clock = () => timestampFromMillis(now());
   migrateAll(db);
   // One connection, so one serializer: transactions of different modules wait for each other.
   const serialize = createSerializer();
@@ -64,16 +68,18 @@ export async function createHost(
     }
     return devContext(config.devLocale, facts);
   };
-  const nutrition = createNutrition({ storage: createNutritionStorage(db, { serialize }), catalog, identity, stock, recipes });
+  const nutrition = createNutrition({ storage: createNutritionStorage(db, { serialize }), catalog, identity, stock, recipes, now: clock });
   // People who already had nutrition on get the guideline's limits too (I2).
   await nutrition.fillGuidelines(await contextOf());
-  const planner = createPlanner({ storage: createPlannerStorage(db, { serialize }), catalog, identity, recipes, nutrition });
+  // F10: no day before this one is ever saved. Noted once, at the first start that knows about it.
+  await nutrition.startSaving(await contextOf(), { today: localDateOf(clock(), (await contextOf()).time_zone) });
+  const planner = createPlanner({ storage: createPlannerStorage(db, { serialize }), catalog, identity, recipes, nutrition, now: clock });
   // The plan starts with slots and a week that fit the household as it is now.
   const household = await identity.getHousehold(await contextOf());
   await planner.setUp({ locale: household.locale, country: household.country });
   // What the catalog changed while stock wasn't listening (ERD section 12).
   await stock.followCatalog(await contextOf());
-  const workflows = createWorkflows({ db, serialize, recipes, stock, planner, nutrition, checkpoint });
+  const workflows = createWorkflows({ db, serialize, recipes, stock, planner, nutrition, checkpoint, now });
   const app = createApp({ db, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, contextOf });
   return { app, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, db, contextOf };
 }
@@ -91,8 +97,11 @@ if (import.meta.main) {
     // Runs cut short by the last stop are finished before anything is served (ERD section 12); one that fails
     // again is retried once a minute, backing off.
     await workflows.resume("all");
+    // Days that ended while the host was stopped are saved now, and later ones within a minute of their end (F10).
+    await workflows.saveDays(await contextOf());
     const resumeTimer = setInterval(() => {
       void workflows.resume("due").catch(console.error);
+      void contextOf().then((context) => workflows.saveDays(context)).catch(console.error);
       void contextOf().then((context) => stock.followCatalog(context)).catch(console.error);
     }, 60_000);
     resumeTimer.unref();

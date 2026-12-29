@@ -9,7 +9,7 @@ One Hono process on Bun that mounts the installed modules (identity, catalog, st
 | `src/backup.ts` | Copies the database before a risky migration, and by hand with `bun run db:backup` |
 | `src/dev-context.ts` | The request context of development mode |
 | `src/app.ts` | The routes: `/identity/*`, `/catalog/*`, `/stock/*`, `/recipes/*`, `/nutrition/*`, `/planner/*`, `/lookup/barcode/{barcode}`, `/events`, `/live`, `/modules` |
-| `src/workflows.ts` | Cooking, eating and their undo, and planning and removing a meal from a template, as repeat-safe steps saved in `host_workflow_run`; unfinished runs are retried at start and then once a minute, backing off |
+| `src/workflows.ts` | Cooking, eating and their undo, planning and removing a meal from a template, and saving each day that has ended (F10), as repeat-safe steps saved in `host_workflow_run`; unfinished runs are retried at start and then once a minute, backing off. Days that are due are looked for at the same times, so one missed while the host was off is saved at the next start |
 | `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
 | `src/main.ts` | Wires the modules together on one connection and one serializer (catalog into stock, recipes and the planner; stock into recipes; catalog and identity into nutrition; identity and recipes into the planner), makes the household and the plan's slots if there are none, and starts the server |
 | `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`, `host_workflow_run`) and their migrations |
