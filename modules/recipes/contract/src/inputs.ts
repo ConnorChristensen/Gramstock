@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, PackageId, PersonId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MealSlotId, PackageId, PersonId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { DateOrder } from "@gramstock/shared/printed-date";
 import { StockError } from "@gramstock/stock-contract/errors";
 import { PastDate } from "@gramstock/stock-contract/inputs";
@@ -397,13 +397,18 @@ export const CookRequest = z.object({
   past_date_ok: z.array(PackageId).max(2_000).default([]),
   /** The plan's. */
   shortfalls: z.array(z.object({ food_id: FoodId, amount: z.number() })).max(2_000).default([]),
-  /** The planned meal this cooks, with who ate and how much; `eaten_g` is their sum. Null for a cook off the plan. */
+  /**
+   * The meal this cooks, with who ate and how much; `eaten_g` is their sum. A planned one is marked cooked; with `add`
+   * it isn't on the plan yet and is put there, under `entry_id`, by someone eating it. Null for a cook off the plan.
+   */
   meal: z
     .object({
       entry_id: PlanEntryId,
       eaten: z.array(z.object({ person_id: PersonId, grams: z.number() })).max(100),
       /** F11: the plates were weighed, so `eaten` is measured. */
       plates_weighed: z.boolean().default(false),
+      /** F15: where to put it on the plan. */
+      add: z.object({ date: LocalDate, slot_id: MealSlotId }).nullable().default(null),
     })
     .nullable()
     .default(null),

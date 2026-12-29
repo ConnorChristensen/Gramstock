@@ -45,7 +45,8 @@ const MAX_BACKOFF_MS = 3_600_000;
  * stock changed. `nutrition` is left out without the module, and by runs saved before it was kept, as `takes` is.
  */
 const CookRunInput = z.object({ context: RequestContext, request: CookRequest, cooked_at: Timestamp, settled: z.array(SettledPortion).default([]), nutrition: CookNutrition.optional(), takes: CookTakes.optional() });
-const UndoRunInput = z.object({ context: RequestContext });
+/** `added` is the meal the cook put on the plan itself (F15), which undoing it takes off again. */
+const UndoRunInput = z.object({ context: RequestContext, added: PlanEntryId.nullable().default(null) });
 /** What stock is asked to take for a meal, worked out before the run is saved. */
 const EatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId, request: z.object({ without: z.array(PackageId), past_date_ok: z.array(PackageId) }), deductions: z.custom<ApplyDeductionsInput["deductions"]>(), shortfalls: z.custom<ApplyDeductionsInput["shortfalls"]>() });
 const UndoEatRunInput = z.object({ context: RequestContext, entry_id: PlanEntryId });
@@ -71,7 +72,7 @@ type Correction = z.input<typeof Correction>;
 const CorrectDayRunInput = z.object({ context: RequestContext, change: Correction, reskipped: z.array(PersonId).default([]), bowl: RecipeId.nullable().default(null) });
 
 type Kind = Run["kind"];
-type Step = "deduct" | "record" | "nutrition" | "leftovers" | "plan" | "restore" | "unplan" | "mark_undone" | "make" | "unmake" | "settle" | "snapshot" | "forget_cooks" | "correct" | "edit";
+type Step = "deduct" | "record" | "nutrition" | "leftovers" | "plan" | "restore" | "unplan" | "unadd" | "mark_undone" | "make" | "unmake" | "settle" | "snapshot" | "forget_cooks" | "correct" | "edit";
 type Run = typeof hostWorkflowRun.$inferSelect;
 
 export interface WorkflowDependencies {
@@ -192,17 +193,65 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
           });
         },
       ],
-      ["plan", async () => (meal === null ? undefined : planner?.markCooked(context, { ...meal, cook_id, recipe_id, settled }))],
+      [
+        "plan",
+        async () => {
+          if (meal === null || planner === undefined) {
+            return;
+          }
+          if (meal.add !== null) {
+            await addCooked(context, meal, meal.add, recipe_id);
+          }
+          await planner.markCooked(context, { entry_id: meal.entry_id, eaten: meal.eaten, plates_weighed: meal.plates_weighed, cook_id, recipe_id, settled });
+        },
+      ],
       ["correct", async () => (meal === null ? undefined : correctDay(context, meal.entry_id))],
     ]);
   }
 
+  /** F15: the meal a cook puts on the plan. The same again changes nothing. */
+  async function addCooked(context: RequestContext, meal: NonNullable<CookCommand["meal"]>, place: { readonly date: LocalDate; readonly slot_id: MealSlotId }, recipe_id: RecipeId): Promise<void> {
+    const portions = meal.eaten.map((row) => ({ ...row, origin: "manual" as const }));
+    const input = { id: meal.entry_id, ...place, what: { kind: "cook" as const, recipe_id }, portions };
+    try {
+      await plannerOf().addEntry(context, input);
+    } catch (error) {
+      if (!(error instanceof PlannerFailure) || error.error.code !== "day_past") {
+        throw error;
+      }
+      // The day ended before the run got here; stock has changed, so the meal is added as a correction (F10a).
+      await plannerOf().addPastEntry(context, input);
+    }
+  }
+
+  /** Takes off the plan a meal that an undone cook put there, unless others are planned from its batch. */
+  async function removeAdded(context: RequestContext, entry_id: PlanEntryId): Promise<void> {
+    const date = await plannerOf().mealDay(context, { id: entry_id });
+    if (date === null) {
+      return;
+    }
+    const gone = date < today(context);
+    try {
+      await (gone ? plannerOf().removePastEntry(context, { id: entry_id }) : plannerOf().removeEntry(context, { id: entry_id }));
+    } catch (error) {
+      if (error instanceof PlannerFailure && (error.error.code === "batch_in_use" || error.error.code === "entry_done")) {
+        return;
+      }
+      throw error;
+    }
+    if (gone && figures !== undefined) {
+      const { skipped } = await plannerOf().dayToSave(context, { date });
+      await figures.correctSnapshot(context, { date, entries: [], removed: [entry_id], skipped });
+    }
+  }
+
   async function runUndo(run: Run): Promise<void> {
-    const { context } = UndoRunInput.parse(run.input);
+    const { context, added } = UndoRunInput.parse(run.input);
     const cook_id = CookId.parse(run.subject_id);
     await finish(run, [
       ["restore", async () => stock?.undoCook(context, { cook_id })],
       ["unplan", async () => planner?.unmarkCooked(context, { cook_id })],
+      ["unadd", async () => (added === null || planner === undefined ? undefined : removeAdded(context, added))],
       ["nutrition", async () => figures?.removeCook(context, { cook_id })],
       ["mark_undone", () => recipes.markCookUndone(context, { cook_id })],
     ]);
@@ -452,11 +501,22 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
       throw new RecipesFailure({ code: "cook_unfinished", cook_id: CookId.parse(other.subject_id) });
     }
     try {
-      return await plannerOf().checkCooked(context, { ...meal, cook_id: request.id, recipe_id: request.recipe_id });
+      if (meal.add === null) {
+        return await plannerOf().checkCooked(context, { entry_id: meal.entry_id, eaten: meal.eaten, plates_weighed: meal.plates_weighed, cook_id: request.id, recipe_id: request.recipe_id });
+      }
+      if ((await plannerOf().mealDay(context, { id: meal.entry_id })) !== null) {
+        throw new RecipesFailure({ code: "meal_refused", reason: "entry_exists" });
+      }
+      if (meal.eaten.some((row) => row.grams <= 0)) {
+        throw new RecipesFailure({ code: "invalid_input", field: "meal.eaten", reason: "not_above_zero" });
+      }
+      // F1: a meal is added from today on.
+      await plannerOf().checkPlace(context, { ...meal.add, people: meal.eaten.map((row) => row.person_id) });
+      return [];
     } catch (error) {
       if (error instanceof PlannerFailure) {
         const { code } = error.error;
-        if (code === "entry_not_found" || code === "entry_done" || code === "wrong_meal" || code === "person_not_found") {
+        if (code === "entry_not_found" || code === "entry_done" || code === "wrong_meal" || code === "person_not_found" || code === "slot_not_found" || code === "day_past") {
           throw new RecipesFailure({ code: "meal_refused", reason: code });
         }
         if (code === "invalid_input") {
@@ -512,7 +572,9 @@ export function createWorkflows({ db, serialize, recipes, stock, planner, nutrit
         if (undoing === undefined && cook.undone_at !== null) {
           return cook;
         }
-        const run = undoing ?? (await start("undo_cook", cook_id, { context }));
+        const meal = cooking === undefined ? null : CookRunInput.parse(cooking.input).request.meal;
+        const added = meal === null || meal.add === null ? null : meal.entry_id;
+        const run = undoing ?? (await start("undo_cook", cook_id, { context, added }));
         if (run.status !== "done") {
           await runUndo(run);
         }

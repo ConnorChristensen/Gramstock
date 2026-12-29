@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.24.0"
+    "version": "0.25.0"
   },
   "servers": [
     {
@@ -1150,7 +1150,10 @@
                   "entry_not_found",
                   "entry_done",
                   "wrong_meal",
-                  "person_not_found"
+                  "person_not_found",
+                  "slot_not_found",
+                  "day_past",
+                  "entry_exists"
                 ],
                 "type": "string"
               }
@@ -12040,6 +12043,31 @@
                           "plates_weighed": {
                             "type": "boolean",
                             "default": false
+                          },
+                          "add": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "date": {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  "slot_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": [
+                                  "date",
+                                  "slot_id"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
                           }
                         },
                         "required": [

@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { CookId, FoodId, newId, PackageId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MealSlotId, newId, PackageId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { createSerializer } from "@gramstock/shared/serializer";
 import { loadConfig } from "../src/config.ts";
 import { openDatabase } from "../src/database.ts";
@@ -100,7 +100,7 @@ async function kitchen(host: Host) {
 }
 
 /** Stock and the recipe as a person sees them, without IDs and times that differ from run to run. */
-async function seen(host: Host, made: Awaited<ReturnType<typeof kitchen>>) {
+async function seen(host: Host, made: Pick<Awaited<ReturnType<typeof kitchen>>, "beans" | "rice" | "dish" | "recipe">) {
   const names = new Map([[made.beans, "beans"], [made.rice, "rice"], [made.dish, "chili"]]);
   const packages = Packages.parse(await ok(host, "GET", "/stock/packages?include_removed=true"));
   const view = z.object({ finished: z.object({ weight_g: z.number(), estimated: z.boolean() }), last_cook: z.object({ batch_g: z.number() }).nullable() }).parse(await ok(host, "GET", `/recipes/${made.recipe}`));
@@ -671,3 +671,69 @@ test("F10a: a meal from a template taken off a day gone by has its recipe delete
   expect(await bowlState(later, request)).toMatchObject({ recipe: "deleted", dish: "deleted" });
   later.db.$client.close();
 });
+
+/** The kitchen, and a cook of its chili that puts it on today's plan, 200 g eaten of 500 g (F15). */
+async function logged(host: Host) {
+  const made = await kitchen(host);
+  const { slots } = z.object({ slots: z.array(z.object({ id: z.string() })) }).parse(await ok(host, "GET", "/planner/slots"));
+  const { today } = Week.parse(await ok(host, "GET", "/planner/week"));
+  const entry = newId(PlanEntryId);
+  const { deductions: _, shortfalls: __, ...confirmed } = made.request;
+  const meal = { entry_id: entry, eaten: [{ person_id: DEV_PERSON, grams: 200 }], add: { date: today, slot_id: slots[2]?.id } };
+  const request = { ...confirmed, used: [{ for_food: made.beans, food_id: made.beans, amount: 300 }], meal };
+  return { ...made, request, today, entry, slots };
+}
+
+async function onPlan(host: Host, made: Awaited<ReturnType<typeof logged>>) {
+  const { meals } = Week.parse(await ok(host, "GET", `/planner/week?date=${made.today}`));
+  return { ...(await seen(host, made)), meals: meals.map((meal) => [meal.done, meal.portions.map((portion) => portion.grams)]) };
+}
+
+test("F15: a logged meal is cooked and put on today's plan, once however often it is sent, and undo takes it off", async () => {
+  const host = await hostOn("log.sqlite");
+  const made = await logged(host);
+  const before = await onPlan(host, made);
+  await ok(host, "POST", "/recipes/cooks", made.request);
+  const after = await onPlan(host, made);
+  expect(after.meals).toEqual([[true, [200]]]);
+  expect(after.stock.map((row) => [row.food, row.remaining])).toEqual([["beans", 200], ["chili", 300], ["rice", 500]]);
+  await ok(host, "POST", "/recipes/cooks", made.request);
+  expect(await onPlan(host, made)).toEqual(after);
+  await ok(host, "POST", `/recipes/cooks/${made.request.id}/undo`);
+  const undone = await onPlan(host, made);
+  expect(undone.meals).toEqual([]);
+  expect(undone.stock.filter((row) => !row.gone)).toEqual(before.stock);
+});
+
+test("F15: a meal that can't be added is refused before stock changes", async () => {
+  const host = await hostOn("log-refused.sqlite");
+  const made = await logged(host);
+  const before = await onPlan(host, made);
+  const send = (meal: object) => call(host, "POST", "/recipes/cooks", { ...made.request, meal: { ...made.request.meal, ...meal } });
+  expect(Refused.parse((await send({ add: { date: "2020-01-01", slot_id: made.slots[2]?.id } })).json).data).toMatchObject({ code: "meal_refused", reason: "day_past" });
+  expect(Refused.parse((await send({ add: { date: made.today, slot_id: newId(MealSlotId) } })).json).data).toMatchObject({ code: "meal_refused", reason: "slot_not_found" });
+  // More eaten than was made.
+  expect(Refused.parse((await call(host, "POST", "/recipes/cooks", { ...made.request, eaten_g: 600, meal: { ...made.request.meal, eaten: [{ person_id: DEV_PERSON, grams: 600 }] } })).json).data.code).toBe("eaten_more_than_made");
+  expect(await onPlan(host, made)).toEqual(before);
+});
+
+for (const at of points(["deduct", "record", "nutrition", "leftovers", "plan"])) {
+  test(`a logged meal's cook stopped at "${at}" is finished at the next start`, async () => {
+    const whole = await hostOn("log-whole.sqlite");
+    const reference = await logged(whole);
+    await ok(whole, "POST", "/recipes/cooks", reference.request);
+
+    let made: Awaited<ReturnType<typeof logged>> | undefined;
+    const host = await stoppedAt("log-stopped.sqlite", at, async (first) => {
+      const set = await logged(first);
+      made = set;
+      return async () => {
+        expect((await call(first, "POST", "/recipes/cooks", set.request)).status).toBe(500);
+      };
+    });
+    if (made === undefined) {
+      throw new Error("nothing was set up");
+    }
+    expect(await onPlan(host, made)).toEqual(await onPlan(whole, reference));
+  });
+}

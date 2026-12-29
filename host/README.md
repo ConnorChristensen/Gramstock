@@ -72,7 +72,7 @@ c "$B/recipes/$RECIPE/scaled?target_g=1000"
 c $B/recipes/cookable                              # what each recipe is missing from stock
 c "$B/recipes/$RECIPE/stock?target_g=1000"          # what stock has for each ingredient
 ```
-`GET $B/recipes/$RECIPE/cook-plan` says what cooking it would take, and `POST $B/recipes/cooks` cooks it, with `POST $B/recipes/cooks/<cook id>/undo` to undo; the body is in `modules/recipes/contract/openapi.json`.
+`POST $B/recipes/$RECIPE/cook-plan` with `{}` says what cooking it would take, and `POST $B/recipes/cooks` cooks it (a `meal` with `add` also puts it on the plan), with `POST $B/recipes/cooks/<cook id>/undo` to undo; the body is in `modules/recipes/contract/openapi.json`.
 
 To save a change, `PUT $B/recipes/$RECIPE` sends the whole recipe without `output_food_id` and with `expected_updated_at`, the `recipe.updated_at` last read. `POST $B/recipes/$RECIPE/archive` deletes it.
 
