@@ -34,6 +34,8 @@ test("adds someone without a login, renames them and removes them", async ({ pag
   await row(renamed).getByRole("button", { name: t("person_actions", { name: renamed }) }).click();
   await page.getByRole("menuitem", { name: t("remove") }).click();
   await page.getByRole("dialog").getByRole("button", { name: t("remove"), exact: true }).click();
+  // The open dialog hides the page, so the row is only looked for once it has closed, which is once the removal is saved.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(row(renamed)).toHaveCount(0);
   await page.reload();
   await expect(members.getByRole("listitem").first()).toBeVisible();
