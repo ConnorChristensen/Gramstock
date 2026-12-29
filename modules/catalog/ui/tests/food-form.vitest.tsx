@@ -815,7 +815,7 @@ test("B3, L11: a label's values fill the boxes, with the carbohydrate to check, 
   await pressSave(user, "Save food");
   await waitFor(() => { expect(host.names()).toContain("setFoodValues"); });
   expect(host.calls.find((call) => call.path === "setFoodValues")?.input["values"]).toEqual([
-    { code: "energy_kcal", per_100: 42, source: "open_food_facts" },
+    { code: "energy_kcal", per_100: 42, per_measure: null, source: "open_food_facts" },
     { code: "sugars", per_100: 11, source: "manual" },
     { code: "carbohydrate", per_100: 11, source: "label" },
   ]);
@@ -831,6 +831,19 @@ test("B8a: a label per 100 ml is converted when the food is changed to grams", a
   await user.type(screen.getByRole("textbox", { name: /^Density/u }), "1.05");
   // 100 g is 95.238 ml.
   expect(screen.getByRole("textbox", { name: /^Energy/u })).toHaveProperty("value", "40");
+  expect(screen.getByText(/^The label is per 100 ml/u)).toBeTruthy();
+});
+
+test("B8a: a converted label is saved as the label has it", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ nutrition: { tracking: true } });
+  showFromBarcode(host.api, "en", () => Promise.resolve(WITH_VALUES));
+  await screen.findByRole("textbox", { name: /^Energy/u });
+  await user.click(screen.getByRole("radio", { name: /gram/iu }));
+  await user.type(screen.getByRole("textbox", { name: /^Density/u }), "1.05");
+  await pressSave(user, "Save food");
+  await waitFor(() => { expect(host.names()).toContain("setFoodValues"); });
+  expect(host.calls.find((call) => call.path === "setFoodValues")?.input["values"]).toContainEqual({ code: "energy_kcal", per_100: 42, per_measure: "ml", source: "open_food_facts" });
 });
 
 test("a guess at fruit or vegetables is confirmed and saved with the form (I3)", async () => {

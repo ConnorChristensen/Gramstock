@@ -60,6 +60,7 @@ Two kinds of household use it: **everyday** (less waste, easier planning) and **
 - **Small and calm.** Few settings, good defaults, advanced options tucked away.
 - **Nothing behind a hidden step.** Everything about a food is set on the screen that creates it, not on a second screen that only exists after saving. What a product gets from its categories, such as its dates, is shown on that screen with the way to change it. Every field and setting says in one line what it changes. There are no generic custom fields or custom entities whose purpose the user has to guess (B16, B17).
 - **Live.** A change shows on every open screen in the household within a few seconds, without reloading: a package scanned in on one phone appears on the stock list open on another (J8).
+- **Don't make the household pay for a mismatch it doesn't control.** When a source and the food list disagree in form, such as a label per 100 g for a food kept in ml, the app keeps the source's figures, converts them when shown and says how sure it is, rather than leaving a box empty to be typed again (B3, B8a).
 - **Strict, and loud about errors.** When something is ambiguous or inconsistent, the app refuses it and says exactly why, rather than guessing or quietly working around it. When in doubt, start with fewer features and stricter rules, and widen them when real use shows the need: it's easier to add than to take away.
 
 ## 5. Requirements

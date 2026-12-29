@@ -291,6 +291,7 @@ export default {
   category_left_out_some: "{name}: {nutrients} unknown",
   nutrition_unknown: "Unknown",
   nutrition_legend: "Nutrition per 100 {unit}",
+  nutrition_converted: "The label is per 100 {from}; shown here per 100 {unit} using the density. The label’s numbers are kept, so set the density to make these exact.",
   nutrition_hint: "Copy these from the package. Leave a box empty if it isn\u2019t there: empty means unknown, not 0.",
   nutrition_carbohydrate_check: "The barcode lookup gives {amount}, but not whether that includes fibre. Check the package.",
   nutrition_load_failed: "The nutrition could not be loaded.",

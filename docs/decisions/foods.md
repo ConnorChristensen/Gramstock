@@ -4,11 +4,20 @@ The food list: products and categories, barcodes, measures, densities, portions 
 
 ---
 
+## 2026-12-29: A looked-up value is kept as its label has it, and converted when shown
+- **Decision:** each of a food's nutrient values records what it is per 100 of when that isn't the food's measure (`per_measure`), and is converted through the density on each read: a range while the density is assumed (B8a). A typed value is per 100 of the food's measure.
+- **Alternatives:** (1) Convert once when saving. (2) Leave the box empty for the household to type. (3) Change the product's measure to the label's.
+- **Why:** the unit a label uses is not the household's choice: a mayonnaise bought in ml can be labelled per 100 g, and they shouldn't have to do sums or go without for it. Converting once would save a guess as if it were fact, and setting the density later would correct nothing. A measure can't change once a food is in use (B14), and it follows how the package is sold, not how it is labelled.
+- **Given up:** every read of such a value needs the food's density, and the value a form shows isn't the one stored. A concentrate measured by what it makes, such as 80 g of bouillon for 8 litres, comes out far too high at 1 g/ml until its density is typed (0.01), and nothing detects that.
+- **Affects:** B3, B8a, `nutrition_food_value`.
+
+---
+
 ## 2026-12-29: A food with no density counts as 1 g/ml, give or take 15 %
 - **Decision:** a food nothing gives a density is assumed to be 1 g/ml everywhere g and ml cross, category ranges and stock totals included. Where nutrition is shown as a range, it spans ±15 % and names the foods assumed; where one number is needed, 1 is used. The density box shows 1 as a placeholder, says it is a guess, and nothing is stored.
 - **Alternatives:** exactly 1 g/ml with no range; leave such a food out of category ranges and stock totals.
 - **Why:** 1:1 is accurate enough for most people and foods, so nothing has to be looked up first. The range makes it plain that the figure rests on a guess, and gives anyone who wants better numbers something to chase down. Leaving foods out understated what is at home.
-- **Given up:** foods far from water fall outside the range (honey and syrups, about 1.4 g/ml). Stock totals and converted labels are single numbers that don't show the guess.
+- **Given up:** foods far from water fall outside the range (honey and syrups, about 1.4 g/ml). Stock totals and the food form's boxes are single numbers that don't show the guess.
 - **Affects:** B3, B6, B7a, B8, B8a, B11, B14, D4, D7. Extends "A recipe line with no density assumes 1 g/ml ± 15 %" from recipe lines to category ranges and stock totals.
 
 ---

@@ -1,6 +1,5 @@
 // A category's figures (B5, B5a), each nutrient on its own: the lowest, highest and mean over the products in stock that
-// have it; over every product inside when none in stock does; else unknown, naming the category. A product measured the
-// other way counts through its density: the one set, or the default's range (B8a).
+// have it; over every product inside when none in stock does; else unknown, naming the category.
 import type { LeftOut, RangeSource } from "@gramstock/nutrition-contract/inputs";
 import type { NutrientValue, NutrientValues, ValueRange } from "@gramstock/nutrition-contract/values";
 import type { FoodId } from "@gramstock/shared/ids";
@@ -11,10 +10,9 @@ import { eachNutrient } from "./figures.ts";
 export interface CategoryProduct {
   readonly id: FoodId;
   readonly in_stock: boolean;
-  /** Its known values per 100 of its own measure: a dish's can be a range (E4). */
+  /** Its known values per 100 of the category's measure: a range for a dish (E4) or a default density (B8a). */
   readonly values: Partial<Readonly<Record<NutrientCode, ValueRange>>>;
-  /** Turns a value per 100 of its measure into one per 100 of the category's: 1 for the same measure, a range for the default density. */
-  readonly rate: ValueRange;
+  /** Some value was converted by the default density (B8a). */
   readonly assumed: boolean;
 }
 
@@ -44,13 +42,6 @@ export interface CategoryFigures {
   readonly assumed_density: readonly FoodId[];
 }
 
-/** `values[code]` of a product in the category's measure, or null when it has none that can be counted. */
-function counted(product: CategoryProduct, code: NutrientCode): ValueRange | null {
-  const value = product.values[code];
-  const { rate } = product;
-  return value === undefined ? null : { min: value.min * rate.min, avg: value.avg * rate.avg, max: value.max * rate.max };
-}
-
 export function categoryFigures(category: FoodId, products: readonly CategoryProduct[]): CategoryFigures {
   const stocked = products.filter((product) => product.in_stock);
   const used = new Set<FoodId>();
@@ -58,8 +49,8 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
   function figure(code: NutrientCode): { value: NutrientValue; source: RangeSource } {
     for (const [source, among] of [["in_stock", stocked], ["all", products]] as const) {
       const found = among.flatMap((product) => {
-        const value = counted(product, code);
-        return value === null ? [] : [{ id: product.id, value }];
+        const value = product.values[code];
+        return value === undefined ? [] : [{ id: product.id, value }];
       });
       if (found.length > 0) {
         found.forEach(({ id }) => used.add(id));
@@ -87,11 +78,11 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
     used: products
       .filter((product) => used.has(product.id))
       .map((product) => {
-        const energy = counted(product, "energy_kcal");
+        const energy = product.values.energy_kcal;
         return {
           food_id: product.id,
           in_stock: product.in_stock,
-          energy: energy === null ? { status: "unknown", missing: [product.id] } : { status: "known", range: energy },
+          energy: energy === undefined ? { status: "unknown", missing: [product.id] } : { status: "known", range: energy },
         };
       }),
     left_out,

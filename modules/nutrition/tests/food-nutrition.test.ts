@@ -66,6 +66,22 @@ test("g and ml are mixed through the density that applies, 1 g/ml ± 15 % where 
   expect(basis.kind === "category" ? new Set(basis.assumed_density) : null).toEqual(new Set([torn, unset]));
 });
 
+test("B8a: a value stored per 100 g of a food in ml is a range until a density is set, and exact in a category of g", async () => {
+  const fixture = newFixture();
+  await turnOn(fixture);
+  const { nutrition, world, home } = fixture;
+  const sauce = world.food("Test mayonnaise", { measure: "ml" });
+  await nutrition.setFoodValues(home, { food_id: sauce, expected_updated_at: null, values: [{ code: "energy_kcal", per_100: 100, per_measure: "g", source: "open_food_facts" }] });
+  expect((await nutrition.getFoodNutrition(home, { food_id: sauce })).values.energy_kcal).toEqual(range(85, 100, 115));
+  const spread = world.food("Test spreads", { kind: "category" });
+  world.put(spread, sauce);
+  const inGrams = await nutrition.getFoodNutrition(home, { food_id: spread });
+  expect(inGrams.values.energy_kcal).toEqual(range(100, 100, 100));
+  expect(inGrams.basis.kind === "category" ? inGrams.basis.assumed_density : null).toEqual([]);
+  world.density.set(sauce, 900);
+  expect((await nutrition.getFoodNutrition(home, { food_id: sauce })).values.energy_kcal).toEqual(range(90, 90, 90));
+});
+
 test("without the stock module the range covers every product inside", async () => {
   const fixture = newFixture(createMemoryStorage(), { withStock: false });
   await turnOn(fixture);

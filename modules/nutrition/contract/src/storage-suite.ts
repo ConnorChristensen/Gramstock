@@ -59,7 +59,7 @@ function food(): FoodRecord {
 }
 
 function value(of: FoodRecord, nutrient_code: FoodValueRecord["nutrient_code"], per_100: number): FoodValueRecord {
-  return { food_id: of.food_id, nutrient_code, per_100: Per100.parse(per_100), source: "label", is_estimate: false, ...stamps };
+  return { food_id: of.food_id, nutrient_code, per_100: Per100.parse(per_100), per_measure: null, source: "label", is_estimate: false, ...stamps };
 }
 
 function person(): PersonSettingsRecord {
@@ -101,8 +101,8 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
     });
     await storage.transaction(async (tx) => {
       expectData(await tx.listValues(mine.food_id), [value(mine, "energy_kcal", 0), value(mine, "protein", 5000)], "both, 0 kept");
-      await tx.setValues(mine.food_id, [value(mine, "salt", 250)]);
-      expectData(await tx.listValues(mine.food_id), [value(mine, "salt", 250)], "replaced");
+      await tx.setValues(mine.food_id, [{ ...value(mine, "salt", 250), per_measure: "g" }]);
+      expectData(await tx.listValues(mine.food_id), [{ ...value(mine, "salt", 250), per_measure: "g" }], "replaced, with the unit it is per 100 of");
       await tx.setValues(mine.food_id, []);
       expectData(await tx.listValues(mine.food_id), [], "cleared");
       expectData(await tx.listValues(other.food_id), [value(other, "fat", 1)], "the other's stay");

@@ -1,0 +1,1 @@
+ALTER TABLE `nutrition_food_value` ADD `per_measure` text;

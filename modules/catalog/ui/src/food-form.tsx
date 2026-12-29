@@ -276,10 +276,10 @@ interface BodyProps extends FormProps {
   readonly onBarcodeSaved?: (() => void) | undefined;
 }
 
-/** The density in g per ml that converts a lookup's values: the one typed, else the default (B8a). */
-function typedDensity(text: string): number {
+/** The density in g per ml that converts values of the other measure: the one typed, else the categories', else the default (B8a). */
+function typedDensity(text: string, inherited: number | null): number {
   const typed = parseDensity(text);
-  return typed.ok && typed.value !== null ? typed.value : DEFAULT_DENSITY / 1000;
+  return typed.ok && typed.value !== null ? typed.value : (inherited ?? DEFAULT_DENSITY / 1000);
 }
 
 /** A new food's form, with the barcode it was opened for (if any) already in the barcode box. */
@@ -378,6 +378,9 @@ function FoodFormBody(props: BodyProps) {
 
   const read = readForm({ ...form, shelf });
   // B3: only a product has values typed in, and not a recipe's dish.
+  // B6, B8: what applies to a food that has no density of its own, as last saved.
+  const densities = useQuery({ ...api.catalog.densities.queryOptions({ input: { ids: [id0] } }), enabled: editing });
+  const inheritedDensity = densities.data?.[0]?.kind === "inherited" ? densities.data[0].density : null;
   const nutrition = useNutritionBoxes({
     foodId: original === null ? null : id0,
     applies: form.kind === "product" && !(original?.view.kind === "product" && original.view.product.prepared),
@@ -385,7 +388,7 @@ function FoodFormBody(props: BodyProps) {
     justSaved: props.justSaved,
     measure: form.measure,
     suggestion: original === null && props.lookup?.status === "found" ? props.lookup.product.nutrition : null,
-    density: typedDensity(form.density),
+    density: typedDensity(form.density, inheritedDensity),
   });
   const nutrients = nutrition.read();
   // I3: a product or category can be tagged; a recipe's dish counts by its recipe.
@@ -473,8 +476,6 @@ function FoodFormBody(props: BodyProps) {
   const found = useQuery({ ...api.catalog.findByBarcode.queryOptions({ input: { barcode: code } }), enabled: savableCode });
   const owner = savableCode && found.data !== undefined && found.data !== null && found.data.product.food.id !== id ? found.data.product : null;
   const findingOwner = savableCode && found.isPending;
-  // B6, B8: what applies to a food that has no density of its own, as last saved.
-  const densities = useQuery({ ...api.catalog.densities.queryOptions({ input: { ids: [id0] } }), enabled: editing });
   const categoryName = (categoryId: FoodId) => {
     const found = foodsQuery.data?.find((view) => view.food.id === categoryId);
     return found === undefined ? "…" : nameOf(found);
@@ -792,7 +793,7 @@ function FoodFormBody(props: BodyProps) {
         <summary className="min-h-8 cursor-pointer font-medium">{t("rare_more")}</summary>
         <div className="mt-3 flex flex-col gap-3">
           <Field label={t("density_label")} hint={densityNote ?? t("density_hint")} error={fieldError(t, shown("density"))}>
-            <Input inputMode="decimal" value={form.density} placeholder={densityText(applies?.kind === "inherited" ? applies.density : DEFAULT_DENSITY / 1000)} aria-invalid={shown("density") !== null} onChange={(event) => { change({ density: event.target.value }); }} />
+            <Input inputMode="decimal" value={form.density} placeholder={densityText(inheritedDensity ?? DEFAULT_DENSITY / 1000)} aria-invalid={shown("density") !== null} onChange={(event) => { change({ density: event.target.value }); }} />
           </Field>
           {stock ? (
             <label className="flex min-h-11 items-start gap-2 text-sm font-medium">

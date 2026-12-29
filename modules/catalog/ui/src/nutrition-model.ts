@@ -14,7 +14,19 @@ export const NUTRIENT_BOXES: readonly NutrientCode[] = ["energy_kcal", "sugars",
 export interface NutrientValue {
   readonly code: NutrientCode;
   readonly per_100: number;
+  /** What `per_100` is per 100 of, null or absent for the food's own measure. */
+  readonly per_measure?: Measure | null;
   readonly source: FoodValueSource;
+}
+
+/** What a value per 100 of `per_measure` is per 100 of the food's `measure`, at `density` g per ml (B8a). */
+export function inMeasure(value: NutrientValue, measure: Measure, density: number): NutrientValue {
+  const per = value.per_measure ?? measure;
+  if (per === measure) {
+    return value;
+  }
+  // 1 ml is `density` g.
+  return { ...value, per_100: rounded(value.per_100 * (measure === "ml" ? density : 1 / density), 3), per_measure: null };
 }
 
 /** The boxes someone typed in; the others show what was saved. */
@@ -47,7 +59,7 @@ export function nutrientText(value: NutrientValue | undefined, code: NutrientCod
 export function readNutrients(
   typed: TypedNutrients,
   saved: readonly NutrientValue[],
-  options: { readonly unit: EnergyUnit; readonly measure: Measure; readonly locale: string },
+  options: { readonly unit: EnergyUnit; readonly measure: Measure; readonly locale: string; readonly density?: number },
   suggested: readonly NutrientValue[] = [],
 ): { readonly values: readonly NutrientValue[]; readonly errors: Partial<Readonly<Record<NutrientCode, NutrientError>>> } {
   const values: NutrientValue[] = [];
@@ -59,12 +71,12 @@ export function readNutrients(
     // 100 ml can weigh more than 100 g, so only a food measured in grams has a most.
     const factor = isEnergyInKj(code, options.unit) ? KJ_PER_KCAL : 1;
     const max = rounded(mostPer100g(code) * factor, 1);
-    if (text === undefined || text === nutrientText(before, code, options.unit, options.locale)) {
+    if (text === undefined || text === nutrientText(before === undefined ? undefined : inMeasure(before, options.measure, options.density ?? 1), code, options.unit, options.locale)) {
       if (before === undefined) {
         continue;
       }
       // Volunteers type the source's figures in, so a suggested one is checked like a typed one.
-      if (kept === undefined && options.measure === "g" && before.per_100 > mostPer100g(code)) {
+      if (kept === undefined && (before.per_measure ?? options.measure) === "g" && before.per_100 > mostPer100g(code)) {
         errors[code] = { code: "nutrient_too_large", max };
         continue;
       }
@@ -90,6 +102,6 @@ export function readNutrients(
 
 /** Whether a save has anything to write. */
 export function sameNutrients(a: readonly NutrientValue[], b: readonly NutrientValue[]): boolean {
-  const text = (values: readonly NutrientValue[]) => JSON.stringify(values.map((value) => `${value.code} ${String(value.per_100)} ${value.source}`).sort((x, y) => x.localeCompare(y)));
+  const text = (values: readonly NutrientValue[]) => JSON.stringify(values.map((value) => `${value.code} ${String(value.per_100)} ${value.per_measure ?? ""} ${value.source}`).sort((x, y) => x.localeCompare(y)));
   return text(a) === text(b);
 }

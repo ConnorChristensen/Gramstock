@@ -27,7 +27,7 @@ function inOrder(values: readonly FoodValue[]): FoodValue[] {
   return [...values].sort((a, b) => (order.get(a.code) ?? 0) - (order.get(b.code) ?? 0));
 }
 
-const valueOf = (row: FoodValueRecord): FoodValue => ({ code: row.nutrient_code, per_100: row.per_100, source: row.source });
+const valueOf = (row: FoodValueRecord): FoodValue => ({ code: row.nutrient_code, per_100: row.per_100, per_measure: row.per_measure, source: row.source });
 
 export function foodValuesOperations(deps: FoodValuesDependencies): Pick<Nutrition, "getFoodValues" | "setFoodValues"> {
   const { storage, catalog, now } = deps;
@@ -79,10 +79,12 @@ export function foodValuesOperations(deps: FoodValuesDependencies): Pick<Nutriti
         input.values.map((value, index) => {
           const amount = amountPer100(value.per_100, `values.${String(index)}.per_100`);
           const max = mostPer100g(value.code);
-          if (view.food.measure === "g" && value.per_100 > max) {
+          // The food's own measure is stored as null, so a value of it never needs converting.
+          const per_measure = value.per_measure === view.food.measure ? null : value.per_measure;
+          if ((per_measure ?? view.food.measure) === "g" && value.per_100 > max) {
             fail({ code: "value_too_large", nutrient: value.code, max });
           }
-          return { code: value.code, per_100: amount, source: value.source };
+          return { code: value.code, per_100: amount, per_measure, source: value.source };
         }),
       );
       return storage.transaction(async (tx) => {
@@ -101,7 +103,7 @@ export function foodValuesOperations(deps: FoodValuesDependencies): Pick<Nutriti
         await (existing === null ? tx.insertFood(food) : tx.updateFood(food));
         await tx.setValues(
           input.food_id,
-          values.map(({ code, per_100, source }) => ({ food_id: input.food_id, nutrient_code: code, per_100, source, is_estimate: false, created_at: stamp, updated_at: stamp })),
+          values.map(({ code, per_100, per_measure, source }) => ({ food_id: input.food_id, nutrient_code: code, per_100, per_measure, source, is_estimate: false, created_at: stamp, updated_at: stamp })),
         );
         await publish(tx, stamp, { type: "nutrition.food_values.changed", subject: input.food_id, data: {} });
         return { food_id: input.food_id, values, updated_at };

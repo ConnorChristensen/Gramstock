@@ -15,6 +15,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **Densities are pre-filled, not asked for** (B8). When a food is created or matched, the density lookup in `sources/` fills `density_g_per_ml` from USDA FoodData Central portion weights (e.g. 1 cup = 244 g → 1.03 g/ml) or, if its licence allows, the FAO/INFOODS density table. A density set on a category flows down to its products (B6), but two categories that disagree give neither value: there is no pick for density. A food no source matches gets its density typed, or from weighing it while converting a pasted recipe (E9b); both are `manual`.
 - **A typed density** is above 0 and at most 100 g/ml, which only catches a weight typed into the wrong box, with at most 3 decimals, and is held as whole thousandths like an amount. Catalog applies B6 to it itself and answers `densities(foods)`: the food's own, the one inherited and from where, the categories that disagree, or none. Every answer carries the density to use: for the last two it is the default.
 - **Assumed density (B8a)** is `{min: 1 − margin, avg: 1.00, max: 1 + margin}` g/ml. The middle and the default margin are defined once in `shared/`; catalog answers the middle with each density, marked as `unset` or `conflict`, and whoever shows a range applies the margin. The household's own margin, in `catalog_household_settings`, isn't built. Nothing is stored on the food: `density_g_per_ml` stays null, which is what keeps it a data gap.
+- **A value per 100 of the other measure** (`per_measure`) is converted when read, by the food's density or, with none, the assumed one, which makes it a range. It is never converted when saved, so a density set later corrects it. A category measured in the value's own unit takes it as stored, not converted there and back.
 - **Mixed measures in a category:** a product measured the other way is converted with its density (B8) into the category's range and stock total. With none, the range takes the assumed density's ends and names the product, and the stock total takes the middle (B8a).
 - **A measure change is a workflow** (B14), because other modules hold amounts in the food's measure: the host asks every installed module whether it refers to the food, nutrition converts its values with the density, then catalog changes `measure`. Any reference refuses it with the list.
 - **Duplicate checks (B15) are computed** from the names (L12) and `catalog_external_ref`; nothing is stored, and for a near match confirming "it's different" just creates the food.
@@ -133,12 +134,13 @@ New nutrients (vitamins, minerals) are new rows, not new columns.
 Each code has one meaning everywhere (L11): `energy_kcal` is kcal (kJ is a display choice), `carbohydrate` excludes fibre, `salt` is salt, not sodium. Source adapters convert before writing; see [L](../l-languages-and-regions/erd.md#converting-source-data-l11).
 
 ### nutrition_food_value
-Nutrient values per 100 of the food's measure.
+Nutrient values per 100 of the food's measure, or of `per_measure`.
 | Field | Type | Notes |
 |---|---|---|
 | food_id | ref → catalog.food | a product; or a category, for the B5a last-resort estimate |
 | nutrient_code | text → nutrition_nutrient | primary key with `food_id` |
-| per_100 | decimal | at most 3 decimals, in the nutrient's unit; typed values above what 100 g can hold (100 g of a nutrient, 900 kcal of energy) are refused for a food in g |
+| per_100 | decimal | at most 3 decimals, in the nutrient's unit; typed values above what 100 g can hold (100 g of a nutrient, 900 kcal of energy) are refused for a value per 100 g |
+| per_measure | enum(g, ml), null | what `per_100` is per 100 of when that isn't the food's measure; null otherwise, and for a typed value (B3) |
 | source | enum(open_food_facts, usda_fdc, label, manual) | |
 | is_estimate | bool | true for a category's fallback USDA entry (B5a) |
 

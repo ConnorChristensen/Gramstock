@@ -291,6 +291,7 @@ export default {
   category_left_out_some: "{name}: {nutrients} onbekend",
   nutrition_unknown: "Onbekend",
   nutrition_legend: "Voedingswaarde per 100 {unit}",
+  nutrition_converted: "Het etiket is per 100 {from}; hier per 100 {unit} met de dichtheid. De getallen van het etiket blijven bewaard, dus stel de dichtheid in om dit exact te maken.",
   nutrition_hint: "Neem dit over van de verpakking. Laat een vak leeg als het er niet op staat: leeg betekent onbekend, niet 0.",
   nutrition_carbohydrate_check: "De streepjescode geeft {amount}, maar niet of vezels daarin meetellen. Kijk op de verpakking.",
   nutrition_load_failed: "De voedingswaarde kon niet worden geladen.",

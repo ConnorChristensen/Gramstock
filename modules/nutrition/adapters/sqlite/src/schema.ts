@@ -19,6 +19,8 @@ export const nutritionFoodValue = sqliteTable(
       .references(() => nutritionFood.food_id),
     nutrient_code: text("nutrient_code").notNull(),
     per_100: integer("per_100", { mode: "number" }).notNull(),
+    // Null: per 100 of the food's own measure.
+    per_measure: text("per_measure", { enum: ["g", "ml"] }),
     source: text("source", { enum: ["open_food_facts", "usda_fdc", "label", "manual"] }).notNull(),
     is_estimate: integer("is_estimate", { mode: "boolean" }).notNull(),
     created_at: text("created_at").notNull(),

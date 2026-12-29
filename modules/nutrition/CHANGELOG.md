@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- A food's value carries `per_measure`, what it is per 100 of when that isn't the food's measure, and is converted on each read (B3, B8a). New column, with a migration.
 - Contract version 0.13.0, breaking: a category's range leaves no product out for want of a density (`no_density` is gone); with none set it counts at 1 g/ml ± 15 %, and `assumed_density` names those products.
 - Contract version 0.12.0: past days (F10): `startSaving`, `daysToSave`, `snapshot` and `correctSnapshot`, called in process by the host, event `nutrition.day.changed`, and `listCooks`. `totals` takes `past`, the days to read as they were saved, and answers `not_saved` and `names` too. Storage gains the saved days and `listCooks`, and the SQLite adapter a migration.
 - Contract version 0.11.0: grams of fruit and vegetables through categories, recipes and cooked batches, and the week's flags against each limit and minimum (F7). A week of `totals` has `flags` and `skipped_days`, and its `per_day` leaves out days with a skipped meal and is null when none is left. A day has `fruit_veg`, and `CookNutrition` it and `guessed`.

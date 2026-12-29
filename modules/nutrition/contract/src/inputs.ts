@@ -85,14 +85,15 @@ export type GetFoodValuesInput = z.input<typeof GetFoodValuesInput>;
 export const SetFoodValuesInput = z.object({
   food_id: FoodId,
   values: z
-    .array(z.object({ code: NutrientCode, per_100: z.number(), source: FoodValueSource }))
+    .array(z.object({ code: NutrientCode, per_100: z.number(), per_measure: Measure.nullable().default(null), source: FoodValueSource }))
     .refine((values) => new Set(values.map((value) => value.code)).size === values.length, "repeated_nutrient"),
   /** Null when the food never had values. */
   expected_updated_at: Timestamp.nullable(),
 });
 export type SetFoodValuesInput = z.input<typeof SetFoodValuesInput>;
 
-export const FoodValue = z.object({ code: NutrientCode, per_100: Per100, source: FoodValueSource });
+/** `per_measure` is what `per_100` is per 100 of, null for the food's own measure (B8a). */
+export const FoodValue = z.object({ code: NutrientCode, per_100: Per100, per_measure: Measure.nullable(), source: FoodValueSource });
 export type FoodValue = z.infer<typeof FoodValue>;
 
 export const FoodValues = z.object({

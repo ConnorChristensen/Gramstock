@@ -15,7 +15,7 @@ import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
 import { useCatalogApi } from "./api.tsx";
 import type { CatalogMessages } from "./messages.ts";
-import { NUTRIENT_BOXES, nutrientText, readNutrients, sameNutrients, type NutrientError, type NutrientValue, type TypedNutrients } from "./nutrition-model.ts";
+import { inMeasure, NUTRIENT_BOXES, nutrientText, readNutrients, sameNutrients, type NutrientError, type NutrientValue, type TypedNutrients } from "./nutrition-model.ts";
 
 /** What the save sends to nutrition. */
 export interface NutritionWrite {
@@ -59,12 +59,17 @@ export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boo
   const unit = settings.data?.energy_unit ?? "kcal";
   const saved = opened?.values ?? NO_VALUES;
   const { suggestion, measure, density } = options;
-  // How many of the values' unit one of the food's is: 1 ml is `density` g.
-  const rate = suggestion === null || suggestion.per === measure ? 1 : measure === "ml" ? density : 1 / density;
-  const converted = (value: number): number => Number((value * rate).toFixed(3));
-  const suggested: readonly NutrientValue[] = suggestion?.values.map((value) => ({ code: value.code, per_100: converted(value.per_100), source: "open_food_facts" })) ?? NOTHING_SUGGESTED;
+  // Kept as the label has them, so that setting a density later corrects what is shown (B8a).
+  const suggested: readonly NutrientValue[] = suggestion?.values.map((value) => ({ ...value, per_measure: suggestion.per === measure ? null : suggestion.per, source: "open_food_facts" })) ?? NOTHING_SUGGESTED;
+  /** A box's value in the food's measure. */
+  const shownValue = (code: NutrientCode) => {
+    const value = saved.find((each) => each.code === code) ?? suggested.find((each) => each.code === code);
+    return value === undefined ? undefined : inMeasure(value, measure, density);
+  };
+  /** The unit the label's values are per 100 of, while some box shows one converted. */
+  const convertedFrom = NUTRIENT_BOXES.map((code) => (typed[code] === undefined ? (saved.find((each) => each.code === code) ?? suggested.find((each) => each.code === code))?.per_measure : null)).find((per) => per != null && per !== measure) ?? null;
   const textOf = (code: NutrientCode) =>
-    typed[code] ?? nutrientText(saved.find((value) => value.code === code) ?? suggested.find((value) => value.code === code), code, unit, options.locale);
+    typed[code] ?? nutrientText(shownValue(code), code, unit, options.locale);
   return {
     shown,
     ready,
@@ -72,9 +77,10 @@ export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boo
     retry: () => { void values.refetch(); },
     unit,
     text: textOf,
+    convertedFrom,
     /** L11: the lookup's carbohydrate, while its box is empty because nobody knows whether fibre is in it. */
     carbohydrateToCheck:
-      suggestion?.carbohydrate_unclear == null || textOf("carbohydrate").trim() !== "" ? null : formatNutrient(converted(suggestion.carbohydrate_unclear), "g", options.locale),
+      suggestion?.carbohydrate_unclear == null || textOf("carbohydrate").trim() !== "" ? null : formatNutrient(inMeasure({ code: "carbohydrate", per_100: suggestion.carbohydrate_unclear, per_measure: suggestion.per, source: "open_food_facts" }, measure, density).per_100, "g", options.locale),
     type: (code: NutrientCode, text: string) => { setTyped((current) => ({ ...current, [code]: text })); },
     /** Someone else saved values since the form read them. */
     changedElsewhere: ready && opened !== undefined && values.data !== undefined && values.data.updated_at !== opened.updated_at,
@@ -82,7 +88,7 @@ export function useNutritionBoxes(options: { foodId: FoodId | null; applies: boo
       if (!ready) {
         return { errors: {}, write: null };
       }
-      const read = readNutrients(typed, saved, { unit, measure: options.measure, locale: options.locale }, suggested);
+      const read = readNutrients(typed, saved, { unit, measure: options.measure, locale: options.locale, density }, suggested);
       return { errors: read.errors, write: sameNutrients(read.values, saved) ? null : { values: read.values, expected_updated_at: opened?.updated_at ?? null } };
     },
   };
@@ -115,6 +121,7 @@ export function NutritionFields(props: {
       ) : (
         <div className="mt-3 flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">{t("nutrition_hint")}</p>
+          {boxes.convertedFrom === null ? null : <p className="text-sm text-muted-foreground">{t("nutrition_converted", { from: boxes.convertedFrom, unit: props.measure })}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             {NUTRIENT_BOXES.map((code) => {
               const error = props.errors[code];

@@ -1,3 +1,4 @@
+import { Measure } from "@gramstock/shared/amounts/shared";
 // The nutrition tables as Zod schemas (B ERD, I ERD): what a storage adapter keeps and what the module reads back. Every
 // row has created_at / updated_at (ERD rule 6.4). A nutrient that is unknown has no value row, never a 0 (E6).
 import { z } from "zod";
@@ -25,6 +26,8 @@ export const FoodValueRecord = z.object({
   food_id: FoodId,
   nutrient_code: NutrientCode,
   per_100: Per100,
+  /** What `per_100` is per 100 of, when that isn't the food's own measure: converted on each read (B8a). */
+  per_measure: Measure.nullable().default(null),
   source: FoodValueSource,
   is_estimate: z.boolean(),
   created_at: Timestamp,

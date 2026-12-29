@@ -2,6 +2,7 @@
 // recipes of their dishes, each once. Then each food's figures are worked out from what was read; `calc/` gets plain data.
 import type { FoodView } from "@gramstock/catalog-contract/inputs";
 import type { CatalogForNutrition, RecipesForNutrition, StockForNutrition } from "@gramstock/nutrition-contract/ports";
+import type { FoodValueRecord } from "@gramstock/nutrition-contract/records";
 import type { NutritionStorage, NutritionTransaction } from "@gramstock/nutrition-contract/storage";
 import type { NutrientValue, ValueRange } from "@gramstock/nutrition-contract/values";
 import type { RecipeView } from "@gramstock/recipes-contract/inputs";
@@ -28,13 +29,47 @@ export interface TreeDependencies {
   readonly recipes: RecipesForNutrition | null;
 }
 
-/** A food's own known values, as plain numbers. */
-export async function ownValues(tx: NutritionTransaction, food: FoodId): Promise<Partial<Record<NutrientCode, number>>> {
-  const values: Partial<Record<NutrientCode, number>> = {};
-  for (const row of await tx.listValues(food)) {
-    values[row.nutrient_code] = toNumber(row.per_100);
+/** A food's own values as stored: each per 100 of its own measure, or of `per_measure`. */
+async function storedValues(tx: NutritionTransaction, food: FoodId): Promise<readonly FoodValueRecord[]> {
+  return tx.listValues(food);
+}
+
+type Density = Awaited<ReturnType<CatalogForNutrition["densities"]>>[number] | undefined;
+
+/** How a value per 100 of `measure` becomes one per 100 of `into`: by the density set (B8), else by the default's range (B8a). */
+function conversion(into: Measure, measure: Measure, density: Density): { rate: ValueRange; assumed: boolean } {
+  const exactly = (rate: number) => ({ min: rate, avg: rate, max: rate });
+  if (measure === into) {
+    return { rate: exactly(1), assumed: false };
   }
-  return values;
+  if (density?.kind === "own" || density?.kind === "inherited") {
+    return { rate: exactly(rateOf(into, measure, density.density)), assumed: false };
+  }
+  const middle = rateOf(into, measure, DEFAULT_DENSITY);
+  const ends = [1 - DEFAULT_DENSITY_MARGIN, 1 + DEFAULT_DENSITY_MARGIN].map((share) => (into === "ml" ? share : 1 / share) * middle);
+  return { rate: { min: Math.min(...ends), avg: middle, max: Math.max(...ends) }, assumed: true };
+}
+
+const times = (value: ValueRange, rate: ValueRange): ValueRange => ({ min: value.min * rate.min, avg: value.avg * rate.avg, max: value.max * rate.max });
+
+/** A product's values per 100 of its own measure; those stored per 100 of the other are converted. */
+function productValues(measure: Measure, rows: readonly FoodValueRecord[], density: Density): Pick<ProductNode, "values" | "printed" | "assumed"> {
+  const values: Partial<Record<NutrientCode, ValueRange>> = {};
+  const printed: Partial<Record<NutrientCode, number>> = {};
+  let assumed = false;
+  for (const row of rows) {
+    const value = toNumber(row.per_100);
+    const exact = { min: value, avg: value, max: value };
+    if (row.per_measure === null || row.per_measure === measure) {
+      values[row.nutrient_code] = exact;
+      continue;
+    }
+    const converted = conversion(measure, row.per_measure, density);
+    values[row.nutrient_code] = times(exact, converted.rate);
+    printed[row.nutrient_code] = value;
+    assumed ||= converted.assumed;
+  }
+  return { values, printed, assumed };
 }
 
 /** A product's share of a food group: all of it, none, or unknown while its categories disagree (I3). */
@@ -46,13 +81,13 @@ function shareOf(food: FoodId, membership: Membership | undefined): { group: Nut
   return { group: { status: "known", range: { min: grams, avg: grams, max: grams } }, guessed: membership?.basis === "rule" && membership.in_group ? [food] : [] };
 }
 
-function ownFigures(food: FoodId, values: Partial<Readonly<Record<NutrientCode, number>>>, membership: Membership | undefined): Figures {
+function ownFigures(food: FoodId, { values, assumed }: ProductNode, membership: Membership | undefined): Figures {
   return {
     values: eachNutrient((code) => {
-      const value = values[code];
-      return value === undefined ? { status: "unknown", missing: [food] } : { status: "known", range: { min: value, avg: value, max: value } };
+      const range = values[code];
+      return range === undefined ? { status: "unknown", missing: [food] } : { status: "known", range };
     }),
-    accuracy: EXACT,
+    accuracy: assumed ? { ...EXACT, assumed_density: [food] } : EXACT,
     spreads: new Map(),
     ...shareOf(food, membership),
   };
@@ -69,13 +104,24 @@ export function linesOf(view: RecipeView): { food_id: FoodId; amount: number }[]
 interface Member {
   readonly id: FoodId;
   readonly in_stock: boolean;
-  readonly rate: ValueRange;
-  /** Measured the other way from the category with no density set, so `rate` is the default's range (B8a). */
+  /** The product's own measure, and the category's. */
+  readonly measure: Measure;
+  readonly into: Measure;
+  readonly density: Density;
+}
+
+interface ProductNode {
+  readonly kind: "product";
+  readonly view: FoodView;
+  readonly values: Partial<Readonly<Record<NutrientCode, ValueRange>>>;
+  /** The values stored per 100 of the other measure, as stored. */
+  readonly printed: Partial<Readonly<Record<NutrientCode, number>>>;
+  /** Some value was converted by the default density (B8a). */
   readonly assumed: boolean;
 }
 
 type Node =
-  | { readonly kind: "product"; readonly view: FoodView; readonly values: Partial<Readonly<Record<NutrientCode, number>>> }
+  | ProductNode
   | { readonly kind: "dish"; readonly view: FoodView; readonly recipe: RecipeView | null }
   | { readonly kind: "category"; readonly view: FoodView; readonly members: readonly Member[] };
 
@@ -91,20 +137,6 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
   const categories = new Map<FoodId, CategoryResult>();
   const memberships = new Map<FoodId, Membership>();
   let groups: Awaited<ReturnType<typeof openGroups>> | null = null;
-
-  /** How a value per 100 of `measure` becomes one per 100 of `into`: by the density set (B8), else by the default's range (B8a). */
-  function conversion(into: Measure, measure: Measure, density: Awaited<ReturnType<CatalogForNutrition["densities"]>>[number] | undefined): Pick<Member, "rate" | "assumed"> {
-    const exactly = (rate: number) => ({ min: rate, avg: rate, max: rate });
-    if (measure === into) {
-      return { rate: exactly(1), assumed: false };
-    }
-    if (density?.kind === "own" || density?.kind === "inherited") {
-      return { rate: exactly(rateOf(into, measure, density.density)), assumed: false };
-    }
-    const middle = rateOf(into, measure, DEFAULT_DENSITY);
-    const ends = [1 - DEFAULT_DENSITY_MARGIN, 1 + DEFAULT_DENSITY_MARGIN].map((share) => (into === "ml" ? share : 1 / share) * middle);
-    return { rate: { min: Math.min(...ends), avg: middle, max: Math.max(...ends) }, assumed: true };
-  }
 
   async function dishRecipe(food: FoodId): Promise<RecipeView | null> {
     const record = recipes === null ? null : await recipes.recipeOfFood(context, { food_id: food });
@@ -133,15 +165,20 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
       memberships.set(food, membership);
     }
     const own = fresh.filter((view) => view.kind === "product" && !view.product.prepared);
-    const values = await storage.transaction(async (tx) => {
-      const found = new Map<FoodId, Partial<Record<NutrientCode, number>>>();
+    const rows = await storage.transaction(async (tx) => {
+      const found = new Map<FoodId, readonly FoodValueRecord[]>();
       for (const { food } of own) {
-        found.set(food.id, await ownValues(tx, food.id));
+        found.set(food.id, await storedValues(tx, food.id));
       }
       return found;
     });
+    // Only values stored per 100 of the other measure, and products measured the other way from a category, need a density.
+    const converting = own.filter(({ food }) => (rows.get(food.id) ?? []).some((row) => row.per_measure !== null && row.per_measure !== food.measure)).map(({ food }) => food.id);
+    const mixed = [...inside].flatMap(([category, products]) => products.filter((member) => member.food.measure !== views.get(category)?.food.measure).map((member) => member.food.id));
+    const needed = [...new Set([...converting, ...mixed])];
+    const densities = new Map((needed.length === 0 ? [] : await catalog.densities(context, { ids: needed })).map((view) => [view.food_id, view]));
     for (const view of own) {
-      nodes.set(view.food.id, { kind: "product", view, values: values.get(view.food.id) ?? {} });
+      nodes.set(view.food.id, { kind: "product", view, ...productValues(view.food.measure, rows.get(view.food.id) ?? [], densities.get(view.food.id)) });
     }
 
     const next = new Set<FoodId>();
@@ -157,15 +194,13 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
 
     const members = [...new Set([...inside.values()].flatMap((products) => products.map((view) => view.food.id)))];
     const stocked = new Set(stock === null || members.length === 0 ? [] : await stock.inStockProducts(context, { among: members }));
-    const mixed = [...inside].flatMap(([category, products]) => products.filter((member) => member.food.measure !== views.get(category)?.food.measure).map((member) => member.food.id));
-    const densities = new Map((mixed.length === 0 ? [] : await catalog.densities(context, { ids: [...new Set(mixed)] })).map((view) => [view.food_id, view]));
     for (const view of asked) {
       const products = inside.get(view.food.id);
       if (products !== undefined) {
         nodes.set(view.food.id, {
           kind: "category",
           view,
-          members: products.map(({ food }) => ({ id: food.id, in_stock: stocked.has(food.id), ...conversion(view.food.measure, food.measure, densities.get(food.id)) })),
+          members: products.map(({ food }) => ({ id: food.id, in_stock: stocked.has(food.id), measure: food.measure, into: view.food.measure, density: densities.get(food.id) })),
         });
       }
     }
@@ -180,15 +215,25 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     const inner = new Set(path).add(id);
     const products = members.map((member): CategoryProduct => {
       const { values } = figuresOf(member.id, inner);
+      const node = nodes.get(member.id);
+      const printed = node?.kind === "product" && member.measure !== member.into ? node.printed : {};
+      const across = conversion(member.into, member.measure, member.density);
       const known: Partial<Record<NutrientCode, ValueRange>> = {};
+      // Its own converted values only count here when it shares the category's measure: else they are taken as stored.
+      let assumed = member.measure === member.into && node?.kind === "product" && node.assumed;
       for (const code of NutrientCode.options) {
         const value = values[code];
-        // A dish with a part unknown lacks the value: its known part says nothing of where the range ends.
-        if (value.status === "known") {
-          known[code] = value.range;
+        const asPrinted = printed[code];
+        // Stored per 100 of the category's measure: taken as it is, not converted there and back.
+        if (asPrinted !== undefined) {
+          known[code] = { min: asPrinted, avg: asPrinted, max: asPrinted };
+        } else if (value.status === "known") {
+          // A dish with a part unknown lacks the value: its known part says nothing of where the range ends.
+          known[code] = times(value.range, across.rate);
+          assumed ||= across.assumed;
         }
       }
-      return { ...member, values: known };
+      return { id: member.id, in_stock: member.in_stock, values: known, assumed };
     });
     const result = { ...categoryFigures(id, products), members };
     categories.set(id, result);
@@ -207,7 +252,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     }
     let figures: Figures;
     if (node.kind === "product") {
-      figures = ownFigures(id, node.values, memberships.get(id));
+      figures = ownFigures(id, node, memberships.get(id));
     } else if (node.kind === "category") {
       const result = categoryOf(id, node.members, path);
       const used = result.used.map((product) => figuresOf(product.food_id, new Set(path).add(id)).accuracy);
