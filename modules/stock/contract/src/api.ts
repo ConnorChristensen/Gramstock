@@ -2,7 +2,7 @@
 // contract's own types. The module implements it (`createStock` in `src/`); the host and the UI call it.
 // Every operation takes the request context; reads need `stock:read`,
 // writes `stock:write`, and a call that reads the catalog also needs `catalog:read`.
-import type { FoodId } from "@gramstock/shared/ids";
+import type { CookId, FoodId } from "@gramstock/shared/ids";
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { StockEvent } from "./events.ts";
@@ -18,7 +18,7 @@ import type {
   ExpiryListInput,
   FoodIdInput,
   HouseholdSettingsView,
-  InStockProductsInput,
+  InStockProductsInput, LiveCooksInput,
   ListPackagesInput,
   PackageActionInput,
   PackageIdInput,
@@ -114,6 +114,8 @@ export interface Stock {
   availableOn(context: RequestContext, input: AvailableOnInput): Promise<StockOn>;
   /** Interface `in_stock_products` of the D ERD: those of `among` with a live, non-empty package. */
   inStockProducts(context: RequestContext, input: InStockProductsInput): Promise<FoodId[]>;
+  /** E4: those of `among` with a package of their leftovers that still has something in it. No HTTP route. */
+  liveCooks(context: RequestContext, input: LiveCooksInput): Promise<CookId[]>;
   /** C1, D14: what is overdue, expired or about to be, with the household's today. */
   expiryList(context: RequestContext, input: ExpiryListInput): Promise<ExpiryList>;
 

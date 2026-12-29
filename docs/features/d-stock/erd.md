@@ -103,6 +103,7 @@ Keep-stocked rules (B9) are in [B](../b-foods/erd.md); shelf lives in [C](../c-e
 | Call | Used by | Notes |
 |---|---|---|
 | `in_stock_products(household, among)` | nutrition | products with a live, non-empty package (B5, F3) |
+| `live_cooks(household, among)` | the host's day-end workflow | cooks with a live, non-empty package of leftovers (E4) |
 | `available(household, food) → amount, packages` or `not_stocked` | recipes, planner, shopping | category = all products inside it, each counted once; `not_stocked` (B9a) means always available, never deducted or bought. Also returns the probably-empty count (D10), the products left out of a category total because they are measured the other way and have no density (B ERD), and what each product holds of the amount, frozen apart, also in the product's own measure |
 | `available_many(household, foods)` | recipes | `available` for several foods, read at one moment, so a recipe list is one call (E8). It can leave out expired packages (E8), all those past their date, or named ones (D7a) |
 | `available_on(household, foods, date)` | recipes | the same, with every package behind it: amount, date, frozen, and whether its date has passed today and by that day, in the order a cook takes them today: the meals before that day eat what goes off first. Filling a meal from a template needs it (F14) |

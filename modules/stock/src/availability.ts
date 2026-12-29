@@ -5,7 +5,7 @@
 // A product measured the other way from its category (ml in a category of g) is converted with the density
 // that applies to it (B8). Without one it is left out and named: an assumed density is never used for stock
 // totals (B ERD).
-import { AvailableManyInput, AvailableOnInput, FoodIdInput, InStockProductsInput } from "@gramstock/stock-contract/inputs";
+import { AvailableManyInput, AvailableOnInput, FoodIdInput, InStockProductsInput, LiveCooksInput } from "@gramstock/stock-contract/inputs";
 import type { AvailableView } from "@gramstock/stock-contract/inputs";
 import type { Stock } from "@gramstock/stock-contract/api";
 import type { CatalogForStock } from "@gramstock/stock-contract/catalog-port";
@@ -28,7 +28,7 @@ export interface AvailabilityDeps {
   readonly now: () => Timestamp;
 }
 
-export type AvailabilityOperations = Pick<Stock, "available" | "availableMany" | "availableOn" | "inStockProducts">;
+export type AvailabilityOperations = Pick<Stock, "available" | "availableMany" | "availableOn" | "inStockProducts" | "liveCooks">;
 
 /** A food asked about, and the products whose packages are its stock: itself, or every product inside it. */
 export interface Asked {
@@ -172,6 +172,14 @@ export function availabilityOperations({ storage, catalog, now }: AvailabilityDe
       const rows = await storage.transaction((tx) => tx.listPackages({ productIds: input.among, liveOnly: true }));
       const inStock = new Set(rows.filter(isInStock).map((row) => row.product_id));
       return Array.from(new Set(input.among)).filter((id) => inStock.has(id));
+    },
+
+    async liveCooks(context, raw) {
+      requirePermission(context, "stock:read");
+      const { among } = parseInput(LiveCooksInput, raw);
+      const rows = await storage.transaction((tx) => tx.listPackages({ productIds: null, liveOnly: true }));
+      const live = new Set(rows.filter(isInStock).flatMap((row) => row.cook_id ?? []));
+      return Array.from(new Set(among)).filter((id) => live.has(id));
     },
   };
 }

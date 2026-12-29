@@ -2,7 +2,7 @@
 // every product inside it counted once, packages that don't count, mixed measures, and the PRD's own
 // examples (the two milks of D8, the chocolate of D4).
 import { expect, test } from "bun:test";
-import { FoodId, MovementId, newId, PackageId } from "@gramstock/shared/ids";
+import { CookId, FoodId, MovementId, newId, PackageId } from "@gramstock/shared/ids";
 import { amountOf, DAY, day, makeCategory, makeProduct, newFixture, packagesOf, refusal, setRemaining } from "./support.ts";
 import type { Fixture } from "./support.ts";
 
@@ -274,4 +274,16 @@ test("B8, D7: a need in grams is taken from an ml package as ml, and a bottle is
   // An amount that doesn't divide evenly into ml is not called short.
   const uneven = await fixture.stock.planDeductions(fixture.home, { lines: [{ food_id: oils, amount: 55 }] });
   expect(uneven.foods).toMatchObject([{ short: 0, deductions: [{ amount: 61_111 }] }]);
+});
+
+test("live_cooks: the cooks whose leftovers still have something in them", async () => {
+  const fixture = newFixture();
+  const dish = await makeProduct(fixture, "Test Stew", { loose: true });
+  const [kept, emptied, never] = [newId(CookId), newId(CookId), newId(CookId)];
+  const packages = [newId(PackageId), newId(PackageId)];
+  for (const [index, cook_id] of [kept, emptied].entries()) {
+    await fixture.stock.addPackages(fixture.home, { ids: [packages[index] ?? newId(PackageId)], product_id: dish, amount: 500, date: day("2026-05-30"), added_via: "cook", cook_id });
+  }
+  await setRemaining(fixture, packages[1] ?? expect.unreachable("a package"), 0);
+  expect(await fixture.stock.liveCooks(fixture.home, { among: [never, emptied, kept, kept] })).toEqual([kept]);
 });

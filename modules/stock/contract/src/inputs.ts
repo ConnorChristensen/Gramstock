@@ -235,6 +235,9 @@ export type PackageIdInput = z.input<typeof PackageIdInput>;
 export const InStockProductsInput = z.object({ among: z.array(FoodId).max(10_000) });
 export type InStockProductsInput = z.input<typeof InStockProductsInput>;
 
+export const LiveCooksInput = z.object({ among: z.array(CookId).max(100_000) });
+export type LiveCooksInput = z.input<typeof LiveCooksInput>;
+
 /** B9a: the food is never kept in stock: always available, never deducted or bought. */
 export const NotStockedView = z.object({ status: z.literal("not_stocked"), food_id: FoodId });
 

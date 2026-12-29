@@ -158,7 +158,7 @@ test("the registry lists the modules, at the contract version and migrations the
     { module: "nutrition", contract_version: "0.12.0", schema_version: 7 },
     { module: "planner", contract_version: "0.16.0", schema_version: 3 },
     { module: "recipes", contract_version: "0.21.0", schema_version: 15 },
-    { module: "stock", contract_version: "0.15.0", schema_version: 9 },
+    { module: "stock", contract_version: "0.16.0", schema_version: 9 },
   ]);
 });
 
