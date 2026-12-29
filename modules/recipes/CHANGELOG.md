@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: Log a meal takes any name: its foods are added one by one, what was made starts as their sum, and someone has to have eaten (F15). Save waits for the plan of what was just typed.
 - Contract version 0.27.0: `logMeal` (`POST /meals`) logs a meal by name, a cook of a recipe made from what went in and put on the plan, and `planMeal` (`POST /meal-plan`) says what that would take from stock. A recipe record carries `of_meal`, true on such a recipe, which is treated as the recipe of a meal from a template is; `archiveBowl` is `archiveMealRecipe` and `createMealRecipe` is new. A migration adds the column (F15).
 - Contract version 0.26.0, breaking: a cook says what was `used`, which is required, and `deductions` and `shortfalls` are gone from `cookRecipe` (F8).
 - Screens: "Log a meal" at `/log` takes the place of the cook confirmation: what it was, the day and meal, what came out of stock with the question which product and "Anything else?", how much was made, who ate with "The rest", and the leftovers. A meal that wasn't planned goes on today's plan (F15).

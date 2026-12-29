@@ -1,11 +1,11 @@
 // What "Log a meal" works out from what is typed (F8, F15), as pure functions. Amounts are summed in whole
 // thousandths of a g or ml, so that 1000.3 less 0.1 is exactly 1000.2.
 import type { UsedLine } from "@gramstock/recipes-contract/inputs";
-import type { CookPlanWire } from "@gramstock/recipes-contract/wire";
+import type { MealPlanWire } from "@gramstock/recipes-contract/wire";
 import type { FoodId } from "@gramstock/shared/ids";
 import { amountFromZero } from "./cook-model.ts";
 
-export type LogRow = CookPlanWire["rows"][number];
+export type LogRow = MealPlanWire["rows"][number];
 
 /** One food as typed; `text` is its amount, in the food's measure. */
 export interface TypedLine {
@@ -42,9 +42,13 @@ export function usedOf(rows: readonly { readonly food_id: FoodId; readonly state
 /** Why the meal can't be saved yet: the first thing to put right, top to bottom. */
 export type Stop =
   | { readonly kind: "choose" | "amount"; readonly food_id: FoodId }
-  | { readonly kind: "no_food" | "made" | "ate" | "over" | "slot" | "date" };
+  | { readonly kind: "what" | "no_food" | "made" | "ate" | "over" | "nobody" | "slot" | "date" };
 
 export interface Checked {
+  /** A meal without a recipe has no name yet. */
+  readonly unnamed: boolean;
+  /** It has no recipe and nobody ate any, so there would be nothing to show for it (F15). */
+  readonly nobody: boolean;
   readonly rows: readonly { readonly food_id: FoodId; readonly state: RowState }[];
   readonly extra: readonly TypedLine[];
   /** Null when it can't be read. */
@@ -60,6 +64,9 @@ export interface Checked {
 }
 
 export function stopOf(checked: Checked): Stop | null {
+  if (checked.unnamed) {
+    return { kind: "what" };
+  }
   const open = checked.rows.find((row) => !row.state.out && row.state.lines.length === 0);
   if (open !== undefined) {
     return { kind: "choose", food_id: open.food_id };
@@ -80,6 +87,9 @@ export function stopOf(checked: Checked): Stop | null {
   }
   if (checked.eaten > checked.made) {
     return { kind: "over" };
+  }
+  if (checked.nobody) {
+    return { kind: "nobody" };
   }
   if (checked.slotMissing) {
     return { kind: "slot" };

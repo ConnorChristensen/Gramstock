@@ -66,10 +66,34 @@ test("F15: Log a meal is in the navigation, and asks what it was", async ({ page
     await page.locator("nav button[aria-haspopup=dialog]").click();
   }
   await link.click();
-  await page.getByRole("combobox", { name: t("log_what") }).fill(name);
-  await page.getByRole("option", { name: new RegExp(name, "u") }).click();
+  await page.getByRole("textbox", { name: t("log_what"), exact: true }).fill(name);
+  await page.getByRole("button", { name: new RegExp(name, "u") }).click();
   await expect(page.getByRole("heading", { name: t("log_stock") })).toBeVisible();
   await fits(page);
+});
+
+test("F15: logs a meal that only has a name, which is on the plan and in no list of recipes", async ({ page, locale }) => {
+  const t = recipesMessages(languageOf(locale));
+  const rice = uniqueName("Rice");
+  const name = uniqueName("Toast");
+  const product = await seedProduct(rice, "g");
+  await seedPackage(product, dateIn(30));
+
+  await page.goto("/log");
+  await page.getByRole("textbox", { name: t("log_what"), exact: true }).fill(name);
+  await page.getByRole("combobox", { name: t("log_else_search") }).fill(rice);
+  await page.getByRole("option", { name: new RegExp(rice, "u") }).click();
+  await page.getByRole("textbox", { name: new RegExp(rice, "u") }).fill("120");
+  await ate(page, t, "120");
+  await fits(page);
+  await page.getByRole("button", { name: t("log_save") }).click();
+
+  await expect(page).toHaveURL(/\/plan\?date=/u);
+  await expect(page.locator("[data-slot=meal]").filter({ hasText: name, visible: true })).toBeVisible();
+  expect(await packagesOf(product)).toEqual([{ remaining: 880, frozen: false }]);
+  await page.goto("/recipes");
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  await expect(page.getByRole("link", { name })).toHaveCount(0);
 });
 
 test("E11: cooks in cook mode, keeps the ticks over a reload and changes stock only when the cook is saved", async ({ page, locale }) => {

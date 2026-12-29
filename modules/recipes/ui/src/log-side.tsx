@@ -13,14 +13,14 @@ import { amountFromZero } from "./cook-model.ts";
 import { amountText } from "./format.ts";
 import type { Locale, RecipesMessages } from "./messages.ts";
 
-export function Made(props: { t: RecipesMessages; value: string; invalid: boolean; saveWeight: boolean | null; onChange: (value: string) => void; onSaveWeight: (save: boolean) => void }) {
+export function Made(props: { t: RecipesMessages; value: string; invalid: boolean; hint: string; saveWeight: boolean | null; onChange: (value: string) => void; onSaveWeight: (save: boolean) => void }) {
   const { t } = props;
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5 text-sm">
       <label htmlFor={id} className="text-base font-medium">{t("cooked_made_label")}<span aria-hidden="true">{" *"}</span></label>
       <AmountBox id={id} unit="g" value={props.value} invalid={props.invalid} onChange={props.onChange} />
-      <p className={props.invalid ? "text-destructive" : "text-muted-foreground"} role={props.invalid ? "alert" : undefined}>{t(props.invalid ? "log_number_error" : "cooked_made_hint")}</p>
+      <p className={props.invalid ? "text-destructive" : "text-muted-foreground"} role={props.invalid ? "alert" : undefined}>{props.invalid ? t("log_number_error") : props.hint}</p>
       {props.saveWeight === null ? null : (
         <label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" className="size-4 accent-primary" checked={props.saveWeight} onChange={(event) => { props.onSaveWeight(event.target.checked); }} />

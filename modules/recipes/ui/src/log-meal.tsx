@@ -9,7 +9,7 @@ import { useRecipesApi } from "./api.tsx";
 import { amountFromZero } from "./cook-model.ts";
 import { FoodPicker, type FoodChoice } from "./food-picker.tsx";
 import { Field, LogHeader, PAGE, type LogMealProps } from "./log-parts.tsx";
-import { LogForRecipe } from "./log-recipe.tsx";
+import { LogForRecipe, LogNamed } from "./log-recipe.tsx";
 import { recipesMessages, type RecipesMessages } from "./messages.ts";
 
 export function LogMeal(props: LogMealProps) {
@@ -19,10 +19,12 @@ export function LogMeal(props: LogMealProps) {
   // What the address says goes with the recipe it names.
   const asGiven = first.success && chosen === first.data;
   const make = !asGiven || props.make === null ? null : amountFromZero(props.make);
+  const common = { ...props, t, entryId: asGiven ? props.entryId : null, choose: setChosen, clear: () => { setChosen(null); } };
   if (chosen === null) {
-    return <Choosing t={t} choose={setChosen} />;
+    // A meal that isn't a recipe is found again only on the plan (F15).
+    return props.plan === null ? <Choosing t={t} choose={setChosen} /> : <LogNamed {...common} />;
   }
-  return <LogForRecipe key={chosen} {...props} t={t} id={chosen} target={make === 0 ? null : make} entryId={asGiven ? props.entryId : null} clear={() => { setChosen(null); }} />;
+  return <LogForRecipe key={chosen} {...common} id={chosen} target={make === 0 ? null : make} />;
 }
 
 /** Before a recipe is chosen there is nothing to say about foods, so only the question is asked. */
@@ -38,7 +40,7 @@ function Choosing(props: { t: RecipesMessages; choose: (id: RecipeId) => void })
     <section className={PAGE}>
       <LogHeader t={t} back={null} />
       <div className="max-w-md">
-        <Field label={t("log_what")} htmlFor={id} hint={t("log_what_hint")}>
+        <Field label={t("log_what")} htmlFor={id} hint={t("log_what_hint_recipe")}>
           <FoodPicker
             t={t}
             chosen=""
@@ -49,7 +51,7 @@ function Choosing(props: { t: RecipesMessages; choose: (id: RecipeId) => void })
             loading={recipes.isPending}
             failed={recipes.isError}
             label={t("log_what")}
-            placeholder={t("log_what_placeholder")}
+            placeholder={t("log_what_placeholder_recipe")}
             none={t("log_what_none")}
             onChoose={(food) => {
               const found = usable.find((summary) => summary.recipe.output_food_id === food?.id);

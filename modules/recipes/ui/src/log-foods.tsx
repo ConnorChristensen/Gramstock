@@ -4,7 +4,7 @@
 import { CircleAlert, X } from "lucide-react";
 import { useState } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
-import type { CookPlanWire } from "@gramstock/recipes-contract/wire";
+import type { MealPlanWire } from "@gramstock/recipes-contract/wire";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { FoodId } from "@gramstock/shared/ids";
 import { Button } from "@gramstock/ui/components/button";
@@ -27,8 +27,8 @@ export interface FoodsProps {
   readonly choicesLoading: boolean;
   readonly choicesFailed: boolean;
   /** The plan of what is typed; null stock without the stock module. */
-  readonly plan: CookPlanWire;
-  readonly held: ReadonlyMap<FoodId, CookPlanWire["held"][number]>;
+  readonly plan: MealPlanWire;
+  readonly held: ReadonlyMap<FoodId, MealPlanWire["held"][number]>;
 }
 
 export function FoodRows(props: FoodsProps & { rows: readonly { readonly row: LogRow; readonly state: RowState }[]; change: (food: FoodId, state: RowState) => void }) {
@@ -108,12 +108,17 @@ function RecipeRow(props: FoodsProps & { row: LogRow; state: RowState; set: (sta
   );
 }
 
-export function ExtraFoods(props: FoodsProps & { extra: readonly TypedLine[]; taken: readonly FoodId[]; change: (extra: readonly TypedLine[]) => void }) {
+/** `heading` is off where these are all the foods there are. */
+export function ExtraFoods(props: FoodsProps & { heading: boolean; extra: readonly TypedLine[]; taken: readonly FoodId[]; change: (extra: readonly TypedLine[]) => void }) {
   const { t, extra, change } = props;
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="font-medium">{t("log_else")}</h3>
-      <p className="text-sm text-muted-foreground">{t("log_else_hint")}</p>
+      {!props.heading ? null : (
+        <>
+          <h3 className="font-medium">{t("log_else")}</h3>
+          <p className="text-sm text-muted-foreground">{t("log_else_hint")}</p>
+        </>
+      )}
       {extra.length === 0 ? null : (
         <ul className="flex flex-col gap-2 rounded-xl border px-4 py-3 text-sm">
           {extra.map((line, at) => (

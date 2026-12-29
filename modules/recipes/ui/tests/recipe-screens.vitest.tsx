@@ -152,6 +152,10 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
           ]);
         case "planCook":
           return Promise.resolve(options.old === undefined ? structuredClone(PLAN) : oldPlan(body["without"], options.old === "optional"));
+        case "planMeal":
+          return Promise.resolve({ target_g: null, finished: { weight_g: null, estimated: false }, rows: [], held: PLAN.held, stock: { packages: [], nothing: [], shortfalls: [], leftovers: { ...PLAN.stock.leftovers, sealed_days: null, frozen_days: null } } });
+        case "logMeal":
+          return options.refuse === "meal" ? Promise.reject(new ORPCError("UNPROCESSABLE_CONTENT", { defined: true, status: 422, data: { code: "eaten_more_than_made" } })) : Promise.resolve({ id: body["id"], recipe_id: body["recipe_id"], cooked_at: VERSION, person_id: null, batch_g: body["made_g"], undone_at: null, created_at: VERSION, updated_at: VERSION });
         case "cookRecipe":
           return Promise.resolve({ id: body["id"], recipe_id: CHILI, cooked_at: VERSION, person_id: null, batch_g: body["made_g"], undone_at: null, created_at: VERSION, updated_at: VERSION });
         case "cookableNow":
@@ -640,6 +644,64 @@ test("F15: with no recipe in the address, choosing one fills in its foods", asyn
   expect(await screen.findByRole("group", { name: "Test Onions" })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Choose something else" }));
   expect(screen.getByRole("combobox", { name: "What was it?" })).toBeTruthy();
+});
+
+test("F15: a meal by name is made of the foods added, weighs their sum and needs someone to have eaten", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost();
+  const saved = vi.fn();
+  show(host.api, logMeal({ recipeId: null, plan: planOf([]), onSaved: saved }));
+  expect(await screen.findByText("Can’t save yet: say what it was.")).toBeTruthy();
+  await user.type(screen.getByRole("textbox", { name: "What was it?" }), "Test Toast");
+  expect(screen.getByText("Can’t save yet: add at least one food.")).toBeTruthy();
+  expect(screen.getByText("Fills in as you add foods.")).toBeTruthy();
+  await user.type(screen.getByRole("combobox", { name: "Add a product or recipe" }), "Onions");
+  await user.click(screen.getByRole("option", { name: /Test Onions/u }));
+  await user.type(screen.getByRole("textbox", { name: "How much Test Onions was used" }), "70");
+  expect(screen.getByRole("textbox", { name: "How much was made" })).toHaveProperty("value", "70");
+  expect(screen.getByText("The foods add up to 70 g. Change it if you weighed the meal.")).toBeTruthy();
+  expect(screen.getByText("Can’t save yet: type what at least one person ate.")).toBeTruthy();
+  await user.type(screen.getByRole("textbox", { name: "How much Alex ate" }), "70");
+  await user.selectOptions(screen.getByRole("combobox", { name: /^Meal/u }), "Dinner");
+  await waitFor(() => { expect(save()).toHaveProperty("disabled", false); });
+  await user.click(save());
+
+  await waitFor(() => { expect(saved).toHaveBeenCalled(); });
+  const sent = host.calls.find((call) => call.path === "logMeal")?.input;
+  expect(sent).toMatchObject({
+    name: "Test Toast",
+    made_g: 70,
+    eaten_g: 70,
+    used: [{ food_id: ONIONS, amount: 70 }],
+    meal: { eaten: [{ person_id: PERSON, grams: 70 }], add: { date: "2026-03-01", slot_id: DINNER } },
+    leftovers: null,
+  });
+  expect(saved).toHaveBeenCalledWith(sent?.["recipe_id"], "2026-03-01");
+});
+
+test("F15: leftovers of a meal by name ask for a date, and a refused save sends new IDs next time", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ refuse: "meal" });
+  show(host.api, logMeal({ recipeId: null, plan: planOf([]) }));
+  await user.type(await screen.findByRole("textbox", { name: "What was it?" }), "Test Toast");
+  await user.type(screen.getByRole("combobox", { name: "Add a product or recipe" }), "Onions");
+  await user.click(screen.getByRole("option", { name: /Test Onions/u }));
+  await user.type(screen.getByRole("textbox", { name: "How much Test Onions was used" }), "70");
+  await user.type(screen.getByRole("textbox", { name: "How much Alex ate" }), "50");
+  await user.selectOptions(screen.getByRole("combobox", { name: /^Meal/u }), "Dinner");
+  expect(screen.getByText("20 g, as one package of Test Toast (leftovers).")).toBeTruthy();
+  expect(screen.getByText("This meal has no shelf life yet, so type a date.")).toBeTruthy();
+  await user.type(screen.getByRole("textbox", { name: /Best before date/u }), "05-03-26");
+  const sent = () => host.calls.filter((call) => call.path === "logMeal").map((call) => call.input);
+  await waitFor(() => { expect(save()).toHaveProperty("disabled", false); });
+  await user.click(save());
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  await waitFor(() => { expect(save()).toHaveProperty("disabled", false); });
+  await user.click(save());
+  await waitFor(() => { expect(sent()).toHaveLength(2); });
+  const [first, second] = sent();
+  expect(first?.["leftovers"]).toMatchObject({ date: "2026-03-05", date_is_default: false });
+  expect([second?.["id"], second?.["recipe_id"] === first?.["recipe_id"], second?.["output_food_id"] === first?.["output_food_id"]]).toEqual([first?.["id"], false, false]);
 });
 
 test("E11: cook mode shows the steps once everything is gathered, keeps its ticks over a reload and writes nothing", async () => {

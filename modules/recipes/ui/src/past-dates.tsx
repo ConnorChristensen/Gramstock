@@ -1,10 +1,10 @@
 "use client";
 // D7a, E8a: food past its date. A warning when a batch relies on it, and, before cooking, the question whether to
 // use each such package. Nothing is picked beforehand: whether old food is still good is for the person to say.
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
-import type { CookPlanWire, PlannedPackageWire } from "@gramstock/recipes-contract/wire";
+import type { CookPlanWire, MealPlanWire, PlannedPackageWire } from "@gramstock/recipes-contract/wire";
 import type { FoodId, PackageId, RecipeId } from "@gramstock/shared/ids";
 import { AlertTitle } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
@@ -17,7 +17,7 @@ import type { Locale, RecipesMessages } from "./messages.ts";
 
 const PAGE = "mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-6";
 
-export const pastOf = (plan: CookPlanWire | undefined): PlannedPackageWire[] => (plan?.stock?.packages ?? []).filter((entry) => entry.past !== null);
+export const pastOf = (plan: MealPlanWire | undefined): PlannedPackageWire[] => (plan?.stock?.packages ?? []).filter((entry) => entry.past !== null);
 
 /** The packages past their date that the recipe relies on: an optional ingredient stops nothing (E8a). */
 export const reliedOn = (plan: CookPlanWire | undefined): PlannedPackageWire[] => pastOf(plan).filter((entry) => !entry.optional);
@@ -76,24 +76,21 @@ export function PastDateWarning(props: { t: RecipesMessages; locale: Locale; ent
   );
 }
 
-/**
- * The plan of a cook with what has been answered about old packages. `state` is "ready" once nothing is left to ask;
- * "asking" while a package needs an answer, and "short" when one was refused and there isn't enough without it.
- */
-export function useAnsweredPlan(recipeId: RecipeId, make: number | null, enabled = true) {
-  const api = useRecipesApi();
-  const [answers, setAnswers] = useState<Answers>(() => readAnswers(recipeId));
-  const plan = useQuery({
-    ...api.recipes.planCook.queryOptions({ input: { id: recipeId, target_g: make, without: answers.leave } }),
-    enabled,
-    // The plan with fewer packages takes the old one's place, so that nothing typed is lost meanwhile.
-    placeholderData: keepPreviousData,
-    retry: false,
-  });
+/** What has been answered about old packages, kept under `key` while the tab is open. */
+function useAnswers(key: string) {
+  const [answers, setAnswers] = useState<Answers>(() => readAnswers(key));
   const change = (next: Answers) => {
-    saveAnswers(recipeId, next);
+    saveAnswers(key, next);
     setAnswers(next);
   };
+  return { answers, change, forget: () => { clearAnswers(key); } };
+}
+
+/**
+ * A plan with what has been answered about old packages. `state` is "ready" once nothing is left to ask; "asking" while
+ * a package needs an answer, and "short" when one was refused and there isn't enough without it.
+ */
+function gateOf<Plan extends MealPlanWire>(plan: UseQueryResult<Plan>, make: number | null, { answers, change, forget }: ReturnType<typeof useAnswers>) {
   const pending = pastOf(plan.data).filter((entry) => !answers.use.includes(entry.package.id) && !answers.leave.includes(entry.package.id));
   const wentAhead = answers.ahead !== null && answers.ahead.make === make;
   const short = answers.leave.length > 0 && !wentAhead ? (plan.data?.stock?.shortfalls ?? []) : [];
@@ -111,10 +108,32 @@ export function useAnsweredPlan(recipeId: RecipeId, make: number | null, enabled
     state: settling || pending.length > 0 ? ("asking" as const) : short.length > 0 ? ("short" as const) : ("ready" as const),
     answer: (use: readonly PackageId[], leave: readonly PackageId[]) => { change({ ...answers, use: [...answers.use, ...use], leave: [...answers.leave, ...leave] }); },
     goAhead: () => { change({ ...answers, ahead: { make } }); },
-    forget: () => { clearAnswers(recipeId); },
+    forget,
   };
 }
-export type AnsweredPlan = ReturnType<typeof useAnsweredPlan>;
+
+/** The plan of a cook of a recipe. */
+export function useAnsweredPlan(recipeId: RecipeId, make: number | null, enabled = true) {
+  const api = useRecipesApi();
+  const answered = useAnswers(recipeId);
+  const plan = useQuery({
+    ...api.recipes.planCook.queryOptions({ input: { id: recipeId, target_g: make, without: answered.answers.leave } }),
+    enabled,
+    // The plan with fewer packages takes the old one's place, so that nothing typed is lost meanwhile.
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+  return gateOf(plan, make, answered);
+}
+
+/** The plan of a meal without a recipe, before any food is named; `key` is the meal's own. */
+export function useAnsweredMeal(key: string) {
+  const api = useRecipesApi();
+  const answered = useAnswers(key);
+  const plan = useQuery({ ...api.recipes.planMeal.queryOptions({ input: { used: [], without: answered.answers.leave } }), placeholderData: keepPreviousData, retry: false });
+  return gateOf(plan, null, answered);
+}
+export type AnsweredPlan = ReturnType<typeof gateOf<MealPlanWire>>;
 
 /** What is shown in place of cook mode or the confirmation until every old package is answered for. */
 export function PastDateQuestions(props: { t: RecipesMessages; locale: Locale; name: string; back: string; gate: AnsweredPlan }) {
