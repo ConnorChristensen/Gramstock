@@ -6,6 +6,7 @@ import type { WeekNutritionViewWire } from "@gramstock/planner-contract/wire";
 import { formatNutrient } from "@gramstock/shared/format-nutrient";
 import type { FoodId } from "@gramstock/shared/ids";
 import { DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
+import { Flags } from "./flags.tsx";
 import { longWeekday } from "./format.ts";
 import type { PlannerMessages } from "./messages.ts";
 import { MARKED, useFoodName } from "./nutrition.ts";
@@ -32,6 +33,8 @@ export function Breakdown(props: { t: PlannerMessages; locale: string; title: st
     const target = formatNutrient(nutrient.average_target, code === "energy_kcal" ? unit : "g", locale);
     return [{ code, text: code === "energy_kcal" ? t("could_be_over_energy", { target, names: list(causes) }) : t("could_be_over", { target, nutrient: t(`nutrient_${code}`), names: list(causes) }) }];
   });
+  // A nutrient that a limit in grams already shows isn't listed again; a share of energy says nothing of the grams.
+  const plain = OTHER.filter((code) => code === "saturated_fat" || !week.flags.some((flag) => flag.code === code));
   const figure = (code: (typeof OTHER)[number], value: NutrientValue) => {
     if (value.status === "unknown") {
       return t("unknown");
@@ -67,24 +70,29 @@ export function Breakdown(props: { t: PlannerMessages; locale: string; title: st
             </p>
           ))}
         </div>
-        {week.per_day === null ? null : (
-        <section className="flex flex-col border-t pt-3">
-          <h3 className="font-semibold">{t("per_day_title")}</h3>
-          <dl className="flex flex-col">
-            {OTHER.map((code) => {
-              const value = week.per_day?.[code] ?? { status: "unknown" as const, missing: [] };
-              return (
-                <div key={code} className="flex justify-between gap-3 border-b py-2 last:border-b-0">
-                  <dt className="min-w-0">
-                    {t(`nutrient_${code}`)}
-                    {value.status === "known" ? null : <span className="block break-words text-muted-foreground">{t("no_value_for", { names: list(value.missing), count: value.missing.length })}</span>}
-                  </dt>
-                  <dd className="shrink-0 font-medium tabular-nums">{figure(code, value)}</dd>
-                </div>
-              );
-            })}
-          </dl>
-        </section>
+        {week.flags.length === 0 && week.per_day === null ? null : (
+          <section className="flex flex-col border-t pt-3">
+            <h3 className="font-semibold">{t(week.flags.length === 0 ? "per_day_title" : "flags_title")}</h3>
+            {week.flags.length === 0 ? null : <p className="text-muted-foreground">{t("per_day_title")}</p>}
+            {week.skipped_days === 0 ? null : <p className="text-muted-foreground">{t("flags_skipped", { count: week.skipped_days })}</p>}
+            <Flags t={t} locale={locale} flags={week.flags} list={list} />
+            <dl className="flex flex-col">
+              {week.per_day === null
+                ? null
+                : plain.map((code) => {
+                    const value = week.per_day?.[code];
+                    return value === undefined ? null : (
+                      <div key={code} className="flex justify-between gap-3 border-b py-2 last:border-b-0">
+                        <dt className="min-w-0">
+                          {t(`nutrient_${code}`)}
+                          {value.status === "known" ? null : <span className="block break-words text-muted-foreground">{t("no_value_for", { names: list(value.missing), count: value.missing.length })}</span>}
+                        </dt>
+                        <dd className="shrink-0 font-medium tabular-nums">{figure(code, value)}</dd>
+                      </div>
+                    );
+                  })}
+            </dl>
+          </section>
         )}
         <section className="flex flex-col gap-1 border-t pt-3">
           <h3 className="font-semibold">{t("exact_title")}</h3>

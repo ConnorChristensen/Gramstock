@@ -453,7 +453,10 @@ const NUTRITION = {
       accuracy,
       estimated: [],
       skipped_meals: 0,
-      flags: [],
+      flags: [
+        { code: "salt", limit: 5, state: "not_met", value: { min: 5.6, avg: 5.6, max: 5.6 }, partial: false, missing: [], guessed: [] },
+        { code: "fat", limit: 30, state: "could_go_either_way", value: { min: 28, avg: 30, max: 33 }, partial: false, missing: [], guessed: [] },
+      ],
       skipped_days: 0,
     },
   ],
@@ -479,6 +482,11 @@ test("a day has each person's marks and no numbers, and the week opens its break
   expect(within(panel).getByText("Could be over your 2,000 kcal a day, because of Test Pesto.")).toBeDefined();
   expect(within(panel).getByText("at least 12 g")).toBeDefined();
   expect(within(panel).getByText("Test Pesto is a category, so its values are a range.")).toBeDefined();
+  expect(within(panel).getByText("Salt, at most 5 g")).toBeDefined();
+  expect(within(panel).getByText("Over")).toBeDefined();
+  expect(within(panel).getByText("Total fat, at most 30% of energy")).toBeDefined();
+  expect(within(panel).getByText("Could go either way")).toBeDefined();
+  expect(screen.getAllByText("1 WHO guideline not met").length).toBeGreaterThan(0);
 });
 
 test("choosing a person shows their meals in grams and leaves out the reader's line for someone else (F6)", async () => {

@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: a week's breakdown lists the flags against the limits, saying which food has no value or is a guess, and a line under the week counts the WHO guidelines not met (F7).
 - Contract version 0.14.0, breaking: a week of `getWeekNutrition` carries nutrition's flags and may have a null `per_day`, and a day has `fruit_veg`, as nutrition 0.11.0 does.
 - Contract version 0.13.0, breaking: a filled template's part may have a null `max_count`, as recipes 0.21.0 does.
 - Contract version 0.12.0: a filled template's `template` carries its `type`, as recipes 0.20.0 does.

@@ -8,6 +8,7 @@ import type { PersonId } from "@gramstock/shared/ids";
 import { formatNutrient } from "@gramstock/shared/format-nutrient";
 import { Button } from "@gramstock/ui/components/button";
 import { Breakdown } from "./breakdown.tsx";
+import { notMet } from "./flags.tsx";
 import { weekRange } from "./format.ts";
 import type { PlannerMessages } from "./messages.ts";
 import { Badges } from "./nutrition-badges.tsx";
@@ -49,6 +50,7 @@ export function WeekSummary(props: {
               <h3 className="text-sm font-semibold">{title}</h3>
               {week.mix.planned === null ? null : <p className="text-sm text-muted-foreground">{week.mix.target === null ? t("week_mix_plain") : t("week_mix")}</p>}
               <Button type="button" variant="outline" className="h-11 px-4" aria-label={t("see_breakdown_of", { title })} onClick={() => { setOpen(person.id); }}>{t("see_breakdown")}</Button>
+              {notMet(week.flags) === 0 ? null : <p className="text-sm">{t("flags_not_met", { count: notMet(week.flags) })}</p>}
             </div>
             <Macros t={t} locale={locale} week={week} />
             <div className="max-lg:col-span-3">
@@ -80,6 +82,7 @@ export function WeekSummary(props: {
               </span>
               {missing === null ? null : <span className="text-muted-foreground">{missing}</span>}
               {note === null ? null : <span className="text-muted-foreground">{note}</span>}
+              {notMet(week.flags) === 0 ? null : <span>{t("flags_not_met", { count: notMet(week.flags) })}</span>}
             </button>
           );
         })}

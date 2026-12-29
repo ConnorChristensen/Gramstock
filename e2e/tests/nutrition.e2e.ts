@@ -284,6 +284,12 @@ test("sets targets and sees each day's marks and the week's figures against them
   const breakdown = page.getByRole("dialog");
   await expect(breakdown).toContainText(t("per_day_title"));
   await expect(breakdown).toContainText(t("exact_plates"));
+  // F7: the muesli's label has no salt, so that limit isn't checked, and says which food is why.
+  const grams = (amount: number) => new Intl.NumberFormat(locale, { style: "unit", unit: "gram" }).format(amount);
+  await expect(breakdown).toContainText(t("flags_title"));
+  const salt = breakdown.getByRole("listitem").filter({ hasText: t("flag_limit_salt", { limit: grams(5) }) });
+  await expect(salt).toContainText(t("flag_not_checked"));
+  await expect(salt).toContainText(name);
 });
 
 test("sizes dinners to the day's targets, and fits the others around a typed one (F3, F4)", async ({ page, locale }, testInfo) => {
