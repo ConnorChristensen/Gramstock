@@ -10,6 +10,6 @@ The log is split by topic. Within each file, entries are newest first, and each 
 | [licensing-and-reuse.md](licensing-and-reuse.md) | The MIT licence, how Gramstock may make money, which existing code it builds on |
 | [architecture.md](architecture.md) | Modules and their boundaries, contracts and typing, events, request context, workflows, live updates |
 | [foods.md](foods.md) | The food list (B): products and categories, barcodes, measures, densities, portions, stored nutrient meanings |
-| [stock.md](stock.md) | Stock and expiry (C, D): packages, dates, shelf lives, keep-stocked rules |
+| [stock.md](stock.md) | Stock, expiry and shopping (C, D, G): packages, dates, shelf lives, keep-stocked rules, the shopping list |
 | [recipes.md](recipes.md) | Recipes and cooking (E): finished weights, sub-recipes, cooking, undo, batches |
 | [nutrition-and-planning.md](nutrition-and-planning.md) | Nutrition, the week plan and targets (F, I): unknown values, portions, saved days, the guideline, food groups |

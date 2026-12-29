@@ -1,8 +1,15 @@
-# Decisions: Stock and expiry
+# Decisions: Stock, expiry and shopping
 
-Packages, dates, shelf lives and keeping stocked ([C](../features/c-expiry-defaults/prd.md), [D](../features/d-stock/prd.md)). Part of the [decisions log](README.md). Newest first.
+Packages, dates, shelf lives, keeping stocked and the shopping list ([C](../features/c-expiry-defaults/prd.md), [D](../features/d-stock/prd.md), [G](../features/g-shopping/prd.md)). Part of the [decisions log](README.md). Newest first.
 
 ---
+
+## 2026-12-30: Ticked entries leave the shopping list only when a person says so
+- **Decision:** a ticked entry that isn't put away stays until "Clear ticked". Scanning a product in ticks and removes nothing.
+- **Alternatives:** ticked entries leave by themselves after a day; a scan-in removes or ticks the entry for that product or its category.
+- **Why:** a list that changes by itself changes under whoever is still shopping. A scan would have to guess which entry it answers: a category's, a product's, or none, when someone unpacks an older purchase.
+- **Given up:** after scanning everything in, the entries are still there until someone ticks and clears them.
+- **Affects:** G5, `shopping_entry`.
 
 ## 2026-12-29: When "expiring soon" starts is a household setting
 - **Decision:** a number of days before a package's date, from 0 to 365, 7 until changed ([D14](../features/d-stock/prd.md#d14-expiry-list-and-reminder)). The stock view and Home both use it.

@@ -30,16 +30,12 @@ Manual entries (a product or category with an optional amount, or free text).
 ### G5. Check off and put away
 **M** · For: [Organiser], [Member]
 
-Check off in the shop; at home, checked entries turn into stock packages in one step (size and date from defaults), or are scanned in.
+Check off in the shop; at home, checked entries turn into stock packages in one step (size and date from defaults), or are scanned in. A ticked entry that isn't put away (free text, a category) stays until "Clear ticked". Scanning a product in ticks and removes nothing ([decision](../../decisions/stock.md#2026-12-30-ticked-entries-leave-the-shopping-list-only-when-a-person-says-so)).
 
 ### G6. Group by store area
 **L** (re-check before building) · For: [Organiser], [Member]
 
 Group by store area.
-
-## Open questions
-1. **When do ticked entries that weren't put away leave the list** (free text, a category): by themselves after a day, or only with "Clear ticked"?
-2. **Does scanning a product in remove its entry from the list** without a tick? It fits journey 10, but G5 only covers putting away ticked entries.
 
 [organiser]: ../../personas/generic/organiser.md
 [member]: ../../personas/generic/member.md
