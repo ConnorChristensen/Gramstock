@@ -1,0 +1,18 @@
+{
+  "code": "who_healthy_diet",
+  "version": "2026-01",
+  "sources": [
+    { "title": "WHO fact sheet: Healthy diet, 26 January 2026", "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet", "read": "2026-12-29" },
+    { "title": "WHO fact sheet No 394: Healthy diet, updated August 2018", "url": "https://cdn.who.int/media/docs/default-source/healthy-diet/healthy-diet-fact-sheet-394.pdf", "read": "2026-12-29" }
+  ],
+  "food_groups": [
+    { "code": "fruit_veg", "excludes": "potatoes, sweet potatoes, cassava and other starchy roots", "source": "https://cdn.who.int/media/docs/default-source/healthy-diet/healthy-diet-fact-sheet-394.pdf" }
+  ],
+  "rules": [
+    { "limit": "salt", "amount": 5, "source": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet" },
+    { "limit": "saturated_fat", "amount": 10, "source": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet" },
+    { "limit": "fat", "amount": 30, "source": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet" },
+    { "limit": "fibre", "amount": 25, "source": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet" },
+    { "limit": "fruit_veg", "amount": 400, "source": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet" }
+  ]
+}

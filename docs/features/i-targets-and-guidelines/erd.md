@@ -108,7 +108,7 @@ Rules for pre-filling tags (I3).
 A food can be in several groups. For recipes, nutrition counts each ingredient's groups by weight.
 
 ## The built-in rules at launch
-From WHO's healthy diet recommendations for adults: the fact sheet [Healthy diet](https://www.who.int/news-room/fact-sheets/detail/healthy-diet) of 2026-01-26, read 2026-12-26. That starchy roots don't count as vegetables isn't on that page: *unverified*, to be sourced from the WHO guideline itself when the data is built.
+From WHO's healthy diet recommendations for adults: the fact sheet [Healthy diet](https://www.who.int/news-room/fact-sheets/detail/healthy-diet) of 2026-01-26, read 2026-12-26. That potatoes, sweet potatoes, cassava and other starchy roots don't count isn't on that page: it is from WHO's [fact sheet No 394](https://cdn.who.int/media/docs/default-source/healthy-diet/healthy-diet-fact-sheet-394.pdf), updated August 2018, read 2026-12-29.
 
 | Rule | Kind | Amount |
 |---|---|---|
