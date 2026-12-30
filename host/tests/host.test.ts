@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { FoodId, MovementId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
+import { FoodId, MovementId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId, ShoppingEntryId } from "@gramstock/shared/ids";
 import { createApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
 import { createHost } from "../src/main.ts";
@@ -56,6 +56,22 @@ test("D18: saving a corrected package size changes the sealed packages at once",
   const food = z.object({ food: z.object({ updated_at: z.string() }) }).parse((await call(app, "GET", `/catalog/foods/${milk}`)).json);
   expect((await call(app, "PATCH", `/catalog/foods/${milk}`, { expected_updated_at: food.food.updated_at, package_size: 1500 })).status).toBe(200);
   expect(Available.parse((await call(app, "GET", `/stock/foods/${milk}/available`)).json)).toMatchObject({ amount: 1500, packages: 1 });
+});
+
+test("the shopping list: mounted, in the event feed, and without foods that are never stocked (B9a)", async () => {
+  const { app } = await createHost(configFor());
+  const milk = await createMilk(app);
+  const id = newId(ShoppingEntryId);
+  expect((await call(app, "POST", "/shopping/entries", { id, food_id: milk, amount: 600 })).status).toBe(200);
+  expect((await call(app, "POST", `/shopping/entries/${id}/tick`)).status).toBe(200);
+  expect(z.array(z.object({ id: z.string(), amount: z.number(), checked_at: z.string() })).parse((await call(app, "GET", "/shopping/entries")).json)).toMatchObject([{ id, amount: 600 }]);
+  expect(Events.parse((await call(app, "GET", "/events")).json).filter((event) => event.source === "shopping")).toHaveLength(2);
+
+  const water = newId(FoodId);
+  expect((await call(app, "POST", "/catalog/foods", { kind: "product", id: water, name: "Tap water", measure: "ml" })).status).toBe(200);
+  expect((await call(app, "PUT", `/stock/foods/${water}/not-stocked`, { not_stocked: true })).status).toBe(200);
+  const refused = Code.parse((await call(app, "POST", "/shopping/entries", { id: newId(ShoppingEntryId), food_id: water })).json);
+  expect(refused).toMatchObject({ status: 422, data: { code: "food_not_stocked" } });
 });
 
 test("a household's whole flow: create a food, add, open, freeze, scan out", async () => {
@@ -158,6 +174,7 @@ test("the registry lists the modules, at the contract version and migrations the
     { module: "nutrition", contract_version: "0.17.0", schema_version: 11 },
     { module: "planner", contract_version: "0.19.0", schema_version: 4 },
     { module: "recipes", contract_version: "0.30.0", schema_version: 16 },
+    { module: "shopping", contract_version: "0.1.0", schema_version: 1 },
     { module: "stock", contract_version: "0.18.0", schema_version: 10 },
   ]);
 });
@@ -180,7 +197,7 @@ test("restarting keeps the data and the registry, over a real socket", async () 
   const second = await createHost(config);
   expect((await call(second.app, "GET", `/catalog/foods/${milk}`)).status).toBe(200);
   expect(Events.parse((await call(second.app, "GET", "/events")).json).map((event) => event.type)).toEqual(["identity.household.created", "identity.person.created", "planner.settings.changed", "catalog.food.created", "catalog.food.created", "catalog.food.created"]);
-  expect(z.array(z.object({ module: z.string() })).parse((await call(second.app, "GET", "/modules")).json)).toHaveLength(6);
+  expect(z.array(z.object({ module: z.string() })).parse((await call(second.app, "GET", "/modules")).json)).toHaveLength(7);
 });
 
 test("a recipe over HTTP: its dish is in the food list and only the recipe renames it", async () => {

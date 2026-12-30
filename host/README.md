@@ -1,6 +1,6 @@
 # host
 
-One Hono process on Bun that mounts the installed modules (identity, catalog, stock, recipes, nutrition and planner so far), opens and migrates one SQLite file, and serves their HTTP APIs. It is the only place that knows which modules are installed and who is asking ([ERD section 12](../docs/erd.md#12-running-across-processes-events-request-context-workflows)).
+One Hono process on Bun that mounts the installed modules (identity, catalog, stock, recipes, nutrition, planner and shopping so far), opens and migrates one SQLite file, and serves their HTTP APIs. It is the only place that knows which modules are installed and who is asking ([ERD section 12](../docs/erd.md#12-running-across-processes-events-request-context-workflows)).
 
 | File | What it does |
 |---|---|
@@ -8,11 +8,11 @@ One Hono process on Bun that mounts the installed modules (identity, catalog, st
 | `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
 | `src/backup.ts` | Copies the database before a risky migration, and by hand with `bun run db:backup` |
 | `src/dev-context.ts` | The request context of development mode |
-| `src/app.ts` | The routes: `/identity/*`, `/catalog/*`, `/stock/*`, `/recipes/*`, `/nutrition/*`, `/planner/*`, `/lookup/barcode/{barcode}`, `/lookup/foods?q=`, `/events`, `/live`, `/modules` |
+| `src/app.ts` | The routes: `/identity/*`, `/catalog/*`, `/stock/*`, `/recipes/*`, `/nutrition/*`, `/planner/*`, `/shopping/*`, `/lookup/barcode/{barcode}`, `/lookup/foods?q=`, `/events`, `/live`, `/modules` |
 | `src/workflows.ts` | Cooking, logging a meal by name or from a template, eating and their undo, planning and removing a meal from a template, saving each day that has ended (F10) and correcting one (F10a), as repeat-safe steps saved in `host_workflow_run`; unfinished runs are retried at start and then once a minute, backing off. Days that are due are looked for at the same times, so one missed while the host was off is saved at the next start |
 | `src/usda.ts` | Opens the local copy of USDA's foods ([sources/usda-fdc](../sources/usda-fdc/README.md)) for the food search |
 | `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
-| `src/main.ts` | Wires the modules together on one connection and one serializer (catalog into stock, recipes and the planner; stock into recipes; catalog and identity into nutrition; identity and recipes into the planner), makes the household and the plan's slots if there are none, and starts the server |
+| `src/main.ts` | Wires the modules together on one connection and one serializer (catalog into stock, recipes, the planner and shopping; stock into shopping; stock into recipes; catalog and identity into nutrition; identity and recipes into the planner), makes the household and the plan's slots if there are none, and starts the server |
 | `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`, `host_workflow_run`) and their migrations |
 | `tests/` | Config checks, and the whole flow over HTTP |
 

@@ -15,6 +15,7 @@ import { IDENTITY_CONTRACT_VERSION } from "@gramstock/identity-contract/routes";
 import { NUTRITION_CONTRACT_VERSION } from "@gramstock/nutrition-contract/routes";
 import { PLANNER_CONTRACT_VERSION } from "@gramstock/planner-contract/routes";
 import { RECIPES_CONTRACT_VERSION } from "@gramstock/recipes-contract/routes";
+import { SHOPPING_CONTRACT_VERSION } from "@gramstock/shopping-contract/routes";
 import { STOCK_CONTRACT_VERSION } from "@gramstock/stock-contract/routes";
 import { timestampFromMillis } from "@gramstock/shared/dates";
 import type { ModuleName } from "@gramstock/shared/request-context";
@@ -59,6 +60,7 @@ const INSTALLED: readonly InstalledModule[] = [
   { module: "recipes", contractVersion: RECIPES_CONTRACT_VERSION, adapter: "@gramstock/recipes-sqlite" },
   { module: "nutrition", contractVersion: NUTRITION_CONTRACT_VERSION, adapter: "@gramstock/nutrition-sqlite" },
   { module: "planner", contractVersion: PLANNER_CONTRACT_VERSION, adapter: "@gramstock/planner-sqlite" },
+  { module: "shopping", contractVersion: SHOPPING_CONTRACT_VERSION, adapter: "@gramstock/shopping-sqlite" },
 ];
 
 const Count = z.array(z.object({ applied: z.number() }));

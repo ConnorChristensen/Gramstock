@@ -1,4 +1,4 @@
-// The host's HTTP surface: each module's API mounted under its name (`/identity`, `/catalog`, `/stock`, `/recipes`, `/nutrition`, `/planner`), the merged
+// The host's HTTP surface: each module's API mounted under its name (`/identity`, `/catalog`, `/stock`, `/recipes`, `/nutrition`, `/planner`, `/shopping`), the merged
 // event feed (`/events`, ERD section 12), the phone scanner (`/scanner`, D17) and the module registry (`/modules`). The host is the
 // only place that knows which modules are installed and who is asking: it builds the request context for
 // each call (`contextOf`, development mode today, sign-in later) and hands it to the module's router.
@@ -33,6 +33,10 @@ import { RecipesFailure } from "@gramstock/recipes-contract/errors";
 import { recipesRefusals, refusalNameOf as recipesRefusalName } from "@gramstock/recipes-contract/routes";
 import type { RecipesModule } from "@gramstock/recipes/recipes";
 import { createRecipesRouter, refuseInvalidInput as refuseInvalidRecipesInput } from "@gramstock/recipes/router";
+import { ShoppingFailure } from "@gramstock/shopping-contract/errors";
+import { refusalNameOf as shoppingRefusalName, shoppingRefusals } from "@gramstock/shopping-contract/routes";
+import type { ShoppingModule } from "@gramstock/shopping/shopping";
+import { createShoppingRouter, refuseInvalidInput as refuseInvalidShoppingInput } from "@gramstock/shopping/router";
 import { StockFailure } from "@gramstock/stock-contract/errors";
 import { refusalNameOf as stockRefusalName, stockRefusals } from "@gramstock/stock-contract/routes";
 import type { StockModule } from "@gramstock/stock/stock";
@@ -59,6 +63,7 @@ export interface AppDependencies {
   readonly recipes: RecipesModule;
   readonly nutrition: NutritionModule;
   readonly planner: PlannerModule;
+  readonly shopping: ShoppingModule;
   /** Cooking, eating and undo, which span stock, recipes and the planner (ERD section 12). */
   readonly workflows: CookWorkflows & MealWorkflows;
   /** Where a barcode the catalog doesn't know is looked up (D3). */
@@ -115,11 +120,15 @@ function refusalOf(error: unknown): { name: string; status: 400 | 403 | 404 | 40
     const name = plannerRefusalName(error.error);
     return { name, status: plannerRefusals[name].status, data: error.error };
   }
+  if (error instanceof ShoppingFailure) {
+    const name = shoppingRefusalName(error.error);
+    return { name, status: shoppingRefusals[name].status, data: error.error };
+  }
   return null;
 }
 
 export function createApp(deps: AppDependencies): Hono {
-  const { db, identity, catalog, stock, recipes, nutrition, planner, workflows, lookup, foodLookup, contextOf } = deps;
+  const { db, identity, catalog, stock, recipes, nutrition, planner, shopping, workflows, lookup, foodLookup, contextOf } = deps;
   const liveTiming = deps.liveTiming ?? DEFAULT_LIVE_TIMING;
   const now = deps.now ?? Date.now;
   // A query string holds only text: the plugin reads "7" as the number and "true" as the boolean where the schema says so.
@@ -147,8 +156,12 @@ export function createApp(deps: AppDependencies): Hono {
     plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
     clientInterceptors: [refuseInvalidPlannerInput],
   });
+  const shoppingHandler = new OpenAPIHandler(createShoppingRouter(shopping), {
+    plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
+    clientInterceptors: [refuseInvalidShoppingInput],
+  });
   /** Every installed module's events are read the same way. */
-  const eventSources = [identity, catalog, stock, recipes, nutrition, planner];
+  const eventSources = [identity, catalog, stock, recipes, nutrition, planner, shopping];
 
   /** The installed modules' events after one, oldest first. Each module's come oldest first, so the oldest `limit` of them all are the first `limit` of the merge. */
   async function readEvents(request: RequestContext, input: { after: EventId | null; limit: number }) {
@@ -170,7 +183,7 @@ export function createApp(deps: AppDependencies): Hono {
 
   const app = new Hono();
 
-  async function serve(c: Context, handler: typeof identityHandler | typeof catalogHandler | typeof stockHandler | typeof recipesHandler | typeof nutritionHandler | typeof plannerHandler, prefix: "/identity" | "/catalog" | "/stock" | "/recipes" | "/nutrition" | "/planner") {
+  async function serve(c: Context, handler: typeof identityHandler | typeof catalogHandler | typeof stockHandler | typeof recipesHandler | typeof nutritionHandler | typeof plannerHandler | typeof shoppingHandler, prefix: "/identity" | "/catalog" | "/stock" | "/recipes" | "/nutrition" | "/planner" | "/shopping") {
     const request = await contextOf(c.req.raw);
     const { matched, response } = await handler.handle(c.req.raw, { prefix, context: { request } });
     return matched ? response : c.json(errorBody("NOT_FOUND", 404, undefined, false), 404);
@@ -190,6 +203,7 @@ export function createApp(deps: AppDependencies): Hono {
   app.all("/recipes/*", (c) => serve(c, recipesHandler, "/recipes"));
   app.all("/nutrition/*", (c) => serve(c, nutritionHandler, "/nutrition"));
   app.all("/planner/*", (c) => serve(c, plannerHandler, "/planner"));
+  app.all("/shopping/*", (c) => serve(c, shoppingHandler, "/shopping"));
 
   // D3: a suggestion for a barcode, in the asking person's language. It writes nothing: the screen shows it and the household confirms.
   // Any person of the household may ask, and the lookup passes on only the barcode (no name, no address of the household).
