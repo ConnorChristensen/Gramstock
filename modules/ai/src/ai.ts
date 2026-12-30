@@ -44,6 +44,7 @@ export interface AiModule extends Ai {
 }
 
 const FAILURES = {
+  not_set_up: "ai_not_set_up",
   unreachable: "ai_unreachable",
   rate_limited: "ai_rate_limited",
   declined: "ai_declined",

@@ -43,6 +43,10 @@ const Settings = z.object({
     .default("https://world.openfoodfacts.org"),
   /** The wait between two lookups. 4000 keeps under Open Food Facts' 15 reads a minute per IP address; lower it only for a server of your own or a test stand-in. */
   GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS: z.coerce.number().pipe(z.int().min(0).max(60_000)).default(4000),
+  /** Who AI helpers ask (K). Without a key none is set up, and everything else works the same. */
+  GRAMSTOCK_AI_PROVIDER: z.literal("anthropic", "ai_provider_must_be_anthropic").default("anthropic"),
+  GRAMSTOCK_AI_MODEL: z.string().min(1).optional(),
+  GRAMSTOCK_AI_API_KEY: z.string().min(1).optional(),
 });
 
 export interface HostConfig {
@@ -60,6 +64,8 @@ export interface HostConfig {
   readonly openFoodFactsUrl: string;
   /** Milliseconds between two lookups there. */
   readonly openFoodFactsGapMs: number;
+  /** The AI provider's key and model; null without a key. The model is the adapter's default when unset. */
+  readonly ai: { readonly apiKey: string; readonly model: string | undefined } | null;
 }
 
 /** What a setting got wrong: its name and a code, never a sentence. */
@@ -102,5 +108,6 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): H
     devPersonName: settings.GRAMSTOCK_DEV_PERSON_NAME,
     openFoodFactsUrl: settings.GRAMSTOCK_OPEN_FOOD_FACTS_URL,
     openFoodFactsGapMs: settings.GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS,
+    ai: settings.GRAMSTOCK_AI_API_KEY === undefined ? null : { apiKey: settings.GRAMSTOCK_AI_API_KEY, model: settings.GRAMSTOCK_AI_MODEL },
   };
 }

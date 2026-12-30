@@ -64,3 +64,8 @@ test("a database can be a file path or kept in memory", () => {
   expect(loadConfig({ ...GOOD, DATABASE_URL: "file:/data/g.sqlite" }).databasePath).toBe("/data/g.sqlite");
   expect(loadConfig({ ...GOOD, DATABASE_URL: "file::memory:" }).databasePath).toBe(":memory:");
 });
+
+test("K: without a key no AI provider is set up; with one its model is optional", () => {
+  expect(loadConfig({ GRAMSTOCK_DEV_MODE: "1" }).ai).toBeNull();
+  expect(loadConfig({ GRAMSTOCK_DEV_MODE: "1", GRAMSTOCK_AI_API_KEY: "test-key-not-real" }).ai).toEqual({ apiKey: "test-key-not-real", model: undefined });
+});

@@ -99,6 +99,7 @@ export function AiSettingsCard(props: { locale: Locale }) {
         <p>{t("settings_sent")}</p>
         <p>{t("settings_not_sent")}</p>
         <p>{t("settings_reveals")}</p>
+        {provider?.name === "Anthropic" ? <p>{t("settings_retention_anthropic")}</p> : null}
       </div>
       {failure === null ? null : (
         <Alert variant="destructive">

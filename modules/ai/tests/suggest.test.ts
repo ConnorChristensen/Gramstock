@@ -76,6 +76,7 @@ test.each(BAD)("an answer with %s is refused whole", async (_what, answer) => {
 });
 
 test.each([
+  ["not_set_up", "ai_not_set_up"],
   ["unreachable", "ai_unreachable"],
   ["rate_limited", "ai_rate_limited"],
   ["declined", "ai_declined"],

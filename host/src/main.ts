@@ -3,6 +3,7 @@
 // household if there is none yet, and serves HTTP.
 // `bun run dev` runs it in development mode.
 import { createAi } from "@gramstock/ai/ai";
+import { createAnthropicProvider } from "@gramstock/ai-anthropic/anthropic-provider";
 import type { FoodMatchProvider } from "@gramstock/ai-contract/provider";
 import { createSqliteStorage as createAiStorage } from "@gramstock/ai-sqlite/sqlite-storage";
 import { createCatalog } from "@gramstock/catalog/catalog";
@@ -52,8 +53,8 @@ export async function createHost(
   checkpoint?: (at: string) => void,
   /** The time, in milliseconds. Tests move it. */
   now: () => number = Date.now,
-  /** Who AI helpers ask (K). Null: none is set up, and everything else works the same. */
-  provider: FoodMatchProvider | null = null,
+  /** Who AI helpers ask (K). Null: none is set up, and everything else works the same. Tests pass a fake. */
+  provider: FoodMatchProvider | null = config.ai === null ? null : createAnthropicProvider(config.ai),
 ) {
   const clock = () => timestampFromMillis(now());
   migrateAll(db);

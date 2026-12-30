@@ -6,6 +6,7 @@
   "license": "MIT",
   "dependencies": {
     "@gramstock/ai": "workspace:*",
+    "@gramstock/ai-anthropic": "workspace:*",
     "@gramstock/ai-contract": "workspace:*",
     "@gramstock/ai-sqlite": "workspace:*",
     "@gramstock/catalog": "workspace:*",

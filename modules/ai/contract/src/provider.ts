@@ -28,7 +28,8 @@ export interface FoodMatchProvider {
   matchFoods(request: MatchRequest): Promise<MatchAnswer>;
 }
 
-export type ProviderFailureCode = "unreachable" | "rate_limited" | "declined" | "answer_invalid";
+/** `not_set_up`: the provider refuses the key, the model or the request as configured. */
+export type ProviderFailureCode = "not_set_up" | "unreachable" | "rate_limited" | "declined" | "answer_invalid";
 
 /** Why a provider gave no answer. It carries a code only: never what was sent, and never the key. */
 export class ProviderFailure extends Error {

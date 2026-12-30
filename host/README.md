@@ -154,6 +154,8 @@ curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/j
 | `GRAMSTOCK_BACKEND_HOST`, `GRAMSTOCK_BACKEND_PORT` | `127.0.0.1`, `3000` | where to listen |
 | `GRAMSTOCK_OPEN_FOOD_FACTS_URL` | `https://world.openfoodfacts.org` | where unknown barcodes are looked up; an `http` or `https` address |
 | `GRAMSTOCK_OPEN_FOOD_FACTS_GAP_MS` | `4000` | the wait between two lookups; 4000 keeps under Open Food Facts' 15 reads a minute per IP address, so lower it only for a server of your own or a test stand-in |
+| `GRAMSTOCK_AI_API_KEY` | none | the key AI helpers use ([K](../docs/features/k-ai-helpers/prd.md)); a secret, so set it in `.env.local` or the shell. Without it no provider is set up. An organiser still has to turn AI helpers on in Settings |
+| `GRAMSTOCK_AI_PROVIDER`, `GRAMSTOCK_AI_MODEL` | `anthropic`, `claude-sonnet-5-6` | who answers. Each call is logged as its outcome, time and token counts, never what was sent or answered |
 | `GRAMSTOCK_USDA_DATABASE_URL` | `file:./usda-fdc.sqlite` | the local copy of USDA's foods, made by `bun run usda:download` ([sources/usda-fdc](../sources/usda-fdc/README.md)) |
 | `GRAMSTOCK_DEV_LOCALE` | `en-US` | the development person's language; a new household's language, and its country, from the language's region (`en-US` is `US`) |
 | `GRAMSTOCK_DEV_TIME_ZONE` | the machine's | a new household's time zone |

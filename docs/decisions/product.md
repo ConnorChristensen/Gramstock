@@ -4,6 +4,13 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-30: Anthropic's API, through its SDK, with its retention stated
+- **Decision:** the Anthropic adapter uses `@anthropic-ai/sdk` 1.25.0 (Apache-2.0, with `LICENSE-MIT` for versions before 1.0; no NOTICE file), only in that adapter. The model is `claude-sonnet-5-6` until [K6](../features/k-ai-helpers/prd.md#k6-suggest-foods-for-a-pasted-recipe) has been tested on real recipes and a model chosen. It asks at low effort, with one retry and a 30 s timeout, all to be tuned by that test. A refusal is reported as one; no second model is asked. The settings card states Anthropic's policy, read on 2026-12-30: API inputs and outputs are deleted [within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), kept up to 2 years if flagged under its usage policy, and [by default not used for training](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training).
+- **Alternatives:** (1) **Call the HTTP API directly.** (2) **Fall back to another model** on a refusal. (3) **A zero-retention agreement.**
+- **Why:** the SDK has the typed errors, retries and output schema, and a local model needs its own adapter anyway. Matching ingredient names is unlikely to be refused. A household can't be assumed to have such an agreement, and Claude Opus 5.6 [requires 30-day retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) in any case.
+- **Given up:** a dependency to keep up to date. Lines and category names stay with the provider for up to 30 days. The card's statement can fall behind the policy, so it carries its date.
+- **Affects:** K6; `modules/ai/adapters/anthropic`.
+
 ## 2026-12-30: AI matches pasted lines from their text and the category names
 - **Decision:** the first AI helper suggests foods for pasted recipe lines ([K6](../features/k-ai-helpers/prd.md#k6-suggest-foods-for-a-pasted-recipe)). It sends the lines still unmatched and the lowest-level category names. It answers with a plain name and a category, and the server matches the name against every food first. The first provider is Anthropic's API, behind an adapter so that a local model can be added. The host's settings name the provider, model and key. Suggestions aren't stored.
 - **Alternatives:** (1) **Send the whole food list**, products and parent categories included. (2) **Category list only**, without the name. (3) **A local model first.** (4) **Store the suggestions** in `ai_suggestion`. (5) **Offer it on the paste screen.**

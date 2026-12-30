@@ -12,7 +12,7 @@ export const AiError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("changed_since_read"), current_updated_at: Timestamp.nullable() }),
   /** The household hasn't turned AI helpers on. */
   z.object({ code: z.literal("ai_off") }),
-  /** The host has no provider. */
+  /** The host has no provider, or the provider refuses its key or model. */
   z.object({ code: z.literal("ai_not_set_up") }),
   /** The provider couldn't be reached, or failed. */
   z.object({ code: z.literal("ai_unreachable") }),
