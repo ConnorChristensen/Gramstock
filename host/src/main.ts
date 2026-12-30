@@ -84,7 +84,10 @@ export async function createHost(
   await nutrition.startSaving(await contextOf(), { today: localDateOf(clock(), (await contextOf()).time_zone) });
   const planner = createPlanner({ storage: createPlannerStorage(db, { serialize }), catalog, identity, recipes, nutrition, now: clock });
   const shopping = createShopping({ storage: createShoppingStorage(db, { serialize }), catalog, stock, now: clock });
-  const ai = createAi({ storage: createAiStorage(db, { serialize }), provider, now: clock });
+  // K: what is asked and answered is never logged, only how a call went.
+  const ai = createAi({ storage: createAiStorage(db, { serialize }), catalog, recipes, provider, now: clock, log: (call) => {
+    console.log(`ai: ${call.outcome} after ${String(call.milliseconds)} ms${call.usage === null ? "" : `, ${String(call.usage.input_tokens)} tokens in, ${String(call.usage.output_tokens)} out`}`);
+  } });
   // The plan starts with slots and a week that fit the household as it is now.
   const household = await identity.getHousehold(await contextOf());
   await planner.setUp({ locale: household.locale, country: household.country });

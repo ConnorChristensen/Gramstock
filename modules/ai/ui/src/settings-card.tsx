@@ -97,6 +97,10 @@ export function AiSettingsCard(props: { locale: Locale }) {
       <div className="flex flex-col gap-1 text-sm text-muted-foreground">
         <h3 className="font-medium text-foreground">{t("settings_sent_title")}</h3>
         <p>{t("settings_sent")}</p>
+        <p>{t("settings_not_sent")}</p>
+        <p>{t("settings_reveals")}</p>
+        <p>{t("settings_kept")}</p>
+        {provider?.name === "Anthropic" ? <p>{t("settings_retention_anthropic")}</p> : null}
       </div>
       {failure === null ? null : (
         <Alert variant="destructive">

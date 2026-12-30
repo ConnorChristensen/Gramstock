@@ -169,7 +169,7 @@ test("the registry lists the modules, at the contract version and migrations the
   const { app } = await createHost(configFor());
   const modules = z.array(z.object({ module: z.string(), contract_version: z.string(), schema_version: z.number() })).parse((await call(app, "GET", "/modules")).json);
   expect(modules).toEqual([
-    { module: "ai", contract_version: "0.1.0", schema_version: 1 },
+    { module: "ai", contract_version: "0.2.0", schema_version: 1 },
     { module: "catalog", contract_version: "0.18.0", schema_version: 11 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "nutrition", contract_version: "0.17.0", schema_version: 11 },
@@ -358,7 +358,7 @@ test("what stock has for a template, over HTTP: the multiplier is read from the 
 });
 
 test("K: AI is off until an organiser turns it on, and the settings name who answers", async () => {
-  const { app } = await createHost(configFor(), undefined, undefined, undefined, undefined, { name: "test", model: "test-model" });
+  const { app } = await createHost(configFor(), undefined, undefined, undefined, undefined, { name: "test", model: "test-model", readRecipe: () => Promise.resolve({ recipe: null, usage: { input_tokens: 0, output_tokens: 0 } }) });
   expect((await call(app, "GET", "/ai/settings")).json).toEqual({ enabled: false, provider: { name: "test", model: "test-model" }, updated_at: null });
   expect((await call(app, "PUT", "/ai/settings", { enabled: true, expected_updated_at: null })).status).toBe(200);
   expect((await call(app, "GET", "/ai/settings")).json).toMatchObject({ enabled: true });

@@ -2,6 +2,7 @@
 import { expect, test } from "bun:test";
 import { z } from "zod";
 import { askAnthropic, createAnthropicProvider } from "@gramstock/ai-anthropic/anthropic-provider";
+import { INSTRUCTIONS } from "@gramstock/ai-anthropic/recipe";
 import { ProviderFailure } from "@gramstock/ai-contract/provider";
 
 const Answer = z.object({ colour: z.string() });
@@ -16,7 +17,7 @@ function standIn(status: number, body: unknown) {
       return Response.json(body, { status, headers: { "retry-after-ms": "1" } });
     },
   };
-  return { ask: () => askAnthropic(options, { instructions: "Name the colour.", text: "test sky", answer: Answer }), sent };
+  return { options, ask: () => askAnthropic(options, { instructions: "Name the colour.", text: "test sky", answer: Answer }), sent };
 }
 
 const message = (stop_reason: string, text: string) => ({ id: "msg_test", type: "message", role: "assistant", model: "claude-sonnet-5-6", content: [{ type: "text", text }], stop_reason, stop_sequence: null, usage: { input_tokens: 12, output_tokens: 7 } });
@@ -34,7 +35,7 @@ async function failure(status: number, body: unknown): Promise<string> {
 }
 
 test("the settings can name the model, and there is a default", () => {
-  expect(createAnthropicProvider({ apiKey: "test-key-not-real" })).toEqual({ name: "Anthropic", model: "claude-sonnet-5-6" });
+  expect(createAnthropicProvider({ apiKey: "test-key-not-real" })).toMatchObject({ name: "Anthropic", model: "claude-sonnet-5-6" });
   expect(createAnthropicProvider({ apiKey: "test-key-not-real", model: "test-model" }).model).toBe("test-model");
 });
 
@@ -67,4 +68,31 @@ test.each([
   [500, "unreachable"],
 ] as const)("status %i is %s", async (status, code) => {
   expect(await failure(status, { type: "error", error: { type: "test_error", message: "test" } })).toBe(code);
+});
+
+test("K7: reading a recipe sends the categories, numbered, and the text, in the message only", async () => {
+  const { options, sent } = standIn(200, message("end_turn", '{"recipe":null}'));
+  const provider = createAnthropicProvider(options);
+  const request = { source: { kind: "text" as const, text: "Test recipe text" }, categories: [{ name: "Test Flour", measure: "g" as const }, { name: "Test Oil", measure: "ml" as const }] };
+  expect(await provider.readRecipe(request)).toEqual({ recipe: null, usage: { input_tokens: 12, output_tokens: 7 } });
+  expect(sent[0]?.body).toMatchObject({
+    system: INSTRUCTIONS,
+    messages: [{ role: "user", content: "Categories:\n1. Test Flour (g)\n2. Test Oil (ml)\n\n<recipe>\nTest recipe text\n</recipe>" }],
+  });
+  expect(JSON.stringify(sent[0]?.body).match(/Test (Flour|recipe text)/gu)).toHaveLength(2);
+});
+
+test("a call that is stopped ends", async () => {
+  const stop = new AbortController();
+  const provider = createAnthropicProvider({
+    apiKey: "test-key-not-real",
+    fetch: (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("stopped", "AbortError"));
+        });
+        stop.abort();
+      }),
+  });
+  await expect(provider.readRecipe({ source: { kind: "text", text: "Test" }, categories: [] }, stop.signal)).rejects.toBeInstanceOf(ProviderFailure);
 });

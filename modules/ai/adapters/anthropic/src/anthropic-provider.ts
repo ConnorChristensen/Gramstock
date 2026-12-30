@@ -4,7 +4,11 @@ import Anthropic, { APIError, APIConnectionError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 import { ProviderFailure } from "@gramstock/ai-contract/provider";
-import type { AiProvider, ProviderFailureCode, TokenUse } from "@gramstock/ai-contract/provider";
+import type { AiProvider, ProviderFailureCode, StopSignal, TokenUse } from "@gramstock/ai-contract/provider";
+import { Answer, INSTRUCTIONS, messageOf } from "./recipe.ts";
+
+/** A whole recipe takes a while to write; the whole call, retry included, ends after this. */
+const TIMEOUT_MS = 120_000;
 
 /** Not yet chosen by a test on real recipes (docs/decisions/product.md). */
 export const DEFAULT_MODEL = "claude-sonnet-5-6";
@@ -28,11 +32,18 @@ export interface AnthropicOptions {
 }
 
 export function createAnthropicProvider(options: AnthropicOptions): AiProvider {
-  return { name: "Anthropic", model: options.model ?? DEFAULT_MODEL };
+  return {
+    name: "Anthropic",
+    model: options.model ?? DEFAULT_MODEL,
+    async readRecipe(request, signal) {
+      const { answer, usage } = await askAnthropic(options, { instructions: INSTRUCTIONS, text: messageOf(request), answer: Answer }, signal);
+      return { recipe: answer.recipe, usage };
+    },
+  };
 }
 
 /** One question, answered in the shape of `answer`; or a `ProviderFailure`. */
-export async function askAnthropic<Answer extends z.ZodType>(options: AnthropicOptions, question: { readonly instructions: string; readonly text: string; readonly answer: Answer }): Promise<{ answer: z.output<Answer>; usage: TokenUse }> {
+export async function askAnthropic<Answer extends z.ZodType>(options: AnthropicOptions, question: { readonly instructions: string; readonly text: string; readonly answer: Answer }, signal?: StopSignal): Promise<{ answer: z.output<Answer>; usage: TokenUse }> {
   const client = new Anthropic({
     apiKey: options.apiKey,
     // Set here so that nothing else in the environment changes who is asked, or logs what is sent.
@@ -40,18 +51,26 @@ export async function askAnthropic<Answer extends z.ZodType>(options: AnthropicO
     baseURL: "https://api.anthropic.com",
     logLevel: "off",
     maxRetries: 1,
-    timeout: 30_000,
+    timeout: TIMEOUT_MS,
     ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
   });
   let message;
   try {
+    // One signal that ends the call when the caller stops it or when its time is up.
+    const stop = new AbortController();
+    if (signal?.aborted === true) {
+      stop.abort();
+    }
+    signal?.addEventListener("abort", () => {
+      stop.abort();
+    });
     message = await client.messages.create({
       model: options.model ?? DEFAULT_MODEL,
       max_tokens: 16_000,
       system: question.instructions,
       messages: [{ role: "user", content: question.text }],
       output_config: { effort: "low", format: zodOutputFormat(question.answer) },
-    });
+    }, { signal: AbortSignal.any([stop.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
   } catch (error) {
     throw new ProviderFailure(failureOf(error));
   }

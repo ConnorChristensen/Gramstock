@@ -34,3 +34,8 @@ export function nextVersion(now: Timestamp, previous: Timestamp): Timestamp {
   const later = timestampToMillis(previous) + 1;
   return timestampToMillis(now) >= later ? now : timestampFromMillis(later);
 }
+
+/** The same caller without any permission to write (ERD: AI only reads). */
+export function readOnly(context: RequestContext): RequestContext {
+  return { ...context, permissions: context.permissions.filter((permission) => permission.endsWith(":read")) };
+}

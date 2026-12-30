@@ -14,6 +14,8 @@ export const AiError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("ai_off") }),
   /** The host has no provider, or the provider refuses its key or model. */
   z.object({ code: z.literal("ai_not_set_up") }),
+  /** K7: what was given holds no ingredients or no steps. */
+  z.object({ code: z.literal("ai_no_recipe") }),
   /** The provider couldn't be reached, or failed. */
   z.object({ code: z.literal("ai_unreachable") }),
   z.object({ code: z.literal("ai_rate_limited") }),

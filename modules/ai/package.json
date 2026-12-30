@@ -9,6 +9,8 @@
   },
   "dependencies": {
     "@gramstock/ai-contract": "workspace:*",
+    "@gramstock/catalog-contract": "workspace:*",
+    "@gramstock/recipes-contract": "workspace:*",
     "@gramstock/shared": "workspace:*",
     "@orpc/server": "1.17.4",
     "zod": "4.6.7"

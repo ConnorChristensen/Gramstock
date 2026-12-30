@@ -6,6 +6,7 @@ import type { Ai } from "@gramstock/ai-contract/api";
 import type { AiError } from "@gramstock/ai-contract/errors";
 import { AiFailure } from "@gramstock/ai-contract/errors";
 import { aiContract, aiRefusals, refusalNameOf } from "@gramstock/ai-contract/routes";
+import type { StopSignal } from "@gramstock/ai-contract/provider";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
 
@@ -29,6 +30,10 @@ export async function refuseInvalidInput<Result>(options: { next: () => Promise<
   }
 }
 
+function isStopSignal(value: unknown): value is StopSignal {
+  return typeof value === "object" && value !== null && "aborted" in value && "addEventListener" in value;
+}
+
 export function createAiRouter(ai: Ai) {
   const os = implement(aiContract)
     .$context<AiCallContext>()
@@ -47,6 +52,11 @@ export function createAiRouter(ai: Ai) {
   return os.router({
     getSettings: os.getSettings.handler(({ context }) => ai.getSettings(context.request)),
     updateSettings: os.updateSettings.handler(({ input, context }) => ai.updateSettings(context.request, input)),
+    importRecipe: os.importRecipe.handler(({ input, context, signal }) => {
+      // oRPC types it as an `AbortSignal`, a type this package doesn't have.
+      const stop: unknown = signal;
+      return ai.importRecipe(context.request, input, isStopSignal(stop) ? stop : undefined);
+    }),
     listEvents: os.listEvents.handler(({ input, context }) => ai.listEvents(context.request, input)),
   });
 }

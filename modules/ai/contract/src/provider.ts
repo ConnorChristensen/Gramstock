@@ -1,10 +1,30 @@
 // The provider port (ERD: providers are adapters). An adapter for a hosted API, a local model or a paid service
 // implements it. Each AI feature adds its own operation, whose input is all that an adapter can send.
 
+import type { Measure } from "@gramstock/shared/amounts/shared";
+
 export interface AiProvider {
   /** Who answers, as the settings show it. */
   readonly name: string;
   readonly model: string;
+  /**
+   * K7: reads a recipe out of what was given. The answer is not yet checked, and `recipe` is null when none was
+   * found. `signal` stops the call.
+   */
+  readRecipe(request: RecipeRequest, signal?: StopSignal): Promise<{ readonly recipe: unknown; readonly usage: TokenUse }>;
+}
+
+/** The part of an `AbortSignal` this port uses, which needs neither Node's nor the browser's types. */
+export interface StopSignal {
+  readonly aborted: boolean;
+  addEventListener(type: "abort", listener: () => void): void;
+}
+
+/** K7: all that reading a recipe sends, besides an adapter's fixed instructions. */
+export interface RecipeRequest {
+  readonly source: { readonly kind: "text"; readonly text: string };
+  /** The household's categories. An answer names one by its place in this list, from 1. */
+  readonly categories: readonly { readonly name: string; readonly measure: Measure }[];
 }
 
 export interface TokenUse {

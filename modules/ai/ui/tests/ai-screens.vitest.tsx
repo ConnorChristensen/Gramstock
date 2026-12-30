@@ -57,7 +57,8 @@ test("K: an organiser turns AI on, and the card says who answers and what is sen
   const box = await screen.findByRole<HTMLInputElement>("checkbox", { name: "Use AI helpers" });
   expect(box.checked).toBe(false);
   expect(screen.getByText("Answered by Test Provider, model test-model.")).toBeTruthy();
-  expect(screen.getByText("Nothing at the moment: no part of Gramstock uses AI yet.")).toBeTruthy();
+  expect(screen.getByText(/the text you give, the names of your food categories/u)).toBeTruthy();
+  expect(screen.getByText(/^Never sent: products, brands, stock/u)).toBeTruthy();
   await user.click(box);
   await user.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByText("Saved")).toBeTruthy();
