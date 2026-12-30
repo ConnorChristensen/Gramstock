@@ -19,6 +19,7 @@ Part of the [contributing rules](README.md).
 | A feature's tables and design notes | `features/<letter>-<name>/erd.md` |
 | A decision that involved a tradeoff | the topic's file in [decisions/](../decisions/README.md) |
 | How a screen looks and behaves: the designs, navigation, shared principles and patterns | [web/docs/](../../web/docs/README.md) |
+| The paths a person takes through the built app, as diagrams | [user-flows.md](../user-flows.md) |
 | Existing code Gramstock can use, port or learn from | [reuse.md](../reuse.md) |
 | How Gramstock compares with another app | `comparisons/<app>.md`, plus the matrix in [comparisons/README.md](../comparisons/README.md) |
 | How to contribute | here, `contributing/` |
@@ -82,6 +83,7 @@ Match the existing docs:
 
 ## When you change a doc
 1. Update every doc the change touches: the feature `prd.md` and `erd.md`, the overview's index, the comparisons matrix if a capability changed, and the README if the status or layout changed.
-2. Fix links that the change breaks.
-3. Add a decision if there was a tradeoff.
-4. Commit with a message that names the requirement IDs (see [git.md](git.md)).
+2. If a screen, a panel, a question or a way into one was added, removed or rerouted, update its diagram in [user-flows.md](../user-flows.md) in the same commit. The diagrams are how developers spot a flow that has become too complicated, which only works while they match the app.
+3. Fix links that the change breaks.
+4. Add a decision if there was a tradeoff.
+5. Commit with a message that names the requirement IDs (see [git.md](git.md)).
