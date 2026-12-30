@@ -49,6 +49,7 @@ import { useFoodName } from "./foods.ts";
 import { unitSymbol } from "./format.ts";
 import { FoodPicker, type FoodChoice } from "./food-picker.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
+import { SuggestFoods, SuggestionNote, useSuggestions, type SuggestionMark } from "./suggest-foods.tsx";
 import { TypeField } from "./type-field.tsx";
 
 export interface RecipeEditorProps {
@@ -115,6 +116,8 @@ interface Shared {
   readonly made: ReadonlySet<FoodId>;
   readonly dragged: Dragged | null;
   readonly onDrag: (item: Dragged | null) => void;
+  /** E9a: what "Suggest foods" has to say about a line. */
+  readonly markOf: (line: Line) => SuggestionMark;
 }
 
 function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: RecipeViewWire | null; latest: RecipeViewWire | null; onReload: () => void }) {
@@ -154,6 +157,8 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
       .filter((view) => view.food.id !== dishId)
       .map((view): FoodChoice => ({ food: { kind: "existing", id: view.food.id }, kind: view.kind, label: labelOf(view), name: view.food.name })),
   ];
+
+  const suggestions = useSuggestions({ draft, change, locale, measureOf: (food) => (food === dishId || archived.has(food) ? undefined : views.get(food)?.food.measure) });
 
   // E9a: pasted lines can wait for their food and amount.
   const unconverted = original?.recipe.unconverted === true;
@@ -252,7 +257,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
   const nameProblem = shown.find((problem) => problem.at === "name");
   const typeProblem = shown.find((problem) => problem.at === "type");
   const weightProblem = shown.find((problem) => problem.at === "weight");
-  const shared: Shared = { t, locale, unconverted, showOriginals, draft, change, problems: shown, refused, views, labelOf, choices, foodsLoading: listed.data === undefined, foodsFailed: listed.isError, made, dragged, onDrag: setDragged };
+  const shared: Shared = { t, locale, unconverted, showOriginals, draft, change, problems: shown, refused, views, labelOf, choices, foodsLoading: listed.data === undefined, foodsFailed: listed.isError, made, dragged, onDrag: setDragged, markOf: suggestions.markOf };
   const back = original === null ? "/recipes" : `/recipes/${recipeId}`;
 
   return (
@@ -327,6 +332,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
               </Button>
             ) : null}
           </div>
+          {unconverted ? <SuggestFoods t={t} suggestions={suggestions} /> : null}
           {draft.steps.map((step, index) => <StepCard key={step.id} {...shared} step={step} index={index} added={added} onAdd={setAdded} />)}
           <div>
             <Button type="button" variant="outline" className="h-11 px-4" disabled={draft.steps.length >= MAX_STEPS} onClick={() => { const next = addStep(draft); change(() => next); setAdded(next.steps.at(-1)?.lines[0]?.id ?? null); }}>
@@ -567,6 +573,7 @@ function LineRow(props: Shared & { step: Step; line: Line; at: number; focusFood
         <Input className="h-11 min-w-40 flex-1 md:h-9" aria-label={t("note_label", { name })} aria-invalid={bad("note_too_long")} placeholder={t("note_placeholder")} value={line.note} onChange={(event) => { set({ note: event.target.value }); }} />
       </div>
       {!props.showOriginals || original === null ? null : <p className="text-sm text-muted-foreground break-words" dir="auto">{t("original_line", { text: original })}</p>}
+      <SuggestionNote t={t} mark={props.markOf(line)} />
       {waits ? <p className="text-sm font-medium">{t(line.food === null ? "needs_food_and_amount" : "needs_amount")}</p> : null}
       {problems.map((problem) => <FieldError key={problem.code} text={sayProblem(t, problem.code)} />)}
       {refused === null ? null : <FieldError text={refused} />}

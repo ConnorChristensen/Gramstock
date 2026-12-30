@@ -473,4 +473,11 @@ export default {
   weight_unconverted: "Can be typed once every ingredient has a food and an amount.",
   hide_originals: "Hide original amounts",
   show_originals: "Show original amounts",
+  suggest_foods: "Suggest foods",
+  suggest_busy: "Looking…",
+  suggest_clear: "Clear suggestions",
+  suggest_mark: "Suggested",
+  suggest_none: "No suggestion. Choose the food yourself.",
+  suggest_result: "{count, plural, =0 {No food suggested.} one {# food suggested. Check it before you save.} other {# foods suggested. Check them before you save.}}",
+  suggest_failed: "The lines couldn't be read. Try again.",
 } as const;
