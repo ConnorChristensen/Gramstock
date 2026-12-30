@@ -1,0 +1,23 @@
+{
+  "name": "@gramstock/ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@gramstock/ai-contract": "workspace:*",
+    "@gramstock/catalog-contract": "workspace:*",
+    "@gramstock/recipes-contract": "workspace:*",
+    "@gramstock/shared": "workspace:*",
+    "@orpc/server": "1.17.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@gramstock/ai-memory": "workspace:*",
+    "@gramstock/ai-sqlite": "workspace:*",
+    "drizzle-orm": "1.0.0-rc.6"
+  }
+}

@@ -63,7 +63,7 @@ Every table belongs to exactly **one** module, and only that module writes it. T
 | **nutrition** | nutrients, nutrient values per food, people's nutrition settings and targets, the built-in guideline, food groups, day snapshots | catalog, identity | stock (ranges from what's in stock), recipes (recipe nutrition) | B3, B5, E4, F3, F6, F7, F10, F11, I |
 | **planner** | meal slots, plan entries, portions, default portion sizes | catalog, identity | recipes, stock, nutrition | F |
 | **shopping** | the shopping list | catalog | stock, planner, recipes | G |
-| **ai** | AI provider settings, household opt-in, suggestions | identity | any module, and the host's saved errors (reads only) | K |
+| **ai** | AI provider settings, household opt-in, suggestions | identity, catalog, recipes | any module, and the host's saved errors (reads only) | K |
 
 **Today (H)** owns no data: the UI composes it from planner, nutrition, stock and recipes.
 
@@ -90,6 +90,8 @@ flowchart BT
   shopping -.-> planner
   shopping -.-> recipes
   ai --> identity
+  ai --> catalog
+  ai --> recipes
 ```
 
 Nutrition needs identity as the planner does: for who is in the household and the country (L5). Nutrition never reads the planner. The planner **pushes** to nutrition: it asks for automatic portions and totals, and hands over each finished day for a snapshot. That keeps nutrition usable without a planner (a plain nutrition label app) and avoids a cycle.

@@ -1,0 +1,7 @@
+// Compiler settings for the ai SQLite adapter: no Bun or Node types, so it also runs on Node.js with another Drizzle SQLite driver.
+
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": { "types": [] },
+  "include": ["src"]
+}

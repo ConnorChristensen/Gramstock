@@ -4,6 +4,13 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-30: AI matches pasted lines from their text and the category names
+- **Decision:** the first AI helper suggests foods for pasted recipe lines ([K6](../features/k-ai-helpers/prd.md#k6-suggest-foods-for-a-pasted-recipe)). It sends the lines still unmatched and the lowest-level category names. It answers with a plain name and a category, and the server matches the name against every food first. The first provider is Anthropic's API, behind an adapter so that a local model can be added. The host's settings name the provider, model and key. Suggestions aren't stored.
+- **Alternatives:** (1) **Send the whole food list**, products and parent categories included. (2) **Category list only**, without the name. (3) **A local model first.** (4) **Store the suggestions** in `ai_suggestion`. (5) **Offer it on the paste screen.**
+- **Why:** matching by name costs nothing and is private, so AI gets only what that leaves. Products and brands say what a household buys; category names say less. Many common foods (flour, butter, rice) have categories inside them, so a list of lowest-level categories alone would push "sesame seeds" to "black sesame seeds"; the returned name reaches the parent. A hosted model needs no hardware. The editor already shows each food box beside its original line, and the paste preview is [read-only](recipes.md#2026-12-26-the-paste-screen-previews-the-recipe).
+- **Given up:** a product spelled unlike its ingredient, in no lowest-level category, is missed and picked by hand. With a hosted provider, lines and category names leave the server. Suggestions are lost if the form is left.
+- **Affects:** K6, E9a, B20.
+
 ## 2026-12-29: Home belongs to no module, and works without a planner
 - **Decision:** Home is a UI package of its own, `modules/today/ui`. It draws the date and "Needs attention", and the shell puts each module's part into it. A household with catalog and stock but no planner has Home too, without meals.
 - **Alternatives:** make Home the planner's screen, and send a household without a planner to the stock view.
