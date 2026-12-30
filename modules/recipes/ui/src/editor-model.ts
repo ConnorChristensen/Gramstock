@@ -6,7 +6,8 @@ import { FoodId, newId, RecipeIngredientId, RecipeStepId } from "@gramstock/shar
 import { foldedWords, normalizeText } from "@gramstock/shared/text";
 import type { RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { numberText } from "./format.ts";
-import type { RecipeType } from "@gramstock/recipes-contract/records";
+import type { OriginalUnit, RecipeType } from "@gramstock/recipes-contract/records";
+import type { ImportedRecipe } from "./imported.ts";
 
 export const MAX_NAME = 200;
 export const MAX_STEP_TEXT = 4000;
@@ -29,6 +30,8 @@ export interface Line {
   readonly original: string | null;
   /** The metric amount that line states, while the line waits for its food. */
   readonly stated: { readonly amount: number; readonly measure: Measure } | null;
+  /** K7: the number and unit of the line AI converted. */
+  readonly measured?: { readonly amount: number; readonly unit: OriginalUnit } | null;
 }
 
 export interface Step {
@@ -85,6 +88,42 @@ export function draftOf(view: RecipeViewWire, locale: string): Draft {
           note: row.note ?? "",
           original: row.original_text,
           stated: view.stated.find((stated) => stated.ingredient_id === row.id) ?? null,
+        })),
+    })),
+  };
+}
+
+/** K7: the form filled in with what AI read. Lines of one new category name the same food to be made. */
+export function draftOfImport(recipe: ImportedRecipe, locale: string): Draft {
+  const made = new Map<string, LineFood>();
+  const foodOf = (food: ImportedRecipe["ingredients"][number]["food"]): LineFood => {
+    if (food.kind === "existing") {
+      return { kind: "existing", id: food.food_id };
+    }
+    const found = made.get(food.name) ?? { kind: "new", id: newId(FoodId), name: food.name, measure: food.measure };
+    made.set(food.name, found);
+    return found;
+  };
+  return {
+    name: recipe.name,
+    type: recipe.type,
+    noCooking: recipe.no_cooking,
+    weight: numberText(recipe.finished_weight_g, locale),
+    steps: recipe.steps.map((step, index) => ({
+      id: newId(RecipeStepId),
+      text: step.text,
+      original: step.original ?? step.text,
+      lines: recipe.ingredients
+        .filter((row) => row.step === index)
+        .map((row) => ({
+          id: newId(RecipeIngredientId),
+          food: foodOf(row.food),
+          amount: numberText(row.amount, locale),
+          optional: row.optional,
+          note: row.note ?? "",
+          original: row.original,
+          stated: null,
+          measured: row.original_amount === null || row.original_unit === null ? null : { amount: row.original_amount, unit: row.original_unit },
         })),
     })),
   };

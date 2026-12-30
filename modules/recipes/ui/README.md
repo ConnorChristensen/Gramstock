@@ -6,6 +6,8 @@ The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the pas
 |---|---|
 | `src/recipe-list.tsx` | Every recipe with its finished weight, and every template, searched by recipe or ingredient, a template by its groups and foods too, filtered by type; with stock, the foods or parts each is missing and a "Cookable now" filter |
 | `src/recipe-page.tsx` | Ingredients in step order, the steps beside them, and the multiplier (E7), with the module asked to scale; with stock, what there is of each ingredient (E8); an ingredient opens its food (E1); for a pasted recipe, "Show original amounts" (E9a) |
+| `src/new-recipe.tsx` | How to start a new recipe: paste it or type it, and before those what the shell adds (K7's “Import with AI”) |
+| `src/imported.ts` | What the editor opens with when a recipe was read for it (K7); the shell hands it over, as this module doesn't know who read it |
 | `src/import-page.tsx` | E9a: a name and two boxes pasted whole; what they would become is asked of the module shortly after typing stops |
 | `src/paste-preview.tsx` | The recipe a paste would become, under the boxes, before it is imported |
 | `src/recipe-cards.tsx` | The ingredients table, a pasted recipe's lines and the steps, shared by the recipe's page, the unconverted one and the preview |
@@ -18,7 +20,7 @@ The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the pas
 | `src/past-dates.tsx`, `src/date-answers.ts` | E8a, D7a: the warning about food past its date, and the question before cooking, with answers the browser tab keeps until the cook is saved, stopped or cancelled |
 | `src/ingredient-notes.ts` | What is said under an ingredient, on the page and in cook mode |
 | `src/undo-cook.tsx`, `src/last-cooked.ts` | When a recipe was last cooked, with undo or why it can't be (F8a) |
-| `src/recipe-editor.tsx` | The editor: saved whole, with a category made in place just before (B16), moving by buttons and by dragging, delete. For a pasted recipe, each original line, what is still unfinished, and the likely foods first (E9a) |
+| `src/recipe-editor.tsx` | The editor: saved whole, with a category made in place just before (B16), moving by buttons and by dragging, delete. Filled in by AI (K7), it says so, marks new categories and saves the originals with the recipe. For a pasted recipe, each original line, what is still unfinished, and the likely foods first (E9a) |
 | `src/editor-model.ts` | What is typed and what can be done to it, as pure functions |
 | `src/template-page.tsx` | E12: a template to read: each group with the foods in the house for it, and the steps, at a multiplier |
 | `src/multiplier.tsx`, `src/times.ts` | The multiplier on a recipe's and a template's page (E7, E12): the control, and reading and stepping what is typed |

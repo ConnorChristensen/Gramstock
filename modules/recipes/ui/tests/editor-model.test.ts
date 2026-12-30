@@ -5,6 +5,7 @@ import {
   addLine,
   addStep,
   chooseFood,
+  draftOfImport,
   mayMean,
   emptyDraft,
   lineNeighbour,
@@ -159,4 +160,30 @@ test("choosing a food fills in the amount the pasted line states, in the food's 
   expect(mayMean("3/4 cup packed brown sugar", "Brown sugar")).toBe(true);
   expect(mayMean("3 ripe bananas", "Banana")).toBe(true);
   expect(mayMean("coconut milk", "Oat milk")).toBe(false);
+});
+
+test("K7: what AI read fills in the form, one new category for all its lines, each line with what it came from", () => {
+  const line = { step: 0, amount: 120, original: "1 cup test", original_amount: 1, original_unit: "cup", note: null, optional: false } as const;
+  const draft = draftOfImport(
+    {
+      name: "Test Bread",
+      type: "main",
+      no_cooking: false,
+      finished_weight_g: null,
+      steps: [{ text: "Bake at 180 °C.", original: "Bake at 350°F." }, { text: "Wait.", original: null }],
+      ingredients: [
+        { ...line, food: { kind: "existing", food_id: FOOD } },
+        { ...line, food: { kind: "new", name: "Test Nutmeg", measure: "g" }, amount: 0.5 },
+        { ...line, step: 1, food: { kind: "new", name: "Test Nutmeg", measure: "g" }, amount: null, original_amount: null, original_unit: null },
+      ],
+    },
+    "en",
+  );
+  expect(draft.weight).toBe("");
+  // A step that wasn't changed is its own original.
+  expect(draft.steps.map((step) => step.original)).toEqual(["Bake at 350°F.", "Wait."]);
+  expect(draft.steps.flatMap((step) => step.lines).map((row) => [row.amount, row.original, row.measured])).toEqual([["120", "1 cup test", { amount: 1, unit: "cup" }], ["0.5", "1 cup test", { amount: 1, unit: "cup" }], ["", "1 cup test", null]]);
+  expect(newFoods(draft).map((food) => food.name)).toEqual(["Test Nutmeg"]);
+  // An amount AI could not give is asked for before saving.
+  expect(readDraft(draft, new Set())).toMatchObject({ ok: false, problems: [{ code: "amount_required" }] });
 });

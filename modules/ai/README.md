@@ -11,7 +11,7 @@ The optional AI helpers ([K](../../docs/features/k-ai-helpers/prd.md)). AI only 
 | `adapters/memory/` | `@gramstock/ai-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/ai-sqlite`: the storage port on SQLite, with its migrations |
 | `adapters/anthropic/` | `@gramstock/ai-anthropic`: the provider port on Anthropic's API |
-| `ui/` | `@gramstock/ai-ui`: the settings card |
+| `ui/` | `@gramstock/ai-ui`: the settings card, “Import with AI” among the ways to start a recipe, and the screen its text is given on |
 
 A provider is an adapter of `AiProvider`, to which each helper adds its own operation (`readRecipe`). Without one, or with AI off, nothing else in Gramstock changes.
 

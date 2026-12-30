@@ -63,8 +63,8 @@ No requirement describes these, and none is built:
 34. **A side bar that collapses** to icons.
 
 ### Importing: not built yet
-38. **Importing with AI** ([K7](../../docs/features/k-ai-helpers/prd.md#k7-import-a-recipe-with-ai)) isn't built. The recipe's page says its nutrition is unknown until it is cooked; it is estimated (E3), as any converted recipe's.
-39. **New recipe** opens a page with three ways to start: with AI, pasting, or an empty form. The recipe list then has no "Import recipe" button. As built, it has one, and "New recipe" opens the empty form.
+38. **Importing with AI** ([K7](../../docs/features/k-ai-helpers/prd.md#k7-import-a-recipe-with-ai)) is built from a text: the Link choice and its "That page couldn’t be opened" aren't. The designs' words that promise what isn't built are left out: the filled-in form says the recipe is marked "Not verified" where the design says its measurements are checked at the first cook, and the recipe's page has its badge and "Imported with AI today" but no "Check and cook" card or button, which need the Convert page (40). The page says its nutrition is unknown until it is cooked; it is estimated (E3), as any converted recipe's.
+39. **"Cancel" and "Recipes"** on the empty form and the paste screen go to the recipe list, not back to the choice of how to start.
 40. **The Convert page** (Import 4, [E9c](../../docs/features/e-recipes-and-nutrition/prd.md#e9c-convert-a-recipe-as-it-is-measured-out)) isn't built: "Convert" opens the editor. The design lets cooking start with weights missing, where it waits. Its pictures show a pasted recipe with suggested weights (E9b), which a pasted recipe doesn't have, and none shows an AI recipe.
 
 ### Nutrition without a design

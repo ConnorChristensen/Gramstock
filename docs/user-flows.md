@@ -35,6 +35,8 @@ flowchart LR
   template(["Template"])
   editor(["Recipe editor"])
   templateEditor(["Template editor"])
+  newRecipe(["New recipe"])
+  ai(["Import with AI"])
   paste(["Import a recipe"])
   cook(["Cook mode"])
   food(["Food form"])
@@ -49,9 +51,11 @@ flowchart LR
 
   recipes --> recipe
   recipes --> template
-  recipes --> editor
+  recipes --> newRecipe
   recipes --> templateEditor
-  recipes --> paste
+  newRecipe --> ai --> editor
+  newRecipe --> paste
+  newRecipe --> editor
   recipe --> editor
   recipe --> plan
   recipe --> cook --> log
@@ -155,14 +159,19 @@ flowchart TD
 A shelf life can also be made in the food form ("Save as a shelf life"), and a category in the recipe editor's food box.
 
 ## 5. Recipes and templates
-[E](features/e-recipes-and-nutrition/prd.md): E1, E7, E8, E9a, E12.
+[E](features/e-recipes-and-nutrition/prd.md): E1, E7, E8, E9a, E12; [K](features/k-ai-helpers/prd.md): K7.
 
 ```mermaid
 flowchart TD
-  recipes(["Recipes"]) -->|"New recipe"| editor(["Recipe editor"])
-  recipes -->|"Import recipe"| paste(["Import a recipe: name, ingredients, steps"])
+  recipes(["Recipes"]) -->|"New recipe"| newRecipe(["New recipe: choose how to start"])
+  newRecipe -->|"Start with an empty form"| editor(["Recipe editor"])
+  newRecipe -->|"Import a recipe"| paste(["Import a recipe: name, ingredients, steps"])
+  newRecipe -->|"Import with AI, while AI is on"| ai(["Import with AI: the recipe's text"])
   recipes -->|"New template"| templateEditor(["Template editor: groups of foods"])
 
+  ai -->|"Fill in the recipe"| working{"Recipe read?"}
+  working -->|"no, or stopped: the text stays"| ai
+  working -->|"yes, nothing stored yet"| editor
   paste --> imported[("Recipe saved, not converted")]
   imported --> recipe(["Recipe"])
   recipe -->|"Edit or Convert"| editor
@@ -175,6 +184,8 @@ flowchart TD
   templateEditor --> templateSaved[("Template saved")] --> template(["Template"])
   template --> templateNext["Scale it, Add to plan or Log meal"]
 ```
+
+A recipe saved from AI is marked “Not verified”. Going back from its filled-in form returns to the text.
 
 Deleting a recipe or a template is in its editor, after one confirmation. A recipe made for one planned meal can't be edited: the meal is planned again.
 

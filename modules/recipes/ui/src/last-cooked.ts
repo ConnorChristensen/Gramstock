@@ -23,6 +23,12 @@ export function lastCookedSentence(t: RecipesMessages, cookedAt: string, locale:
   return day.kind === "on" ? t("last_cooked_on", { date: day.date }) : t(day.kind === "today" ? "last_cooked_today" : "last_cooked_yesterday");
 }
 
+/** K7: when a recipe was imported with AI, on its page. */
+export function importedSentence(t: RecipesMessages, importedAt: string, locale: string): string {
+  const day = cookedDay(importedAt, locale);
+  return day.kind === "on" ? t("ai_imported_on", { date: day.date }) : t(day.kind === "today" ? "ai_imported_today" : "ai_imported_yesterday");
+}
+
 /** The cell in the list, under "Last cooked". */
 export function lastCookedCell(t: RecipesMessages, cookedAt: string | null, locale: string): string {
   if (cookedAt === null) {

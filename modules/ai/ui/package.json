@@ -7,11 +7,14 @@
   "exports": {
     "./api": "./src/api.tsx",
     "./settings-card": "./src/settings-card.tsx",
+    "./import-card": "./src/import-card.tsx",
+    "./recipe-import": "./src/recipe-import.tsx",
     "./messages": "./src/messages.ts"
   },
   "dependencies": {
     "@gramstock/ai-contract": "workspace:*",
     "@gramstock/identity-contract": "workspace:*",
+    "@gramstock/recipes-contract": "workspace:*",
     "@gramstock/shared": "workspace:*",
     "@gramstock/ui": "workspace:*",
     "@orpc/client": "1.17.4",

@@ -27,9 +27,10 @@ test("types a recipe with a category made in place, scales it, finds it by ingre
     await page.getByRole("button", { name: stockMessages(languageOf(locale))("nav_more"), exact: true }).click();
   }
   await page.getByRole("link", { name: t("title"), exact: true }).filter({ visible: true }).click();
+  await page.getByRole("link", { name: t("new_recipe") }).first().click();
   // The empty editor is drawn by the server: its request for the foods says the browser has taken it over, and typing will stay.
   const ready = page.waitForResponse(/\/api\/catalog\/foods$/u);
-  await page.getByRole("link", { name: t("new_recipe") }).first().click();
+  await page.getByRole("link", { name: t("choose_empty") }).click();
   await ready;
   await page.getByRole("textbox", { name: t("name_label") }).first().fill(name);
   await page.getByRole("button", { name: t("type_main"), exact: true }).click();
@@ -233,7 +234,8 @@ test("pastes a recipe, watches what comes of it and reads it unconverted", async
   await seedProduct(flour, "g");
 
   await page.goto("/recipes");
-  await page.getByRole("link", { name: t("import_recipe") }).click();
+  await page.getByRole("link", { name: t("new_recipe") }).first().click();
+  await page.getByRole("link", { name: t("choose_paste") }).click();
   await page.getByRole("textbox", { name: t("name_label") }).fill(name);
   const ingredients = page.getByRole("textbox", { name: t("ingredients") });
   await ingredients.fill(`For the dough:\n250 g ${flour}`);

@@ -8,6 +8,8 @@
     "./api": "./src/api.tsx",
     "./messages": "./src/messages.ts",
     "./recipe-list": "./src/recipe-list.tsx",
+    "./new-recipe": "./src/new-recipe.tsx",
+    "./imported": "./src/imported.ts",
     "./recipe-page": "./src/recipe-page.tsx",
     "./import-page": "./src/import-page.tsx",
     "./log-meal": "./src/log-meal.tsx",

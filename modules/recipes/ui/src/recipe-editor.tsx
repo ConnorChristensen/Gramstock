@@ -3,12 +3,12 @@
 // saved whole under one version; categories typed for the first time are made just before it (B16). Steps and ingredients are
 // moved with buttons, and on a wide screen by dragging their handles too.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, GripVertical, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, Plus, Sparkles, X } from "lucide-react";
 import { useId, useMemo, useState, type DragEvent } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { FoodId as FoodIdSchema, newId, RecipeId, type FoodId, type RecipeIngredientId, type RecipeStepId } from "@gramstock/shared/ids";
-import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
+import { Alert, AlertDescription, AlertTitle } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
 import { useRecipesApi } from "./api.tsx";
@@ -17,6 +17,7 @@ import {
   addStep,
   chooseFood,
   draftOf,
+  draftOfImport,
   emptyDraft,
   isUnfinished,
   lineNeighbour,
@@ -48,6 +49,7 @@ import { errorMessage, recipesErrorOf, type Names } from "./errors.ts";
 import { useFoodName } from "./foods.ts";
 import { unitSymbol } from "./format.ts";
 import { FoodPicker, type FoodChoice } from "./food-picker.tsx";
+import type { ImportedRecipe } from "./imported.ts";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
 import { TypeField } from "./type-field.tsx";
 
@@ -58,6 +60,8 @@ export interface RecipeEditorProps {
   /** `unconverted`: a pasted line still lacks its food or amount (E9a). */
   readonly onSaved: (recipeId: RecipeId, unconverted: boolean) => void;
   readonly onDeleted: () => void;
+  /** K7: what a new recipe opens with, the text it was read from, and the way back to it. */
+  readonly imported?: { readonly recipe: ImportedRecipe; readonly text: string; readonly onBack: () => void } | undefined;
 }
 
 export function RecipeEditor(props: RecipeEditorProps) {
@@ -100,6 +104,8 @@ interface Shared {
   readonly t: RecipesMessages;
   readonly locale: string;
   readonly unconverted: boolean;
+  /** K7: the form was filled in by AI. */
+  readonly fromAi: boolean;
   readonly showOriginals: boolean;
   readonly draft: Draft;
   readonly change: (next: (draft: Draft) => Draft) => void;
@@ -118,12 +124,12 @@ interface Shared {
 }
 
 function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: RecipeViewWire | null; latest: RecipeViewWire | null; onReload: () => void }) {
-  const { t, locale, original } = props;
+  const { t, locale, original, imported } = props;
   const api = useRecipesApi();
   const queryClient = useQueryClient();
   const labelOf = useFoodName(locale);
   const id = useId();
-  const [draft, setDraft] = useState<Draft>(() => (original === null ? emptyDraft() : draftOf(original, locale)));
+  const [draft, setDraft] = useState<Draft>(() => (original !== null ? draftOf(original, locale) : imported !== undefined ? draftOfImport(imported.recipe, locale) : emptyDraft()));
   // The IDs are chosen once, so saving twice never makes two recipes (ERD rule 6.8).
   const [recipeId] = useState<RecipeId>(() => original?.recipe.id ?? newId(RecipeId));
   const [dishId] = useState<FoodId>(() => original?.recipe.output_food_id ?? newId(FoodIdSchema));
@@ -193,7 +199,24 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
       if (original === null) {
         // Only a pasted line can lack a food or an amount, and a new recipe has none.
         const ingredients = read.value.ingredients.flatMap((row) => (row.food_id === null || row.amount === null ? [] : [{ ...row, food_id: row.food_id, amount: row.amount }]));
-        await api.recipes.createRecipe.call({ id: recipeId, output_food_id: dishId, ...read.value, ingredients });
+        if (imported === undefined) {
+          await api.recipes.createRecipe.call({ id: recipeId, output_food_id: dishId, ...read.value, ingredients });
+        } else {
+          // K7: each step and line is saved with what it was read from.
+          const steps = new Map(draft.steps.map((step) => [step.id, step]));
+          const lines = new Map(draft.steps.flatMap((step) => step.lines).map((line) => [line.id, line]));
+          await api.recipes.createRecipe.call({
+            id: recipeId,
+            output_food_id: dishId,
+            ...read.value,
+            steps: read.value.steps.map((step) => ({ ...step, original_text: steps.get(step.id)?.original ?? null })),
+            ingredients: ingredients.map((row) => {
+              const line = lines.get(row.id);
+              return { ...row, original_text: line?.original ?? null, original_amount: line?.measured?.amount ?? null, original_unit: line?.measured?.unit ?? null };
+            }),
+            ai_import: { text: imported.text },
+          });
+        }
       } else {
         await api.recipes.updateRecipe.call({ id: recipeId, expected_updated_at: original.recipe.updated_at, ...read.value });
       }
@@ -252,7 +275,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
   const nameProblem = shown.find((problem) => problem.at === "name");
   const typeProblem = shown.find((problem) => problem.at === "type");
   const weightProblem = shown.find((problem) => problem.at === "weight");
-  const shared: Shared = { t, locale, unconverted, showOriginals, draft, change, problems: shown, refused, views, labelOf, choices, foodsLoading: listed.data === undefined, foodsFailed: listed.isError, made, dragged, onDrag: setDragged };
+  const shared: Shared = { t, locale, unconverted, showOriginals, draft, change, problems: shown, refused, views, labelOf, choices, foodsLoading: listed.data === undefined, foodsFailed: listed.isError, made, dragged, onDrag: setDragged, fromAi: imported !== undefined };
   const back = original === null ? "/recipes" : `/recipes/${recipeId}`;
 
   return (
@@ -270,10 +293,17 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
     >
       <section className={`${PAGE} flex-1`}>
         <div className="flex flex-col gap-1">
-          <BackLink href={back}>{original === null ? t("title") : original.recipe.name}</BackLink>
+          {imported === undefined ? <BackLink href={back}>{original === null ? t("title") : original.recipe.name}</BackLink> : <BackLink onClick={imported.onBack}>{t("ai_back")}</BackLink>}
           <h1 className="text-2xl font-semibold break-words">{original === null ? t("title_new") : t("title_edit", { name: original.recipe.name })}</h1>
           <p className="text-sm text-muted-foreground">{t("required_note")}</p>
         </div>
+        {imported === undefined ? null : (
+          <Alert>
+            <Sparkles aria-hidden="true" />
+            <AlertTitle>{t("ai_filled_title")}</AlertTitle>
+            <AlertDescription>{t("ai_filled_body")}{newFoods(draft).length === 0 ? "" : ` ${t("ai_new_categories", { count: newFoods(draft).length })}`}</AlertDescription>
+          </Alert>
+        )}
         {stale ? <StaleNotice t={t} onReload={props.onReload} /> : null}
         <ProblemList t={t} problems={shown.map(problemText)} />
         {failureText === null ? null : (
@@ -291,7 +321,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
               {t("name_label")}
               <Required />
             </label>
-            <Input id={`${id}-name`} className="h-11" autoFocus={original === null} aria-required="true" aria-invalid={nameProblem !== undefined} value={draft.name} onChange={(event) => { const name = event.target.value; change((current) => ({ ...current, name })); }} />
+            <Input id={`${id}-name`} className="h-11" autoFocus={original === null && imported === undefined} aria-required="true" aria-invalid={nameProblem !== undefined} value={draft.name} onChange={(event) => { const name = event.target.value; change((current) => ({ ...current, name })); }} />
             <span className="text-muted-foreground">{t("name_hint")}</span>
             {nameProblem === undefined ? null : <FieldError text={sayProblem(t, nameProblem.code)} />}
           </div>
@@ -302,7 +332,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
               <Input id={`${id}-weight`} className="h-11 pe-8 text-end" inputMode="decimal" disabled={draft.noCooking || waiting > 0} aria-invalid={weightProblem !== undefined} value={draft.noCooking || waiting > 0 ? "" : draft.weight} onChange={(event) => { const weight = event.target.value; change((current) => ({ ...current, weight })); }} />
               <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true">{"g"}</span>
             </div>
-            <span className="text-muted-foreground">{t(waiting > 0 ? "weight_unconverted" : "weight_hint")}</span>
+            <span className="max-w-64 text-muted-foreground">{t(waiting > 0 ? "weight_unconverted" : imported !== undefined && imported.recipe.finished_weight_g === null && draft.weight === "" && !draft.noCooking ? "ai_weight_hint" : "weight_hint")}</span>
             {weightProblem === undefined ? null : <FieldError text={sayProblem(t, weightProblem.code)} />}
             <label className="flex min-h-11 items-center gap-2 font-medium md:min-h-8">
               <input type="checkbox" className="size-5" checked={draft.noCooking} onChange={(event) => { const noCooking = event.target.checked; change((current) => ({ ...current, noCooking })); }} />
@@ -352,7 +382,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
         )}
       </section>
 
-      <SaveBar t={t} back={back} problems={shown.length} saving={save.isPending} saved={save.isSuccess} />
+      <SaveBar t={t} back={back} problems={shown.length} saving={save.isPending} saved={save.isSuccess} {...(imported === undefined ? {} : { note: t("ai_not_saved") })} />
     </form>
   );
 }
@@ -504,7 +534,8 @@ function LineRow(props: Shared & { step: Step; line: Line; at: number; focusFood
       change((current) => moveLine(current, line.id, to.stepId, to.index));
     }
   };
-  const waits = props.unconverted && isUnfinished(line);
+  // K7: a line whose food is measured in the other unit than AI worked in has no amount yet.
+  const waits = (props.unconverted && isUnfinished(line)) || (props.fromAi && line.original !== null && line.food !== null && line.amount.trim() === "");
   // E9a: the foods the pasted line may mean come first while it has none.
   const { original } = line;
   const meant = (choice: FoodChoice) => (original !== null && mayMean(original, views.get(choice.food.id)?.food.name ?? choice.label) ? 0 : 1);
@@ -567,6 +598,7 @@ function LineRow(props: Shared & { step: Step; line: Line; at: number; focusFood
         <Input className="h-11 min-w-40 flex-1 md:h-9" aria-label={t("note_label", { name })} aria-invalid={bad("note_too_long")} placeholder={t("note_placeholder")} value={line.note} onChange={(event) => { set({ note: event.target.value }); }} />
       </div>
       {!props.showOriginals || original === null ? null : <p className="text-sm text-muted-foreground break-words" dir="auto">{t("original_line", { text: original })}</p>}
+      {props.fromAi && isNew && line.original !== null ? <p className="rounded-md bg-amber-50 p-2 text-sm dark:bg-amber-950/30">{t("ai_new_category", { name })}</p> : null}
       {waits ? <p className="text-sm font-medium">{t(line.food === null ? "needs_food_and_amount" : "needs_amount")}</p> : null}
       {problems.map((problem) => <FieldError key={problem.code} text={sayProblem(t, problem.code)} />)}
       {refused === null ? null : <FieldError text={refused} />}

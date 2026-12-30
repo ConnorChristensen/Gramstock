@@ -46,13 +46,16 @@ export function useOpenedWith<View>(data: View | undefined, fetching: boolean): 
   return original;
 }
 
-export function BackLink(props: { href: string; children: ReactNode }) {
-  return (
-    <a href={props.href} className="inline-flex min-h-8 w-fit items-center gap-1 text-sm text-muted-foreground">
+/** A link to another address, or a button where going back stays on this one. */
+export function BackLink(props: ({ href: string } | { onClick: () => void }) & { children: ReactNode }) {
+  const className = "inline-flex min-h-8 w-fit items-center gap-1 text-sm text-muted-foreground";
+  const content = (
+    <>
       <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden="true" />
       {props.children}
-    </a>
+    </>
   );
+  return "href" in props ? <a href={props.href} className={className}>{content}</a> : <button type="button" className={className} onClick={props.onClick}>{content}</button>;
 }
 
 export function Required() {

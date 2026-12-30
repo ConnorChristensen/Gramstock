@@ -1,6 +1,6 @@
 # K. AI helpers: data model
 
-Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Module: **ai**. Built so far: `ai_household_settings`, the provider port, Anthropic's adapter and reading a recipe from a text (K7).
+Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Module: **ai**. Built so far: `ai_household_settings`, the provider port, Anthropic's adapter and importing a recipe from a text, with its screens (K7). Not built: importing from a link, and finishing the Convert page (E9c), which is what verifies a recipe.
 
 ## Design notes
 - **What a provider gets is fixed by its port.** Each helper adds its own operation to `AiProvider`, whose input is all an adapter can send. The module checks every answer before using it.

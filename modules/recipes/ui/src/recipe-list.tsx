@@ -2,7 +2,7 @@
 // The recipe list: the recipes and templates by name, search by recipe or ingredient, and with stock what can be cooked now
 // (E8). A template is marked as one (E12), and names the parts that can't be filled, not foods.
 import { useQuery } from "@tanstack/react-query";
-import { Check, CircleAlert, ClipboardPaste, Plus, Search } from "lucide-react";
+import { Check, CircleAlert, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { RecipeSummaryWire } from "@gramstock/recipes-contract/wire";
 import type { TemplateView } from "@gramstock/recipes-contract/inputs";
@@ -85,12 +85,6 @@ export function RecipeList(props: { locale: Locale; cookable?: boolean }) {
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <div className="flex flex-wrap justify-end gap-2">
-          <Button asChild variant="outline" className="h-11 px-4">
-            <a href="/recipes/import">
-              <ClipboardPaste className="size-4" aria-hidden="true" />
-              {t("import_recipe")}
-            </a>
-          </Button>
           <Button asChild variant="outline" className="h-11 px-4">
             <a href="/recipes/templates/new">
               <Plus className="size-4" aria-hidden="true" />
@@ -273,6 +267,7 @@ function Row(props: { t: RecipesMessages; locale: Locale; summary: RecipeSummary
           <span className="flex flex-wrap items-center gap-2">
             <span className="break-words">{summary.recipe.name}</span>
             {summary.recipe.unconverted ? <Badge variant="outline">{t("not_converted")}</Badge> : null}
+            {summary.recipe.unverified ? <Badge variant="outline">{t("not_verified")}</Badge> : null}
           </span>
           {summary.loop === null ? null : (
             <span className="flex items-center gap-1 text-xs font-normal text-destructive">

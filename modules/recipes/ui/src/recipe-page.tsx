@@ -8,11 +8,12 @@ import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { LineStockWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { RecipeId, type FoodId } from "@gramstock/shared/ids";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
+import { Badge } from "@gramstock/ui/components/badge";
 import { Button } from "@gramstock/ui/components/button";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { byFood, sum } from "./combine.ts";
-import { lastCookedSentence } from "./last-cooked.ts";
+import { importedSentence, lastCookedSentence } from "./last-cooked.ts";
 import { AmountHeld, CARD, COLUMNS, IngredientTable, StepList } from "./recipe-cards.tsx";
 import { Unconverted } from "./unconverted.tsx";
 import { UndoCook } from "./undo-cook.tsx";
@@ -209,7 +210,12 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
       <BackToList t={t} />
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl font-semibold break-words">{view.recipe.name}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold break-words">{view.recipe.name}</h1>
+            {view.recipe.unverified ? <Badge variant="outline">{t("converted_not_verified")}</Badge> : null}
+          </div>
+          {/* K7: until someone checks its measurements, the page says where it came from. */}
+          {view.recipe.unverified ? <p className="text-sm text-muted-foreground">{importedSentence(t, view.recipe.created_at, locale)}{view.last_cook === null ? ` ${t("never_cooked_sentence")}` : ""}</p> : null}
           <div className="flex flex-wrap items-center gap-x-2">
           <p className="text-sm text-muted-foreground">
             {finished === null ? t("finished_line_unknown") : t(view.finished.estimated ? "finished_line_estimated" : "finished_line", { weight: amountText(finished, "g", locale) })}
