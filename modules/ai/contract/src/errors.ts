@@ -6,6 +6,8 @@ import { Permission } from "@gramstock/shared/request-context";
 
 export const AiError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("permission_denied"), permission: Permission }),
+  /** Only an organiser (the `owner` role) may turn AI helpers on or off. */
+  z.object({ code: z.literal("owner_only") }),
   z.object({ code: z.literal("invalid_input"), field: z.string(), reason: z.string() }),
   z.object({ code: z.literal("changed_since_read"), current_updated_at: Timestamp.nullable() }),
   /** The household hasn't turned AI helpers on. */

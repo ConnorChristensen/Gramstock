@@ -123,6 +123,9 @@ export function createAi(options: AiOptions): AiModule {
 
     async updateSettings(context, raw) {
       requirePermission(context, "ai:write");
+      if (context.role !== "owner") {
+        return fail({ code: "owner_only" });
+      }
       const input = parseInput(UpdateSettingsInput, raw);
       return storage.transaction(async (tx) => {
         const existing = await tx.getSettings();

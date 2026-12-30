@@ -8,7 +8,7 @@ import type { FoodSuggestions, SentPreview, SettingsView, SuggestFoodsInput, Upd
 
 export interface Ai {
   getSettings(context: RequestContext): Promise<SettingsView>;
-  /** Turns AI helpers on or off. Refused with `changed_since_read` if it changed after `expected_updated_at`. */
+  /** Turns AI helpers on or off; organisers only. Refused with `changed_since_read` if it changed after `expected_updated_at`. */
   updateSettings(context: RequestContext, input: UpdateSettingsInput): Promise<SettingsView>;
   /** K6: what `suggestFoods` would send for these lines. Calls no provider. */
   previewSuggestions(context: RequestContext, input: SuggestFoodsInput): Promise<SentPreview>;

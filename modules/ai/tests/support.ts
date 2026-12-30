@@ -13,8 +13,8 @@ import { createAi, type ProviderCall } from "../src/ai.ts";
 
 export const EVERYTHING = ["ai:read", "ai:write", "catalog:read", "catalog:write", "recipes:read", "recipes:write"];
 
-export function contextFor(permissions = EVERYTHING): RequestContext {
-  return RequestContext.parse({ user: newId(UserId), person: newId(PersonId), locale: "en-GB", time_zone: "Europe/London", role: "member", permissions });
+export function contextFor(permissions = EVERYTHING, role: "owner" | "member" = "owner"): RequestContext {
+  return RequestContext.parse({ user: newId(UserId), person: newId(PersonId), locale: "en-GB", time_zone: "Europe/London", role, permissions });
 }
 
 export interface Answer {

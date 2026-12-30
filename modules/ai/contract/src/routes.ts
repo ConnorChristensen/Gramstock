@@ -22,6 +22,7 @@ export function refusalNameOf(error: AiError): keyof typeof aiRefusals {
     case "invalid_input":
       return "BAD_REQUEST";
     case "permission_denied":
+    case "owner_only":
       return "FORBIDDEN";
     case "changed_since_read":
       return "CONFLICT";

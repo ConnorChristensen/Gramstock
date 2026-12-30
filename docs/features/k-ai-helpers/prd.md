@@ -49,7 +49,7 @@ A pasted ingredient line whose food isn't found by its name (E9a) can get a sugg
 - Beside the button, "What will be sent" shows the exact lines and category names.
 - What was sent and answered is neither stored nor logged.
 - A line with no suggestion says so. If the provider can't be reached, is busy, declines, or answers something else than asked, what was found by name stays and a message says what happened; an answer that isn't as asked is not used at all.
-- The household turns AI on in Settings, which names the provider and model, and says what is sent and how long the provider keeps it.
+- An organiser turns AI on in Settings, which names the provider and model, and says what is sent and how long the provider keeps it.
 
 ## Open questions
 1. **Should unknown barcodes be kept for 30 days too (K5)?** Scanning one isn't an error, and `stock_unknown_scan` may be emptied after an hour (D16), yet one scanned often and never added is a clear sign of a missing product.

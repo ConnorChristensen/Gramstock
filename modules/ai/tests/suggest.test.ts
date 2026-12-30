@@ -89,6 +89,7 @@ test.each([
 
 test("bad input and missing rights are refused", async () => {
   const fixture = newFixture();
+  expect(await refusal(() => fixture.ai.updateSettings(contextFor(undefined, "member"), { enabled: true, expected_updated_at: null }))).toEqual({ code: "owner_only" });
   await fixture.turnOn();
   expect(await refusal(() => fixture.ai.suggestFoods(fixture.home, { lines: [] }))).toMatchObject({ code: "invalid_input" });
   expect(await refusal(() => fixture.ai.suggestFoods(fixture.home, { lines: ["a\nb"] }))).toMatchObject({ code: "invalid_input" });
