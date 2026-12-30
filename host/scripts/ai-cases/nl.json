@@ -1,0 +1,35 @@
+{
+  "categories": [
+    { "name": "tarwebloem" },
+    { "name": "basterdsuiker" },
+    { "name": "kristalsuiker" },
+    { "name": "roomboter" },
+    { "name": "eieren" },
+    { "name": "melk", "measure": "ml" },
+    { "name": "zonnebloemolie", "measure": "ml" },
+    { "name": "olijfolie", "measure": "ml" },
+    { "name": "zout" },
+    { "name": "bakpoeder" },
+    { "name": "kaneel" },
+    { "name": "appel" },
+    { "name": "bosui" },
+    { "name": "ui" }
+  ],
+  "recipes": [
+    {
+      "name": "Testappeltaart",
+      "text": "Testappeltaart\n\nIngrediënten\n300 gram bloem\n200 g roomboter\n150 gr witte basterdsuiker\n1 ei\nmespunt zout\n1 kilo appels\n2 el kristalsuiker\n2 tl kaneel\n\nBereiding\nVerwarm de oven voor op 175 graden. Kneed de bloem, boter, basterdsuiker, ei en zout tot een deeg en bekleed de vorm. Meng de appels met de suiker en kaneel en schep ze in de vorm. Bak de taart 60 minuten.",
+      "ingredients": [
+        { "line": "300 gram bloem", "expect": "tarwebloem", "amount": 300 },
+        { "line": "200 g roomboter", "expect": "roomboter", "amount": 200 },
+        { "line": "150 gr witte basterdsuiker", "expect": "basterdsuiker", "amount": 150 },
+        { "line": "1 ei", "expect": "eieren", "amount": 50 },
+        { "line": "mespunt zout", "expect": "zout" },
+        { "line": "1 kilo appels", "expect": "appel", "amount": 1000 },
+        { "line": "2 el kristalsuiker", "expect": "kristalsuiker", "amount": 25 },
+        { "line": "2 tl kaneel", "expect": "kaneel", "amount": 5 }
+      ],
+      "mentions": ["175"]
+    }
+  ]
+}

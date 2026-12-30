@@ -1,0 +1,59 @@
+{
+  "categories": [
+    { "name": "plain flour" },
+    { "name": "rye flour" },
+    { "name": "granulated sugar" },
+    { "name": "brown sugar" },
+    { "name": "butter" },
+    { "name": "eggs" },
+    { "name": "milk", "measure": "ml" },
+    { "name": "olive oil", "measure": "ml" },
+    { "name": "sunflower oil", "measure": "ml" },
+    { "name": "salt" },
+    { "name": "baking powder" },
+    { "name": "cumin" },
+    { "name": "chickpeas" },
+    { "name": "coriander leaf" },
+    { "name": "spring onion" },
+    { "name": "aubergine" },
+    { "name": "courgette" },
+    { "name": "chicken bouillon" },
+    { "name": "mayonnaise" },
+    { "name": "kewpie mayonnaise" },
+    { "name": "ginger powder" },
+    { "name": "pickled ginger" }
+  ],
+  "recipes": [
+    {
+      "name": "Test Pancakes",
+      "text": "Test Pancakes\n\nI have been making these for years and my family loves them.\n\nIngredients\n1 cup all-purpose flour\n1 tablespoon white sugar\n2 teaspoons baking powder\n1/4 teaspoon salt\n1 large egg\n1 cup milk\n2 tablespoons butter, melted\n\nInstructions\n1. Mix the flour, sugar, baking powder and salt.\n2. Whisk the egg, milk and butter, then stir into the dry mix.\n3. Cook on a griddle heated to 375°F until golden on both sides.\n\n12 comments",
+      "ingredients": [
+        { "line": "1 cup all-purpose flour", "expect": "plain flour", "amount": 125 },
+        { "line": "1 tablespoon white sugar", "expect": "granulated sugar", "amount": 12.5 },
+        { "line": "2 teaspoons baking powder", "expect": "baking powder", "amount": 8 },
+        { "line": "1/4 teaspoon salt", "expect": "salt", "amount": 1.5 },
+        { "line": "1 large egg", "expect": "eggs", "amount": 50 },
+        { "line": "1 cup milk", "expect": "milk", "amount": 240 },
+        { "line": "2 tablespoons butter, melted", "expect": "butter", "amount": 28 }
+      ],
+      "mentions": ["190"]
+    },
+    {
+      "name": "Test Chickpea Bowl",
+      "text": "Test Chickpea Bowl\n\n1 x 400g tin garbanzo beans, drained (240g drained)\n1 large eggplant (about 300g)\n10 oz zucchini\n3 tbsp olive oil\n2g ground cumin\n2 scallions, sliced\na small bunch of cilantro\n1/2 stock cube (chicken)\nKupi Mayonaise, to serve\n74g tahini\n\nHeat the oven to 425°F. Roast the eggplant and zucchini with the oil and cumin for 30 minutes. Crumble the stock cube into the chickpeas and warm them. Serve with scallions, cilantro, mayonnaise and tahini.",
+      "ingredients": [
+        { "line": "1 x 400g tin garbanzo beans, drained (240g drained)", "expect": "chickpeas", "amount": 240 },
+        { "line": "1 large eggplant (about 300g)", "expect": "aubergine", "amount": 300 },
+        { "line": "10 oz zucchini", "expect": "courgette", "amount": 283 },
+        { "line": "3 tbsp olive oil", "expect": "olive oil", "amount": 45 },
+        { "line": "2g ground cumin", "expect": "cumin", "amount": 2 },
+        { "line": "2 scallions, sliced", "expect": "spring onion" },
+        { "line": "a small bunch of cilantro", "expect": "coriander leaf" },
+        { "line": "1/2 stock cube (chicken)", "expect": "chicken bouillon" },
+        { "line": "Kupi Mayonaise, to serve", "expect": "kewpie mayonnaise" },
+        { "line": "74g tahini", "expect": null, "amount": 74 }
+      ],
+      "mentions": ["220"]
+    }
+  ]
+}

@@ -3,5 +3,5 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "types": ["bun"] },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "scripts"]
 }
