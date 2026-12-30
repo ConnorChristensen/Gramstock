@@ -1025,6 +1025,66 @@
                             "type": "object",
                             "properties": {
                               "code": {
+                                "const": "not_a_category"
+                              },
+                              "food_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "food_id"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "const": "food_kept_stocked"
+                              },
+                              "food_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "food_id"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "const": "keep_stocked_changed_since_read"
+                              },
+                              "food_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "current_updated_at": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "food_id",
+                              "current_updated_at"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
                                 "const": "date_required"
                               },
                               "product_id": {

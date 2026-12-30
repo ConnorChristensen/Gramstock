@@ -23,6 +23,8 @@ import {
   FoodIdInput,
   HouseholdSettingsView,
   InStockProductsInput,
+  KeepStockedInput,
+  SetKeepStockedInput,
   ListPackagesInput,
   PackageActionInput,
   PackageIdInput,
@@ -46,10 +48,10 @@ import {
   UpdateHouseholdSettingsInput,
 } from "./inputs.ts";
 import { ShelfLifeRecord } from "./records.ts";
-import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire, StockOnWire } from "./wire.ts";
+import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire, StockOnWire, BelowMinimumWire, KeepStockedWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.18.0";
+export const STOCK_CONTRACT_VERSION = "0.19.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -90,6 +92,8 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
     case "shelf_life_values_taken":
     case "shelf_life_in_use":
     case "settings_changed_since_read":
+    case "keep_stocked_changed_since_read":
+    case "food_kept_stocked":
     case "package_changed_since_read":
     case "package_past_date":
     case "cook_applied_differently":
@@ -97,6 +101,7 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
     case "cook_leftovers_touched":
       return "CONFLICT";
     case "not_a_product":
+    case "not_a_category":
     case "food_not_stocked":
     case "shelf_life_without_length":
     case "date_required":
@@ -159,6 +164,16 @@ export const stockContract = {
     .route({ method: "PUT", path: "/foods/{food_id}/not-stocked", tags, summary: "Mark a food as never kept in stock, or put it back (B9a). Repeat-safe." })
     .input(SetNotStockedInput)
     .output(Done),
+
+  keepStocked: procedure
+    .route({ method: "GET", path: "/foods/{food_id}/keep-stocked", tags, summary: "A category's minimum in stock, both fields null if it has none (B9)." })
+    .input(KeepStockedInput)
+    .output(KeepStockedWire),
+  setKeepStocked: procedure
+    .route({ method: "PUT", path: "/foods/{food_id}/keep-stocked", tags, summary: "Set a category's minimum in stock, or take it away with null. Refused with keep_stocked_changed_since_read. Repeat-safe." })
+    .input(SetKeepStockedInput)
+    .output(KeepStockedWire),
+  belowMinimum: procedure.route({ method: "GET", path: "/below-minimum", tags, summary: "The categories with less than their minimum (G3)." }).output(z.array(BelowMinimumWire)),
 
   addPackages: procedure
     .route({ method: "POST", path: "/packages", tags, summary: "Add sealed packages of a product (D1, C6). The caller chooses the IDs, so sending it twice changes nothing." })

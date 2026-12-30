@@ -12,6 +12,7 @@ import { z } from "zod";
 import {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
+  KeepStockedRecord,
   MovementRecord,
   PackageRecord,
   ShelfLifeRecord,
@@ -25,7 +26,7 @@ import { EventData, EventRecord } from "@gramstock/shared/events";
 import { EventId } from "@gramstock/shared/ids";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { stockEvent, stockFoodShelfLife, stockHouseholdSettings, stockMovement, stockPackage, stockShelfLife, stockShortfall, stockSubscription, stockUnknownScan, stockUntrackedFood } from "./schema.ts";
+import { stockEvent, stockFoodShelfLife, stockHouseholdSettings, stockKeepStocked, stockMovement, stockPackage, stockShelfLife, stockShortfall, stockSubscription, stockUnknownScan, stockUntrackedFood } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -268,6 +269,29 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
       run(() => {
         db.insert(stockHouseholdSettings).values({ id: SETTINGS_ROW, ...row }).onConflictDoUpdate({ target: stockHouseholdSettings.id, set: row }).run();
       }),
+
+    getKeepStocked: (foodId) =>
+      run(() => {
+        const row = first(db.select().from(stockKeepStocked).where(eq(stockKeepStocked.food_id, foodId)).all());
+        return row === null ? null : KeepStockedRecord.parse(row);
+      }),
+    listKeepStocked: () => run(() => db.select().from(stockKeepStocked).orderBy(asc(stockKeepStocked.id)).all().map((row) => KeepStockedRecord.parse(row))),
+    insertKeepStocked: (row) =>
+      run(() => {
+        const made = db.insert(stockKeepStocked).values(row).onConflictDoNothing().returning({ id: stockKeepStocked.id }).all();
+        if (made.length === 0) {
+          throw new StorageConflict("stock_keep_stocked");
+        }
+      }),
+    updateKeepStocked: (row) =>
+      run(() => {
+        const { id, ...changes } = row;
+        const made = db.update(stockKeepStocked).set(changes).where(eq(stockKeepStocked.id, id)).returning({ id: stockKeepStocked.id }).all();
+        if (made.length === 0) {
+          throw new StorageNotFound("stock_keep_stocked");
+        }
+      }),
+    deleteKeepStocked: (foodId) => run(() => db.delete(stockKeepStocked).where(eq(stockKeepStocked.food_id, foodId)).returning({ id: stockKeepStocked.id }).all().length > 0),
 
     getUntrackedFood: (foodId) =>
       run(() => {

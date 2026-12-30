@@ -4,6 +4,7 @@
 import type {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
+  KeepStockedRecord,
   MovementRecord,
   PackageRecord,
   ShelfLifeRecord,
@@ -28,13 +29,15 @@ interface Tables {
   /** The one row of the instance's household, if it was ever saved. */
   settings: HouseholdSettingsRecord | null;
   untracked: Map<string, UntrackedFoodRecord>;
+  /** By food: one minimum to a food. */
+  keepStocked: Map<string, KeepStockedRecord>;
   events: Map<string, EventRecord>;
   /** The last event handled, by the module that sent it. */
   handled: Map<string, EventId>;
 }
 
 function emptyTables(): Tables {
-  return { packages: new Map(), movements: new Map(), unknownScans: new Map(), shortfalls: new Map(), shelfLives: new Map(), named: new Map(), settings: null, untracked: new Map(), events: new Map(), handled: new Map() };
+  return { packages: new Map(), movements: new Map(), unknownScans: new Map(), shortfalls: new Map(), shelfLives: new Map(), named: new Map(), settings: null, untracked: new Map(), keepStocked: new Map(), events: new Map(), handled: new Map() };
 }
 
 function copyTable<Row extends object>(table: Map<string, Row>): Map<string, Row> {
@@ -56,6 +59,7 @@ function copyTables(tables: Tables): Tables {
     named: copyTable(tables.named),
     settings: tables.settings === null ? null : { ...tables.settings },
     untracked: copyTable(tables.untracked),
+    keepStocked: copyTable(tables.keepStocked),
     events: new Map(Array.from(tables.events, ([key, row]) => [key, copyEvent(row)])),
     handled: new Map(tables.handled),
   };
@@ -216,6 +220,21 @@ function transactionOver(tables: Tables): StockTransaction {
       tables.settings = { ...row };
       return Promise.resolve();
     },
+
+    getKeepStocked: (foodId) => Promise.resolve(copyOrNull(tables.keepStocked.get(foodKey(foodId)))),
+    listKeepStocked: () => Promise.resolve(Array.from(tables.keepStocked.values(), (row) => ({ ...row })).sort((a, b) => (a.id < b.id ? -1 : 1))),
+    insertKeepStocked: (row) =>
+      Promise.resolve().then(() => {
+        insertNew(tables.keepStocked, "stock_keep_stocked", foodKey(row.food_id), row);
+      }),
+    updateKeepStocked: (row) =>
+      Promise.resolve().then(() => {
+        if (tables.keepStocked.get(foodKey(row.food_id))?.id !== row.id) {
+          throw new StorageNotFound("stock_keep_stocked");
+        }
+        tables.keepStocked.set(foodKey(row.food_id), { ...row });
+      }),
+    deleteKeepStocked: (foodId) => Promise.resolve(tables.keepStocked.delete(foodKey(foodId))),
 
     getUntrackedFood: (foodId) => Promise.resolve(copyOrNull(tables.untracked.get(foodKey(foodId)))),
     insertUntrackedFood: (row) =>

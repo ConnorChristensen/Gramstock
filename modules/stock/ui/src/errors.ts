@@ -55,6 +55,12 @@ export function refusalMessage(t: StockMessages, refusal: StockError): string {
       return t("error_food_not_stocked");
     case "food_has_packages":
       return t("error_food_has_packages");
+    case "food_kept_stocked":
+      return t("error_food_kept_stocked");
+    case "not_a_category":
+      return t("error_not_a_category");
+    case "keep_stocked_changed_since_read":
+      return t("error_keep_stocked_changed_since_read");
     case "date_required":
       return t("error_date_required");
     case "food_does_not_expire":

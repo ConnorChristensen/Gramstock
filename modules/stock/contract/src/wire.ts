@@ -4,6 +4,8 @@
 // in `records.ts` breaks this file at build time. The `…ToWire` functions are the only place thousandths
 // become numbers.
 import { z } from "zod";
+import { BelowMinimum, KeepStockedView } from "./inputs.ts";
+import type { BelowMinimum as Below, KeepStockedView as KeepStocked } from "./inputs.ts";
 import { toNumber, WireAmount } from "@gramstock/shared/amounts/shared";
 import { DeductionPlan, ExpiryItem, ExpiryList, Lot, NotStockedView, PlannedFood, RecentScan, RecentScans, StockedView, StockOn } from "./inputs.ts";
 import type { AvailableView as Available, DeductionPlan as Plan, ExpiryList as Expiry, RecentScans as Recent, StockOn as StockThen } from "./inputs.ts";
@@ -43,6 +45,19 @@ const PlannedFoodWire = z.discriminatedUnion("status", [
 ]);
 export const DeductionPlanWire = DeductionPlan.extend({ foods: z.array(PlannedFoodWire) });
 export type DeductionPlanWire = z.infer<typeof DeductionPlanWire>;
+
+export const KeepStockedWire = KeepStockedView.extend({ min_amount: WireAmount.nullable() });
+export type KeepStockedWire = z.infer<typeof KeepStockedWire>;
+export const BelowMinimumWire = BelowMinimum.extend({ min_amount: WireAmount, amount: WireAmount });
+export type BelowMinimumWire = z.infer<typeof BelowMinimumWire>;
+
+export function keepStockedToWire(view: KeepStocked): KeepStockedWire {
+  return { ...view, min_amount: view.min_amount === null ? null : toNumber(view.min_amount) };
+}
+
+export function belowMinimumToWire(row: Below): BelowMinimumWire {
+  return { ...row, min_amount: toNumber(row.min_amount), amount: toNumber(row.amount) };
+}
 
 export function packageToWire(row: Package): PackageWire {
   return { ...row, size: toNumber(row.size), remaining: toNumber(row.remaining) };

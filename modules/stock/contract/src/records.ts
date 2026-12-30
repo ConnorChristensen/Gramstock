@@ -6,7 +6,7 @@ import { z } from "zod";
 import { Grams } from "@gramstock/shared/amounts/gram";
 import { Millilitres } from "@gramstock/shared/amounts/millilitre";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
-import { CookId, FoodId, MovementId, PackageId, PersonId, ShelfLifeId, ShortfallId, UnknownScanId } from "@gramstock/shared/ids";
+import { CookId, FoodId, KeepStockedId, MovementId, PackageId, PersonId, ShelfLifeId, ShortfallId, UnknownScanId } from "@gramstock/shared/ids";
 import { DateOrder } from "@gramstock/shared/printed-date";
 
 /** An amount of a package, in thousandths of the product's measure: grams for a food in g, millilitres for one in ml. */
@@ -188,6 +188,18 @@ export const HouseholdSettingsRecord = z.object({
   updated_at: Timestamp,
 });
 export type HouseholdSettingsRecord = z.infer<typeof HouseholdSettingsRecord>;
+
+/** stock_keep_stocked (B9): the least of a category the household wants at home. */
+export const KeepStockedRecord = z.object({
+  id: KeepStockedId,
+  /** A category; at most one row per food. */
+  food_id: FoodId,
+  /** In the category's measure, above 0. */
+  min_amount: PackageAmount,
+  created_at: Timestamp,
+  updated_at: Timestamp,
+});
+export type KeepStockedRecord = z.infer<typeof KeepStockedRecord>;
 
 /** stock_untracked_food (B9a): a food never kept in stock. Set per food, not inherited. */
 export const UntrackedFoodRecord = z.object({

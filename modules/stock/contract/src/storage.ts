@@ -13,6 +13,7 @@ import type { CookId, EventId, FoodId, MovementId, PackageId, ShelfLifeId, Unkno
 import type {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
+  KeepStockedRecord,
   MovementRecord,
   PackageRecord,
   ShelfLifeRecord,
@@ -105,6 +106,14 @@ export interface StockTransaction {
   getHouseholdSettings(): Promise<HouseholdSettingsRecord | null>;
   /** Inserts or replaces the household's row. */
   putHouseholdSettings(row: HouseholdSettingsRecord): Promise<void>;
+
+  /** The minimum of a category (B9), one at most per food. */
+  getKeepStocked(foodId: FoodId): Promise<KeepStockedRecord | null>;
+  listKeepStocked(): Promise<KeepStockedRecord[]>;
+  insertKeepStocked(row: KeepStockedRecord): Promise<void>;
+  updateKeepStocked(row: KeepStockedRecord): Promise<void>;
+  /** Removes the row; false if there was none. */
+  deleteKeepStocked(foodId: FoodId): Promise<boolean>;
 
   getUntrackedFood(foodId: FoodId): Promise<UntrackedFoodRecord | null>;
   insertUntrackedFood(row: UntrackedFoodRecord): Promise<void>;

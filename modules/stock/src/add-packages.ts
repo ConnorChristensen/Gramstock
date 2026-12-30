@@ -189,6 +189,10 @@ export function addOperations({ storage, catalog, now }: AddDeps): AddOperations
         if ((await tx.getUntrackedFood(input.food_id)) !== null) {
           return;
         }
+        // B9a: nor can it be kept stocked, so a minimum is taken away first.
+        if ((await tx.getKeepStocked(input.food_id)) !== null) {
+          fail({ code: "food_kept_stocked", food_id: input.food_id });
+        }
         const live = await tx.listPackages({ productIds: products, liveOnly: true });
         if (live.length > 0) {
           fail({ code: "food_has_packages", food_id: input.food_id });

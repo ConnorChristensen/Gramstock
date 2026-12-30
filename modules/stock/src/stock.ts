@@ -17,6 +17,7 @@ import { correctOperations } from "./correct-package.ts";
 import { cookingOperations } from "./cooking.ts";
 import { eventOf } from "./events.ts";
 import { expiryOperations } from "./expiry.ts";
+import { keepStockedOperations } from "./keep-stocked.ts";
 import { followOperations } from "./follow-catalog.ts";
 import { stateOperations } from "./change-state.ts";
 import { readOperations } from "./read-packages.ts";
@@ -49,6 +50,7 @@ export interface StockModule extends Stock {
 export function createStock(options: StockOptions): StockModule {
   const deps = { storage: options.storage, catalog: options.catalog, now: options.now ?? systemNow };
   const { storage, now } = deps;
+  const availability = availabilityOperations(deps);
   return {
     ...settingsOperations(deps),
     ...shelfLifeOperations(deps),
@@ -58,7 +60,8 @@ export function createStock(options: StockOptions): StockModule {
     ...correctOperations(deps),
     ...recentScanOperations(deps),
     ...readOperations(deps),
-    ...availabilityOperations(deps),
+    ...availability,
+    ...keepStockedOperations({ ...deps, available: (context, input) => availability.availableMany(context, input) }),
     ...cookingOperations(deps),
     ...expiryOperations(deps),
     ...followOperations(deps),

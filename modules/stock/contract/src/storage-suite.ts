@@ -5,10 +5,11 @@
 import { gram } from "@gramstock/shared/amounts/gram";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { CookId, EventId, FoodId, MovementId, newId, PackageId, PersonId, ShelfLifeId, ShortfallId, UnknownScanId } from "@gramstock/shared/ids";
+import { CookId, EventId, FoodId, KeepStockedId, MovementId, PackageId, PersonId, ShelfLifeId, ShortfallId, UnknownScanId, newId } from "@gramstock/shared/ids";
 import type {
   FoodShelfLifeRecord,
   HouseholdSettingsRecord,
+  KeepStockedRecord,
   MovementRecord,
   PackageRecord,
   ShelfLifeRecord,
@@ -275,6 +276,24 @@ export function storageTests(create: () => StockStorage): StorageTest[] {
     check(await storage.transaction((tx) => tx.deleteUntrackedFood(row.food_id)), "delete of an existing row");
     check(!(await storage.transaction((tx) => tx.deleteUntrackedFood(row.food_id))), "delete of a missing row");
     check((await storage.transaction((tx) => tx.getUntrackedFood(row.food_id))) === null, "row after delete");
+  });
+
+  add("a minimum is one to a food, read, replaced, listed by ID and deleted", async (storage) => {
+    const minimum = (): KeepStockedRecord => ({ id: newId(KeepStockedId), food_id: newId(FoodId), min_amount: gram.of(200), created_at: T1, updated_at: T1 });
+    const [first, second] = [minimum(), minimum()];
+    await storage.transaction(async (tx) => {
+      await tx.insertKeepStocked(second);
+      await tx.insertKeepStocked(first);
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.insertKeepStocked({ ...minimum(), food_id: first.food_id })), StorageConflict, "a second for a food");
+    const changed = { ...first, min_amount: gram.of(0.001), updated_at: T2 };
+    await storage.transaction((tx) => tx.updateKeepStocked(changed));
+    await expectThrows(() => storage.transaction((tx) => tx.updateKeepStocked(minimum())), StorageNotFound, "missing");
+    expectData(await storage.transaction((tx) => tx.getKeepStocked(first.food_id)), changed, "getKeepStocked");
+    expectData(await storage.transaction((tx) => tx.listKeepStocked()), [changed, second], "listKeepStocked");
+    check(await storage.transaction((tx) => tx.deleteKeepStocked(first.food_id)), "delete of an existing row");
+    check(!(await storage.transaction((tx) => tx.deleteKeepStocked(first.food_id))), "delete of a missing row");
+    check((await storage.transaction((tx) => tx.getKeepStocked(first.food_id))) === null, "row after delete");
   });
 
   add("a transaction that throws keeps nothing it wrote", async (storage) => {

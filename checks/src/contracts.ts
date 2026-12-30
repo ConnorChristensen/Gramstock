@@ -32,7 +32,7 @@ import { EntryWire } from "@gramstock/shopping-contract/wire";
 import { StockError } from "@gramstock/stock-contract/errors";
 import { StockEvent } from "@gramstock/stock-contract/events";
 import { STOCK_CONTRACT_VERSION, stockContract } from "@gramstock/stock-contract/routes";
-import { AvailableWire, ExpiryListWire, MovementWire, PackageWire } from "@gramstock/stock-contract/wire";
+import { AvailableWire, ExpiryListWire, KeepStockedWire, MovementWire, PackageWire } from "@gramstock/stock-contract/wire";
 
 /** One generated file: its path relative to the repository root, and what it should hold. */
 export interface GeneratedFile {
@@ -75,6 +75,7 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
       Movement: { schema: MovementWire, strategy: "output" },
       Available: { schema: AvailableWire, strategy: "output" },
       ExpiryList: { schema: ExpiryListWire, strategy: "output" },
+      KeepStocked: { schema: KeepStockedWire, strategy: "output" },
     },
   });
   const recipes = await generator.generate(recipesContract, {

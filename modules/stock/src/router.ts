@@ -8,7 +8,7 @@ import type { Stock } from "@gramstock/stock-contract/api";
 import { StockFailure } from "@gramstock/stock-contract/errors";
 import type { StockError } from "@gramstock/stock-contract/errors";
 import { refusalNameOf, stockContract, stockRefusals } from "@gramstock/stock-contract/routes";
-import { availableToWire, deductionPlanToWire, expiryListToWire, movementToWire, packageToWire, recentScansToWire, shortfallToWire, stockOnToWire } from "@gramstock/stock-contract/wire";
+import { availableToWire, deductionPlanToWire, expiryListToWire, movementToWire, packageToWire, recentScansToWire, shortfallToWire, stockOnToWire, belowMinimumToWire, keepStockedToWire } from "@gramstock/stock-contract/wire";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import type { RequestContext } from "@gramstock/shared/request-context";
 
@@ -74,6 +74,10 @@ export function createStockRouter(stock: Stock) {
       await stock.setNotStocked(context.request, input);
       return null;
     }),
+
+    keepStocked: os.keepStocked.handler(async ({ input, context }) => keepStockedToWire(await stock.keepStocked(context.request, input))),
+    setKeepStocked: os.setKeepStocked.handler(async ({ input, context }) => keepStockedToWire(await stock.setKeepStocked(context.request, input))),
+    belowMinimum: os.belowMinimum.handler(async ({ context }) => (await stock.belowMinimum(context.request)).map(belowMinimumToWire)),
 
     addPackages: os.addPackages.handler(async ({ input, context }) => (await stock.addPackages(context.request, input)).map(packageToWire)),
     scanIn: os.scanIn.handler(async ({ input, context }) => packageToWire(await stock.scanIn(context.request, input))),

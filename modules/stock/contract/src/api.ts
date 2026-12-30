@@ -41,8 +41,7 @@ import type {
   ShelfLifeView,
   StockOn,
   UndoAddInput,
-  UpdateHouseholdSettingsInput,
-} from "./inputs.ts";
+  UpdateHouseholdSettingsInput, BelowMinimum, KeepStockedInput, KeepStockedView, SetKeepStockedInput } from "./inputs.ts";
 import type { StockError } from "./errors.ts";
 import type { MovementRecord, PackageRecord, ShelfLifeRecord, ShortfallRecord } from "./records.ts";
 
@@ -100,6 +99,13 @@ export interface Stock {
   recordUnknownScan(context: RequestContext, input: RecordUnknownScanInput): Promise<void>;
   /** D16: what was scanned in during the last hour, newest first. */
   recentScans(context: RequestContext): Promise<RecentScans>;
+
+  /** B9: a category's minimum in stock; both fields null if it has none. */
+  keepStocked(context: RequestContext, input: KeepStockedInput): Promise<KeepStockedView>;
+  /** B9: sets or takes away a minimum. Refused for a product, and for a food that is never stocked (B9a). */
+  setKeepStocked(context: RequestContext, input: SetKeepStockedInput): Promise<KeepStockedView>;
+  /** Interface `below_minimum` of the D ERD: the categories with less than their minimum (G3). */
+  belowMinimum(context: RequestContext): Promise<BelowMinimum[]>;
 
   /** D13: packages in the order deductions draw from them (probably empty first, then opened, then soonest date, frozen last). */
   listPackages(context: RequestContext, input: ListPackagesInput): Promise<PackageRecord[]>;

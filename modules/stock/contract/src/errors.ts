@@ -41,10 +41,16 @@ export const StockError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("package_changed_since_added"), package_id: PackageId }),
   /** The ID is already used by the scan of another barcode. */
   z.object({ code: z.literal("unknown_scan_id_in_use"), id: UnknownScanId }),
-  /** B9a: the food is never kept in stock, so it can't be scanned in or given packages. */
+  /** B9a: the food is never kept in stock, so it can't be scanned in, given packages or kept stocked. */
   z.object({ code: z.literal("food_not_stocked"), food_id: FoodId }),
   /** B9a: the food has packages, so it can't be marked "not stocked" until they are gone. */
   z.object({ code: z.literal("food_has_packages"), food_id: FoodId }),
+  /** B9: only a category has a minimum in stock. */
+  z.object({ code: z.literal("not_a_category"), food_id: FoodId }),
+  /** B9a: the category has a minimum, so it can't be marked "not stocked" until that is gone. */
+  z.object({ code: z.literal("food_kept_stocked"), food_id: FoodId }),
+  /** Rule 6.12: the minimum changed after the caller read it; `current_updated_at` is null if there is none. */
+  z.object({ code: z.literal("keep_stocked_changed_since_read"), food_id: FoodId, current_updated_at: Timestamp.nullable() }),
   /** C6: no date was typed and what the product picked has no length for the package's state, so one must be typed. */
   z.object({ code: z.literal("date_required"), product_id: FoodId }),
   /** C1: the product doesn't expire (date type `none`), so a typed date is refused. */

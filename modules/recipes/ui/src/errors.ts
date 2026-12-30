@@ -53,6 +53,9 @@ export function stockRefusalMessage(t: RecipesMessages, refusal: StockError, nam
     case "cook_applied_differently":
     case "food_archived":
     case "food_has_packages":
+    case "food_kept_stocked":
+    case "keep_stocked_changed_since_read":
+    case "not_a_category":
     case "food_not_found":
     case "food_not_stocked":
     case "invalid_amount":

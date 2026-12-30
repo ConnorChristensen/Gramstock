@@ -128,6 +128,25 @@ export type UpdateHouseholdSettingsInput = z.input<typeof UpdateHouseholdSetting
 export const SetNotStockedInput = z.object({ food_id: FoodId, not_stocked: z.boolean() });
 export type SetNotStockedInput = z.input<typeof SetNotStockedInput>;
 
+export const KeepStockedInput = z.object({ food_id: FoodId });
+export type KeepStockedInput = z.input<typeof KeepStockedInput>;
+
+/** B9: a category's minimum in its measure; null takes it away. `expected_updated_at` is the one `keepStocked` gave. */
+export const SetKeepStockedInput = z.object({
+  food_id: FoodId,
+  min_amount: z.number().nullable(),
+  expected_updated_at: Timestamp.nullable(),
+});
+export type SetKeepStockedInput = z.input<typeof SetKeepStockedInput>;
+
+/** Both null for a category without a minimum. */
+export const KeepStockedView = z.object({ food_id: FoodId, min_amount: PackageAmount.nullable(), updated_at: Timestamp.nullable() });
+export type KeepStockedView = z.infer<typeof KeepStockedView>;
+
+/** G3: a category that has less than its minimum. */
+export const BelowMinimum = z.object({ food_id: FoodId, measure: Measure, min_amount: PackageAmount, amount: PackageAmount });
+export type BelowMinimum = z.infer<typeof BelowMinimum>;
+
 /** The most packages one call adds. */
 export const MAX_PACKAGES_PER_CALL = 100;
 

@@ -139,6 +139,19 @@ export const stockHouseholdSettings = sqliteTable(
   (table) => [check("stock_household_settings_one_row", sql`${table.id} = 1`)],
 );
 
+/** B9: a category's minimum, in thousandths of its measure. */
+export const stockKeepStocked = sqliteTable(
+  "stock_keep_stocked",
+  {
+    id: text("id").primaryKey(),
+    food_id: text("food_id").notNull(),
+    min_amount: integer("min_amount", { mode: "number" }).notNull(),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [uniqueIndex("stock_keep_stocked_by_food").on(table.food_id)],
+);
+
 export const stockUntrackedFood = sqliteTable(
   "stock_untracked_food",
   {
