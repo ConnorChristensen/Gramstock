@@ -54,8 +54,8 @@ erDiagram
 | finished_weight_g | decimal, null | E2; null = estimated from ingredients |
 | finished_weight_set_at | timestamp, null | |
 | original_ingredients, original_steps | text, null | E9a: the pasted text, never changed |
-| original_url | text, null | K7: the link given to AI, never changed. *Not built* |
 | original_text | text, null | K7: the text given to AI, never changed. The two above are the paste screen's boxes |
+| original_url | text, null | K7: the link given to AI, never changed. A recipe imported with AI has this or `original_text` |
 | unverified | bool | K7: AI converted it and nobody has finished the Convert page (E9c). False by default, and never true together with `unconverted`. Such a recipe is planned, checked against stock and calculated as any other |
 | unconverted | bool | E9a: true while any ingredient of a pasted recipe lacks a food or an amount; such a recipe can't be cooked |
 | from_template_id | id → recipes_template, null | set on the recipe made for one meal from a template (F14); such a recipe isn't listed among the recipes |

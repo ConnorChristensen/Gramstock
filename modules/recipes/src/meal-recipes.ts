@@ -105,7 +105,7 @@ export function createMealRecipes(options: MealRecipesOptions): Pick<Recipes, "c
       const stamp = now();
       await makeMealRecipe(context, options, {
         // What went in is what it weighs, until the cook says otherwise, as without cooking (E3).
-        recipe: { id: input.recipe_id, output_food_id: input.output_food_id, from_template_id: template_id, of_meal: template_id === null, name: input.name, type: null, no_cooking: true, finished_weight_g: null, finished_weight_set_at: null, original_ingredients: null, original_steps: null, unconverted: false, original_text: null, unverified: false, archived_at: null, created_at: stamp, updated_at: stamp },
+        recipe: { id: input.recipe_id, output_food_id: input.output_food_id, from_template_id: template_id, of_meal: template_id === null, name: input.name, type: null, no_cooking: true, finished_weight_g: null, finished_weight_set_at: null, original_ingredients: null, original_steps: null, unconverted: false, original_text: null, original_url: null, unverified: false, archived_at: null, created_at: stamp, updated_at: stamp },
         dish_name: dishNameOf(input.name, input.date, context.locale),
         steps: [{ id: step_id, text: StepText.parse(new Intl.ListFormat(context.locale, { type: "unit" }).format(names).slice(0, 4000)) }],
         ingredients: input.ingredients.map((line) => ({ ...line, id: newId(RecipeIngredientId), step_id, optional: false, note: null })),

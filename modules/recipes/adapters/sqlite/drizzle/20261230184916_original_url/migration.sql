@@ -1,0 +1,1 @@
+ALTER TABLE `recipes_recipe` ADD `original_url` text;

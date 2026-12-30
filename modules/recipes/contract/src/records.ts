@@ -63,6 +63,8 @@ export const RecipeRecord = z.object({
   unconverted: z.boolean(),
   /** K7: the text AI was given, never changed. Null for a recipe not imported with AI. */
   original_text: z.string().nullable(),
+  /** K7: the link AI was given, never changed. Null for a recipe not imported from one. */
+  original_url: z.string().nullable(),
   /** K7: AI converted it and nobody has checked its measurements (E9c). Never true together with `unconverted`. */
   unverified: z.boolean(),
   /** Set when deleted (ERD rule 6.3): the recipe stays readable but leaves the list. */

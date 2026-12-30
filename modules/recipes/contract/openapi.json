@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.31.0"
+    "version": "0.32.0"
   },
   "servers": [
     {
@@ -1569,6 +1569,16 @@
                   }
                 ]
               },
+              "original_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "unverified": {
                 "type": "boolean"
               },
@@ -1606,6 +1616,7 @@
               "original_steps",
               "unconverted",
               "original_text",
+              "original_url",
               "unverified",
               "archived_at",
               "created_at",
@@ -2126,16 +2137,34 @@
                   "ai_import": {
                     "anyOf": [
                       {
-                        "type": "object",
-                        "properties": {
-                          "text": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 100000
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100000
+                              }
+                            },
+                            "required": [
+                              "text"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": "string",
+                                "maxLength": 2000
+                              }
+                            },
+                            "required": [
+                              "url"
+                            ],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": [
-                          "text"
                         ]
                       },
                       {
@@ -2606,6 +2635,16 @@
                               }
                             ]
                           },
+                          "original_url": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "unverified": {
                             "type": "boolean"
                           },
@@ -2643,6 +2682,7 @@
                           "original_steps",
                           "unconverted",
                           "original_text",
+                          "original_url",
                           "unverified",
                           "archived_at",
                           "created_at",
@@ -7136,6 +7176,16 @@
                             }
                           ]
                         },
+                        "original_url": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "unverified": {
                           "type": "boolean"
                         },
@@ -7173,6 +7223,7 @@
                         "original_steps",
                         "unconverted",
                         "original_text",
+                        "original_url",
                         "unverified",
                         "archived_at",
                         "created_at",

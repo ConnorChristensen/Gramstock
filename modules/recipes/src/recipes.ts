@@ -107,6 +107,7 @@ function typed(contents: Contents): string {
     recipe.no_cooking,
     recipe.finished_weight_g,
     recipe.original_text,
+    recipe.original_url,
     steps.map((step) => [step.id, step.text, step.original_text]),
     ingredients.map((row) => [row.id, row.step_id, row.food_id, row.amount, row.optional, row.note, row.original_text, row.original_amount, row.original_unit]),
   ]);
@@ -457,7 +458,8 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           original_ingredients: null,
           original_steps: null,
           unconverted: false,
-          original_text: input.ai_import?.text ?? null,
+          original_text: input.ai_import !== null && "text" in input.ai_import ? input.ai_import.text : null,
+          original_url: input.ai_import !== null && "url" in input.ai_import ? input.ai_import.url : null,
           unverified: input.ai_import !== null,
           archived_at: null,
           created_at: stamp,

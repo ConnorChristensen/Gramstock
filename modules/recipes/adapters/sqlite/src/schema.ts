@@ -22,6 +22,7 @@ export const recipesRecipe = sqliteTable(
     original_steps: text("original_steps"),
     unconverted: integer("unconverted", { mode: "boolean" }).notNull().default(false),
     original_text: text("original_text"),
+    original_url: text("original_url"),
     unverified: integer("unverified", { mode: "boolean" }).notNull().default(false),
     archived_at: text("archived_at"),
     created_at: text("created_at").notNull(),

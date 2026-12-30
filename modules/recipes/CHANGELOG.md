@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.32.0: `ai_import` is the `text` or the `url` AI was given; a link is kept in `original_url` (K7). A new column, with a migration.
 - Screens: “New recipe” opens a choice of how to start, so the list has no “Import recipe” button; the editor opens filled in with what AI read; a recipe AI converted is marked not verified on the list and its page (K7).
 - Contract version 0.31.0: a recipe AI converted is saved with `ai_import` on `createRecipe`: the text is kept (`original_text`), its steps and lines take their originals, and it is `unverified` (K7). Lines have `original_amount` and `original_unit`. New columns, with a migration.
 - Contract version 0.30.0: `getCook`, `GET /recipes/cooks/{cook_id}`.

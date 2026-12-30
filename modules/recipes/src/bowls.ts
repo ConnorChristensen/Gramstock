@@ -308,6 +308,7 @@ function recordOf(bowl: { recipe_id: RecipeId; output_food_id: FoodId; template_
     original_steps: null,
     unconverted: false,
     original_text: null,
+    original_url: null,
     unverified: false,
     archived_at: null,
     created_at: stamp,

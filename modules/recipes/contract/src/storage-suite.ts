@@ -68,6 +68,7 @@ function recipe(name: string): RecipeRecord {
     original_steps: null,
     unconverted: false,
     original_text: null,
+    original_url: null,
     unverified: false,
     archived_at: null,
     created_at: T1,

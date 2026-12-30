@@ -58,6 +58,20 @@ export type CreateStepInput = z.input<typeof CreateStepInput>;
 export const CreateIngredientInput = IngredientInput.extend({ original_text: original, original_amount: z.number().positive().nullable().default(null), original_unit: OriginalUnit.nullable().default(null) });
 export type CreateIngredientInput = z.input<typeof CreateIngredientInput>;
 
+/** K7: the longest a link to a recipe may be. The provider opens none over 250, and says so itself. */
+export const MAX_LINK = 2000;
+
+/** K7: a link to a web page, as typed, without the space around it. */
+export const RecipeLink = z
+  .string()
+  .trim()
+  .max(MAX_LINK)
+  .pipe(z.url({ protocol: /^https?$/u, hostname: z.regexes.domain }));
+
+/** K7: what AI was given to read a recipe from. */
+export const AiSource = z.union([z.strictObject({ text: z.string().min(1).max(MAX_PASTE) }), z.strictObject({ url: RecipeLink })]);
+export type AiSource = z.input<typeof AiSource>;
+
 /** E1. The caller chooses every ID, so sending the same request twice changes nothing (ERD rule 6.8). */
 export const CreateRecipeInput = z.object({
   id: RecipeId,
@@ -66,8 +80,8 @@ export const CreateRecipeInput = z.object({
   ...contents,
   steps: z.array(CreateStepInput).max(200),
   ingredients: z.array(CreateIngredientInput).max(500),
-  /** K7: set when AI filled the form in, with the text it was given. The recipe is then saved as not verified. Without it, no step or line has an original. */
-  ai_import: z.object({ text: z.string().min(1).max(MAX_PASTE) }).nullable().default(null),
+  /** K7: set when AI filled the form in, with the text or link it was given. The recipe is then saved as not verified. Without it, no step or line has an original. */
+  ai_import: AiSource.nullable().default(null),
 });
 export type CreateRecipeInput = z.input<typeof CreateRecipeInput>;
 export type CreateRecipeCommand = z.output<typeof CreateRecipeInput>;

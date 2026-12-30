@@ -192,6 +192,7 @@ export function createImports(options: ImportOptions): Pick<Recipes, "readPasted
           original_steps: input.steps,
           unconverted,
           original_text: null,
+          original_url: null,
           unverified: false,
           archived_at: null,
           ...times,

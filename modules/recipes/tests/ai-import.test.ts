@@ -39,3 +39,19 @@ test("a recipe typed in has no originals", async () => {
   const view = await refusal(() => fixture.recipes.createRecipe(fixture.home, { ...input, ai_import: null }));
   expect(view).toEqual({ code: "invalid_input", field: "steps.0.original_text", reason: "not_imported" });
 });
+
+test("a recipe from a link keeps the link and no text", async () => {
+  const fixture = newFixture();
+  const input = imported(fixture);
+  const url = "https://www.example.com/recipes/test-bread";
+  const view = await fixture.recipes.createRecipe(fixture.home, { ...input, ai_import: { url } });
+  expect(view.recipe).toMatchObject({ unverified: true, original_url: url, original_text: null });
+  expect(await refusal(() => fixture.recipes.createRecipe(fixture.home, { ...input, ai_import: { url: `${url}-2` } }))).toMatchObject({ code: "id_in_use" });
+  const saved = await fixture.recipes.updateRecipe(fixture.home, { ...inputOf(view), name: "Test Loaf" });
+  expect(saved.recipe.original_url).toBe(url);
+});
+
+test.each(["not a link", "ftp://www.example.com/recipe", "https://localhost/recipe"])("%s is no link to a recipe", async (url) => {
+  const fixture = newFixture();
+  expect(await refusal(() => fixture.recipes.createRecipe(fixture.home, { ...imported(fixture), ai_import: { url } }))).toMatchObject({ code: "invalid_input" });
+});
