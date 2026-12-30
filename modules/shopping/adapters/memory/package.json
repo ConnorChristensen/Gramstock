@@ -1,0 +1,14 @@
+{
+  "name": "@gramstock/shopping-memory",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@gramstock/shared": "workspace:*",
+    "@gramstock/shopping-contract": "workspace:*"
+  }
+}

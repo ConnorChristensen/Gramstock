@@ -11,6 +11,7 @@
     "@gramstock/planner-contract": "workspace:*",
     "@gramstock/recipes-contract": "workspace:*",
     "@gramstock/shared": "workspace:*",
+    "@gramstock/shopping-contract": "workspace:*",
     "@gramstock/stock-contract": "workspace:*",
     "@orpc/contract": "1.17.4",
     "@orpc/openapi": "1.17.4",

@@ -25,6 +25,10 @@ import { RecipesError } from "@gramstock/recipes-contract/errors";
 import { RecipesEvent } from "@gramstock/recipes-contract/events";
 import { RECIPES_CONTRACT_VERSION, recipesContract } from "@gramstock/recipes-contract/routes";
 import { RecipeViewWire } from "@gramstock/recipes-contract/wire";
+import { ShoppingError } from "@gramstock/shopping-contract/errors";
+import { ShoppingEvent } from "@gramstock/shopping-contract/events";
+import { SHOPPING_CONTRACT_VERSION, shoppingContract } from "@gramstock/shopping-contract/routes";
+import { EntryWire } from "@gramstock/shopping-contract/wire";
 import { StockError } from "@gramstock/stock-contract/errors";
 import { StockEvent } from "@gramstock/stock-contract/events";
 import { STOCK_CONTRACT_VERSION, stockContract } from "@gramstock/stock-contract/routes";
@@ -98,6 +102,14 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
       Week: { schema: WeekViewWire, strategy: "output" },
     },
   });
+  const shopping = await generator.generate(shoppingContract, {
+    info: { title: "Gramstock shopping", version: SHOPPING_CONTRACT_VERSION },
+    servers: [{ url: "/shopping" }],
+    commonSchemas: {
+      ShoppingError: { schema: ShoppingError, strategy: "output" },
+      Entry: { schema: EntryWire, strategy: "output" },
+    },
+  });
   return [
     { path: "modules/identity/contract/openapi.json", content: json(identity) },
     { path: "modules/identity/contract/events.schema.json", content: json(z.toJSONSchema(IdentityEvent, { io: "output" })) },
@@ -111,6 +123,8 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
     { path: "modules/nutrition/contract/events.schema.json", content: json(z.toJSONSchema(NutritionEvent, { io: "output" })) },
     { path: "modules/planner/contract/openapi.json", content: json(planner) },
     { path: "modules/planner/contract/events.schema.json", content: json(z.toJSONSchema(PlannerEvent, { io: "output" })) },
+    { path: "modules/shopping/contract/openapi.json", content: json(shopping) },
+    { path: "modules/shopping/contract/events.schema.json", content: json(z.toJSONSchema(ShoppingEvent, { io: "output" })) },
   ];
 }
 

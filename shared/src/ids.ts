@@ -66,6 +66,8 @@ export type PlanDishId = z.infer<typeof PlanDishId>;
 
 export const ShortfallId = z.uuidv7().brand<"ShortfallId">();
 export type ShortfallId = z.infer<typeof ShortfallId>;
+export const ShoppingEntryId = z.uuidv7().brand<"ShoppingEntryId">();
+export type ShoppingEntryId = z.infer<typeof ShoppingEntryId>;
 
 export const EventId = z.uuidv7().brand<"EventId">();
 export type EventId = z.infer<typeof EventId>;

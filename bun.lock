@@ -23,6 +23,7 @@
         "@gramstock/planner-contract": "workspace:*",
         "@gramstock/recipes-contract": "workspace:*",
         "@gramstock/shared": "workspace:*",
+        "@gramstock/shopping-contract": "workspace:*",
         "@gramstock/stock-contract": "workspace:*",
         "@orpc/contract": "1.17.4",
         "@orpc/openapi": "1.17.4",
@@ -493,6 +494,55 @@
         "react": "19.3.1",
       },
     },
+    "modules/shopping": {
+      "name": "@gramstock/shopping",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@gramstock/shopping-contract": "workspace:*",
+        "@gramstock/stock-contract": "workspace:*",
+        "@orpc/server": "1.17.4",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@gramstock/shopping-memory": "workspace:*",
+        "@gramstock/shopping-sqlite": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+      },
+    },
+    "modules/shopping/adapters/memory": {
+      "name": "@gramstock/shopping-memory",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/shared": "workspace:*",
+        "@gramstock/shopping-contract": "workspace:*",
+      },
+    },
+    "modules/shopping/adapters/sqlite": {
+      "name": "@gramstock/shopping-sqlite",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/shared": "workspace:*",
+        "@gramstock/shopping-contract": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "drizzle-kit": "1.0.0-rc.6",
+      },
+    },
+    "modules/shopping/contract": {
+      "name": "@gramstock/shopping-contract",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@gramstock/stock-contract": "workspace:*",
+        "@orpc/contract": "1.17.4",
+        "zod": "4.6.7",
+      },
+    },
     "modules/stock": {
       "name": "@gramstock/stock",
       "version": "0.0.0",
@@ -829,6 +879,14 @@
     "@gramstock/recipes-ui": ["@gramstock/recipes-ui@workspace:modules/recipes/ui"],
 
     "@gramstock/shared": ["@gramstock/shared@workspace:shared"],
+
+    "@gramstock/shopping": ["@gramstock/shopping@workspace:modules/shopping"],
+
+    "@gramstock/shopping-contract": ["@gramstock/shopping-contract@workspace:modules/shopping/contract"],
+
+    "@gramstock/shopping-memory": ["@gramstock/shopping-memory@workspace:modules/shopping/adapters/memory"],
+
+    "@gramstock/shopping-sqlite": ["@gramstock/shopping-sqlite@workspace:modules/shopping/adapters/sqlite"],
 
     "@gramstock/stock": ["@gramstock/stock@workspace:modules/stock"],
 
