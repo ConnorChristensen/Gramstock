@@ -8,6 +8,7 @@ The household's one shopping list ([G](../../docs/features/g-shopping/prd.md)). 
 | `contract/` | `@gramstock/shopping-contract`: records, inputs, refusal codes, events, HTTP routes, the ports and the storage test suite |
 | `adapters/memory/` | `@gramstock/shopping-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/shopping-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
+| `ui/` | `@gramstock/shopping-ui`: the screen, at `/shopping` ([ui/README.md](ui/README.md)) |
 | `tests/` | the module's tests |
 
 ## What it does so far

@@ -6,6 +6,7 @@ import { IdentityApiProvider } from "@gramstock/identity-ui/api";
 import { NutritionApiProvider } from "@gramstock/nutrition-ui/api";
 import { PlannerApiProvider } from "@gramstock/planner-ui/api";
 import { RecipesApiProvider } from "@gramstock/recipes-ui/api";
+import { ShoppingApiProvider } from "@gramstock/shopping-ui/api";
 import { StockApiProvider } from "@gramstock/stock-ui/api";
 import { TodayApiProvider } from "@gramstock/today-ui/api";
 import { createApi } from "../api/clients.ts";
@@ -23,7 +24,9 @@ export function Providers(props: { children: ReactNode }) {
               <PlannerApiProvider api={api}>
                 <NutritionApiProvider api={api}>
                   <TodayApiProvider api={api}>
-                    <LiveUpdates address="/api">{props.children}</LiveUpdates>
+                    <ShoppingApiProvider api={api}>
+                      <LiveUpdates address="/api">{props.children}</LiveUpdates>
+                    </ShoppingApiProvider>
                   </TodayApiProvider>
                 </NutritionApiProvider>
               </PlannerApiProvider>

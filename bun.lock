@@ -546,6 +546,35 @@
         "zod": "4.6.7",
       },
     },
+    "modules/shopping/ui": {
+      "name": "@gramstock/shopping-ui",
+      "version": "0.0.0",
+      "dependencies": {
+        "@gramstock/catalog-contract": "workspace:*",
+        "@gramstock/shared": "workspace:*",
+        "@gramstock/shopping-contract": "workspace:*",
+        "@gramstock/ui": "workspace:*",
+        "@orpc/client": "1.17.4",
+        "@orpc/contract": "1.17.4",
+        "@orpc/tanstack-query": "1.17.4",
+        "@tanstack/react-query": "5.108.9",
+        "i18next": "27.2.16",
+        "i18next-icu": "2.7.1",
+        "lucide-react": "1.94.0",
+      },
+      "devDependencies": {
+        "@opentelemetry/api": "1.10.0",
+        "@testing-library/dom": "10.4.2",
+        "@testing-library/react": "16.3.3",
+        "@testing-library/user-event": "14.6.15",
+        "@types/react": "19.3.4",
+        "react-dom": "19.3.1",
+        "vitest": "5.1.2",
+      },
+      "peerDependencies": {
+        "react": "19.3.1",
+      },
+    },
     "modules/stock": {
       "name": "@gramstock/stock",
       "version": "0.0.0",
@@ -709,6 +738,8 @@
         "@gramstock/recipes-contract": "workspace:*",
         "@gramstock/recipes-ui": "workspace:*",
         "@gramstock/shared": "workspace:*",
+        "@gramstock/shopping-contract": "workspace:*",
+        "@gramstock/shopping-ui": "workspace:*",
         "@gramstock/stock-contract": "workspace:*",
         "@gramstock/stock-ui": "workspace:*",
         "@gramstock/today-ui": "workspace:*",
@@ -890,6 +921,8 @@
     "@gramstock/shopping-memory": ["@gramstock/shopping-memory@workspace:modules/shopping/adapters/memory"],
 
     "@gramstock/shopping-sqlite": ["@gramstock/shopping-sqlite@workspace:modules/shopping/adapters/sqlite"],
+
+    "@gramstock/shopping-ui": ["@gramstock/shopping-ui@workspace:modules/shopping/ui"],
 
     "@gramstock/stock": ["@gramstock/stock@workspace:modules/stock"],
 
