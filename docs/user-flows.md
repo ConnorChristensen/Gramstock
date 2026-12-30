@@ -155,7 +155,7 @@ flowchart TD
 A shelf life can also be made in the food form ("Save as a shelf life"), and a category in the recipe editor's food box.
 
 ## 5. Recipes and templates
-[E](features/e-recipes-and-nutrition/prd.md): E1, E7, E8, E9a, E12, and [K6](features/k-ai-helpers/prd.md).
+[E](features/e-recipes-and-nutrition/prd.md): E1, E7, E8, E9a, E12.
 
 ```mermaid
 flowchart TD
@@ -166,8 +166,6 @@ flowchart TD
   paste --> imported[("Recipe saved, not converted")]
   imported --> recipe(["Recipe"])
   recipe -->|"Edit or Convert"| editor
-  editor -.->|"pasted lines without a food"| suggest["Suggest foods: by name, then AI if it is on"]
-  suggest -.->|"check them"| editor
   editor --> saved[("Recipe saved")]
   saved --> complete{"Every line has a food and an amount?"}
   complete -->|"no: can be planned, not cooked"| recipe

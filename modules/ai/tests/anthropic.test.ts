@@ -1,29 +1,29 @@
 // The Anthropic adapter against a stand-in for the API: what it sends, and what each answer becomes. No real call.
 import { expect, test } from "bun:test";
-import { createAnthropicProvider, INSTRUCTIONS } from "@gramstock/ai-anthropic/anthropic-provider";
+import { z } from "zod";
+import { askAnthropic, createAnthropicProvider } from "@gramstock/ai-anthropic/anthropic-provider";
 import { ProviderFailure } from "@gramstock/ai-contract/provider";
 
-const REQUEST = { lines: ["1 test mystery"], categories: ["Test Herbs", "Test Spices"] };
-const MATCHES = [{ line: 1, name: "test mystery", category: 2 }];
+const Answer = z.object({ colour: z.string() });
 
 function standIn(status: number, body: unknown) {
   const sent: { url: string; body: unknown }[] = [];
-  const provider = createAnthropicProvider({
+  const options = {
     apiKey: "test-key-not-real",
-    fetch: async (url, init) => {
+    fetch: async (url: string | URL | Request, init?: RequestInit) => {
       const request = url instanceof Request ? new Request(url, init) : new Request(String(url), init);
       sent.push({ url: request.url, body: await request.json() });
       return Response.json(body, { status, headers: { "retry-after-ms": "1" } });
     },
-  });
-  return { provider, sent };
+  };
+  return { ask: () => askAnthropic(options, { instructions: "Name the colour.", text: "test sky", answer: Answer }), sent };
 }
 
 const message = (stop_reason: string, text: string) => ({ id: "msg_test", type: "message", role: "assistant", model: "claude-sonnet-5-6", content: [{ type: "text", text }], stop_reason, stop_sequence: null, usage: { input_tokens: 12, output_tokens: 7 } });
 
 async function failure(status: number, body: unknown): Promise<string> {
   try {
-    await standIn(status, body).provider.matchFoods(REQUEST);
+    await standIn(status, body).ask();
   } catch (error) {
     if (error instanceof ProviderFailure) {
       return error.code;
@@ -33,23 +33,28 @@ async function failure(status: number, body: unknown): Promise<string> {
   return "answered";
 }
 
-test("it sends the instructions, the numbered names and lines, and nothing about them in the schema", async () => {
-  const { provider, sent } = standIn(200, message("end_turn", JSON.stringify({ matches: MATCHES })));
-  expect(await provider.matchFoods(REQUEST)).toEqual({ matches: MATCHES, usage: { input_tokens: 12, output_tokens: 7 } });
+test("the settings can name the model, and there is a default", () => {
+  expect(createAnthropicProvider({ apiKey: "test-key-not-real" })).toEqual({ name: "Anthropic", model: "claude-sonnet-5-6" });
+  expect(createAnthropicProvider({ apiKey: "test-key-not-real", model: "test-model" }).model).toBe("test-model");
+});
+
+test("it sends the instructions and the text, and nothing of the text in the schema", async () => {
+  const { ask, sent } = standIn(200, message("end_turn", '{"colour":"blue"}'));
+  expect(await ask()).toEqual({ answer: { colour: "blue" }, usage: { input_tokens: 12, output_tokens: 7 } });
   expect(sent).toHaveLength(1);
   expect(sent[0]?.url).toBe("https://api.anthropic.com/v1/messages");
   expect(sent[0]?.body).toMatchObject({
     model: "claude-sonnet-5-6",
-    system: INSTRUCTIONS,
-    messages: [{ role: "user", content: "<categories>\n1. Test Herbs\n2. Test Spices\n</categories>\n\n<lines>\n1. 1 test mystery\n</lines>" }],
+    system: "Name the colour.",
+    messages: [{ role: "user", content: "test sky" }],
     output_config: { effort: "low", format: { type: "json_schema" } },
   });
-  expect(JSON.stringify(sent[0]?.body).match(/Test Herbs|test mystery/gu)).toHaveLength(2);
+  expect(JSON.stringify(sent[0]?.body).match(/test sky/gu)).toHaveLength(1);
 });
 
 test("a refusal, a cut-off answer and one that isn't as asked are told apart", async () => {
   expect(await failure(200, message("refusal", ""))).toBe("declined");
-  expect(await failure(200, message("max_tokens", '{"matches":['))).toBe("answer_invalid");
+  expect(await failure(200, message("max_tokens", '{"colour":'))).toBe("answer_invalid");
   expect(await failure(200, message("end_turn", "not json"))).toBe("answer_invalid");
   expect(await failure(200, message("end_turn", "{}"))).toBe("answer_invalid");
 });

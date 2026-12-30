@@ -6,7 +6,6 @@
   "license": "MIT",
   "exports": {
     "./api": "./src/api.tsx",
-    "./food-suggester": "./src/food-suggester.tsx",
     "./settings-card": "./src/settings-card.tsx",
     "./messages": "./src/messages.ts"
   },

@@ -192,7 +192,3 @@ export const UpdatePersonSettingsInput = z.object({
   product_name_format: ProductNameFormat,
 });
 export type UpdatePersonSettingsInput = z.input<typeof UpdatePersonSettingsInput>;
-
-/** K6: a category with no other category inside it, by its name only. */
-export const LowestCategory = z.object({ id: FoodId, name: z.string() });
-export type LowestCategory = z.infer<typeof LowestCategory>;

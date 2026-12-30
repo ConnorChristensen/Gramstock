@@ -4,7 +4,7 @@
 // `bun run dev` runs it in development mode.
 import { createAi } from "@gramstock/ai/ai";
 import { createAnthropicProvider } from "@gramstock/ai-anthropic/anthropic-provider";
-import type { FoodMatchProvider } from "@gramstock/ai-contract/provider";
+import type { AiProvider } from "@gramstock/ai-contract/provider";
 import { createSqliteStorage as createAiStorage } from "@gramstock/ai-sqlite/sqlite-storage";
 import { createCatalog } from "@gramstock/catalog/catalog";
 import { createSqliteStorage as createCatalogStorage } from "@gramstock/catalog-sqlite/sqlite-storage";
@@ -54,7 +54,7 @@ export async function createHost(
   /** The time, in milliseconds. Tests move it. */
   now: () => number = Date.now,
   /** Who AI helpers ask (K). Null: none is set up, and everything else works the same. Tests pass a fake. */
-  provider: FoodMatchProvider | null = config.ai === null ? null : createAnthropicProvider(config.ai),
+  provider: AiProvider | null = config.ai === null ? null : createAnthropicProvider(config.ai),
 ) {
   const clock = () => timestampFromMillis(now());
   migrateAll(db);
@@ -84,10 +84,7 @@ export async function createHost(
   await nutrition.startSaving(await contextOf(), { today: localDateOf(clock(), (await contextOf()).time_zone) });
   const planner = createPlanner({ storage: createPlannerStorage(db, { serialize }), catalog, identity, recipes, nutrition, now: clock });
   const shopping = createShopping({ storage: createShoppingStorage(db, { serialize }), catalog, stock, now: clock });
-  // K: what is asked and answered is never logged, only how a call went.
-  const ai = createAi({ storage: createAiStorage(db, { serialize }), catalog, recipes, provider, now: clock, log: (call) => {
-    console.log(`ai: ${call.outcome} after ${String(call.milliseconds)} ms${call.usage === null ? "" : `, ${String(call.usage.input_tokens)} tokens in, ${String(call.usage.output_tokens)} out`}`);
-  } });
+  const ai = createAi({ storage: createAiStorage(db, { serialize }), provider, now: clock });
   // The plan starts with slots and a week that fit the household as it is now.
   const household = await identity.getHousehold(await contextOf());
   await planner.setUp({ locale: household.locale, country: household.country });

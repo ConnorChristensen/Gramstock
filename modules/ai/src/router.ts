@@ -47,8 +47,6 @@ export function createAiRouter(ai: Ai) {
   return os.router({
     getSettings: os.getSettings.handler(({ context }) => ai.getSettings(context.request)),
     updateSettings: os.updateSettings.handler(({ input, context }) => ai.updateSettings(context.request, input)),
-    previewSuggestions: os.previewSuggestions.handler(({ input, context }) => ai.previewSuggestions(context.request, input)),
-    suggestFoods: os.suggestFoods.handler(({ input, context }) => ai.suggestFoods(context.request, input)),
     listEvents: os.listEvents.handler(({ input, context }) => ai.listEvents(context.request, input)),
   });
 }

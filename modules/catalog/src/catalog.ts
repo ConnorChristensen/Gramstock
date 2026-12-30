@@ -575,19 +575,6 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       return storage.transaction(async (tx) => viewsOf(tx, await listedFoods(tx)));
     },
 
-    async listLowestCategories(context) {
-      requirePermission(context, "catalog:read");
-      return storage.transaction(async (tx) => {
-        const categories = (await tx.listFoods()).filter((food) => food.kind === "category" && food.archived_at === null);
-        const live = new Set(categories.map((food) => food.id));
-        const holding = new Set((await tx.listMemberships()).filter((edge) => live.has(edge.member_id)).map((edge) => edge.category_id));
-        return categories
-          .filter((food) => food.special === null && !holding.has(food.id))
-          .sort(byName)
-          .map((food) => ({ id: food.id, name: food.name }));
-      });
-    },
-
     async listMemberships(context) {
       requirePermission(context, "catalog:read");
       return storage.transaction(async (tx) => {

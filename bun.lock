@@ -111,8 +111,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@gramstock/ai-contract": "workspace:*",
-        "@gramstock/catalog-contract": "workspace:*",
-        "@gramstock/recipes-contract": "workspace:*",
         "@gramstock/shared": "workspace:*",
         "@orpc/server": "1.17.4",
         "zod": "4.6.7",
@@ -158,8 +156,6 @@
       "name": "@gramstock/ai-contract",
       "version": "0.0.0",
       "dependencies": {
-        "@gramstock/catalog-contract": "workspace:*",
-        "@gramstock/recipes-contract": "workspace:*",
         "@gramstock/shared": "workspace:*",
         "@orpc/contract": "1.17.4",
         "zod": "4.6.7",

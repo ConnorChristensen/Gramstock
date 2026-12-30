@@ -11,7 +11,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { LocalDate } from "@gramstock/shared/dates";
-import { FoodId, MealSlotId, PersonId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
+import { MealSlotId, PersonId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
 import { RecipesApiProvider, type RecipesApi } from "../src/api.tsx";
 import { LogMeal } from "../src/log-meal.tsx";
 import type { LogMealPlan, LogMealProps } from "../src/log-parts.tsx";
@@ -115,7 +115,7 @@ function oldPlan(without: unknown, optional: boolean) {
   };
 }
 
-function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; pasted?: boolean; twice?: boolean; waiting?: string[] } = {}) {
+function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; pasted?: boolean; twice?: boolean } = {}) {
   const calls: Call[] = [];
   const chili = {
     recipe: { ...recipe(CHILI, CHILI_DISH, "Test Chili"), from_template_id: options.ofMeal === true ? uuid(50) : null },
@@ -126,9 +126,6 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
     last_cook: null,
     stated: [],
   };
-  // E9a: pasted lines still waiting for their food.
-  const waiting = (options.waiting ?? []).map((text, index) => ({ ...line(60 + index, 20, index + 1, ONIONS, 1), food_id: null, amount: null, original_text: text }));
-  const shown = waiting.length === 0 ? chili : { ...chili, recipe: { ...chili.recipe, unconverted: true }, ingredients: [...chili.ingredients, ...waiting], stated: waiting.flatMap((row) => (/^200g /u.test(row.original_text) ? [{ ingredient_id: row.id, amount: 200, measure: "g" }] : [])) };
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
       const name = path.join(".");
@@ -145,10 +142,7 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
           return Promise.resolve(FOODS.filter((view) => ids.includes(view.food.id)));
         }
         case "getRecipe":
-          return Promise.resolve(structuredClone(options.open === "sauce" ? { ...chili, recipe: recipe(SAUCE, SAUCE_DISH, "Test Sauce"), steps: [], ingredients: [] } : shown));
-        // As the module would: a food whose name is in the line.
-        case "readPasted":
-          return Promise.resolve({ lines: String(body["ingredients"]).split("\n").map((text) => ({ text, food_id: /onions/u.test(text) ? ONIONS : null, amount: null, optional: false, note: null, step: 0 })), headings: [], steps: { texts: [], by: "lines" }, problems: [] });
+          return Promise.resolve(structuredClone(options.open === "sauce" ? { ...chili, recipe: recipe(SAUCE, SAUCE_DISH, "Test Sauce"), steps: [], ingredients: [] } : chili));
         case "listTemplates":
           return Promise.resolve(options.templates === true ? [{ template: { id: uuid(50), name: "Test Bowl", type: null, archived_at: null, created_at: VERSION, updated_at: VERSION }, parts: BOWL_PARTS, deleted_food_ids: [], moved_foods: [], last_cooked_at: options.cooked ?? null }] : []);
         case "getTemplate":
@@ -868,50 +862,4 @@ test("D7a: saying no shows what is then missing before cooking, and cooking anyw
   cleanup();
   show(host.api, logMeal());
   expect(await screen.findByRole("heading", { name: "Log a meal" })).toBeTruthy();
-});
-
-test("E9a: Suggest foods fills the boxes of the waiting lines, marks them, and can clear them", async () => {
-  const user = userEvent.setup();
-  const host = fakeHost({ waiting: ["200g test onions", "1 test mystery"] });
-  show(host.api, editor(CHILI));
-  await user.click(await screen.findByRole("button", { name: "Suggest foods" }));
-  expect(await screen.findByText("Suggested")).toBeTruthy();
-  expect(screen.getByText("1 food suggested. Check it before you save.")).toBeTruthy();
-  expect(screen.getByText("No suggestion. Choose the food yourself.")).toBeTruthy();
-  expect(host.calls.find((call) => call.path === "readPasted")?.input).toEqual({ ingredients: "200g test onions\n1 test mystery", steps: "" });
-  // The amount the line states is filled in with the food.
-  expect(screen.getAllByRole<HTMLInputElement>("textbox", { name: "Amount of Test Onions" }).map((box) => box.value)).toContain("200");
-  // Nothing is written until the person saves.
-  expect(host.writes()).toEqual([]);
-
-  await user.click(screen.getByRole("button", { name: "Clear suggestions" }));
-  expect(screen.queryByText("Suggested")).toBeNull();
-  expect(screen.queryByDisplayValue("200")).toBeTruthy();
-  expect(screen.getAllByText("Still needs a food and an amount.")).toHaveLength(2);
-});
-
-test("E9a: a recipe with no waiting line has no Suggest foods", async () => {
-  show(fakeHost().api, editor(CHILI));
-  expect(await screen.findByRole("button", { name: "Save" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Suggest foods" })).toBeNull();
-});
-
-test("K6: the lines the names don't settle go to the suggester, and nothing else does", async () => {
-  const user = userEvent.setup();
-  const asked: (readonly string[])[] = [];
-  const suggester = { on: true, explain: () => "", disclosure: (lines: readonly string[]) => <p>{`To send: ${String(lines.length)}`}</p>, suggest: (lines: readonly string[]) => { asked.push(lines); return Promise.resolve([FoodId.parse(BEANS)]); } };
-  show(fakeHost({ waiting: ["200g test onions", "1 test mystery"] }).api, <RecipeEditor locale="en" recipeId={CHILI} suggester={suggester} onSaved={() => {}} onDeleted={() => {}} />);
-  await user.click(await screen.findByRole("button", { name: "Suggest foods" }));
-  expect(await screen.findByText("2 foods suggested. Check them before you save.")).toBeTruthy();
-  expect(asked).toEqual([["1 test mystery"]]);
-});
-
-test("K6: when the suggester fails, what was found by name stays and the reason is said", async () => {
-  const user = userEvent.setup();
-  const suggester = { on: true, explain: () => "The test provider is away.", disclosure: () => null, suggest: () => Promise.reject(new Error("away")) };
-  show(fakeHost({ waiting: ["200g test onions", "1 test mystery"] }).api, <RecipeEditor locale="en" recipeId={CHILI} suggester={suggester} onSaved={() => {}} onDeleted={() => {}} />);
-  await user.click(await screen.findByRole("button", { name: "Suggest foods" }));
-  expect(await screen.findByText("The test provider is away.")).toBeTruthy();
-  expect(screen.getByText("Suggested")).toBeTruthy();
-  expect(screen.queryByText("No suggestion. Choose the food yourself.")).toBeNull();
 });

@@ -473,11 +473,4 @@ export default {
   weight_unconverted: "Kan pas als elk ingrediënt een product en een hoeveelheid heeft.",
   hide_originals: "Originele hoeveelheden verbergen",
   show_originals: "Originele hoeveelheden tonen",
-  suggest_foods: "Producten voorstellen",
-  suggest_busy: "Zoeken…",
-  suggest_clear: "Voorstellen wissen",
-  suggest_mark: "Voorgesteld",
-  suggest_none: "Geen voorstel. Kies zelf het product.",
-  suggest_result: "{count, plural, =0 {Geen product voorgesteld.} one {# product voorgesteld. Controleer het voor je opslaat.} other {# producten voorgesteld. Controleer ze voor je opslaat.}}",
-  suggest_failed: "De regels konden niet worden gelezen. Probeer het opnieuw.",
 } as const;

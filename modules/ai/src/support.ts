@@ -29,11 +29,6 @@ export function requirePermission(context: RequestContext, permission: Permissio
   }
 }
 
-/** The person's context without any right to write: what AI reads with can change nothing (ERD section 12). */
-export function readOnly(context: RequestContext): RequestContext {
-  return { ...context, permissions: context.permissions.filter((permission) => permission.endsWith(":read")) };
-}
-
 /** The `updated_at` for a change made at `now`: always strictly later than the last (ERD rule 6.12). */
 export function nextVersion(now: Timestamp, previous: Timestamp): Timestamp {
   const later = timestampToMillis(previous) + 1;

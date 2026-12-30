@@ -6,7 +6,7 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ## 2026-12-30: An amount after the name or in brackets is read too
 - **Decision:** a metric amount is filled in when it follows the name ("Flour 160g") or stands alone in brackets ("Butter (14g)"), as well as before the name. A bracket is read only when it holds the line's one metric amount and is surely the total (E9a).
-- **Alternatives:** read only what stands before the name; read every bracket; leave these lines to the AI helper (K6).
+- **Alternatives:** read only what stands before the name; read every bracket; leave these lines to an AI helper.
 - **Why:** the line states the amount, so this is reading, not converting. It is free, private and works for every household. A name that can't be split from its amount also finds no food. A bracket beside "2 cans" is often the size of each, so reading it would fill half the amount unnoticed, and a wrong amount is worse than an empty one.
 - **Given up:** "2 cans (400g)" and "2 eggs (60g)" are typed by hand even where the bracket was the total.
 - **Affects:** E9a; adds to [a pasted line is read as far as it says](#2026-12-26-a-pasted-line-is-read-as-far-as-it-says-and-no-further).

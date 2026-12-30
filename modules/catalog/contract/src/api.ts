@@ -18,7 +18,6 @@ import type {
   FindSameProductInput,
   LikeProducts,
   LikeProductsInput,
-  LowestCategory,
   FoodIdInput,
   FoodView,
   GetFoodsInput,
@@ -54,11 +53,6 @@ export interface Catalog {
   densities(context: RequestContext, input: GetFoodsInput): Promise<DensityView[]>;
   /** B10, D1: every food that is not archived, products and categories, by name: what a screen searches when someone picks a food. The dish of one planned meal is left out (F14); `getFoods` still reads it. */
   listFoods(context: RequestContext): Promise<FoodView[]>;
-  /**
-   * K6: the categories that aren't deleted, have no other category inside them and aren't special ones (B20), by name.
-   * A deleted category inside one doesn't count.
-   */
-  listLowestCategories(context: RequestContext): Promise<LowestCategory[]>;
 
   /** B2: puts a member inside a category. Refused if it would make a loop. Repeating it changes nothing. */
   addMembership(context: RequestContext, input: MembershipInput): Promise<MembershipRecord>;

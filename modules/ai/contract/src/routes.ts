@@ -5,7 +5,7 @@ import { ListEventsInput } from "@gramstock/shared/events";
 import type { AiError } from "./errors.ts";
 import { AiError as AiErrorSchema } from "./errors.ts";
 import { AiEvent } from "./events.ts";
-import { FoodSuggestions, SentPreview, SettingsView, SuggestFoodsInput, UpdateSettingsInput } from "./inputs.ts";
+import { SettingsView, UpdateSettingsInput } from "./inputs.ts";
 
 export const AI_CONTRACT_VERSION = "0.1.0";
 
@@ -42,14 +42,6 @@ const tags = ["ai"];
 export const aiContract = {
   getSettings: procedure.route({ method: "GET", path: "/settings", tags, summary: "Whether AI helpers are on, and who answers." }).output(SettingsView),
   updateSettings: procedure.route({ method: "PUT", path: "/settings", tags, summary: "Turn AI helpers on or off." }).input(UpdateSettingsInput).output(SettingsView),
-  previewSuggestions: procedure
-    .route({ method: "POST", path: "/food-suggestions/preview", tags, summary: "What a request for suggestions would send (K6). Calls no provider." })
-    .input(SuggestFoodsInput)
-    .output(SentPreview),
-  suggestFoods: procedure
-    .route({ method: "POST", path: "/food-suggestions", tags, summary: "A food for each pasted line, or null (K6). Stores nothing." })
-    .input(SuggestFoodsInput)
-    .output(FoodSuggestions),
   listEvents: procedure
     .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })
     .input(ListEventsInput)
