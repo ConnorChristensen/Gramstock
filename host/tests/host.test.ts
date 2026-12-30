@@ -9,7 +9,7 @@ import { z } from "zod";
 import { FoodId, MovementId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId, ShoppingEntryId } from "@gramstock/shared/ids";
 import { createApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
-import { createHost } from "../src/main.ts";
+import { createHost, serveHost } from "../src/main.ts";
 
 let folder = "";
 beforeEach(() => {
@@ -362,4 +362,34 @@ test("K: AI is off until an organiser turns it on, and the settings name who ans
   expect((await call(app, "GET", "/ai/settings")).json).toEqual({ enabled: false, provider: { name: "test", model: "test-model" }, updated_at: null });
   expect((await call(app, "PUT", "/ai/settings", { enabled: true, expected_updated_at: null })).status).toBe(200);
   expect((await call(app, "GET", "/ai/settings")).json).toMatchObject({ enabled: true });
+});
+
+test("K7: a browser that stops waiting for a recipe stops the call to the provider", async () => {
+  const called = Promise.withResolvers<boolean>();
+  const stopped = Promise.withResolvers<boolean>();
+  const { app } = await createHost(configFor(), undefined, undefined, undefined, undefined, {
+    name: "test",
+    model: "test-model",
+    readRecipe: (_, signal) => {
+      signal?.addEventListener("abort", () => {
+        stopped.resolve(true);
+      });
+      called.resolve(true);
+      return new Promise(() => {});
+    },
+  });
+  await call(app, "PUT", "/ai/settings", { enabled: true, expected_updated_at: null });
+  const server = serveHost(app, "127.0.0.1", 0);
+  try {
+    const stop = new AbortController();
+    const asked = fetch(new URL("/ai/recipe-imports", server.url), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "Test" }), signal: stop.signal }).catch(() => null);
+    await called.promise;
+    // A connection closed in the same instant the handler starts goes unnoticed.
+    await Bun.sleep(100);
+    stop.abort();
+    expect(await stopped.promise).toBe(true);
+    await asked;
+  } finally {
+    await server.stop(true);
+  }
 });

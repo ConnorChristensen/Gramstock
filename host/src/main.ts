@@ -101,6 +101,22 @@ export async function createHost(
   return { app, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, lookup, foodLookup, db, contextOf };
 }
 
+/** K7: how long an answer that waits for AI may take, in seconds. Bun otherwise ends a quiet connection after 10. */
+const AI_WAIT_SECONDS = 150;
+
+export function serveHost(app: Awaited<ReturnType<typeof createHost>>["app"], hostname: string, port: number) {
+  return Bun.serve({
+    hostname,
+    port,
+    fetch: (request, server) => {
+      if (new URL(request.url).pathname === "/ai/recipe-imports") {
+        server.timeout(request, AI_WAIT_SECONDS);
+      }
+      return app.fetch(request);
+    },
+  });
+}
+
 /** What the previous run of this file left to end, when `bun --hot` ran it again in the same process. */
 declare global {
   var __gramstockRun: { end?: () => void } | undefined;
@@ -140,7 +156,7 @@ if (import.meta.main) {
       clearInterval(resumeTimer);
       db.$client.close();
     };
-    const server = Bun.serve({ hostname: config.host, port: config.port, fetch: app.fetch });
+    const server = serveHost(app, config.host, config.port);
     console.log(`gramstock host (development mode: one fixed person, no sign-in) on http://${server.hostname ?? config.host}:${String(server.port)}, database ${config.databasePath}`);
   } catch (error) {
     if (error instanceof ConfigError) {

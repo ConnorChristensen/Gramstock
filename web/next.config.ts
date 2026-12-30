@@ -12,6 +12,8 @@ const config: NextConfig = {
   // A module's list is at its root, which the API client asks for as `/api/recipes/`. Next would answer that with a redirect to the
   // address without the slash, which the client does not follow; the host takes both.
   skipTrailingSlashRedirect: true,
+  // Reading a recipe with AI takes longer than the 30 s the proxy otherwise waits (K7).
+  experimental: { proxyTimeout: 150_000 },
   // The browser talks to the host through the web app's own address: one origin, so no CORS.
   rewrites: () => Promise.resolve([{ source: "/api/:path*", destination: `${host}/:path*` }]),
 };
