@@ -350,7 +350,7 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
                 )),
             }))}
           />
-          {props.nutrition?.(choose)}
+          {props.nutrition?.(choose, scalable ? (target ?? finished) : null)}
         </div>
       </div>
       </div>

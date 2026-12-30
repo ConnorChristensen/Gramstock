@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-30: A recipe's nutrition is also shown for the whole batch
+- **Decision:** the nutrition card of a recipe's page has two tabs, per 100 g and whole recipe. The second is per 100 g × the finished weight at the multiplier chosen (E7). It opens on per 100 g.
+- **Alternatives:** per 100 g only; both figures side by side; per portion.
+- **Why:** per 100 g compares dishes, but doesn't say what a batch holds without a sum, and the page already says what the batch weighs. Side by side doesn't fit ranges in the card's width. Portions aren't counted (E7).
+- **Given up:** one more control on the card. A whole batch's figure is only as good as its finished weight, which may be estimated, as the card says.
+- **Affects:** E4, E7.
+
 ## 2026-12-29: A meal can be logged for the six days before today
 - **Decision:** Log a meal takes today or one of the six days before. Stock changes when it is saved, and the meal counts on its own day: a saved day gets it with the values of that moment, and its other meals keep theirs. Leftovers are dated from the meal's day. Correcting a day from the plan still leaves stock alone.
 - **Alternatives:** today only, and an earlier meal added as a correction with its stock taken out by hand; any past day; leftovers dated from the day of logging.

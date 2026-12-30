@@ -101,7 +101,7 @@ export function Unconverted(props: Props) {
                   .map((row) => <li key={row.id} className="break-words" dir="auto">{row.original_text}</li>),
               }))}
             />
-            {props.nutrition?.(choose)}
+            {props.nutrition?.(choose, null)}
           </div>
         </div>
       </div>

@@ -85,6 +85,7 @@ The requirement wins:
 
 ### Built on the nutrition cards without a design
 - A recipe that can't be calculated (in a loop, unconverted or without ingredients) has a card that says why in the place of the figures (E6).
+- A recipe's card has tabs "Per 100 g" and "Whole recipe" above its figures (E4); the design shows per 100 g only.
 - A template's line under "Where the range comes from" is named by its part, and its subtitle says when a part's range covers foods that aren't in stock.
 
 ### A part without a maximum, on a template's page

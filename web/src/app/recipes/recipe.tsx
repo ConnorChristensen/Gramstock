@@ -15,7 +15,7 @@ export function Recipe(props: { locale: Locale; recipeId: string }) {
       locale={props.locale}
       recipeId={props.recipeId}
       action={<AddToPlanLink locale={props.locale} recipeId={props.recipeId} />}
-      nutrition={(open) => <RecipeNutritionCard locale={props.locale} recipeId={props.recipeId} onOpenFood={open} />}
+      nutrition={(open, madeG) => <RecipeNutritionCard locale={props.locale} recipeId={props.recipeId} madeG={madeG} onOpenFood={open} />}
       food={(id) => <FoodForm locale={props.locale} foodId={id} embedded recipeLink={<RecipeOfFoodLink locale={props.locale} foodId={id} />} />}
       stock={(id) => <FoodStock locale={props.locale} foodId={id} />}
     />

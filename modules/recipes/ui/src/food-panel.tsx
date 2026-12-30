@@ -119,5 +119,8 @@ export function FoodButton(props: { id: FoodId; name: string; chosen: FoodId | n
   );
 }
 
-/** A card from another module that shows beside the steps and can open a food of its own naming, such as nutrition. */
-export type FoodCard = (onOpenFood: (id: FoodId, button: HTMLButtonElement) => void) => ReactNode;
+/**
+ * A card from another module that shows beside the steps and can open a food of its own naming, such as nutrition.
+ * `madeG` is what the batch being looked at makes (E7), null while that can't be said.
+ */
+export type FoodCard = (onOpenFood: (id: FoodId, button: HTMLButtonElement) => void, madeG: number | null) => ReactNode;

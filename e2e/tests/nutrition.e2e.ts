@@ -258,6 +258,14 @@ test("shows a recipe's and a template's nutrition as ranges, naming what has no 
   await expect(panel).toBeVisible();
   await panel.getByRole("button", { name: recipesMessages(language)("food_close") }).click();
   await expect(card.getByText(t("range_adds_recipe", { energy: `${format.format(50)} kcal` }))).toBeVisible();
+  // In all that is made: 200 g, then 400 g at 2x.
+  await card.getByRole("tab", { name: t("tab_whole") }).click();
+  await expect(card.getByRole("definition").first()).toHaveText(`${format.formatRange(900, 1000)} kcal`);
+  await expect(card.getByText(t("range_adds_recipe_whole", { energy: `${format.format(100)} kcal` }))).toBeVisible();
+  await page.getByRole("button", { name: recipesMessages(language)("times_more") }).click();
+  await expect(card.getByRole("definition").first()).toHaveText(`${format.formatRange(1800, 2000)} kcal`);
+  await card.getByRole("tab", { name: t("tab_per_100") }).click();
+  await expect(card.getByRole("definition").first()).toHaveText(`${format.formatRange(450, 500)} kcal`);
 
   const template_id = newId(RecipeTemplateId);
   await recipes.createTemplate({

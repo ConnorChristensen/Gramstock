@@ -44,6 +44,8 @@ Until it's weighed, the finished weight is the sum of the ingredients, optional 
 
 Nutrition **per 100 g of finished dish** = the ingredients' nutrients ÷ the finished weight. **Optional ingredients count,** as cooking takes them out of stock too (F8). Calculated live, through sub-recipes, and updated (for today and future plan entries; past days keep their saved values, F10) when a product, a category, a recipe or the stock behind a generic ingredient's range (B5) changes. A range from any generic ingredient carries through as a min–max. **A batch's nutrition is worked out from what was used and saved when it's cooked** (F8), so its leftovers keep it (D12); the saved values are deleted once the leftovers are gone and every day that ate them has been saved.
 
+The recipe's page also shows it **for the whole recipe**: a second tab of the nutrition card gives what all of the batch being looked at holds, so what it makes at that multiplier (E7) at the same nutrition per 100 g ([decision](../../decisions/nutrition-and-planning.md#2026-12-30-a-recipes-nutrition-is-also-shown-for-the-whole-batch)). Per 100 g is shown first.
+
 ### E5. Recipes nest
 **M** · For: [Organiser]
 
