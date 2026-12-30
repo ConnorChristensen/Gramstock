@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { z } from "zod";
 import { askAnthropic, createAnthropicProvider } from "@gramstock/ai-anthropic/anthropic-provider";
-import { INSTRUCTIONS } from "@gramstock/ai-anthropic/recipe";
+import { INSTRUCTIONS, LINK_INSTRUCTIONS } from "@gramstock/ai-anthropic/recipe";
 import { ProviderFailure } from "@gramstock/ai-contract/provider";
 
 const Answer = z.object({ colour: z.string() });
@@ -95,4 +95,58 @@ test("a call that is stopped ends", async () => {
       }),
   });
   await expect(provider.readRecipe({ source: { kind: "text", text: "Test" }, categories: [] }, stop.signal)).rejects.toBeInstanceOf(ProviderFailure);
+});
+
+const fetched = (content: unknown) => [
+  { type: "server_tool_use", id: "srvtoolu_test", name: "web_fetch", input: { url: "https://www.example.com/test" } },
+  { type: "web_fetch_tool_result", tool_use_id: "srvtoolu_test", content },
+];
+const page = { type: "web_fetch_result", url: "https://www.example.com/test", retrieved_at: "2026-01-01T10:00:00Z", content: { type: "document", source: { type: "text", media_type: "text/plain", data: "Test page" } } };
+const linked = { source: { kind: "link" as const, url: "https://www.example.com/test" }, categories: [] };
+const blocks = (stop_reason: string, content: readonly unknown[]) => ({ ...message(stop_reason, ""), content });
+
+/** A stand-in that answers each call with the next of these. */
+function replies(...bodies: unknown[]) {
+  const sent: { messages: { role: string; content: unknown }[] }[] = [];
+  const provider = createAnthropicProvider({
+    apiKey: "test-key-not-real",
+    fetch: async (url: string | URL | Request, init?: RequestInit) => {
+      const request = url instanceof Request ? new Request(url, init) : new Request(String(url), init);
+      sent.push(z.object({ messages: z.array(z.object({ role: z.string(), content: z.unknown() })) }).loose().parse(await request.json()));
+      return Response.json(bodies[sent.length - 1]);
+    },
+  });
+  return { provider, sent };
+}
+
+test("K7: a link is opened by Anthropic's tool, once and nothing else, and the last text is the answer", async () => {
+  const { provider, sent } = replies(blocks("end_turn", [{ type: "text", text: "I'll open it." }, ...fetched(page), { type: "text", text: '{"recipe":null}' }]));
+  expect(await provider.readRecipe(linked)).toEqual({ recipe: null, usage: { input_tokens: 12, output_tokens: 7 } });
+  expect(sent[0]).toMatchObject({
+    system: LINK_INSTRUCTIONS,
+    messages: [{ role: "user", content: "Categories:\nnone\n\n<link>\nhttps://www.example.com/test\n</link>" }],
+    tools: [{ type: "web_fetch_20260318", max_uses: 1, allowed_callers: ["direct"], url_sources: { server_tool_results: { type: "none" } } }],
+  });
+});
+
+test("K7: a paused answer is continued", async () => {
+  const { provider, sent } = replies(blocks("pause_turn", fetched(page)), blocks("end_turn", [{ type: "text", text: '{"recipe":null}' }]));
+  expect(await provider.readRecipe(linked)).toEqual({ recipe: null, usage: { input_tokens: 24, output_tokens: 14 } });
+  expect(sent[1]?.messages.map((each) => each.role)).toEqual(["user", "assistant"]);
+});
+
+test.each([
+  ["url_not_accessible", "page_unreadable"],
+  ["url_not_allowed", "page_unreadable"],
+  ["url_too_long", "page_unreadable"],
+  ["too_many_requests", "rate_limited"],
+  ["unavailable", "unreachable"],
+])("K7: a fetch that says %s is %s, though the call went well", async (error_code, code) => {
+  const { provider } = replies(blocks("end_turn", [...fetched({ type: "web_fetch_tool_result_error", error_code }), { type: "text", text: '{"recipe":null}' }]));
+  await expect(provider.readRecipe(linked)).rejects.toMatchObject({ code });
+});
+
+test("K7: an answer about a link that was never opened isn't used", async () => {
+  const { provider } = replies(message("end_turn", '{"recipe":null}'));
+  await expect(provider.readRecipe(linked)).rejects.toMatchObject({ code: "answer_invalid" });
 });

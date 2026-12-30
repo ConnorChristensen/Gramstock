@@ -166,11 +166,12 @@ flowchart TD
   recipes(["Recipes"]) -->|"New recipe"| newRecipe(["New recipe: choose how to start"])
   newRecipe -->|"Start with an empty form"| editor(["Recipe editor"])
   newRecipe -->|"Import a recipe"| paste(["Import a recipe: name, ingredients, steps"])
-  newRecipe -->|"Import with AI, while AI is on"| ai(["Import with AI: the recipe's text"])
+  newRecipe -->|"Import with AI, while AI is on"| ai(["Import with AI: a link or the text"])
   recipes -->|"New template"| templateEditor(["Template editor: groups of foods"])
 
   ai -->|"Fill in the recipe"| working{"Recipe read?"}
-  working -->|"no, or stopped: the text stays"| ai
+  working -->|"no, or stopped: what was given stays"| ai
+  working -->|"page can't be opened: Paste the text instead"| ai
   working -->|"yes, nothing stored yet"| editor
   paste --> imported[("Recipe saved, not converted")]
   imported --> recipe(["Recipe"])
@@ -185,7 +186,7 @@ flowchart TD
   template --> templateNext["Scale it, Add to plan or Log meal"]
 ```
 
-A recipe saved from AI is marked “Not verified”. Going back from its filled-in form returns to the text.
+A recipe saved from AI is marked “Not verified”. Going back from its filled-in form returns to the link or text.
 
 Deleting a recipe or a template is in its editor, after one confirmation. A recipe made for one planned meal can't be edited: the meal is planned again.
 

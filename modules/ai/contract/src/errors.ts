@@ -16,6 +16,8 @@ export const AiError = z.discriminatedUnion("code", [
   z.object({ code: z.literal("ai_not_set_up") }),
   /** K7: what was given holds no ingredients or no steps. */
   z.object({ code: z.literal("ai_no_recipe") }),
+  /** K7: the provider couldn't open the page a link points to. */
+  z.object({ code: z.literal("ai_page_unreadable") }),
   /** The provider couldn't be reached, or failed. */
   z.object({ code: z.literal("ai_unreachable") }),
   z.object({ code: z.literal("ai_rate_limited") }),

@@ -1,7 +1,7 @@
 // The inputs and answers of the ai operations (docs/features/k-ai-helpers/prd.md). Fields are snake_case, as in the ERD.
 import { z } from "zod";
 import { FoodName } from "@gramstock/catalog-contract/records";
-import { MAX_PASTE } from "@gramstock/recipes-contract/inputs";
+import { MAX_PASTE, RecipeLink } from "@gramstock/recipes-contract/inputs";
 import { IngredientNote, OriginalUnit, RecipeName, RecipeType, StepText } from "@gramstock/recipes-contract/records";
 import { Measure } from "@gramstock/shared/amounts/shared";
 import { Timestamp } from "@gramstock/shared/dates";
@@ -29,7 +29,7 @@ export const UpdateSettingsInput = z.object({
 export type UpdateSettingsInput = z.input<typeof UpdateSettingsInput>;
 
 /** K7: what to read a recipe from. */
-export const ImportRecipeWithAiInput = z.object({ text: z.string().max(MAX_PASTE).regex(/\S/u) });
+export const ImportRecipeWithAiInput = z.union([z.strictObject({ text: z.string().max(MAX_PASTE).regex(/\S/u) }), z.strictObject({ url: RecipeLink })]);
 export type ImportRecipeWithAiInput = z.input<typeof ImportRecipeWithAiInput>;
 
 /** K7: one ingredient as the form is filled in with it. */

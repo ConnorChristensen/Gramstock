@@ -50,6 +50,7 @@ import { useFoodName } from "./foods.ts";
 import { unitSymbol } from "./format.ts";
 import { FoodPicker, type FoodChoice } from "./food-picker.tsx";
 import type { ImportedRecipe } from "./imported.ts";
+import type { AiSource } from "@gramstock/recipes-contract/inputs";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
 import { TypeField } from "./type-field.tsx";
 
@@ -61,7 +62,7 @@ export interface RecipeEditorProps {
   readonly onSaved: (recipeId: RecipeId, unconverted: boolean) => void;
   readonly onDeleted: () => void;
   /** K7: what a new recipe opens with, the text it was read from, and the way back to it. */
-  readonly imported?: { readonly recipe: ImportedRecipe; readonly text: string; readonly onBack: () => void } | undefined;
+  readonly imported?: { readonly recipe: ImportedRecipe; readonly source: AiSource; readonly onBack: () => void } | undefined;
 }
 
 export function RecipeEditor(props: RecipeEditorProps) {
@@ -214,7 +215,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
               const line = lines.get(row.id);
               return { ...row, original_text: line?.original ?? null, original_amount: line?.measured?.amount ?? null, original_unit: line?.measured?.unit ?? null };
             }),
-            ai_import: { text: imported.text },
+            ai_import: imported.source,
           });
         }
       } else {
@@ -300,7 +301,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
         {imported === undefined ? null : (
           <Alert>
             <Sparkles aria-hidden="true" />
-            <AlertTitle>{t("ai_filled_title")}</AlertTitle>
+            <AlertTitle>{"url" in imported.source ? t("ai_filled_title_link", { site: new URL(imported.source.url).host }) : t("ai_filled_title")}</AlertTitle>
             <AlertDescription>{t("ai_filled_body")}{newFoods(draft).length === 0 ? "" : ` ${t("ai_new_categories", { count: newFoods(draft).length })}`}</AlertDescription>
           </Alert>
         )}

@@ -48,6 +48,7 @@ const FAILURES = {
   rate_limited: "ai_rate_limited",
   declined: "ai_declined",
   answer_invalid: "ai_answer_invalid",
+  page_unreadable: "ai_page_unreadable",
 } as const satisfies Record<ProviderFailureCode, AiError["code"]>;
 
 /** Two names are one category when they differ only in case or in how they are spaced. */
@@ -208,7 +209,8 @@ export function createAi(options: AiOptions): AiModule {
       const input = parseInput(ImportRecipeWithAiInput, raw);
       const reader = readOnly(context);
       const categories = await catalog.listCategories(reader);
-      const recipe = await ask(asked, { source: { kind: "text", text: input.text }, categories: categories.map(({ name, measure }) => ({ name, measure })) }, signal);
+      const source = "url" in input ? ({ kind: "link", url: input.url } as const) : ({ kind: "text", text: input.text } as const);
+      const recipe = await ask(asked, { source, categories: categories.map(({ name, measure }) => ({ name, measure })) }, signal);
       return filledIn(reader, recipe, categories);
     },
 

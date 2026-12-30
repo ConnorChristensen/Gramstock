@@ -22,7 +22,7 @@ export interface StopSignal {
 
 /** K7: all that reading a recipe sends, besides an adapter's fixed instructions. */
 export interface RecipeRequest {
-  readonly source: { readonly kind: "text"; readonly text: string };
+  readonly source: { readonly kind: "text"; readonly text: string } | { readonly kind: "link"; readonly url: string };
   /** The household's categories. An answer names one by its place in this list, from 1. */
   readonly categories: readonly { readonly name: string; readonly measure: Measure }[];
 }
@@ -32,8 +32,8 @@ export interface TokenUse {
   readonly output_tokens: number;
 }
 
-/** `not_set_up`: the provider refuses the key, the model or the request as configured. */
-export type ProviderFailureCode = "not_set_up" | "unreachable" | "rate_limited" | "declined" | "answer_invalid";
+/** `not_set_up`: the provider refuses the key, the model or the request as configured. `page_unreadable`: it couldn't open the link. */
+export type ProviderFailureCode = "not_set_up" | "unreachable" | "rate_limited" | "declined" | "answer_invalid" | "page_unreadable";
 
 /** Why a provider gave no answer. It carries a code only: never what was sent, and never the key. */
 export class ProviderFailure extends Error {

@@ -480,6 +480,7 @@ export default {
   choose_empty_body: "Typ het recept zelf in.",
   ai_back: "Importeren met AI",
   ai_filled_title: "Door AI ingevuld uit de tekst die je plakte",
+  ai_filled_title_link: "Door AI ingevuld vanaf {site}",
   ai_filled_body: "Kijk het na en sla het op. Het wordt gemarkeerd als ‘Niet gecontroleerd’.",
   ai_new_categories: "{count, plural, one {# categorie is nieuw, hieronder gemarkeerd.} other {# categorieën zijn nieuw, hieronder gemarkeerd.}}",
   ai_new_category: "Hiervoor heb je nog geen categorie, dus bij het opslaan wordt ‘{name}’ aangemaakt. Je kunt ook een ander product kiezen.",

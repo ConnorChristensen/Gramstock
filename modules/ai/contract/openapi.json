@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock ai",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "servers": [
     {
@@ -109,6 +109,17 @@
             "properties": {
               "code": {
                 "const": "ai_no_recipe"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "ai_page_unreadable"
               }
             },
             "required": [
@@ -827,7 +838,7 @@
     "/recipe-imports": {
       "post": {
         "operationId": "importRecipe",
-        "summary": "Read and convert a recipe from a text with AI (K7). Stores nothing.",
+        "summary": "Read and convert a recipe from a text or a link with AI (K7). Stores nothing.",
         "tags": [
           "ai"
         ],
@@ -836,16 +847,34 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "maxLength": 100000,
-                    "pattern": "\\S"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "maxLength": 100000,
+                        "pattern": "\\S"
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "text"
                 ]
               }
             }

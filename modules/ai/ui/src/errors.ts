@@ -25,6 +25,8 @@ function refusalMessage(t: AiMessages, refusal: AiError): string {
       return t("error_ai_not_set_up");
     case "ai_no_recipe":
       return t("error_ai_no_recipe");
+    case "ai_page_unreadable":
+      return t("error_ai_page_unreadable");
     case "ai_unreachable":
       return t("error_ai_unreachable");
     case "ai_rate_limited":

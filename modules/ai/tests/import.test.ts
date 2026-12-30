@@ -105,7 +105,8 @@ test("it is refused with AI off, without a provider, without the permissions and
   expect(await refusal(() => none.ai.importRecipe(none.home, { text: "Test" }))).toEqual({ code: "ai_not_set_up" });
   const fixture = await ready();
   expect(await refusal(() => fixture.ai.importRecipe(contextFor(["catalog:read"]), { text: "Test" }))).toEqual({ code: "permission_denied", permission: "ai:read" });
-  expect(await refusal(() => fixture.ai.importRecipe(fixture.home, { text: " \n " }))).toMatchObject({ code: "invalid_input", field: "text" });
+  expect(await refusal(() => fixture.ai.importRecipe(fixture.home, { text: " \n " }))).toMatchObject({ code: "invalid_input" });
+  expect(await refusal(() => fixture.ai.importRecipe(fixture.home, { url: "not a link" }))).toMatchObject({ code: "invalid_input" });
   expect([...off.sent, ...none.sent, ...fixture.sent]).toEqual([]);
 });
 
@@ -115,9 +116,18 @@ test.each([
   ["rate_limited", "ai_rate_limited"],
   ["declined", "ai_declined"],
   ["answer_invalid", "ai_answer_invalid"],
+  ["page_unreadable", "ai_page_unreadable"],
 ] as const)("a provider that fails with %s is %s", async (failure, code) => {
   const fixture = await ready();
   fixture.fails(failure);
   expect(await refusal(() => fixture.ai.importRecipe(fixture.home, { text: "Test text" }))).toEqual({ code });
   expect(fixture.logged).toEqual([{ outcome: code, milliseconds: 0, usage: null }]);
+});
+
+test("a link is handed to the provider as it is, and isn't logged", async () => {
+  const fixture = await ready();
+  fixture.answers(recipe());
+  await fixture.ai.importRecipe(fixture.home, { url: " https://www.example.com/recipes/test-bread " });
+  expect(fixture.sent[0]?.source).toEqual({ kind: "link", url: "https://www.example.com/recipes/test-bread" });
+  expect(JSON.stringify(fixture.logged)).not.toContain("example.com");
 });

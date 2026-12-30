@@ -480,6 +480,7 @@ export default {
   choose_empty_body: "Type in the recipe yourself.",
   ai_back: "Import with AI",
   ai_filled_title: "Filled in by AI from the text you pasted",
+  ai_filled_title_link: "Filled in by AI from {site}",
   ai_filled_body: "Look it over and save it. It is marked “Not verified”.",
   ai_new_categories: "{count, plural, one {# category is new, marked below.} other {# categories are new, marked below.}}",
   ai_new_category: "You have no category for this yet, so saving creates ‘{name}’. You can choose another food instead.",

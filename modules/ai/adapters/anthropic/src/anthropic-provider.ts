@@ -5,10 +5,29 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 import { ProviderFailure } from "@gramstock/ai-contract/provider";
 import type { AiProvider, ProviderFailureCode, StopSignal, TokenUse } from "@gramstock/ai-contract/provider";
-import { Answer, INSTRUCTIONS, messageOf } from "./recipe.ts";
+import { Answer, INSTRUCTIONS, LINK_INSTRUCTIONS, messageOf } from "./recipe.ts";
 
-/** A whole recipe takes a while to write; the whole call, retry included, ends after this. */
+/** A whole recipe takes a while to write; the whole call, retry and continuations included, ends after this. */
 const TIMEOUT_MS = 120_000;
+
+/** How much of a page is read, so that a page full of comments doesn't cost without end. */
+const MAX_PAGE_TOKENS = 50_000;
+
+/** How often a paused answer is asked to go on. */
+const MAX_PAUSES = 3;
+
+/**
+ * Anthropic's own tool, which opens the link: once, only the address in the message, never one found on the page,
+ * and as it is, without code that filters it.
+ */
+const WEB_FETCH = {
+  type: "web_fetch_20260318",
+  name: "web_fetch",
+  max_uses: 1,
+  allowed_callers: ["direct"],
+  max_content_tokens: MAX_PAGE_TOKENS,
+  url_sources: { server_tool_results: { type: "none" } },
+} satisfies Anthropic.Messages.WebFetchTool20260318;
 
 /** Not yet chosen by a test on real recipes (docs/decisions/product.md). */
 export const DEFAULT_MODEL = "claude-sonnet-5-6";
@@ -36,14 +55,37 @@ export function createAnthropicProvider(options: AnthropicOptions): AiProvider {
     name: "Anthropic",
     model: options.model ?? DEFAULT_MODEL,
     async readRecipe(request, signal) {
-      const { answer, usage } = await askAnthropic(options, { instructions: INSTRUCTIONS, text: messageOf(request), answer: Answer }, signal);
+      const link = request.source.kind === "link";
+      const { answer, usage } = await askAnthropic(options, { instructions: link ? LINK_INSTRUCTIONS : INSTRUCTIONS, text: messageOf(request), answer: Answer, opensLink: link }, signal);
       return { recipe: answer.recipe, usage };
     },
   };
 }
 
+/** Why the page couldn't be read, from what the fetch gave back; null when it was opened. */
+function fetchFailure(content: readonly Anthropic.Messages.ContentBlock[]): ProviderFailureCode | null {
+  const results = content.flatMap((block) => (block.type === "web_fetch_tool_result" ? [block.content] : []));
+  if (results.some((result) => result.type === "web_fetch_result")) {
+    return null;
+  }
+  const errors = results.flatMap((result) => (result.type === "web_fetch_tool_result_error" ? [result.error_code] : []));
+  if (errors.length === 0) {
+    // Nothing was fetched at all, so whatever is answered isn't from the page.
+    return "answer_invalid";
+  }
+  return errors.includes("too_many_requests") ? "rate_limited" : errors.includes("unavailable") ? "unreachable" : "page_unreadable";
+}
+
+export interface Question<Answer extends z.ZodType> {
+  readonly instructions: string;
+  readonly text: string;
+  readonly answer: Answer;
+  /** The text holds a link to open. */
+  readonly opensLink?: boolean;
+}
+
 /** One question, answered in the shape of `answer`; or a `ProviderFailure`. */
-export async function askAnthropic<Answer extends z.ZodType>(options: AnthropicOptions, question: { readonly instructions: string; readonly text: string; readonly answer: Answer }, signal?: StopSignal): Promise<{ answer: z.output<Answer>; usage: TokenUse }> {
+export async function askAnthropic<Answer extends z.ZodType>(options: AnthropicOptions, question: Question<Answer>, signal?: StopSignal): Promise<{ answer: z.output<Answer>; usage: TokenUse }> {
   const client = new Anthropic({
     apiKey: options.apiKey,
     // Set here so that nothing else in the environment changes who is asked, or logs what is sent.
@@ -54,35 +96,55 @@ export async function askAnthropic<Answer extends z.ZodType>(options: AnthropicO
     timeout: TIMEOUT_MS,
     ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
   });
-  let message;
-  try {
-    // One signal that ends the call when the caller stops it or when its time is up.
-    const stop = new AbortController();
-    if (signal?.aborted === true) {
-      stop.abort();
-    }
-    signal?.addEventListener("abort", () => {
-      stop.abort();
-    });
-    message = await client.messages.create({
-      model: options.model ?? DEFAULT_MODEL,
-      max_tokens: 16_000,
-      system: question.instructions,
-      messages: [{ role: "user", content: question.text }],
-      output_config: { effort: "low", format: zodOutputFormat(question.answer) },
-    }, { signal: AbortSignal.any([stop.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
-  } catch (error) {
-    throw new ProviderFailure(failureOf(error));
+  // One signal that ends the call when the caller stops it or when its time is up.
+  const stop = new AbortController();
+  if (signal?.aborted === true) {
+    stop.abort();
   }
+  signal?.addEventListener("abort", () => {
+    stop.abort();
+  });
+  const ends = AbortSignal.any([stop.signal, AbortSignal.timeout(TIMEOUT_MS)]);
+  // What was answered so far, which a paused answer is continued from.
+  const content: Anthropic.Messages.ContentBlock[] = [];
+  const usage = { input_tokens: 0, output_tokens: 0 };
+  let message: Anthropic.Messages.Message;
+  let pauses = 0;
+  do {
+    try {
+      message = await client.messages.create(
+        {
+          model: options.model ?? DEFAULT_MODEL,
+          max_tokens: 16_000,
+          system: question.instructions,
+          messages: [{ role: "user", content: question.text }, ...(content.length === 0 ? [] : [{ role: "assistant" as const, content }])],
+          ...(question.opensLink === true ? { tools: [WEB_FETCH] } : {}),
+          output_config: { effort: "low", format: zodOutputFormat(question.answer) },
+        },
+        { signal: ends },
+      );
+    } catch (error) {
+      throw new ProviderFailure(failureOf(error));
+    }
+    content.push(...message.content);
+    usage.input_tokens += message.usage.input_tokens;
+    usage.output_tokens += message.usage.output_tokens;
+    pauses += 1;
+  } while (message.stop_reason === "pause_turn" && pauses <= MAX_PAUSES);
   // The stop reason first: a refusal or a cut-off answer is not the answer asked for.
   if (message.stop_reason === "refusal") {
     throw new ProviderFailure("declined");
   }
+  const failed = question.opensLink === true ? fetchFailure(content) : null;
+  if (failed !== null) {
+    throw new ProviderFailure(failed);
+  }
   if (message.stop_reason !== "end_turn") {
     throw new ProviderFailure("answer_invalid");
   }
-  const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
-  return { answer: answerIn(text, question.answer), usage: { input_tokens: message.usage.input_tokens, output_tokens: message.usage.output_tokens } };
+  // The answer is the last text: what comes before a tool call is talk.
+  const text = content.findLast((block) => block.type === "text");
+  return { answer: answerIn(text?.type === "text" ? text.text : "", question.answer), usage };
 }
 
 function answerIn<Answer extends z.ZodType>(text: string, shape: Answer): z.output<Answer> {

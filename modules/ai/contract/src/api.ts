@@ -11,7 +11,7 @@ export interface Ai {
   /** Turns AI helpers on or off; organisers only. Refused with `changed_since_read` if it changed after `expected_updated_at`. */
   updateSettings(context: RequestContext, input: UpdateSettingsInput): Promise<SettingsView>;
   /**
-   * K7: reads and converts a recipe out of a text, and stores nothing. Needs AI helpers to be on and `ai:read`,
+   * K7: reads and converts a recipe out of a text or the page a link points to, and stores nothing. Needs AI helpers to be on and `ai:read`,
    * `catalog:read` and `recipes:read`. `signal` stops it.
    */
   importRecipe(context: RequestContext, input: ImportRecipeWithAiInput, signal?: StopSignal): Promise<RecipeImport>;

@@ -11,7 +11,7 @@ import { aiContract } from "@gramstock/ai-contract/routes";
 import { identityContract } from "@gramstock/identity-contract/routes";
 import { AiApiProvider, type AiApi } from "../src/api.tsx";
 import { AiImportCard } from "../src/import-card.tsx";
-import { AiRecipeImport } from "../src/recipe-import.tsx";
+import { AiRecipeImport, NOTHING_GIVEN } from "../src/recipe-import.tsx";
 import { AiSettingsCard } from "../src/settings-card.tsx";
 
 afterEach(() => {
@@ -61,7 +61,7 @@ test("K: an organiser turns AI on, and the card says who answers and what is sen
   const box = await screen.findByRole<HTMLInputElement>("checkbox", { name: "Use AI helpers" });
   expect(box.checked).toBe(false);
   expect(screen.getByText("Answered by Test Provider, model test-model.")).toBeTruthy();
-  expect(screen.getByText(/the text you give, the names of your food categories/u)).toBeTruthy();
+  expect(screen.getByText(/the link or text you give, the names of your food categories/u)).toBeTruthy();
   expect(screen.getByText(/^Never sent: products, brands, stock/u)).toBeTruthy();
   await user.click(box);
   await user.click(screen.getByRole("button", { name: "Save" }));
@@ -76,8 +76,8 @@ test("K: someone who isn't an organiser can't change it", async () => {
 });
 
 function Import(props: { onRead: () => void }) {
-  const [text, setText] = useState("");
-  return <AiRecipeImport locale="en" text={text} onText={setText} onRead={props.onRead} />;
+  const [given, setGiven] = useState(NOTHING_GIVEN);
+  return <AiRecipeImport locale="en" given={given} onGiven={setGiven} onRead={props.onRead} />;
 }
 
 test("K7: “Import with AI” is offered only while AI is on", async () => {
@@ -98,6 +98,7 @@ test("K7: a text is filled in, and what was read is handed on", async () => {
   show(host.api, <Import onRead={() => { read += 1; }} />);
   const fill = screen.getByRole<HTMLButtonElement>("button", { name: "Fill in the recipe" });
   expect(fill.disabled).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Text" }));
   await user.type(screen.getByRole("textbox", { name: "Text of the recipe" }), "Test text");
   await user.click(fill);
   await waitFor(() => { expect(read).toBe(1); });
@@ -109,6 +110,7 @@ test("K7: it can be stopped while it works, and says when no recipe was found", 
   let answer: () => Promise<unknown> = () => new Promise(() => {});
   const host = fakeHost({ enabled: true, recipe: () => answer() });
   show(host.api, <Import onRead={() => { expect.unreachable(); }} />);
+  await user.click(screen.getByRole("button", { name: "Text" }));
   await user.type(screen.getByRole("textbox", { name: "Text of the recipe" }), "Test text");
   await user.click(screen.getByRole("button", { name: "Fill in the recipe" }));
   expect(screen.getByText("Filling in the recipe")).toBeTruthy();
@@ -119,4 +121,35 @@ test("K7: it can be stopped while it works, and says when no recipe was found", 
   answer = () => Promise.reject(new ORPCError("REFUSED", { data: { code: "ai_no_recipe" } }));
   await user.click(screen.getByRole("button", { name: "Fill in the recipe" }));
   expect(await screen.findByText("No recipe found")).toBeTruthy();
+});
+
+test("K7: a link is filled in, and only a full web address is taken", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ enabled: true, recipe: () => Promise.resolve({}) });
+  let read: unknown = null;
+  function Link() {
+    const [given, setGiven] = useState(NOTHING_GIVEN);
+    return <AiRecipeImport locale="en" given={given} onGiven={setGiven} onRead={(_, source) => { read = source; }} />;
+  }
+  show(host.api, <Link />);
+  const fill = screen.getByRole<HTMLButtonElement>("button", { name: "Fill in the recipe" });
+  await user.type(screen.getByRole("textbox", { name: "Link to the recipe" }), "example");
+  expect(fill.disabled).toBe(true);
+  expect(screen.getByText(/^Type the full link/u)).toBeTruthy();
+  await user.clear(screen.getByRole("textbox", { name: "Link to the recipe" }));
+  await user.type(screen.getByRole("textbox", { name: "Link to the recipe" }), "https://www.example.com/test");
+  await user.click(fill);
+  await waitFor(() => { expect(read).toEqual({ url: "https://www.example.com/test" }); });
+});
+
+test("K7: a page that couldn't be opened offers pasting the text instead", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ enabled: true, recipe: () => Promise.reject(new ORPCError("REFUSED", { data: { code: "ai_page_unreadable" } })) });
+  show(host.api, <Import onRead={() => { expect.unreachable(); }} />);
+  await user.type(screen.getByRole("textbox", { name: "Link to the recipe" }), "https://www.example.com/gone");
+  await user.click(screen.getByRole("button", { name: "Fill in the recipe" }));
+  expect(await screen.findByText("That page couldn’t be opened")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Paste the text instead" }));
+  expect(screen.getByRole("textbox", { name: "Text of the recipe" })).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
 });
