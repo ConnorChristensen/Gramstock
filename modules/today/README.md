@@ -6,10 +6,8 @@ It belongs to no module, so a household with catalog and stock but no planner ha
 
 | Place | What goes there | From |
 |---|---|---|
-| `actions` | the buttons beside the title | recipes, planner |
 | `meals` | today's meals and portions (H1); left out without a planner | planner |
 | `attention` | the lines under "Needs attention" (H2): each a list item, or nothing | stock, recipes |
-| `footer` | the link at the foot of that card | stock |
 
 When no line is there, the card says that nothing needs attention, so a line that is still being read or couldn't be read shows as a list item too.
 

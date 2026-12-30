@@ -598,10 +598,7 @@ function FoodFormBody(props: BodyProps) {
         <Alert>
           <AlertDescription>{t("saved_create", { name: saved })}</AlertDescription>
         </Alert>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" className="h-11 px-4" onClick={props.onAgain}>{t("another")}</Button>
-          <a href="/stock" className="inline-flex h-11 items-center px-2 text-sm underline">{t("back_to_stock")}</a>
-        </div>
+        <Button type="button" className="h-11 w-fit px-4" onClick={props.onAgain}>{t("another")}</Button>
       </section>
     );
   }
@@ -864,10 +861,7 @@ function FoodFormBody(props: BodyProps) {
       }}
     >
       {props.embedded ? null : (
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-xl font-semibold">{t(editing ? "title_edit" : "title_create")}</h1>
-          <a href="/stock" className="text-sm underline">{t("back_to_stock")}</a>
-        </div>
+        <h1 className="text-xl font-semibold">{t(editing ? "title_edit" : "title_create")}</h1>
       )}
       <p className="text-sm text-muted-foreground">{t("required_note")}</p>
       {alerts}

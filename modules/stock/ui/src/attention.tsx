@@ -3,13 +3,11 @@
 // among them that are open saying how much is left, and a "check stock" line for each shortfall (D11). Each is a list
 // item, or nothing when there is nothing to say.
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import type { ExpiryListWire } from "@gramstock/stock-contract/wire";
 import type { CookId, FoodId } from "@gramstock/shared/ids";
 import { AttentionLine } from "@gramstock/ui/components/attention-line";
 import { Badge } from "@gramstock/ui/components/badge";
-import { Button } from "@gramstock/ui/components/button";
 import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useStockApi } from "./api.tsx";
 import { formatAmount, formatDay, formatRelative } from "./format.ts";
@@ -121,16 +119,4 @@ export function ShortfallLines(props: { locale: Locale; cooked?: (cookId: CookId
       />
     );
   });
-}
-
-export function SeeAllInStock(props: { locale: Locale }) {
-  const t = useMemo(() => stockMessages(props.locale), [props.locale]);
-  return (
-    <Button asChild variant="outline" className="h-11 w-full">
-      <a href="/stock">
-        {t("attention_see_all")}
-        <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
-      </a>
-    </Button>
-  );
 }

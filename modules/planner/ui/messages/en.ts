@@ -9,7 +9,6 @@ export default {
   today_batch_today: "from today’s batch",
   today_cooked: "Cooked",
   today_eaten: "Eaten",
-  open_week_plan: "Open the week plan",
   previous_week: "Previous week",
   next_week: "Next week",
   today: "Today",

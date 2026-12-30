@@ -709,7 +709,6 @@ test("in a panel the form has no heading or links away of its own, and saves as 
   );
   const name = await screen.findByDisplayValue("Test Milk 1 L");
   expect(screen.queryByRole("heading", { name: "Edit food" })).toBeNull();
-  expect(screen.queryByRole("link", { name: "Back to stock" })).toBeNull();
   await user.clear(name);
   await user.type(name, "Test Milk Whole");
   await pressSave(user, "Save changes");

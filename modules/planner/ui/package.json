@@ -13,7 +13,6 @@
     "./usual-portion": "./src/usual-portion.tsx",
     "./add-to-plan-link": "./src/add-to-plan-link.tsx",
     "./today-meals": "./src/today-meals.tsx",
-    "./week-plan-link": "./src/week-plan-link.tsx",
     "./log-plan": "./src/log-plan.tsx",
     "./messages": "./src/messages.ts"
   },

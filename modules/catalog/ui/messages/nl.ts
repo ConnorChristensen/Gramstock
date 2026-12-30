@@ -2,7 +2,6 @@ export default {
   title_create: "Nieuw voedsel",
   required_note: "* Verplicht",
   title_edit: "Voedsel bewerken",
-  back_to_stock: "Terug naar voorraad",
   loading: "Voedsel laden…",
   load_failed: "Het voedsel kon niet worden geladen.",
   retry: "Probeer opnieuw",

@@ -7,7 +7,7 @@ The rules every screen follows. Part of the [web docs](README.md). They put the 
 ### 1. One place for each job
 **Built, not reviewed** (the expiry case was decided by the user).
 
-Each thing a person does has **one screen that does it**. A second screen that shows the same information another way is not built; a filter, a sort or a link to the first screen is. *Example:* "what is expiring" is the stock view's status filters, not an expiry page ([decision](../../docs/decisions/stock.md#2026-12-22-expiry-is-a-filter-of-the-stock-view-not-a-screen-of-its-own)). A link that the navigation bar already gives (Settings, Back to stock) is not repeated in a screen's header. Before adding a screen, name the job it does that no existing screen does.
+Each thing a person does has **one screen that does it**. A second screen that shows the same information another way is not built; a filter, a sort or a link to the first screen is. *Example:* "what is expiring" is the stock view's status filters, not an expiry page ([decision](../../docs/decisions/stock.md#2026-12-22-expiry-is-a-filter-of-the-stock-view-not-a-screen-of-its-own)). A link that the navigation bar already gives (Settings, Back to stock) is not repeated on a screen ([decision](../../docs/decisions/product.md#2026-12-30-a-screen-has-no-links-that-only-repeat-the-navigation)). Before adding a screen, name the job it does that no existing screen does.
 
 ### 2. Nothing behind a hidden step
 **Settled** ([B17](../../docs/features/b-foods/prd.md#b17-one-screen-creates-a-food), [decision](../../docs/decisions/foods.md#2026-12-19-a-food-is-set-up-on-one-screen-categories-are-optional-and-made-in-place)).

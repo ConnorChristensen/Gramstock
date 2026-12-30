@@ -2,7 +2,6 @@ export default {
   title_create: "New food",
   required_note: "* Required",
   title_edit: "Edit food",
-  back_to_stock: "Back to stock",
   loading: "Loading the food…",
   load_failed: "The food could not be loaded.",
   retry: "Try again",

@@ -32,18 +32,15 @@ function useHouseholdDay(): LocalDate | undefined {
   return day;
 }
 
-export function HomeView(props: { locale: Locale; actions?: ReactNode; meals?: ReactNode; attention: ReactNode; footer?: ReactNode }) {
+export function HomeView(props: { locale: Locale; meals?: ReactNode; attention: ReactNode }) {
   const t = useMemo(() => todayMessages(props.locale), [props.locale]);
   const day = useHouseholdDay();
   const date = day === undefined ? null : new Intl.DateTimeFormat(props.locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
   return (
     <section className="flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-col items-start gap-3 md:flex-row md:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">{t("title")}</h1>
-          {date === null ? null : <p className="text-sm text-muted-foreground">{t("today", { date })}</p>}
-        </div>
-        <div className="flex flex-wrap gap-2">{props.actions}</div>
+      <header>
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        {date === null ? null : <p className="text-sm text-muted-foreground">{t("today", { date })}</p>}
       </header>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         {props.meals === undefined ? null : <div className="flex min-w-0 flex-1 flex-col gap-3">{props.meals}</div>}
@@ -51,7 +48,6 @@ export function HomeView(props: { locale: Locale; actions?: ReactNode; meals?: R
           <h2 id="needs-attention" className="px-4 font-semibold">{t("attention")}</h2>
           <ul className="peer flex flex-col divide-y">{props.attention}</ul>
           <p className="hidden px-4 text-sm text-muted-foreground peer-empty:block">{t("attention_none")}</p>
-          {props.footer === undefined ? null : <div className="px-4">{props.footer}</div>}
         </section>
       </div>
     </section>

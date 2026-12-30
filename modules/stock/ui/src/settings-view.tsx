@@ -62,10 +62,7 @@ export function SettingsView(props: { locale: Locale; household?: ReactNode; per
   });
   const page = "mx-auto flex w-full max-w-xl flex-col gap-4 p-2 sm:p-4";
   const heading = (
-    <div className="flex items-center justify-between gap-2">
-      <h1 className="text-xl font-semibold">{t("settings_title")}</h1>
-      <a href="/stock" className="text-sm underline">{t("settings_back")}</a>
-    </div>
+    <h1 className="text-xl font-semibold">{t("settings_title")}</h1>
   );
   const tabbed = (own: ReactNode) => {
     const household = (

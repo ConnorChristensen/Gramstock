@@ -4,5 +4,5 @@ The Home screen (`@gramstock/today-ui`), after the [designs](../../../web/docs/R
 
 | File | What it holds |
 |---|---|
-| `src/home-view.tsx` | The date, the places for the buttons and the meals, and the "Needs attention" card |
+| `src/home-view.tsx` | The date, the place for the meals, and the "Needs attention" card |
 | `messages/` | English and Dutch |

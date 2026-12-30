@@ -4,7 +4,7 @@ Versions follow semantic versioning; a breaking contract change is a new major v
 
 ## Unreleased
 - Contract version 0.19.0: a category's minimum in stock (B9): `keepStocked`, `setKeepStocked` and `belowMinimum`, with the event `stock.keep_stocked.changed` and the errors `not_a_category`, `food_kept_stocked` and `keep_stocked_changed_since_read`. A food with a minimum can't be marked not stocked (B9a). New table `stock_keep_stocked`.
-- Screens: Home's lines for packages expired, overdue, expiring soon and open, and for shortfalls ("check stock"), and "See all in stock" (H2, D11). The stock view can open on a status filter.
+- Screens: Home's lines for packages expired, overdue, expiring soon and open, and for shortfalls ("check stock") (H2, D11). The stock view can open on a status filter.
 - Contract version 0.18.0, breaking: the household settings carry `expiring_soon_days` (0 to 365, 7 until changed), which `updateHouseholdSettings` requires, and `expiryList` without `within_days` uses it (D14). Migration adds the column. Screens: the "Expiry caution" card in settings.
 - Contract version 0.17.0, breaking: `left_out` is gone from `available` and the cooking plan. A product measured the other way from its category counts at its density, 1 g/ml where none is set (B8a).
 - Contract version 0.16.0: `liveCooks`, called in process by the host: the cooks whose leftovers are still there (E4).

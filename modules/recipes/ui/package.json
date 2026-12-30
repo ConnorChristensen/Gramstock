@@ -11,7 +11,6 @@
     "./recipe-page": "./src/recipe-page.tsx",
     "./import-page": "./src/import-page.tsx",
     "./log-meal": "./src/log-meal.tsx",
-    "./log-meal-link": "./src/log-meal-link.tsx",
     "./attention": "./src/attention.tsx",
     "./cook-mode": "./src/cook-mode.tsx",
     "./recipe-editor": "./src/recipe-editor.tsx",

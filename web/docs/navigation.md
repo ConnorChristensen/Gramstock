@@ -36,11 +36,8 @@ Why five on a phone: a bottom bar of more than five has targets too small to hit
 Rejected: a hamburger menu for everything (hides the daily jobs behind a tap); a top bar (out of thumb reach, and Grocy's long menu shows what happens when everything gets a top-level entry).
 
 ### Inside a screen
-- **No links in a screen's header that the bar already gives** ([principle 1](principles.md#1-one-place-for-each-job)): no "Back to stock", no Settings link on the stock view. A screen reached from another (a food's form from its stock details) may offer one link back to where the person came from.
+- **No links that only repeat the bar** ([principle 1](principles.md#1-one-place-for-each-job), [decision](../../docs/decisions/product.md#2026-12-30-a-screen-has-no-links-that-only-repeat-the-navigation)): no "Back to stock", no "Open the week plan" on Home. A link that takes something along is kept: an expired food on Home opens Stock on that filter. A screen reached from another (a food's form from its stock details) may offer one link back to where the person came from.
 - **A floating button for the screen's main action** where the screen has one: Save on a form, Add on a list. It sits at the bottom end, above the phone's bottom bar.
 
 ## Before the other modules and sign-in are built
 The side bar has no signed-in person at its foot, since nobody is signed in until sign-in is built.
-
-## Gaps between the designs and the code
-- The food form still has "Back to stock" in its header and after saving (principle 1).

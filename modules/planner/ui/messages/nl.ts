@@ -11,7 +11,6 @@ const messages: Record<keyof typeof en, string> = {
   today_batch_today: "uit de portie van vandaag",
   today_cooked: "Gekookt",
   today_eaten: "Gegeten",
-  open_week_plan: "Weekplan openen",
   previous_week: "Vorige week",
   next_week: "Volgende week",
   today: "Vandaag",
