@@ -317,6 +317,8 @@ function cardError(t: CatalogMessages, code: FormErrorCode): string {
     case "barcode_invalid":
     case "shelf_invalid":
     case "density_invalid":
+    case "minimum_invalid":
+    case "minimum_not_stocked":
       return t("error_name_required");
   }
 }

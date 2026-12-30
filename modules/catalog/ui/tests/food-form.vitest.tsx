@@ -58,6 +58,8 @@ interface Options {
   readonly moreCategories?: readonly string[];
   /** The density "Test Dairy" gives the milk. */
   readonly inherited?: number;
+  /** The category's minimum in stock. */
+  readonly minimum?: number;
   /** Nutrition is installed, with the person's switch like this and the milk's values as given. */
   readonly nutrition?: { readonly tracking: boolean; readonly values?: readonly { readonly code: string; readonly per_100: number; readonly source: string }[] };
   /** What the categories above the food give it (B5b), and a category's basis. */
@@ -142,6 +144,10 @@ function fakeHost(options: Options = {}) {
           return Promise.resolve(options.shelfLives ?? []);
         case "available":
           return Promise.resolve({ status: "stocked", food_id: MILK, measure: "ml", amount: 0, packages: 0, probably_empty: 0, left_out: [] });
+        case "keepStocked":
+          return Promise.resolve({ food_id: MILK, min_amount: options.minimum ?? null, updated_at: options.minimum === undefined ? null : VERSION });
+        case "setKeepStocked":
+          return Promise.resolve({ ...body, updated_at: "2026-12-21T09:50:00.000Z" });
         case "setFoodShelfLife":
           return Promise.resolve({ ...body, updated_at: "2026-12-21T09:45:00.000Z" });
         default:
@@ -164,7 +170,7 @@ function fakeHost(options: Options = {}) {
     milk.food.name = "Test Milk 1 L Organic";
     milk.food.updated_at = "2026-12-21T10:00:00.000Z";
   };
-  return { api, calls, searched, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "effectiveShelfLife", "listShelfLives", "likeProducts", "mostPickedShelfLife", "available", "densities", "getSettings", "getFoodValues", "getFoodDefaults"].includes(path)) };
+  return { api, calls, searched, changeElsewhere, names: () => calls.map((call) => call.path).filter((path) => !["personSettings", "listFoods", "findDuplicates", "getFood", "parents", "browse", "listBarcodes", "findByBarcode", "findSameProduct", "effectiveShelfLife", "listShelfLives", "likeProducts", "mostPickedShelfLife", "keepStocked", "available", "densities", "getSettings", "getFoodValues", "getFoodDefaults"].includes(path)) };
 }
 
 function show(api: CatalogApi, locale: Locale, foodId?: string, queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
@@ -1092,4 +1098,27 @@ test("B5b: a category says how many of the products behind its range are on defa
   cleanup();
   show(fakeHost({ category: true, nutrition: { tracking: true }, basis: basisOf({ listed: 0, used: [], sources: Object.fromEntries(CODES.map((code) => [code, "default"])) }) }).api, "en", MILK);
   expect(await screen.findByText("No food inside yet.")).toBeTruthy();
+});
+
+test("B9: a category's minimum in stock is shown, changed against what was read and taken away", async () => {
+  const user = userEvent.setup();
+  const { api, calls } = fakeHost({ category: true, minimum: 500 });
+  show(api, "en", MILK);
+  const box = await screen.findByRole<HTMLInputElement>("textbox", { name: /^Minimum in stock/ });
+  expect(box.value).toBe("500");
+  await user.clear(box);
+  await user.type(box, "750");
+  await pressSave(user, "Save changes");
+  await waitFor(() => { expect(calls.find((call) => call.path === "setKeepStocked")?.input).toEqual({ food_id: MILK, min_amount: 750, expected_updated_at: VERSION }); });
+});
+
+test("B9a: a food that is never kept in stock is refused a minimum", async () => {
+  const user = userEvent.setup();
+  const { api, names } = fakeHost({ category: true });
+  show(api, "en", MILK);
+  await user.type(await screen.findByRole("textbox", { name: /^Minimum in stock/ }), "200");
+  await user.click(screen.getByText("Rarely needed"));
+  await user.click(screen.getByRole("checkbox", { name: /^Never kept in stock/ }));
+  expect(await screen.findByText("A food that is never kept in stock can’t have a minimum in stock.")).toBeTruthy();
+  expect(names()).not.toContain("setKeepStocked");
 });

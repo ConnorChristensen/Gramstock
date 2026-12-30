@@ -21,6 +21,8 @@ export interface FormState {
   /** C2: a product's only. */
   readonly shelf: PickDraft;
   readonly notStocked: boolean;
+  /** B9: a category's minimum in stock; "" for none. */
+  readonly minimum: string;
 }
 
 export function emptyForm(kind: Kind): FormState {
@@ -35,6 +37,7 @@ export function emptyForm(kind: Kind): FormState {
     barcode: "",
     shelf: pickDraftOf(null),
     notStocked: false,
+    minimum: "",
   };
 }
 
@@ -68,11 +71,13 @@ export type FormErrorCode =
   | "size_invalid"
   | "size_required"
   | "density_invalid"
+  | "minimum_invalid"
+  | "minimum_not_stocked"
   | "barcode_invalid"
   | "shelf_invalid"
   | "slot_empty";
 
-/** The problems found, by field: `name`, `brand`, `size`, `density`, `barcode` and `shelf`. */
+/** The problems found, by field: `name`, `brand`, `size`, `density`, `barcode`, `shelf` and `minimum`. */
 export type FormErrors = Readonly<Record<string, FormErrorCode>>;
 
 /** The form read into values. */
@@ -85,6 +90,8 @@ export interface ParsedForm {
   /** Null for a category, which has none. */
   readonly shelf: Pick | null;
   readonly notStocked: boolean;
+  /** B9: null for no minimum, and for a product, which has none. */
+  readonly minimum: number | null;
 }
 
 /** A name or brand as the catalog stores it: NFC, surrounding spaces removed. */
@@ -146,12 +153,20 @@ export function readForm(state: FormState): { readonly ok: true; readonly value:
     errors["shelf"] = "shelf_invalid";
   }
 
+  // B9a: a food that is never stocked can't be kept stocked.
+  const minimum = parseSize(isProduct ? "" : state.minimum);
+  if (!minimum.ok) {
+    errors["minimum"] = "minimum_invalid";
+  } else if (minimum.value !== null && state.notStocked) {
+    errors["minimum"] = "minimum_not_stocked";
+  }
+
   if (Object.keys(errors).length > 0) {
     return { ok: false, errors };
   }
   return {
     ok: true,
-    value: { name, brand: brand === "" ? null : brand, packageSize, density: density.ok ? density.value : null, barcode: barcode === "" ? null : barcode, shelf, notStocked: state.notStocked },
+    value: { name, brand: brand === "" ? null : brand, packageSize, density: density.ok ? density.value : null, barcode: barcode === "" ? null : barcode, shelf, notStocked: state.notStocked, minimum: minimum.ok ? minimum.value : null },
   };
 }
 

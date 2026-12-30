@@ -204,7 +204,7 @@ function EditLoader(props: FormProps & { id: FoodId }) {
   if (!read || food.data === undefined || parents.data === undefined || barcodes.data === undefined || (food.data.kind === "category" && members.data === undefined)) {
     return <Loading t={t} />;
   }
-  const original = { view: food.data, barcodes: barcodes.data, shelfLife: null, notStocked: false };
+  const original = { view: food.data, barcodes: barcodes.data, shelfLife: null, notStocked: false, minimum: null };
   const around = { parentViews: parents.data, memberViews: members.data ?? [] };
   if (stock === null) {
     return <FoodFormBody {...props} original={original} {...around} />;
@@ -219,22 +219,24 @@ function WithStockSettings(props: FormProps & { id: FoodId; stock: NonNullable<C
   const isProduct = props.original.view.kind === "product";
   const shelfLife = useQuery({ ...stock.effectiveShelfLife.queryOptions({ input: { food_id: props.id } }), enabled: isProduct });
   const available = useQuery(stock.available.queryOptions({ input: { food_id: props.id } }));
-  const read = useOnceSettled(props.justSaved || (!shelfLife.isFetching && !available.isFetching));
-  if ((shelfLife.isError && shelfLife.data === undefined) || (available.isError && available.data === undefined)) {
+  const minimum = useQuery({ ...stock.keepStocked.queryOptions({ input: { food_id: props.id } }), enabled: !isProduct });
+  const read = useOnceSettled(props.justSaved || (!shelfLife.isFetching && !available.isFetching && !minimum.isFetching));
+  if ((shelfLife.isError && shelfLife.data === undefined) || (available.isError && available.data === undefined) || (minimum.isError && minimum.data === undefined)) {
     return (
       <Failed
         t={t}
         retry={() => {
           void shelfLife.refetch();
           void available.refetch();
+          void minimum.refetch();
         }}
       />
     );
   }
-  if (!read || (isProduct && shelfLife.data === undefined) || available.data === undefined) {
+  if (!read || (isProduct && shelfLife.data === undefined) || available.data === undefined || (!isProduct && minimum.data === undefined)) {
     return <Loading t={t} />;
   }
-  const original = { ...props.original, shelfLife: shelfLife.data ?? null, notStocked: available.data.status === "not_stocked" };
+  const original = { ...props.original, shelfLife: shelfLife.data ?? null, notStocked: available.data.status === "not_stocked", minimum: minimum.data ?? null };
   return <FoodFormBody {...props} original={original} />;
 }
 
@@ -342,6 +344,7 @@ function stateOf(original: Original, locale: Locale): FormState {
     barcode: original.barcodes[0]?.barcode ?? "",
     shelf: pickDraftOf(shelfLife),
     notStocked: original.notStocked,
+    minimum: numberText(original.minimum?.min_amount ?? null, locale),
   };
 }
 
@@ -779,6 +782,15 @@ function FoodFormBody(props: BodyProps) {
         </fieldset>
       )}
 
+      {product || api.stock === null ? null : (
+        <Field label={t("minimum_label")} hint={t("minimum_hint")} error={fieldError(t, shown("minimum"))}>
+          <span className="relative block">
+            <Input inputMode="decimal" className="pe-8 text-end tabular-nums" value={form.minimum} placeholder={t("minimum_none")} aria-invalid={shown("minimum") !== null} onChange={(event) => { change({ minimum: event.target.value }); }} />
+            <span aria-hidden="true" className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 font-normal text-muted-foreground">{unit}</span>
+          </span>
+        </Field>
+      )}
+
       {product ? (
         <>
           <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
@@ -910,6 +922,10 @@ function fieldError(t: CatalogMessages, code: FormErrorCode | null): string | nu
       return t("error_size_invalid");
     case "density_invalid":
       return t("error_density_invalid");
+    case "minimum_invalid":
+      return t("error_size_invalid");
+    case "minimum_not_stocked":
+      return t("error_minimum_not_stocked");
     case "size_required":
       return t("error_size_required");
     case "barcode_invalid":

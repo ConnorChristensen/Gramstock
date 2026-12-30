@@ -48,6 +48,12 @@ export function errorMessage(t: CatalogMessages, error: unknown): string {
     if (stock?.code === "shelf_life_not_found") {
       return t("error_shelf_life_not_found");
     }
+    if (stock?.code === "keep_stocked_changed_since_read") {
+      return t("error_minimum_changed_since_read");
+    }
+    if (stock?.code === "food_not_stocked" || stock?.code === "food_kept_stocked") {
+      return t("error_minimum_not_stocked");
+    }
     if (stock?.code === "food_has_packages") {
       return t("error_food_has_packages");
     }

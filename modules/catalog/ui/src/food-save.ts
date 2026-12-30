@@ -1,5 +1,5 @@
 // Saving the food form (B17). A food's settings live in several modules, so the form sends one write per module in turn: catalog's
-// create or edit, its categories and barcodes, then stock's shelf life and "not stocked", then nutrition's values. Every write is repeat-safe (ERD rule 6.8):
+// create or edit, its categories and barcodes, then stock's shelf life, "not stocked" and minimum, then nutrition's values. Every write is repeat-safe (ERD rule 6.8):
 // the caller chose the IDs, so if one step fails the form stays open and saving again sends them all, adding nothing twice. No
 // workflow is needed because the person is there to try again. Until it succeeds, the missing settings show as data gaps (B11).
 import type { FoodRecord } from "@gramstock/catalog-contract/records";
@@ -9,6 +9,7 @@ import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { FoodId } from "@gramstock/shared/ids";
 import type { ShelfLifeView } from "@gramstock/stock-contract/inputs";
+import type { KeepStockedWire } from "@gramstock/stock-contract/wire";
 import type { CatalogApi } from "./api.tsx";
 import type { NutritionWrite } from "./nutrition-fields.tsx";
 import type { Changes } from "./food-graph.ts";
@@ -22,6 +23,8 @@ export interface Original {
   /** Null when stock is not installed, and for a category, which has none. */
   readonly shelfLife: ShelfLifeView | null;
   readonly notStocked: boolean;
+  /** A category's minimum (B9); null when stock is not installed, and for a product, which has none. */
+  readonly minimum: KeepStockedWire | null;
 }
 
 /** Whether the food, its barcodes or its stock settings are not what they were when a form opened (J8): saving over them would be refused. */
@@ -30,6 +33,7 @@ export function changedSinceOpened(opened: Original, latest: Original): boolean 
     opened.view.food.updated_at !== latest.view.food.updated_at ||
     (opened.shelfLife?.updated_at ?? null) !== (latest.shelfLife?.updated_at ?? null) ||
     opened.notStocked !== latest.notStocked ||
+    (opened.minimum?.updated_at ?? null) !== (latest.minimum?.updated_at ?? null) ||
     JSON.stringify(opened.barcodes) !== JSON.stringify(latest.barcodes)
   );
 }
@@ -70,6 +74,8 @@ export interface Progress {
   foodVersion: Timestamp | null;
   /** `undefined` until the first write, then the version stock last returned (null if it has no row). */
   shelfLifeVersion: Timestamp | null | undefined;
+  /** As `shelfLifeVersion`, for the minimum. */
+  minimumVersion: Timestamp | null | undefined;
   /** `undefined` until the barcode box is written, then what it last held. */
   barcode: string | null | undefined;
   /** The version of each renamed food after its rename, so a second try is not refused as stale. */
@@ -77,7 +83,7 @@ export interface Progress {
 }
 
 export function newProgress(): Progress {
-  return { foodSaved: false, foodVersion: null, shelfLifeVersion: undefined, barcode: undefined, renameVersions: new Map() };
+  return { foodSaved: false, foodVersion: null, shelfLifeVersion: undefined, minimumVersion: undefined, barcode: undefined, renameVersions: new Map() };
 }
 
 /** The version of a food a view carries. */
@@ -139,8 +145,23 @@ export async function saveFood(api: CatalogApi, input: SaveInput, progress: Prog
       const saved = await stock.setFoodShelfLife.call({ food_id: id, expected_updated_at: progress.shelfLifeVersion, pick: form.shelf });
       progress.shelfLifeVersion = saved.updated_at;
     }
+    // A minimum is taken away before the food is marked not stocked, and set after it is unmarked: stock refuses both at once (B9a).
+    const minimumChanged = form.minimum !== (original?.minimum?.min_amount ?? null);
+    const setMinimum = async () => {
+      if (progress.minimumVersion === undefined) {
+        progress.minimumVersion = original?.minimum?.updated_at ?? null;
+      }
+      const saved = await stock.setKeepStocked.call({ food_id: id, min_amount: form.minimum, expected_updated_at: progress.minimumVersion });
+      progress.minimumVersion = saved.updated_at;
+    };
+    if (minimumChanged && form.minimum === null) {
+      await setMinimum();
+    }
     if (form.notStocked !== (original?.notStocked ?? false)) {
       await stock.setNotStocked.call({ food_id: id, not_stocked: form.notStocked });
+    }
+    if (minimumChanged && form.minimum !== null) {
+      await setMinimum();
     }
   }
 
