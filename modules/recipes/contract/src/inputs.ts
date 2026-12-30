@@ -11,7 +11,7 @@ import { StockError } from "@gramstock/stock-contract/errors";
 import { PastDate } from "@gramstock/stock-contract/inputs";
 import { DateOrigin, DateType, PackageRecord, ShelfLifeDays } from "@gramstock/stock-contract/records";
 import { FoodName } from "@gramstock/catalog-contract/records";
-import { AmountEach, CookRecord, IngredientNote, IngredientRecord, RecipeName, RecipeRecord, RecipeType, StepRecord, StepText, TemplateName, TemplatePartName, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "./records.ts";
+import { AmountEach, CookRecord, IngredientNote, IngredientRecord, OriginalUnit, RecipeName, RecipeRecord, RecipeType, StepRecord, StepText, TemplateName, TemplatePartName, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "./records.ts";
 
 /** One step as sent. Its position is its place in the list. */
 export const StepInput = z.object({ id: RecipeStepId, text: StepText });
@@ -47,12 +47,27 @@ const contents = {
   ingredients: z.array(IngredientInput).max(500),
 };
 
+/** E9a, K7: the longest a pasted or imported text may be, in characters. */
+export const MAX_PASTE = 100_000;
+
+const original = z.string().max(MAX_PASTE).nullable().default(null);
+
+/** K7: in a recipe AI converted, a step or line carries what it came from. */
+export const CreateStepInput = StepInput.extend({ original_text: original });
+export type CreateStepInput = z.input<typeof CreateStepInput>;
+export const CreateIngredientInput = IngredientInput.extend({ original_text: original, original_amount: z.number().positive().nullable().default(null), original_unit: OriginalUnit.nullable().default(null) });
+export type CreateIngredientInput = z.input<typeof CreateIngredientInput>;
+
 /** E1. The caller chooses every ID, so sending the same request twice changes nothing (ERD rule 6.8). */
 export const CreateRecipeInput = z.object({
   id: RecipeId,
   /** The ID the dish gets in the food list. */
   output_food_id: FoodId,
   ...contents,
+  steps: z.array(CreateStepInput).max(200),
+  ingredients: z.array(CreateIngredientInput).max(500),
+  /** K7: set when AI filled the form in, with the text it was given. The recipe is then saved as not verified. Without it, no step or line has an original. */
+  ai_import: z.object({ text: z.string().min(1).max(MAX_PASTE) }).nullable().default(null),
 });
 export type CreateRecipeInput = z.input<typeof CreateRecipeInput>;
 export type CreateRecipeCommand = z.output<typeof CreateRecipeInput>;
@@ -72,9 +87,6 @@ export type RecipeIdInput = z.input<typeof RecipeIdInput>;
 
 export const OutputFoodInput = z.object({ food_id: FoodId });
 export type OutputFoodInput = z.input<typeof OutputFoodInput>;
-
-/** E9a: the longest a pasted box may be, in characters. */
-export const MAX_PASTE = 100_000;
 
 /** E9a: the two boxes as pasted. They are read in one place, the module, and kept byte for byte. */
 const boxes = { ingredients: z.string().max(MAX_PASTE), steps: z.string().max(MAX_PASTE) };

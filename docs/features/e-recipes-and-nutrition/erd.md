@@ -54,8 +54,9 @@ erDiagram
 | finished_weight_g | decimal, null | E2; null = estimated from ingredients |
 | finished_weight_set_at | timestamp, null | |
 | original_ingredients, original_steps | text, null | E9a: the pasted text, never changed |
-| original_url, original_text | text, null | K7: the link, or the text given to AI, never changed. The two above are the paste screen's boxes. *Not built* |
-| unverified | bool | K7: AI converted it and nobody has finished the Convert page (E9c). False by default, and never true together with `unconverted`. Such a recipe is planned, checked against stock and calculated as any other. *Not built* |
+| original_url | text, null | K7: the link given to AI, never changed. *Not built* |
+| original_text | text, null | K7: the text given to AI, never changed. The two above are the paste screen's boxes |
+| unverified | bool | K7: AI converted it and nobody has finished the Convert page (E9c). False by default, and never true together with `unconverted`. Such a recipe is planned, checked against stock and calculated as any other |
 | unconverted | bool | E9a: true while any ingredient of a pasted recipe lacks a food or an amount; such a recipe can't be cooked |
 | from_template_id | id → recipes_template, null | set on the recipe made for one meal from a template (F14); such a recipe isn't listed among the recipes |
 | of_meal | bool | F15: the recipe of a meal logged by name; not listed either |
@@ -113,8 +114,8 @@ Ticks have no order: a screen sorts them by name. A row without ticks allows its
 | spoon | enum(tsp, tbsp), null | how it was entered ("1 tbsp", B7a); `amount` holds the converted amount |
 | spoon_count | decimal, null | the "2" in "2 tbsp" |
 | original_text | text, null | E9a, K7: the line as pasted or imported |
-| original_amount | decimal, null | K7, E9b: the number in that line, from which a typed weight gives a density (E9c). *Not built* |
-| original_unit | enum(cup, tsp, tbsp, oz, piece, g, ml), null | K7, E9b: its unit. A volume in another unit (fluid ounces, pints) is stored in ml. *Not built* |
+| original_amount | decimal, null | K7, E9b: the number in that line, from which a typed weight gives a density (E9c) |
+| original_unit | enum(cup, tsp, tbsp, oz, piece, g, ml), null | K7, E9b: its unit. A volume in another unit (fluid ounces, pints) is stored in ml |
 | optional | bool | doesn't count for cookable now (E8) |
 | note | text, null | "finely chopped" |
 

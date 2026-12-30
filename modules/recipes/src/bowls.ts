@@ -259,7 +259,7 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
           const id = newId(RecipeIngredientId);
           portion += each;
           ingredients.push({ id, step_id, food_id, amount: each * input.people, optional: false, note: null });
-          rows.push({ id, recipe_id: input.recipe_id, step_id, position, food_id, amount: positiveAmount(view.food.measure, each * input.people, "people"), optional: false, note: null, original_text: null, created_at: stamp, updated_at: stamp });
+          rows.push({ id, recipe_id: input.recipe_id, step_id, position, food_id, amount: positiveAmount(view.food.measure, each * input.people, "people"), optional: false, note: null, original_text: null, original_amount: null, original_unit: null, created_at: stamp, updated_at: stamp });
         }
       }
       if (ingredients.length === 0) {
@@ -307,6 +307,8 @@ function recordOf(bowl: { recipe_id: RecipeId; output_food_id: FoodId; template_
     original_ingredients: null,
     original_steps: null,
     unconverted: false,
+    original_text: null,
+    unverified: false,
     archived_at: null,
     created_at: stamp,
     updated_at: stamp,

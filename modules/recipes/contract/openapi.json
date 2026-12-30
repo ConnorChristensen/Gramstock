@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.30.0"
+    "version": "0.31.0"
   },
   "servers": [
     {
@@ -1559,6 +1559,19 @@
               "unconverted": {
                 "type": "boolean"
               },
+              "original_text": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unverified": {
+                "type": "boolean"
+              },
               "archived_at": {
                 "anyOf": [
                   {
@@ -1592,6 +1605,8 @@
               "original_ingredients",
               "original_steps",
               "unconverted",
+              "original_text",
+              "unverified",
               "archived_at",
               "created_at",
               "updated_at"
@@ -1720,6 +1735,36 @@
                     }
                   ]
                 },
+                "original_amount": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "original_unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "cup",
+                        "tsp",
+                        "tbsp",
+                        "oz",
+                        "piece",
+                        "g",
+                        "ml"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time"
@@ -1739,6 +1784,8 @@
                 "optional",
                 "note",
                 "original_text",
+                "original_amount",
+                "original_unit",
                 "created_at",
                 "updated_at"
               ]
@@ -1967,6 +2014,18 @@
                         },
                         "text": {
                           "type": "string"
+                        },
+                        "original_text": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 100000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
                         }
                       },
                       "required": [
@@ -2010,6 +2069,50 @@
                             }
                           ],
                           "default": null
+                        },
+                        "original_text": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 100000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "original_amount": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "original_unit": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "cup",
+                                "tsp",
+                                "tbsp",
+                                "oz",
+                                "piece",
+                                "g",
+                                "ml"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
                         }
                       },
                       "required": [
@@ -2019,6 +2122,27 @@
                         "amount"
                       ]
                     }
+                  },
+                  "ai_import": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100000
+                          }
+                        },
+                        "required": [
+                          "text"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
                   }
                 },
                 "required": [
@@ -2472,6 +2596,19 @@
                           "unconverted": {
                             "type": "boolean"
                           },
+                          "original_text": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unverified": {
+                            "type": "boolean"
+                          },
                           "archived_at": {
                             "anyOf": [
                               {
@@ -2505,6 +2642,8 @@
                           "original_ingredients",
                           "original_steps",
                           "unconverted",
+                          "original_text",
+                          "unverified",
                           "archived_at",
                           "created_at",
                           "updated_at"
@@ -5153,6 +5292,36 @@
                               }
                             ]
                           },
+                          "original_amount": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "original_unit": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "cup",
+                                  "tsp",
+                                  "tbsp",
+                                  "oz",
+                                  "piece",
+                                  "g",
+                                  "ml"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
@@ -5172,6 +5341,8 @@
                           "optional",
                           "note",
                           "original_text",
+                          "original_amount",
+                          "original_unit",
                           "created_at",
                           "updated_at"
                         ]
@@ -6955,6 +7126,19 @@
                         "unconverted": {
                           "type": "boolean"
                         },
+                        "original_text": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "unverified": {
+                          "type": "boolean"
+                        },
                         "archived_at": {
                           "anyOf": [
                             {
@@ -6988,6 +7172,8 @@
                         "original_ingredients",
                         "original_steps",
                         "unconverted",
+                        "original_text",
+                        "unverified",
                         "archived_at",
                         "created_at",
                         "updated_at"

@@ -57,7 +57,7 @@ function recipe(id: string, dish: string, name: string) {
   return { id, output_food_id: dish, from_template_id: null, of_meal: false, name, type: id === CHILI ? "main" : "ingredient", no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, archived_at: null, created_at: VERSION, updated_at: VERSION };
 }
 const step = (id: number, position: number, text: string) => ({ id: uuid(id), recipe_id: CHILI, position, text, created_at: VERSION, updated_at: VERSION });
-const line = (id: number, stepId: number, position: number, foodId: string, amount: number) => ({ id: uuid(id), recipe_id: CHILI, step_id: uuid(stepId), position, food_id: foodId, amount, optional: false, note: null, original_text: null, created_at: VERSION, updated_at: VERSION });
+const line = (id: number, stepId: number, position: number, foodId: string, amount: number) => ({ id: uuid(id), recipe_id: CHILI, step_id: uuid(stepId), position, food_id: foodId, amount, optional: false, note: null, original_text: null, original_amount: null, original_unit: null, created_at: VERSION, updated_at: VERSION });
 
 /** The stock of the chili: onions short and partly frozen, the sauce short but makeable but for its beans. */
 const CHECK = {

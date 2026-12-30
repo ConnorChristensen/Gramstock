@@ -35,6 +35,10 @@ export type IngredientNote = z.infer<typeof IngredientNote>;
 export const RecipeType = z.enum(["main", "side", "snack", "ingredient"]);
 export type RecipeType = z.infer<typeof RecipeType>;
 
+/** E9b, K7: the unit a line's original measure is in. A volume in another unit (fluid ounces, pints) is stored in ml. */
+export const OriginalUnit = z.enum(["cup", "tsp", "tbsp", "oz", "piece", "g", "ml"]);
+export type OriginalUnit = z.infer<typeof OriginalUnit>;
+
 /** recipes_recipe */
 export const RecipeRecord = z.object({
   id: RecipeId,
@@ -57,6 +61,10 @@ export const RecipeRecord = z.object({
   original_steps: z.string().nullable(),
   /** E9a: true while a line of a pasted recipe lacks a food or an amount. Such a recipe can't be cooked. */
   unconverted: z.boolean(),
+  /** K7: the text AI was given, never changed. Null for a recipe not imported with AI. */
+  original_text: z.string().nullable(),
+  /** K7: AI converted it and nobody has checked its measurements (E9c). Never true together with `unconverted`. */
+  unverified: z.boolean(),
   /** Set when deleted (ERD rule 6.3): the recipe stays readable but leaves the list. */
   archived_at: Timestamp.nullable(),
   created_at: Timestamp,
@@ -71,7 +79,7 @@ export const StepRecord = z.object({
   /** From 0, within the recipe. */
   position: z.int().min(0),
   text: StepText,
-  /** E9a: the paragraph or line it was pasted as. */
+  /** E9a, K7: the paragraph or line it was pasted or imported as. */
   original_text: z.string().nullable(),
   created_at: Timestamp,
   updated_at: Timestamp,
@@ -92,8 +100,11 @@ export const IngredientRecord = z.object({
   /** Doesn't count for cookable now (E8). */
   optional: z.boolean(),
   note: IngredientNote.nullable(),
-  /** E9a: the pasted line. */
+  /** E9a, K7: the line as pasted or imported. */
   original_text: z.string().nullable(),
+  /** K7: the number and unit of that line, from which a typed weight gives a density (E9c). Null where it has none. */
+  original_amount: z.number().positive().nullable(),
+  original_unit: OriginalUnit.nullable(),
   created_at: Timestamp,
   updated_at: Timestamp,
 });

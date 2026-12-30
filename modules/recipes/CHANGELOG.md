@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.31.0: a recipe AI converted is saved with `ai_import` on `createRecipe`: the text is kept (`original_text`), its steps and lines take their originals, and it is `unverified` (K7). Lines have `original_amount` and `original_unit`. New columns, with a migration.
 - Contract version 0.30.0: `getCook`, `GET /recipes/cooks/{cook_id}`.
 - Screens: Home's recipe and date of a shortfall and how many recipes can be made now; the recipe list can open on "Cookable now" (H2, D11, E8).
 - Screens: Log a meal's day is today or one of the six before, and leftovers of an earlier day are dated from it (F15).

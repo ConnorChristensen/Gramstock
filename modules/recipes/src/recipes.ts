@@ -17,7 +17,7 @@ import {
   ScaleRecipeInput,
   UpdateRecipeInput,
 } from "@gramstock/recipes-contract/inputs";
-import type { CookTakes, CreateRecipeCommand, LineStock, LoopLink, RecipeView, UpdateRecipeCommand } from "@gramstock/recipes-contract/inputs";
+import type { CookTakes, LineStock, LoopLink, RecipeView, UpdateRecipeCommand } from "@gramstock/recipes-contract/inputs";
 import type { Recipes } from "@gramstock/recipes-contract/api";
 import type { CatalogForRecipes } from "@gramstock/recipes-contract/catalog-port";
 import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord } from "@gramstock/recipes-contract/records";
@@ -106,13 +106,14 @@ function typed(contents: Contents): string {
     recipe.type,
     recipe.no_cooking,
     recipe.finished_weight_g,
+    recipe.original_text,
     steps.map((step) => [step.id, step.text, step.original_text]),
-    ingredients.map((row) => [row.id, row.step_id, row.food_id, row.amount, row.optional, row.note, row.original_text]),
+    ingredients.map((row) => [row.id, row.step_id, row.food_id, row.amount, row.optional, row.note, row.original_text, row.original_amount, row.original_unit]),
   ]);
 }
 
 /** The rules on a save that need no other module: steps, IDs and the finished weight. Returns that weight. */
-function checkShape(input: Pick<CreateRecipeCommand, "steps" | "no_cooking" | "finished_weight_g"> & Pick<UpdateRecipeCommand, "ingredients">): Grams | null {
+function checkShape(input: Pick<UpdateRecipeCommand, "steps" | "ingredients" | "no_cooking" | "finished_weight_g">): Grams | null {
   if (input.steps.length === 0) {
     return fail({ code: "no_steps" });
   }
@@ -326,7 +327,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
    */
   async function rowsFor(
     context: RequestContext,
-    input: Pick<CreateRecipeCommand, "id" | "steps"> & Pick<UpdateRecipeCommand, "ingredients">,
+    input: Pick<UpdateRecipeCommand, "id" | "steps" | "ingredients">,
     dish: FoodId,
     stamp: Timestamp,
     unfinished: ReadonlySet<string> = new Set(),
@@ -364,6 +365,8 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         optional: ingredient.optional,
         note: ingredient.note,
         original_text: null,
+        original_amount: null,
+        original_unit: null,
         ...times,
       };
     });
@@ -429,6 +432,14 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
       requirePermission(context, "recipes:write");
       const input = parseInput(CreateRecipeInput, raw);
       const weight = checkShape(input);
+      if (input.ai_import === null) {
+        for (const list of ["steps", "ingredients"] as const) {
+          const index = input[list].findIndex((row) => row.original_text !== null || ("original_amount" in row && (row.original_amount !== null || row.original_unit !== null)));
+          if (index >= 0) {
+            fail({ code: "invalid_input", field: `${list}.${String(index)}.original_text`, reason: "not_imported" });
+          }
+        }
+      }
 
       return oneSave(async () => {
         const existing = await contentsOf(input.id);
@@ -446,11 +457,24 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           original_ingredients: null,
           original_steps: null,
           unconverted: false,
+          original_text: input.ai_import?.text ?? null,
+          unverified: input.ai_import !== null,
           archived_at: null,
           created_at: stamp,
           updated_at: stamp,
         };
-        const contents: Contents = { recipe, ...(await rowsFor(context, input, input.output_food_id, stamp)) };
+        const rows = await rowsFor(context, input, input.output_food_id, stamp);
+        // K7: what each step and line came from.
+        const steps = new Map(input.steps.map((step) => [step.id, step]));
+        const lines = new Map(input.ingredients.map((line) => [line.id, line]));
+        const contents: Contents = {
+          recipe,
+          steps: rows.steps.map((row) => ({ ...row, original_text: steps.get(row.id)?.original_text ?? null })),
+          ingredients: rows.ingredients.map((row) => {
+            const line = lines.get(row.id);
+            return { ...row, original_text: line?.original_text ?? null, original_amount: line?.original_amount ?? null, original_unit: line?.original_unit ?? null };
+          }),
+        };
         if (existing !== null) {
           // The same request sent again: fine if it describes the recipe that exists, a clash otherwise.
           const same = existing.recipe.archived_at === null && existing.recipe.output_food_id === input.output_food_id && typed(existing) === typed(contents);
@@ -507,11 +531,15 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           finished_weight_set_at: weight === before.finished_weight_g ? before.finished_weight_set_at : weight === null ? null : stamp,
           updated_at: stamp,
         };
-        // E9a: a step or line that stays keeps the text it was pasted as.
-        const pasted = new Map<string, string | null>([...existing.steps, ...existing.ingredients].map((row) => [row.id, row.original_text]));
+        // E9a, K7: a step or line that stays keeps what it was pasted or imported as.
+        const steps = new Map(existing.steps.map((row) => [row.id, row]));
+        const lines = new Map(existing.ingredients.map((row) => [row.id, row]));
         const rows = {
-          steps: sent.steps.map((row) => ({ ...row, original_text: pasted.get(row.id) ?? null })),
-          ingredients: sent.ingredients.map((row) => ({ ...row, original_text: pasted.get(row.id) ?? null })),
+          steps: sent.steps.map((row) => ({ ...row, original_text: steps.get(row.id)?.original_text ?? null })),
+          ingredients: sent.ingredients.map((row) => {
+            const line = lines.get(row.id);
+            return { ...row, original_text: line?.original_text ?? null, original_amount: line?.original_amount ?? null, original_unit: line?.original_unit ?? null };
+          }),
         };
         const contents: Contents = { recipe, ...rows };
         // The same contents again (a retry of a save that went through) change nothing and need no version.

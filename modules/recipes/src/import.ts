@@ -163,6 +163,8 @@ export function createImports(options: ImportOptions): Pick<Recipes, "readPasted
             optional: line.optional,
             note: note === null ? null : IngredientNote.parse(note),
             original_text: line.text,
+            original_amount: null,
+            original_unit: null,
             ...times,
           };
         });
@@ -189,6 +191,8 @@ export function createImports(options: ImportOptions): Pick<Recipes, "readPasted
           original_ingredients: input.ingredients,
           original_steps: input.steps,
           unconverted,
+          original_text: null,
+          unverified: false,
           archived_at: null,
           ...times,
         };

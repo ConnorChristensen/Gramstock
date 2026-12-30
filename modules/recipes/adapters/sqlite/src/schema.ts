@@ -1,8 +1,8 @@
 // The recipes tables for SQLite (docs/features/e-recipes-and-nutrition/erd.md), declared once with Drizzle: the
 // queries' types and the migrations (`drizzle/`, made by drizzle-kit from this file) both come from it. A row
 // that refers to another of this module is tied to it with a foreign key; across modules there are none (rule 6.2).
-// Amounts are whole thousandths in integers (a template's are whole g or ml), timestamps are UTC text that sorts, booleans 0 and 1.
-import { foreignKey, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+// Amounts are whole thousandths in integers (a template's are whole g or ml, and an original measure is a plain number), timestamps are UTC text that sorts, booleans 0 and 1.
+import { foreignKey, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const recipesRecipe = sqliteTable(
   "recipes_recipe",
@@ -21,6 +21,8 @@ export const recipesRecipe = sqliteTable(
     original_ingredients: text("original_ingredients"),
     original_steps: text("original_steps"),
     unconverted: integer("unconverted", { mode: "boolean" }).notNull().default(false),
+    original_text: text("original_text"),
+    unverified: integer("unverified", { mode: "boolean" }).notNull().default(false),
     archived_at: text("archived_at"),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
@@ -58,6 +60,8 @@ export const recipesIngredient = sqliteTable(
     optional: integer("optional", { mode: "boolean" }).notNull(),
     note: text("note"),
     original_text: text("original_text"),
+    original_amount: real("original_amount"),
+    original_unit: text("original_unit", { enum: ["cup", "tsp", "tbsp", "oz", "piece", "g", "ml"] }),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },

@@ -52,7 +52,7 @@ export class World {
 
   recipe(name: string): RecipeId {
     const id = newId(RecipeId);
-    this.recipes.set(id, RecipeRecord.parse({ id, output_food_id: newId(FoodId), from_template_id: null, of_meal: false, name, type: null, no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, original_ingredients: null, original_steps: null, unconverted: false, archived_at: null, created_at: STAMP, updated_at: STAMP }));
+    this.recipes.set(id, RecipeRecord.parse({ id, output_food_id: newId(FoodId), from_template_id: null, of_meal: false, name, type: null, no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, original_ingredients: null, original_steps: null, unconverted: false, original_text: null, unverified: false, archived_at: null, created_at: STAMP, updated_at: STAMP }));
     return id;
   }
 

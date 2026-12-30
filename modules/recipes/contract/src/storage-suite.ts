@@ -67,6 +67,8 @@ function recipe(name: string): RecipeRecord {
     original_ingredients: null,
     original_steps: null,
     unconverted: false,
+    original_text: null,
+    unverified: false,
     archived_at: null,
     created_at: T1,
     updated_at: T1,
@@ -78,7 +80,7 @@ function step(of: RecipeRecord, position: number): StepRecord {
 }
 
 function ingredient(of: StepRecord, position: number): IngredientRecord {
-  return { id: newId(RecipeIngredientId), recipe_id: of.recipe_id, step_id: of.id, position, food_id: newId(FoodId), amount: gram.of(1.001), optional: false, note: null, original_text: null, created_at: T1, updated_at: T1 };
+  return { id: newId(RecipeIngredientId), recipe_id: of.recipe_id, step_id: of.id, position, food_id: newId(FoodId), amount: gram.of(1.001), optional: false, note: null, original_text: null, original_amount: null, original_unit: null, created_at: T1, updated_at: T1 };
 }
 
 function template(name: string): TemplateRecord {
