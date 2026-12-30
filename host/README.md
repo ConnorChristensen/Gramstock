@@ -14,6 +14,7 @@ One Hono process on Bun that mounts the installed modules (identity, catalog, st
 | `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
 | `src/main.ts` | Wires the modules together on one connection and one serializer (catalog into stock, recipes, the planner and shopping; stock into shopping; stock into recipes; catalog and identity into nutrition; identity and recipes into the planner; catalog and recipes into ai, to read), makes the household and the plan's slots if there are none, and starts the server |
 | `src/schema.ts`, `drizzle/` | The host's own tables (`host_module`, `host_workflow_run`) and their migrations |
+| `scripts/ai-quality.ts` | `bun run ai:test-models`: how well a model matches pasted lines to foods (K6), with time and cost, on made-up cases in `scripts/ai-cases/`. It spends money only with `--yes`; its first lines say the options |
 | `tests/` | Config checks, and the whole flow over HTTP |
 
 ## Development mode

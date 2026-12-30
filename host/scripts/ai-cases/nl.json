@@ -1,0 +1,35 @@
+{
+  "categories": [
+    { "name": "bloem" },
+    { "name": "tarwebloem", "in": "bloem" },
+    { "name": "speltbloem", "in": "bloem" },
+    { "name": "kikkererwten" },
+    { "name": "komijn" },
+    { "name": "koriander" },
+    { "name": "bosui" },
+    { "name": "aubergine" },
+    { "name": "olie" },
+    { "name": "olijfolie", "in": "olie" },
+    { "name": "kippenbouillon" },
+    { "name": "gemberpoeder" },
+    { "name": "kristalsuiker" },
+    { "name": "bruine basterdsuiker" },
+    { "name": "boter" },
+    { "name": "roomboter", "in": "boter" }
+  ],
+  "products": [],
+  "cases": [
+    { "line": "1 blik kikkererwtjes, uitgelekt", "expect": "kikkererwten" },
+    { "line": "2 tl gemalen komijnzaad", "expect": "komijn" },
+    { "line": "een handje verse koriander", "expect": "koriander" },
+    { "line": "2 lente-uitjes in ringetjes", "expect": "bosui" },
+    { "line": "1 grote aubergien", "expect": "aubergine" },
+    { "line": "1/4 bouillonblokje (kip)", "expect": "kippenbouillon" },
+    { "line": "50 g donkere basterdsuiker", "expect": "bruine basterdsuiker" },
+    { "line": "2 el olijfolie of water", "expect": "olijfolie" },
+    { "line": "14 g boter", "expect": "boter" },
+    { "line": "160 g bloem, gezeefd", "expect": "bloem" },
+    { "line": "2 el verse geraspte gember", "expect": null },
+    { "line": "74 g tahin", "expect": null }
+  ]
+}
