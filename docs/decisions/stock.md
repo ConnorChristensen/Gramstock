@@ -4,6 +4,18 @@ Packages, dates, shelf lives, keeping stocked and the shopping list ([C](../feat
 
 ---
 
+## 2026-12-30: Choices made while building the shopping list, not yet confirmed
+- **Decision:** chosen by the builder where no requirement or design said, for the user to confirm or change:
+  - Free text has no amount, though the design shows "1 box" on one: [G4](../features/g-shopping/prd.md#g4-add-anything) gives it none.
+  - Picking a food in the add box shows an optional amount beside it.
+  - An entry opens from its row, to change its amount or words or to remove it.
+  - "Clear ticked" is on the "Ticked" heading, clears the ticked entries on screen and doesn't ask first.
+  - A not-stocked food can't be added by hand either ([B9a](../features/b-foods/prd.md#b9a-not-stocked-foods)).
+- **Alternatives:** an amount on free text; controls on each row; asking before clearing.
+- **Why:** each is the plainest control that lets the list be used.
+- **Given up:** "a box of birthday candles" has to be typed into the words.
+- **Affects:** G1, G4, G5; the shopping screen.
+
 ## 2026-12-30: Ticked entries leave the shopping list only when a person says so
 - **Decision:** a ticked entry that isn't put away stays until "Clear ticked". Scanning a product in ticks and removes nothing.
 - **Alternatives:** ticked entries leave by themselves after a day; a scan-in removes or ticks the entry for that product or its category.

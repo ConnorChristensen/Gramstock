@@ -18,7 +18,7 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 | `/recipes/templates/<id>` | A template's page (E12), opened from its name in the recipe list | recipes | Yes | [Template page](<design/Desktop/Template recipe, nutrition off.png>), [on a phone](<design/Phone/Template recipe, phone.png>) |
 | `/recipes/templates/new`, `/recipes/templates/<id>/edit` | A template's editor (E12) | recipes | Yes | [Template editor](<design/Desktop/Template recipe editor.png>), [on a phone](<design/Phone/Template recipe editor, phone.png>) |
 | `/plan` | The week planner; `?add=<recipe id>` or `?template=<template id>` opens it to plan that recipe or template, `?date=` on that day's week, `?meal=<meal id>` with that meal open | planner | Yes, without nutrition | [Week planner](<design/Desktop/Week planner, nutrition off.png>), [add panel](<design/Desktop/Week planner, add entry.png>), [on a phone](<design/Phone/Plan, one day at a time.png>) |
-| `/shopping` | The shopping list | shopping | No | [Shopping list](<design/Desktop/Shopping list, filling from the plan.png>) |
+| `/shopping` | The shopping list: add, tick off, change, remove, clear ticked (G1, G4, G5) | shopping | Yes, without filling and putting away | [Shopping list](<design/Desktop/Shopping list, filling from the plan.png>) |
 | `/settings` | Household and personal settings | each module adds its section | Household: name and time zone, members and their usual portions, meal slots, first day of the week, date order. Personal: colour, product names | [Settings](<design/Desktop/Settings.png>) |
 | `/setup`, `/sign-in`, `/welcome` | Certificate setup, sign-in, first run | host, identity | No | [Certificate setup](<design/Desktop/Certificate setup.png>), [sign-in](<design/Desktop/Sign in.png>), [first run](<design/Desktop/First run, 2 of 6.png>) |
 
@@ -40,7 +40,7 @@ Rejected: a hamburger menu for everything (hides the daily jobs behind a tap); a
 - **A floating button for the screen's main action** where the screen has one: Save on a form, Add on a list. It sits at the bottom end, above the phone's bottom bar.
 
 ## Before the other modules and sign-in are built
-The side bar has no signed-in person at its foot, since nobody is signed in until sign-in is built. **Built, not reviewed:** Shopping doesn't exist, so the phone's bar has Home, Plan, Scan, Stock and More, and the sheet behind More has Log a meal, Recipes, Foods and Settings ([decision](../../docs/decisions/nutrition-and-planning.md#2026-12-24-choices-made-while-building-the-plan-not-yet-confirmed)).
+The side bar has no signed-in person at its foot, since nobody is signed in until sign-in is built.
 
 ## Gaps between the designs and the code
 - The food form still has "Back to stock" in its header and after saving (principle 1).

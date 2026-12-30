@@ -318,14 +318,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
   - Anyone who may write to the plan plans meals; meal slots, the first day of the week and usual portions are an organiser's.
   - A new household's slots are Breakfast, Lunch, Dinner and Snacks, in its language.
   - In the stock check a meal that is short still takes what there is, optional ingredients are used up but never counted as missing, packages expired today are left out, and without the recipes module nothing is checked.
-  - The phone's bar has Stock, Plan, Scan, Recipes and More until Home and Shopping exist.
   - A planned meal opens in the same kind of panel as adding one; a past or cooked meal's plan is only shown.
   - Cooking, eating and undoing are done in that panel, on past days too, and wait until changes typed there are saved, since they act on the saved plan.
   - Eaten asks about each package past its date in the panel itself, with nothing picked beforehand; cooking asks on a page of its own.
-- **Alternatives:** leftovers from any batch ever planned; planning for organisers only; a bar without More.
+- **Alternatives:** leftovers from any batch ever planned; planning for organisers only.
 - **Why:** each is the smallest choice that lets the plan be used. A batch older than a week is unlikely to still be in the fridge, though no source was checked for that.
 - **Given up:** older frozen leftovers can't be planned as leftovers, only as a food.
-- **Affects:** F1, F5, F9, L4; the web app's navigation.
+- **Affects:** F1, F5, F9, L4.
 
 ## 2026-12-24: The planner's first build covers a meal from plan to history
 - **Decision:** planning, portions, leftovers, cooking, undo, the stock check and looking back are built; correcting a past day (F10a) waits. A forgotten meal of a past day can still be marked cooked or eaten.

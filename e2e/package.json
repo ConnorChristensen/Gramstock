@@ -19,6 +19,7 @@
     "@gramstock/recipes-contract": "workspace:*",
     "@gramstock/recipes-ui": "workspace:*",
     "@gramstock/shared": "workspace:*",
+    "@gramstock/shopping-ui": "workspace:*",
     "@gramstock/stock-contract": "workspace:*",
     "@gramstock/stock-ui": "workspace:*",
     "@gramstock/today-ui": "workspace:*",

@@ -26,6 +26,7 @@ bun run test:e2e                                               # from the reposi
 | `tests/meals.e2e.ts` | Cooking from the plan: cook a planned meal, saying who ate, eat its leftovers, then undo both and see stock as it was |
 | `tests/bowls.e2e.ts` | A meal from a template: plan a bowl for two, swap a food, cook it, and find stock and the leftovers right; a bowl of food that isn't in the house says so, and is removed again |
 | `tests/plan.e2e.ts` | The week plan: plan a recipe from its page, see what stock is missing, change the amount and remove it; add a food from a day's cell and move between weeks; save the slot and week start settings; reach the plan from the navigation. The projects share one plan, so each finds its meals by name |
+| `tests/shopping.e2e.ts` | The shopping list: type a food with an amount and something else, and tick one off on a second screen |
 | `designs/` | Not a test: `bun run designs` draws the pictures of the designs, as [web/docs/design/README.md](../web/docs/design/README.md) says. It lives here for the browser. Its own tests need none and run in `bun run check` |
 | `tests/home.e2e.ts` | Home: the app opens on it, with today's meals and the package past its date; "Cooked" opens Log a meal and a line opens the stock view on its status |
 | `tests/theme.e2e.ts` | The page turns dark and light with the device's setting |

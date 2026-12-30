@@ -68,6 +68,7 @@ No requirement describes these, and none is built:
 The requirement wins:
 
 35. **Conflicting default nutrition** (B5b): the designs' source compares every category above a food, however far. Only the nearest ones with a value are compared, as for every inherited setting (B6). The pictures show two at the same distance, where both rules agree.
+36. **The shopping list** shows "1 box" on a line of free text, which has no amount ([G4](../../docs/features/g-shopping/prd.md#g4-add-anything)), and has no way to give an amount, change or remove a line or clear ticked ones; those are built plainly ([decision](../../docs/decisions/stock.md#2026-12-30-choices-made-while-building-the-shopping-list-not-yet-confirmed)). "Fill the list" and "Put away" aren't built.
 
 25. **Automatic portions of a template** show 503 g; they are rounded to 10 g (F3).
 26. **A recipe with no cooking** shows nutrition per portion; it is per 100 g (E4, and 10 above).
