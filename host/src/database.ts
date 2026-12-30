@@ -10,6 +10,7 @@ import { drizzle } from "drizzle-orm/bun-sqlite";
 import type { SQLiteBunDatabase } from "drizzle-orm/bun-sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import { z } from "zod";
+import { AI_CONTRACT_VERSION } from "@gramstock/ai-contract/routes";
 import { CATALOG_CONTRACT_VERSION } from "@gramstock/catalog-contract/routes";
 import { IDENTITY_CONTRACT_VERSION } from "@gramstock/identity-contract/routes";
 import { NUTRITION_CONTRACT_VERSION } from "@gramstock/nutrition-contract/routes";
@@ -61,6 +62,7 @@ const INSTALLED: readonly InstalledModule[] = [
   { module: "nutrition", contractVersion: NUTRITION_CONTRACT_VERSION, adapter: "@gramstock/nutrition-sqlite" },
   { module: "planner", contractVersion: PLANNER_CONTRACT_VERSION, adapter: "@gramstock/planner-sqlite" },
   { module: "shopping", contractVersion: SHOPPING_CONTRACT_VERSION, adapter: "@gramstock/shopping-sqlite" },
+  { module: "ai", contractVersion: AI_CONTRACT_VERSION, adapter: "@gramstock/ai-sqlite" },
 ];
 
 const Count = z.array(z.object({ applied: z.number() }));

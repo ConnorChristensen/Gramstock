@@ -1,4 +1,4 @@
-// The host's HTTP surface: each module's API mounted under its name (`/identity`, `/catalog`, `/stock`, `/recipes`, `/nutrition`, `/planner`, `/shopping`), the merged
+// The host's HTTP surface: each module's API mounted under its name (`/identity`, `/catalog`, `/stock`, `/recipes`, `/nutrition`, `/planner`, `/shopping`, `/ai`), the merged
 // event feed (`/events`, ERD section 12), the phone scanner (`/scanner`, D17) and the module registry (`/modules`). The host is the
 // only place that knows which modules are installed and who is asking: it builds the request context for
 // each call (`contextOf`, development mode today, sign-in later) and hands it to the module's router.
@@ -11,6 +11,10 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
+import { AiFailure } from "@gramstock/ai-contract/errors";
+import { aiRefusals, refusalNameOf as aiRefusalName } from "@gramstock/ai-contract/routes";
+import type { AiModule } from "@gramstock/ai/ai";
+import { createAiRouter, refuseInvalidInput as refuseInvalidAiInput } from "@gramstock/ai/router";
 import { CatalogFailure } from "@gramstock/catalog-contract/errors";
 import { catalogRefusals, refusalNameOf as catalogRefusalName } from "@gramstock/catalog-contract/routes";
 import type { CatalogModule } from "@gramstock/catalog/catalog";
@@ -64,6 +68,7 @@ export interface AppDependencies {
   readonly nutrition: NutritionModule;
   readonly planner: PlannerModule;
   readonly shopping: ShoppingModule;
+  readonly ai: AiModule;
   /** Cooking, eating and undo, which span stock, recipes and the planner (ERD section 12). */
   readonly workflows: CookWorkflows & MealWorkflows;
   /** Where a barcode the catalog doesn't know is looked up (D3). */
@@ -124,11 +129,15 @@ function refusalOf(error: unknown): { name: string; status: 400 | 403 | 404 | 40
     const name = shoppingRefusalName(error.error);
     return { name, status: shoppingRefusals[name].status, data: error.error };
   }
+  if (error instanceof AiFailure) {
+    const name = aiRefusalName(error.error);
+    return { name, status: aiRefusals[name].status, data: error.error };
+  }
   return null;
 }
 
 export function createApp(deps: AppDependencies): Hono {
-  const { db, identity, catalog, stock, recipes, nutrition, planner, shopping, workflows, lookup, foodLookup, contextOf } = deps;
+  const { db, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, lookup, foodLookup, contextOf } = deps;
   const liveTiming = deps.liveTiming ?? DEFAULT_LIVE_TIMING;
   const now = deps.now ?? Date.now;
   // A query string holds only text: the plugin reads "7" as the number and "true" as the boolean where the schema says so.
@@ -160,8 +169,12 @@ export function createApp(deps: AppDependencies): Hono {
     plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
     clientInterceptors: [refuseInvalidShoppingInput],
   });
+  const aiHandler = new OpenAPIHandler(createAiRouter(ai), {
+    plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
+    clientInterceptors: [refuseInvalidAiInput],
+  });
   /** Every installed module's events are read the same way. */
-  const eventSources = [identity, catalog, stock, recipes, nutrition, planner, shopping];
+  const eventSources = [identity, catalog, stock, recipes, nutrition, planner, shopping, ai];
 
   /** The installed modules' events after one, oldest first. Each module's come oldest first, so the oldest `limit` of them all are the first `limit` of the merge. */
   async function readEvents(request: RequestContext, input: { after: EventId | null; limit: number }) {
@@ -183,7 +196,7 @@ export function createApp(deps: AppDependencies): Hono {
 
   const app = new Hono();
 
-  async function serve(c: Context, handler: typeof identityHandler | typeof catalogHandler | typeof stockHandler | typeof recipesHandler | typeof nutritionHandler | typeof plannerHandler | typeof shoppingHandler, prefix: "/identity" | "/catalog" | "/stock" | "/recipes" | "/nutrition" | "/planner" | "/shopping") {
+  async function serve(c: Context, handler: typeof identityHandler | typeof catalogHandler | typeof stockHandler | typeof recipesHandler | typeof nutritionHandler | typeof plannerHandler | typeof shoppingHandler | typeof aiHandler, prefix: "/identity" | "/catalog" | "/stock" | "/recipes" | "/nutrition" | "/planner" | "/shopping" | "/ai") {
     const request = await contextOf(c.req.raw);
     const { matched, response } = await handler.handle(c.req.raw, { prefix, context: { request } });
     return matched ? response : c.json(errorBody("NOT_FOUND", 404, undefined, false), 404);
@@ -204,6 +217,7 @@ export function createApp(deps: AppDependencies): Hono {
   app.all("/nutrition/*", (c) => serve(c, nutritionHandler, "/nutrition"));
   app.all("/planner/*", (c) => serve(c, plannerHandler, "/planner"));
   app.all("/shopping/*", (c) => serve(c, shoppingHandler, "/shopping"));
+  app.all("/ai/*", (c) => serve(c, aiHandler, "/ai"));
 
   // D3: a suggestion for a barcode, in the asking person's language. It writes nothing: the screen shows it and the household confirms.
   // Any person of the household may ask, and the lookup passes on only the barcode (no name, no address of the household).

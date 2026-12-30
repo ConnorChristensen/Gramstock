@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "dependencies": {
+    "@gramstock/ai-contract": "workspace:*",
     "@gramstock/catalog-contract": "workspace:*",
     "@gramstock/identity-contract": "workspace:*",
     "@gramstock/nutrition-contract": "workspace:*",

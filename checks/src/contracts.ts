@@ -5,6 +5,9 @@
 import { OpenAPIGenerator } from "@orpc/openapi";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import { z } from "zod";
+import { AiError } from "@gramstock/ai-contract/errors";
+import { AiEvent } from "@gramstock/ai-contract/events";
+import { AI_CONTRACT_VERSION, aiContract } from "@gramstock/ai-contract/routes";
 import { CatalogError } from "@gramstock/catalog-contract/errors";
 import { CatalogEvent } from "@gramstock/catalog-contract/events";
 import { CATALOG_CONTRACT_VERSION, catalogContract } from "@gramstock/catalog-contract/routes";
@@ -111,6 +114,13 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
       Entry: { schema: EntryWire, strategy: "output" },
     },
   });
+  const ai = await generator.generate(aiContract, {
+    info: { title: "Gramstock ai", version: AI_CONTRACT_VERSION },
+    servers: [{ url: "/ai" }],
+    commonSchemas: {
+      AiError: { schema: AiError, strategy: "output" },
+    },
+  });
   return [
     { path: "modules/identity/contract/openapi.json", content: json(identity) },
     { path: "modules/identity/contract/events.schema.json", content: json(z.toJSONSchema(IdentityEvent, { io: "output" })) },
@@ -126,6 +136,8 @@ export async function generateContractFiles(): Promise<GeneratedFile[]> {
     { path: "modules/planner/contract/events.schema.json", content: json(z.toJSONSchema(PlannerEvent, { io: "output" })) },
     { path: "modules/shopping/contract/openapi.json", content: json(shopping) },
     { path: "modules/shopping/contract/events.schema.json", content: json(z.toJSONSchema(ShoppingEvent, { io: "output" })) },
+    { path: "modules/ai/contract/openapi.json", content: json(ai) },
+    { path: "modules/ai/contract/events.schema.json", content: json(z.toJSONSchema(AiEvent, { io: "output" })) },
   ];
 }
 

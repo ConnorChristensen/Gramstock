@@ -2,6 +2,9 @@
 // their SQLite storage (stock and recipes on the real catalog, through the catalog's contract), makes the
 // household if there is none yet, and serves HTTP.
 // `bun run dev` runs it in development mode.
+import { createAi } from "@gramstock/ai/ai";
+import type { FoodMatchProvider } from "@gramstock/ai-contract/provider";
+import { createSqliteStorage as createAiStorage } from "@gramstock/ai-sqlite/sqlite-storage";
 import { createCatalog } from "@gramstock/catalog/catalog";
 import { createSqliteStorage as createCatalogStorage } from "@gramstock/catalog-sqlite/sqlite-storage";
 import { createIdentity } from "@gramstock/identity/identity";
@@ -49,6 +52,8 @@ export async function createHost(
   checkpoint?: (at: string) => void,
   /** The time, in milliseconds. Tests move it. */
   now: () => number = Date.now,
+  /** Who AI helpers ask (K). Null: none is set up, and everything else works the same. */
+  provider: FoodMatchProvider | null = null,
 ) {
   const clock = () => timestampFromMillis(now());
   migrateAll(db);
@@ -78,6 +83,10 @@ export async function createHost(
   await nutrition.startSaving(await contextOf(), { today: localDateOf(clock(), (await contextOf()).time_zone) });
   const planner = createPlanner({ storage: createPlannerStorage(db, { serialize }), catalog, identity, recipes, nutrition, now: clock });
   const shopping = createShopping({ storage: createShoppingStorage(db, { serialize }), catalog, stock, now: clock });
+  // K: what is asked and answered is never logged, only how a call went.
+  const ai = createAi({ storage: createAiStorage(db, { serialize }), catalog, recipes, provider, now: clock, log: (call) => {
+    console.log(`ai: ${call.outcome} after ${String(call.milliseconds)} ms${call.usage === null ? "" : `, ${String(call.usage.input_tokens)} tokens in, ${String(call.usage.output_tokens)} out`}`);
+  } });
   // The plan starts with slots and a week that fit the household as it is now.
   const household = await identity.getHousehold(await contextOf());
   await planner.setUp({ locale: household.locale, country: household.country });
@@ -87,8 +96,8 @@ export async function createHost(
   await stock.followCatalog(await contextOf());
   const workflows = createWorkflows({ db, serialize, recipes, stock, planner, nutrition, checkpoint, now });
   const foodLookup = openUsdaFoods(config.usdaDatabasePath);
-  const app = createApp({ db, identity, catalog, stock, recipes, nutrition, planner, shopping, workflows, lookup, foodLookup, contextOf });
-  return { app, identity, catalog, stock, recipes, nutrition, planner, shopping, workflows, lookup, foodLookup, db, contextOf };
+  const app = createApp({ db, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, lookup, foodLookup, contextOf });
+  return { app, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, lookup, foodLookup, db, contextOf };
 }
 
 /** What the previous run of this file left to end, when `bun --hot` ran it again in the same process. */
@@ -100,7 +109,7 @@ const previousRun = (globalThis.__gramstockRun ??= {});
 if (import.meta.main) {
   try {
     const config = loadConfig(Bun.env);
-    const { app, identity, catalog, stock, recipes, nutrition, planner, shopping, workflows, db, contextOf } = await createHost(config);
+    const { app, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, db, contextOf } = await createHost(config);
     // Runs cut short by the last stop are finished before anything is served (ERD section 12); one that fails
     // again is retried once a minute, backing off.
     await workflows.resume("all");
@@ -114,7 +123,7 @@ if (import.meta.main) {
     resumeTimer.unref();
     // Events older than 30 days are deleted (ERD section 12): at start, then once a day.
     const prune = async () => {
-      const deleted = (await identity.pruneEvents()) + (await catalog.pruneEvents()) + (await stock.pruneEvents()) + (await recipes.pruneEvents()) + (await nutrition.pruneEvents()) + (await planner.pruneEvents()) + (await shopping.pruneEvents());
+      const deleted = (await identity.pruneEvents()) + (await catalog.pruneEvents()) + (await stock.pruneEvents()) + (await recipes.pruneEvents()) + (await nutrition.pruneEvents()) + (await planner.pruneEvents()) + (await shopping.pruneEvents()) + (await ai.pruneEvents());
       if (deleted > 0) {
         console.log(`deleted ${String(deleted)} events older than 30 days`);
       }

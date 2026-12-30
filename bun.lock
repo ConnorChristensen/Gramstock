@@ -17,6 +17,7 @@
       "name": "@gramstock/checks",
       "version": "0.0.0",
       "dependencies": {
+        "@gramstock/ai-contract": "workspace:*",
         "@gramstock/catalog-contract": "workspace:*",
         "@gramstock/identity-contract": "workspace:*",
         "@gramstock/nutrition-contract": "workspace:*",
@@ -65,6 +66,9 @@
       "name": "@gramstock/host",
       "version": "0.0.0",
       "dependencies": {
+        "@gramstock/ai": "workspace:*",
+        "@gramstock/ai-contract": "workspace:*",
+        "@gramstock/ai-sqlite": "workspace:*",
         "@gramstock/catalog": "workspace:*",
         "@gramstock/catalog-contract": "workspace:*",
         "@gramstock/catalog-sqlite": "workspace:*",

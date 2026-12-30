@@ -9,6 +9,7 @@ import { z } from "zod";
 import { FoodId, MovementId, newId, PackageId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId, ShoppingEntryId } from "@gramstock/shared/ids";
 import { createApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
+import type { FoodMatchProvider, MatchRequest } from "@gramstock/ai-contract/provider";
 import { createHost } from "../src/main.ts";
 
 let folder = "";
@@ -169,6 +170,7 @@ test("the registry lists the modules, at the contract version and migrations the
   const { app } = await createHost(configFor());
   const modules = z.array(z.object({ module: z.string(), contract_version: z.string(), schema_version: z.number() })).parse((await call(app, "GET", "/modules")).json);
   expect(modules).toEqual([
+    { module: "ai", contract_version: "0.1.0", schema_version: 1 },
     { module: "catalog", contract_version: "0.18.0", schema_version: 11 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "nutrition", contract_version: "0.17.0", schema_version: 11 },
@@ -197,7 +199,7 @@ test("restarting keeps the data and the registry, over a real socket", async () 
   const second = await createHost(config);
   expect((await call(second.app, "GET", `/catalog/foods/${milk}`)).status).toBe(200);
   expect(Events.parse((await call(second.app, "GET", "/events")).json).map((event) => event.type)).toEqual(["identity.household.created", "identity.person.created", "planner.settings.changed", "catalog.food.created", "catalog.food.created", "catalog.food.created"]);
-  expect(z.array(z.object({ module: z.string() })).parse((await call(second.app, "GET", "/modules")).json)).toHaveLength(7);
+  expect(z.array(z.object({ module: z.string() })).parse((await call(second.app, "GET", "/modules")).json)).toHaveLength(8);
 });
 
 test("a recipe over HTTP: its dish is in the food list and only the recipe renames it", async () => {
@@ -354,4 +356,26 @@ test("what stock has for a template, over HTTP: the multiplier is read from the 
   const more = await call(app, "GET", `/recipes/templates/${id}/stock?times=1.5`);
   expect(more.json).toMatchObject({ template_id: id, missing: [part], parts: [{ id: part, foods: [{ ...food, need: 120, relies_on: null, missing: [rice] }] }] });
   expect(Code.parse((await call(app, "GET", `/recipes/templates/${id}/stock?times=0`)).json)).toMatchObject({ status: 400, data: { code: "invalid_input", field: "times" } });
+});
+
+test("K6: AI is off until turned on; suggestions then go through the real catalog and recipes, and only the unmatched line is sent", async () => {
+  const sent: MatchRequest[] = [];
+  const provider: FoodMatchProvider = {
+    name: "test",
+    model: "test-model",
+    matchFoods: (request) => {
+      sent.push(request);
+      return Promise.resolve({ matches: [{ line: 1, name: "test unknown", category: 1 }], usage: null });
+    },
+  };
+  const { app } = await createHost(configFor(), undefined, undefined, undefined, undefined, provider);
+  const [herbs, flour] = [newId(FoodId), newId(FoodId)];
+  expect((await call(app, "POST", "/catalog/foods", { kind: "category", id: herbs, name: "Test Herbs", measure: "g" })).status).toBe(200);
+  expect((await call(app, "POST", "/catalog/foods", { kind: "product", id: flour, name: "Test Flour", measure: "g" })).status).toBe(200);
+
+  const lines = { lines: ["160g test flour", "a sprig of something"] };
+  expect((await call(app, "POST", "/ai/food-suggestions", lines)).json).toMatchObject({ data: { code: "ai_off" } });
+  expect((await call(app, "PUT", "/ai/settings", { enabled: true, expected_updated_at: null })).status).toBe(200);
+  expect((await call(app, "POST", "/ai/food-suggestions", lines)).json).toEqual({ suggestions: [{ food_id: flour }, { food_id: herbs }] });
+  expect(sent).toEqual([{ lines: ["a sprig of something"], categories: ["Test Herbs"] }]);
 });
