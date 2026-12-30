@@ -15,6 +15,8 @@ test("in development, declining the dialog sends no request, and accepting sends
   vi.stubGlobal("confirm", confirm);
   expect(await findBarcode("5449000000996")).toEqual({ status: "unavailable", reason: "declined" });
   expect(confirm).toHaveBeenCalledTimes(1);
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Why:"));
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("If you cancel:"));
   expect(fetchMock).not.toHaveBeenCalled();
   confirm.mockReturnValue(true);
   expect(await findBarcode("5449000000996")).toEqual({ status: "not_found" });
