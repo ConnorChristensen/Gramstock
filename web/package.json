@@ -11,6 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@gramstock/ai-contract": "workspace:*",
+    "@gramstock/ai-ui": "workspace:*",
     "@gramstock/catalog-contract": "workspace:*",
     "@gramstock/catalog-ui": "workspace:*",
     "@gramstock/identity-contract": "workspace:*",

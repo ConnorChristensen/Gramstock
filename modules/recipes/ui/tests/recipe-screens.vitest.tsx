@@ -11,7 +11,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { catalogContract } from "@gramstock/catalog-contract/routes";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { LocalDate } from "@gramstock/shared/dates";
-import { MealSlotId, PersonId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
+import { FoodId, MealSlotId, PersonId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
 import { RecipesApiProvider, type RecipesApi } from "../src/api.tsx";
 import { LogMeal } from "../src/log-meal.tsx";
 import type { LogMealPlan, LogMealProps } from "../src/log-parts.tsx";
@@ -894,4 +894,24 @@ test("E9a: a recipe with no waiting line has no Suggest foods", async () => {
   show(fakeHost().api, editor(CHILI));
   expect(await screen.findByRole("button", { name: "Save" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Suggest foods" })).toBeNull();
+});
+
+test("K6: the lines the names don't settle go to the suggester, and nothing else does", async () => {
+  const user = userEvent.setup();
+  const asked: (readonly string[])[] = [];
+  const suggester = { on: true, explain: () => "", disclosure: (lines: readonly string[]) => <p>{`To send: ${String(lines.length)}`}</p>, suggest: (lines: readonly string[]) => { asked.push(lines); return Promise.resolve([FoodId.parse(BEANS)]); } };
+  show(fakeHost({ waiting: ["200g test onions", "1 test mystery"] }).api, <RecipeEditor locale="en" recipeId={CHILI} suggester={suggester} onSaved={() => {}} onDeleted={() => {}} />);
+  await user.click(await screen.findByRole("button", { name: "Suggest foods" }));
+  expect(await screen.findByText("2 foods suggested. Check them before you save.")).toBeTruthy();
+  expect(asked).toEqual([["1 test mystery"]]);
+});
+
+test("K6: when the suggester fails, what was found by name stays and the reason is said", async () => {
+  const user = userEvent.setup();
+  const suggester = { on: true, explain: () => "The test provider is away.", disclosure: () => null, suggest: () => Promise.reject(new Error("away")) };
+  show(fakeHost({ waiting: ["200g test onions", "1 test mystery"] }).api, <RecipeEditor locale="en" recipeId={CHILI} suggester={suggester} onSaved={() => {}} onDeleted={() => {}} />);
+  await user.click(await screen.findByRole("button", { name: "Suggest foods" }));
+  expect(await screen.findByText("The test provider is away.")).toBeTruthy();
+  expect(screen.getByText("Suggested")).toBeTruthy();
+  expect(screen.queryByText("No suggestion. Choose the food yourself.")).toBeNull();
 });

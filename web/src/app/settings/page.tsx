@@ -1,3 +1,4 @@
+import { AiSettingsCard } from "@gramstock/ai-ui/settings-card";
 import { FoodData } from "@gramstock/catalog-ui/food-data";
 import { ProductNamesSettings } from "@gramstock/catalog-ui/product-names-settings";
 import { ColourCard } from "@gramstock/identity-ui/colour-card";
@@ -28,6 +29,7 @@ export default async function Page(props: { searchParams: Promise<{ tab?: string
           <Members locale={locale} />
           <SlotsCard locale={locale} />
           <WeekStartCard locale={locale} />
+          <AiSettingsCard locale={locale} />
         </>
       }
       personal={

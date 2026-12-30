@@ -8,6 +8,7 @@ The optional AI helpers ([K](../../docs/features/k-ai-helpers/prd.md)). AI only 
 | `contract/` | `@gramstock/ai-contract`: records, inputs, refusal codes, events, HTTP routes, the provider port, the two module ports and the storage port with its test suite |
 | `adapters/memory/` | `@gramstock/ai-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/ai-sqlite`: the storage port on SQLite, with its migrations |
+| `ui/` | `@gramstock/ai-ui`: the settings card, and the food suggester a shell gives to the recipe editor |
 
 A provider is an adapter of `FoodMatchProvider`. It is given only the lines and the category names. Without one, or with AI off, nothing else in Gramstock changes.
 

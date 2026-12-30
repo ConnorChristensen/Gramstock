@@ -49,7 +49,7 @@ import { useFoodName } from "./foods.ts";
 import { unitSymbol } from "./format.ts";
 import { FoodPicker, type FoodChoice } from "./food-picker.tsx";
 import { recipesMessages, type Locale, type RecipesMessages } from "./messages.ts";
-import { SuggestFoods, SuggestionNote, useSuggestions, type SuggestionMark } from "./suggest-foods.tsx";
+import { SuggestFoods, SuggestionNote, useSuggestions, type FoodSuggester, type SuggestionMark } from "./suggest-foods.tsx";
 import { TypeField } from "./type-field.tsx";
 
 export interface RecipeEditorProps {
@@ -59,6 +59,8 @@ export interface RecipeEditorProps {
   /** `unconverted`: a pasted line still lacks its food or amount (E9a). */
   readonly onSaved: (recipeId: RecipeId, unconverted: boolean) => void;
   readonly onDeleted: () => void;
+  /** K6: the AI helpers, where the shell has them, for "Suggest foods" (E9a). */
+  readonly suggester?: FoodSuggester;
 }
 
 export function RecipeEditor(props: RecipeEditorProps) {
@@ -158,7 +160,7 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
       .map((view): FoodChoice => ({ food: { kind: "existing", id: view.food.id }, kind: view.kind, label: labelOf(view), name: view.food.name })),
   ];
 
-  const suggestions = useSuggestions({ draft, change, locale, measureOf: (food) => (food === dishId || archived.has(food) ? undefined : views.get(food)?.food.measure) });
+  const suggestions = useSuggestions({ draft, change, locale, suggester: props.suggester, measureOf: (food) => (food === dishId || archived.has(food) ? undefined : views.get(food)?.food.measure) });
 
   // E9a: pasted lines can wait for their food and amount.
   const unconverted = original?.recipe.unconverted === true;
