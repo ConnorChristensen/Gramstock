@@ -98,7 +98,7 @@ export function TodayMeals(props: { locale: Locale }) {
             </p>
           ) : toCook(meal) && meal.recipe_id !== null ? (
             <Button asChild variant={meal.id === next ? "default" : "outline"} className="h-11 w-fit shrink-0 px-4">
-              <a href={meal.unconverted ? convertHref(meal, meal.recipe_id) : logHref(meal, meal.recipe_id)}>
+              <a href={meal.unconverted || meal.unverified ? convertHref(meal, meal.recipe_id) : logHref(meal, meal.recipe_id)}>
                 <CookingPot className="size-4" aria-hidden="true" />
                 {t("cooked")}
               </a>

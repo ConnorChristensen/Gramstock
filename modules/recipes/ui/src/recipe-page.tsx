@@ -236,8 +236,15 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
               </a>
             </Button>
           )}
-          {/* A recipe in a loop can't be cooked (E5). */}
-          {view.loop !== null ? null : (
+          {/* A recipe in a loop can't be cooked (E5). One AI converted is checked as it is first cooked (E9c). */}
+          {view.loop !== null ? null : view.recipe.unverified ? (
+            <Button asChild className="h-11 px-4">
+              <a href={`/recipes/${view.recipe.id}/convert${batch}`}>
+                <ChefHat className="size-4" aria-hidden="true" />
+                {t("check_and_cook")}
+              </a>
+            </Button>
+          ) : (
             <>
               <Button asChild variant="outline" className="h-11 px-4">
                 <a href={`/log?recipe=${view.recipe.id}${batch === "" ? "" : `&${batch.slice(1)}`}`}>
@@ -260,6 +267,12 @@ function Recipe(props: { t: RecipesMessages; locale: Locale; view: RecipeViewWir
           <AlertDescription>{t("loop_alert", { chain: loopChain(view.loop, recipeName) })}</AlertDescription>
         </Alert>
       )}
+      {view.recipe.unverified ? (
+        <div className={`${CARD} p-4`}>
+          <h2 className="font-medium">{t("check_title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("check_body")}</p>
+        </div>
+      ) : null}
       <PastDateWarning t={t} locale={locale} entries={reliedOn(plan.data)} />
       {/* Two columns by the room the recipe has, not the window's width: the food's panel takes some of it. */}
       <div className="@container">

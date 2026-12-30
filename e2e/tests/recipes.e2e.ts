@@ -259,7 +259,6 @@ test("pastes a recipe, watches what comes of it and reads it unconverted", async
   await expect(page.getByRole("button", { name: flour })).toBeVisible();
   await expect(page.getByRole("button", { name: t("copy_original") })).toBeVisible();
   await expect(page.getByRole("link", { name: t("start_cooking") })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: t("edit") })).toHaveCount(0);
   await fits(page);
 
   await page.goto(`${page.url()}/cook`);
@@ -286,12 +285,12 @@ test("pastes a recipe, watches what comes of it and reads it unconverted", async
   await expect(meal).toContainText(plan("unconverted_short"));
   await meal.click();
   await expect(panel.getByText(plan("unconverted_meal"))).toBeVisible();
-  // Its Cook opens the editor (the next test goes on from there).
+  // Its Cook opens the Convert page (the test after next goes on from there).
   await expect(panel.getByRole("link", { name: plan("cooked"), exact: true })).toHaveCount(0);
-  await expect(panel.getByRole("link", { name: plan("start_cooking") })).toHaveAttribute("href", /\/edit\?meal=[0-9a-f-]{36}&date=\d{4}-\d{2}-\d{2}$/u);
+  await expect(panel.getByRole("link", { name: plan("start_cooking") })).toHaveAttribute("href", /\/convert\?(make=[0-9.]+&)?meal=[0-9a-f-]{36}&date=\d{4}-\d{2}-\d{2}$/u);
 });
 
-test("converts a pasted recipe from its page, part by part, until it can be cooked", async ({ page, locale }) => {
+test("converts a pasted recipe as it is measured out, and goes on to cooking it", async ({ page, locale }) => {
   const language = languageOf(locale);
   const t = recipesMessages(language);
   const flour = uniqueName("Flour");
@@ -307,32 +306,24 @@ test("converts a pasted recipe from its page, part by part, until it can be cook
   await page.getByRole("button", { name: t("import_recipe") }).click();
 
   await page.getByRole("link", { name: t("convert") }).click();
-  await expect(page.getByText(t("original_line", { text: `1 cup ${flour}` }))).toBeVisible();
-  await expect(page.getByText(t("unfinished_count", { count: 2 }))).toBeVisible();
+  const start = page.getByRole("button", { name: t("start_cooking") });
+  await expect(start).toBeDisabled();
+  await expect(page.getByText(t("convert_no_food"))).toBeVisible();
   await fits(page);
-  const amounts = page.getByRole("list", { name: t("step_ingredients", { number: 1 }) }).locator("input[inputmode=decimal]");
-  const save = page.getByRole("button", { name: t("save"), exact: true });
-
-  // A pasted recipe has no type until one is chosen here.
-  await page.getByRole("button", { name: t("type_side"), exact: true }).click();
-  // One line done: it saves, and stays unconverted.
-  await amounts.nth(0).fill("120");
-  await save.click();
-  await expect(page.getByText(t("not_converted"), { exact: true })).toBeVisible();
-
+  await page.getByRole("textbox", { name: new RegExp(flour) }).fill("120");
   // Choosing the food for the other fills in the grams its line states.
-  await page.getByRole("link", { name: t("convert") }).click();
-  await expect(amounts.nth(0)).toHaveValue("120");
-  await page.getByRole("combobox", { name: t("food_label") }).nth(1).fill(fruit);
+  await page.getByRole("combobox", { name: t("convert_which") }).fill(fruit);
   await page.getByRole("option", { name: new RegExp(fruit) }).first().click();
-  await expect(amounts.nth(1)).toHaveValue("250");
-  await save.click();
+  await expect(page.getByRole("textbox", { name: new RegExp(fruit) })).toHaveValue("250");
+  await start.click();
 
+  await expect(page).toHaveURL(/\/cook$/u);
+  await page.goto(page.url().replace(/\/cook$/u, ""));
   await expect(page.getByRole("link", { name: t("start_cooking") })).toBeVisible();
   await expect(page.getByText(t("not_converted"), { exact: true })).toHaveCount(0);
 });
 
-test("converts a planned recipe from its meal's Cook button, goes back to the meal and cooks it", async ({ page, locale }) => {
+test("converts a planned recipe from its meal's Cook button, and cooks that meal", async ({ page, locale }) => {
   const language = languageOf(locale);
   const t = recipesMessages(language);
   const plan = plannerMessages(language);
@@ -360,12 +351,13 @@ test("converts a planned recipe from its meal's Cook button, goes back to the me
   const meal = page.locator("[data-slot=meal]").filter({ hasText: name, visible: true });
   await meal.click();
   await panel.getByRole("link", { name: plan("start_cooking") }).click();
-  await page.getByRole("list", { name: t("step_ingredients", { number: 1 }) }).locator("input[inputmode=decimal]").fill("120");
-  await page.getByRole("button", { name: t("type_snack"), exact: true }).click();
-  await page.getByRole("button", { name: t("save"), exact: true }).click();
+  await page.getByRole("textbox", { name: new RegExp(flour) }).fill("120");
+  await page.getByRole("button", { name: t("start_cooking") }).click();
 
-  // Back on the plan with the meal open, which can now be cooked.
-  await expect(page).toHaveURL(/\/plan\?date=[0-9-]+&meal=[0-9a-f-]{36}$/u);
+  // Cook mode goes on with the meal, which back on the plan can now be cooked.
+  await expect(page).toHaveURL(/\/cook\?(make=[0-9.]+&)?meal=[0-9a-f-]{36}&date=[0-9-]+$/u);
+  const { searchParams } = new URL(page.url());
+  await page.goto(`/plan?${new URLSearchParams({ date: searchParams.get("date") ?? "", meal: searchParams.get("meal") ?? "" }).toString()}`);
   await expect(panel.getByRole("link", { name: plan("start_cooking") })).toBeVisible();
   await fits(page);
   await panel.getByRole("link", { name: plan("cooked"), exact: true }).click();

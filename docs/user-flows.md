@@ -38,6 +38,7 @@ flowchart LR
   newRecipe(["New recipe"])
   ai(["Import with AI"])
   paste(["Import a recipe"])
+  convert(["Convert"])
   cook(["Cook mode"])
   food(["Food form"])
   lives(["Shelf lives"])
@@ -45,7 +46,7 @@ flowchart LR
   home -->|"nothing planned"| plan
   home -->|"a meal"| recipe
   home -->|"Cooked"| log
-  home -->|"not converted"| editor
+  home -->|"not converted or not verified"| convert
   home -->|"cookable now"| recipes
   home -->|"needs attention"| stock
 
@@ -57,6 +58,7 @@ flowchart LR
   newRecipe --> paste
   newRecipe --> editor
   recipe --> editor
+  recipe -->|"Convert, Check and cook"| convert --> cook
   recipe --> plan
   recipe --> cook --> log
   recipe --> log
@@ -68,7 +70,7 @@ flowchart LR
   plan --> recipe
   plan --> cook
   plan --> log
-  plan -->|"not converted"| editor
+  plan -->|"not converted or not verified"| convert
   plan -->|"a value is missing"| food
   plan -->|"targets"| settings
 
@@ -175,7 +177,9 @@ flowchart TD
   working -->|"yes, nothing stored yet"| editor
   paste --> imported[("Recipe saved, not converted")]
   imported --> recipe(["Recipe"])
-  recipe -->|"Edit or Convert"| editor
+  recipe -->|"Edit"| editor
+  recipe -->|"Convert, or Check and cook"| convert(["Convert: measure out each line"])
+  convert -->|"Start cooking: saved, converted and verified"| cook(["Cook mode"])
   editor --> saved[("Recipe saved")]
   saved --> complete{"Every line has a food and an amount?"}
   complete -->|"no: can be planned, not cooked"| recipe
@@ -186,7 +190,7 @@ flowchart TD
   template --> templateNext["Scale it, Add to plan or Log meal"]
 ```
 
-A recipe saved from AI is marked “Not verified”. Going back from its filled-in form returns to the link or text.
+A recipe saved from AI is marked “Not verified” until it is finished on Convert; saving it in the editor doesn’t change that. On Convert a new food can be added for a line, and a weight typed for a volume can change the food’s density. Going back from its filled-in form returns to the link or text.
 
 Deleting a recipe or a template is in its editor, after one confirmation. A recipe made for one planned meal can't be edited: the meal is planned again.
 
@@ -236,8 +240,8 @@ flowchart TD
   eatOld -->|"no"| eaten[("Stock and plan: eaten")]
   eatOld -->|"yes"| eatAsk["Use it or not, for each package"] --> eaten
   kind -->|"a recipe"| converted
-  today --> converted{"Recipe converted?"}
-  converted -->|"no"| editor(["Recipe editor"]) -.->|"converted: back to the meal"| meal
+  today --> converted{"Recipe converted and verified?"}
+  converted -->|"no, or not verified"| convert(["Convert"]) -->|"Start cooking, with the meal"| cook
   converted -->|"yes"| how
   recipe --> how{"Follow the steps?"}
 

@@ -52,6 +52,7 @@ export function createRecipesRouter(recipes: Recipes, workflows: CookWorkflows) 
     readPasted: os.readPasted.handler(({ input, context }) => recipes.readPasted(context.request, input)),
     importRecipe: os.importRecipe.handler(async ({ input, context }) => recipeViewToWire(await recipes.importRecipe(context.request, input))),
     updateRecipe: os.updateRecipe.handler(async ({ input, context }) => recipeViewToWire(await recipes.updateRecipe(context.request, input))),
+    convertRecipe: os.convertRecipe.handler(async ({ input, context }) => recipeViewToWire(await recipes.convertRecipe(context.request, input))),
     archiveRecipe: os.archiveRecipe.handler(async ({ input, context }) => recipeViewToWire(await recipes.archiveRecipe(context.request, input))),
     getRecipe: os.getRecipe.handler(async ({ input, context }) => recipeViewToWire(await recipes.getRecipe(context.request, input))),
     listRecipes: os.listRecipes.handler(async ({ context }) => (await recipes.listRecipes(context.request)).map(summaryToWire)),

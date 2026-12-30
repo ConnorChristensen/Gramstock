@@ -42,7 +42,7 @@ import type {
   TemplateMealInput,
   TemplateView,
   UndoCheck,
-  UpdateRecipeInput,
+  ConvertRecipeInput, UpdateRecipeInput,
   UpdateTemplateInput,
 } from "./inputs.ts";
 import type { CookRecord, RecipeRecord } from "./records.ts";
@@ -56,6 +56,11 @@ export interface Recipes {
   importRecipe(context: RequestContext, input: ImportRecipeInput): Promise<RecipeView>;
   /** Saves a recipe whole. A new name renames the dish. Refused with `changed_since_read` if it changed after `expected_updated_at`. */
   updateRecipe(context: RequestContext, input: UpdateRecipeInput): Promise<RecipeView>;
+  /**
+   * E9c: saves the food and amount of every line of a recipe, which converts a pasted one and verifies an AI one.
+   * Nothing else verifies one. Refused with `changed_since_read` if it changed after `expected_updated_at`.
+   */
+  convertRecipe(context: RequestContext, input: ConvertRecipeInput): Promise<RecipeView>;
   /** Deletes a recipe and its dish from the lists (ERD rule 6.3). Repeating it changes nothing. */
   archiveRecipe(context: RequestContext, input: RecipeIdInput): Promise<RecipeView>;
 

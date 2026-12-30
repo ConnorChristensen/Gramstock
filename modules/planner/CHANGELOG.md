@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.20.0: a meal says whether its recipe is `unverified`. Screens: the Cook buttons of such a meal, and of one not converted, open the Convert page, which goes on with the meal (E9c).
 - Screens: today's meals for Home, with everyone's grams, whose batch it is, what is missing and "Cooked" (H1).
 - Screens: `log-plan` hands over the meals of the weeks a meal can be logged for, not only the current one (F15).
 - Contract version 0.19.0: `checkPastPlace`, called in process by the host, refuses what a meal of a day gone by can't be added to (F15).

@@ -96,6 +96,15 @@ export const UpdateRecipeInput = z.object({
 export type UpdateRecipeInput = z.input<typeof UpdateRecipeInput>;
 export type UpdateRecipeCommand = z.output<typeof UpdateRecipeInput>;
 
+/** E9c: the food and amount of every line, as measured out. Finishing converts a pasted recipe and verifies an AI one. */
+export const ConvertRecipeInput = z.object({
+  id: RecipeId,
+  /** The `updated_at` the caller read; refused with `changed_since_read` if the recipe has changed since. */
+  expected_updated_at: Timestamp,
+  lines: z.array(z.object({ id: RecipeIngredientId, food_id: FoodId, amount: z.number() })).max(500),
+});
+export type ConvertRecipeInput = z.input<typeof ConvertRecipeInput>;
+
 export const RecipeIdInput = z.object({ id: RecipeId });
 export type RecipeIdInput = z.input<typeof RecipeIdInput>;
 

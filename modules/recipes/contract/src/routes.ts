@@ -7,11 +7,11 @@ import type { RecipesError } from "./errors.ts";
 import { RecipesError as RecipesErrorSchema } from "./errors.ts";
 import { RecipesEvent } from "./events.ts";
 import { refusalNameOf as stockRefusalNameOf } from "@gramstock/stock-contract/routes";
-import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, ImportRecipeInput, OutputFoodInput, PastedRead, ReadPastedInput, LogMealRequest, PlanCookInput, PlanMealInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateMeal, TemplateMealInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
+import { CheckMealsInput, CheckStockInput, CheckTemplateStockInput, ConvertRecipeInput, CookableNow, CookIdInput, MealCheck, CookRequest, CreateRecipeInput, CreateTemplateInput, ImportRecipeInput, OutputFoodInput, PastedRead, ReadPastedInput, LogMealRequest, PlanCookInput, PlanMealInput, RecipeIdInput, ScaleRecipeInput, TemplateIdInput, TemplateMeal, TemplateMealInput, TemplateView, UndoCheck, UpdateRecipeInput, UpdateTemplateInput } from "./inputs.ts";
 import { CookPlanWire, MealPlanWire, CookWire, RecipeSummaryWire, RecipeViewWire, RecipeWire, ScaledRecipeWire, StockCheckWire, TemplateStockWire } from "./wire.ts";
 
 /** The version of the recipes API and events (semantic versioning; a breaking change needs a new major version). */
-export const RECIPES_CONTRACT_VERSION = "0.32.0";
+export const RECIPES_CONTRACT_VERSION = "0.33.0";
 
 /** The named refusals of the HTTP API, each carrying a `RecipesError`. */
 export const recipesRefusals = {
@@ -86,6 +86,10 @@ export const recipesContract = {
   updateRecipe: procedure
     .route({ method: "PUT", path: "/{id}", tags, summary: "Save a recipe whole. Refused with changed_since_read if it changed after expected_updated_at." })
     .input(UpdateRecipeInput)
+    .output(RecipeViewWire),
+  convertRecipe: procedure
+    .route({ method: "POST", path: "/{id}/convert", tags, summary: "Save the food and amount of every line, which converts a pasted recipe and verifies an AI one (E9c)." })
+    .input(ConvertRecipeInput)
     .output(RecipeViewWire),
   archiveRecipe: procedure.route({ method: "POST", path: "/{id}/archive", tags, summary: "Delete a recipe and its dish from the lists (ERD rule 6.3). Repeat-safe." }).input(RecipeIdInput).output(RecipeViewWire),
   getRecipe: procedure.route({ method: "GET", path: "/{id}", tags, summary: "One recipe, deleted or not." }).input(RecipeIdInput).output(RecipeViewWire),

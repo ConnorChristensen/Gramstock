@@ -13,7 +13,7 @@ import { AddEntryInput, CorrectEntryInput, EntryIdInput, GetWeekInput, ListBatch
 import { BatchOptionWire, PortionPreviewWire, UsualPortionWire, WeekNutritionViewWire, WeekViewWire } from "./wire.ts";
 
 /** The version of the planner API and events (semantic versioning; a breaking change needs a new major version). */
-export const PLANNER_CONTRACT_VERSION = "0.19.0";
+export const PLANNER_CONTRACT_VERSION = "0.20.0";
 
 /** The named refusals of the HTTP API, each carrying a `PlannerError`. */
 export const plannerRefusals = {

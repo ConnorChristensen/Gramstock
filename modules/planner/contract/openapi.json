@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock planner",
-    "version": "0.19.0"
+    "version": "0.20.0"
   },
   "servers": [
     {
@@ -2154,6 +2154,9 @@
                 "unconverted": {
                   "type": "boolean"
                 },
+                "unverified": {
+                  "type": "boolean"
+                },
                 "updated_at": {
                   "type": "string",
                   "format": "date-time"
@@ -2178,6 +2181,7 @@
                 "portions",
                 "missing",
                 "unconverted",
+                "unverified",
                 "updated_at"
               ]
             }

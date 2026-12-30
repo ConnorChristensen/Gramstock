@@ -15,7 +15,7 @@ export function logHref(meal: MealWire, recipe: string): string {
   return `/log?recipe=${recipe}&${cookQuery(meal)}`;
 }
 
-/** E9a: a recipe that isn't converted is converted in its editor first, which returns to the meal. */
+/** E9c: a recipe not converted or not verified goes by the Convert page, which goes on to cooking this meal. */
 export function convertHref(meal: MealWire, recipe: string): string {
-  return `/recipes/${recipe}/edit?meal=${meal.id}&date=${meal.date}`;
+  return `/recipes/${recipe}/convert?${cookQuery(meal)}`;
 }

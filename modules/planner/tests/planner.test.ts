@@ -314,3 +314,13 @@ test("E9a: a meal that cooks an unconverted recipe says so", async () => {
   expect((await mealOf(fixture, first)).unconverted).toBe(true);
   expect((await mealOf(fixture, second)).unconverted).toBe(false);
 });
+
+test("E9c: a meal that cooks an AI recipe nobody has verified says so", async () => {
+  const fixture = await newFixture();
+  const person = fixture.world.person("Test One");
+  const id = fixture.world.recipe("Test Bread");
+  const recipe = fixture.world.recipes.get(id) ?? expect.unreachable("no recipe");
+  fixture.world.recipes.set(id, { ...recipe, unverified: true });
+  const meal = await add(fixture, "2026-03-04", 1, { kind: "cook", recipe_id: id, extra_g: 0 }, [portion(person, 200)]);
+  expect(await mealOf(fixture, meal)).toMatchObject({ unverified: true, unconverted: false });
+});

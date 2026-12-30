@@ -15,6 +15,7 @@ import { MealSlotId, PersonId, PlanEntryId, RecipeId } from "@gramstock/shared/i
 import { RecipesApiProvider, type RecipesApi } from "../src/api.tsx";
 import { LogMeal } from "../src/log-meal.tsx";
 import type { LogMealPlan, LogMealProps } from "../src/log-parts.tsx";
+import { ConvertPage } from "../src/convert.tsx";
 import { CookMode } from "../src/cook-mode.tsx";
 import { RecipeEditor } from "../src/recipe-editor.tsx";
 import { RecipeList } from "../src/recipe-list.tsx";
@@ -115,7 +116,7 @@ function oldPlan(without: unknown, optional: boolean) {
   };
 }
 
-function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; pasted?: boolean; twice?: boolean } = {}) {
+function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; pasted?: boolean; twice?: boolean; unverified?: boolean; unconverted?: boolean } = {}) {
   const calls: Call[] = [];
   const chili = {
     recipe: { ...recipe(CHILI, CHILI_DISH, "Test Chili"), from_template_id: options.ofMeal === true ? uuid(50) : null },
@@ -126,6 +127,16 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
     last_cook: null,
     stated: [],
   };
+  // K7: an AI recipe's first line came from a cup of onions.
+  if (options.unverified === true) {
+    Object.assign(chili.recipe, { unverified: true });
+    Object.assign(chili.ingredients[0] ?? {}, { original_text: "1 cup test onions", original_amount: 1, original_unit: "cup" });
+  }
+  // E9a: a pasted line that no food or amount was found for.
+  if (options.unconverted === true) {
+    Object.assign(chili.recipe, { unconverted: true });
+    Object.assign(chili.ingredients[0] ?? {}, { original_text: "a handful of something", food_id: null, amount: null });
+  }
   const link: ClientLink<ClientContext> = {
     call: (path, input) => {
       const name = path.join(".");
@@ -159,6 +170,8 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
             { recipe: chili.recipe, finished: chili.finished, loop: null, food_ids: [ONIONS, SAUCE_DISH], last_cook: null },
             { recipe: { ...recipe(SAUCE, SAUCE_DISH, "Test Sauce"), finished_weight_g: 1500 }, finished: { weight_g: 1500, estimated: false }, loop: null, food_ids: [BEANS], last_cook: null },
           ]);
+        case "densities":
+          return Promise.resolve([{ kind: "own", food_id: ONIONS, density: 0.95 }]);
         case "planCook":
           return Promise.resolve(options.old === undefined ? structuredClone(PLAN) : oldPlan(body["without"], options.old === "optional"));
         case "planMeal":
@@ -182,7 +195,7 @@ function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce
     recipes: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof recipesContract>>(link)),
     catalog: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof catalogContract>>(link)),
   };
-  const writes = () => calls.filter((call) => ["createFood", "createRecipe", "updateRecipe", "archiveRecipe"].includes(call.path));
+  const writes = () => calls.filter((call) => ["createFood", "createRecipe", "updateRecipe", "archiveRecipe", "convertRecipe", "updateFood"].includes(call.path));
   return { api, calls, writes };
 }
 
@@ -862,4 +875,62 @@ test("D7a: saying no shows what is then missing before cooking, and cooking anyw
   cleanup();
   show(host.api, logMeal());
   expect(await screen.findByRole("heading", { name: "Log a meal" })).toBeTruthy();
+});
+
+test("K7: an AI recipe is checked and cooked, in place of starting to cook it", async () => {
+  show(fakeHost({ unverified: true }).api, <RecipePage locale="en" recipeId={CHILI} food={foodPanel} stock={foodPanel} />);
+  expect((await screen.findByRole("link", { name: "Check and cook" })).getAttribute("href")).toBe(`/recipes/${CHILI}/convert`);
+  expect(screen.queryByRole("link", { name: "Start cooking" })).toBeNull();
+  expect(screen.getByText("Check the measurements the first time you cook it")).toBeTruthy();
+});
+
+test("E9c: the amounts AI worked out are filled in, and a weight that says another density asks before it is kept", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ unverified: true });
+  let cooking = 0;
+  show(host.api, <ConvertPage locale="en" recipeId={CHILI} onCook={() => { cooking += 1; }} />);
+  const box = await screen.findByRole<HTMLInputElement>("textbox", { name: "Grams of Test Onions" });
+  expect(box.value).toBe("200");
+  expect(screen.getByText("Test Onions, suggested 200 g")).toBeTruthy();
+  await user.clear(box);
+  await user.type(box, "700");
+  await user.tab();
+  expect(screen.getByText(/^That’s a lot for “1 cup test onions”/u)).toBeTruthy();
+  await user.clear(box);
+  await user.type(box, "300");
+  await user.tab();
+  expect(screen.getByText("1 of 2 measured out")).toBeTruthy();
+  await user.click(await screen.findByRole("button", { name: "Update to 1.25 g/ml" }));
+  await user.click(screen.getByRole("button", { name: "Start cooking" }));
+  await waitFor(() => { expect(cooking).toBe(1); });
+  expect(host.writes().map((call) => call.path)).toEqual(["convertRecipe", "updateFood"]);
+  expect(host.writes()[0]?.input).toMatchObject({ id: CHILI, expected_updated_at: VERSION, lines: [{ id: uuid(30), food_id: ONIONS, amount: 300 }, { id: uuid(31), food_id: SAUCE_DISH, amount: 300 }] });
+  expect(host.writes()[1]?.input).toMatchObject({ id: ONIONS, density: 1.25 });
+});
+
+test("E9c: an amount left as AI gave it says nothing about a density", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ unverified: true });
+  let cooking = 0;
+  show(host.api, <ConvertPage locale="en" recipeId={CHILI} onCook={() => { cooking += 1; }} />);
+  await user.click(await screen.findByRole("button", { name: "Start cooking" }));
+  await waitFor(() => { expect(cooking).toBe(1); });
+  expect(host.writes().map((call) => call.path)).toEqual(["convertRecipe"]);
+});
+
+test("E9c: a pasted recipe can't be cooked until every line has a food and an amount", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost({ unconverted: true });
+  let cooking = 0;
+  show(host.api, <ConvertPage locale="en" recipeId={CHILI} onCook={() => { cooking += 1; }} />);
+  const start = await screen.findByRole<HTMLButtonElement>("button", { name: "Start cooking" });
+  expect(start.disabled).toBe(true);
+  expect(screen.getByText("Not one of your foods yet")).toBeTruthy();
+  await user.click(screen.getByRole("combobox", { name: "Which food is it?" }));
+  await user.click(await screen.findByRole("option", { name: /Test Beans/u }));
+  await user.type(screen.getByRole("textbox", { name: "Grams of Test Beans" }), "40");
+  expect(start.disabled).toBe(false);
+  await user.click(start);
+  await waitFor(() => { expect(cooking).toBe(1); });
+  expect(host.writes()[0]?.input).toMatchObject({ lines: [{ food_id: BEANS, amount: 40 }, { food_id: SAUCE_DISH, amount: 300 }] });
 });

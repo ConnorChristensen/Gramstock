@@ -226,6 +226,8 @@ export const Meal = z.object({
   missing: z.array(MissingFood).nullable(),
   /** E9a: a meal that cooks a pasted recipe not converted yet. It can't be cooked, and `missing` is null. */
   unconverted: z.boolean(),
+  /** E9c: a meal that cooks a recipe AI converted and nobody has verified. Cooking it goes by the Convert page. */
+  unverified: z.boolean(),
   updated_at: Timestamp,
 });
 export type Meal = z.infer<typeof Meal>;

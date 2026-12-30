@@ -15,6 +15,7 @@
     "./log-meal": "./src/log-meal.tsx",
     "./attention": "./src/attention.tsx",
     "./cook-mode": "./src/cook-mode.tsx",
+    "./convert": "./src/convert.tsx",
     "./recipe-editor": "./src/recipe-editor.tsx",
     "./template-page": "./src/template-page.tsx",
     "./template-editor": "./src/template-editor.tsx",

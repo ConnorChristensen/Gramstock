@@ -7,6 +7,7 @@
 // are repeat-safe, so sending the save again finishes one that failed in between.
 import {
   CheckMealsInput, CheckStockInput,
+  ConvertRecipeInput,
   CookIdInput,
   CookRequest,
   CreateRecipeInput,
@@ -410,6 +411,37 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     await viaCatalog(() => catalog.saveDish(context, { id: contents.recipe.output_food_id, name: contents.recipe.name }));
   }
 
+  /** E9a, K7: the rows of a save, where a step or line that stays keeps what it was pasted or imported as. */
+  function keepingOriginals(existing: Contents, sent: { steps: readonly StepRecord[]; ingredients: readonly IngredientRecord[] }): { steps: StepRecord[]; ingredients: IngredientRecord[] } {
+    const steps = new Map(existing.steps.map((row) => [row.id, row]));
+    const lines = new Map(existing.ingredients.map((row) => [row.id, row]));
+    return {
+      steps: sent.steps.map((row) => ({ ...row, original_text: steps.get(row.id)?.original_text ?? null })),
+      ingredients: sent.ingredients.map((row) => {
+        const line = lines.get(row.id);
+        return { ...row, original_text: line?.original_text ?? null, original_amount: line?.original_amount ?? null, original_unit: line?.original_unit ?? null };
+      }),
+    };
+  }
+
+  /** Writes a saved recipe over the stored one. */
+  async function save(context: RequestContext, existing: Contents, contents: Contents, stamp: Timestamp): Promise<void> {
+    const { recipe, steps, ingredients } = contents;
+    await requireFreeIds(contents);
+    await prepare(context, contents);
+    // A row that stays keeps the time it was made.
+    const made = new Map<string, Timestamp>([...existing.steps, ...existing.ingredients].map((row) => [row.id, row.created_at]));
+    await storage.transaction(async (tx) => {
+      await tx.updateRecipe(recipe);
+      await tx.replaceContents(
+        recipe.id,
+        steps.map((row) => ({ ...row, created_at: made.get(row.id) ?? stamp })),
+        ingredients.map((row) => ({ ...row, created_at: made.get(row.id) ?? stamp })),
+      );
+      await publish(tx, stamp, { type: "recipes.recipe.changed", subject: recipe.id, data: {} });
+    });
+  }
+
   /** Deletes a recipe and its dish. Repeating it changes nothing. */
   async function archive(context: RequestContext, recipe: RecipeRecord): Promise<void> {
     // The dish first, as in a save.
@@ -533,17 +565,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
           finished_weight_set_at: weight === before.finished_weight_g ? before.finished_weight_set_at : weight === null ? null : stamp,
           updated_at: stamp,
         };
-        // E9a, K7: a step or line that stays keeps what it was pasted or imported as.
-        const steps = new Map(existing.steps.map((row) => [row.id, row]));
-        const lines = new Map(existing.ingredients.map((row) => [row.id, row]));
-        const rows = {
-          steps: sent.steps.map((row) => ({ ...row, original_text: steps.get(row.id)?.original_text ?? null })),
-          ingredients: sent.ingredients.map((row) => {
-            const line = lines.get(row.id);
-            return { ...row, original_text: line?.original_text ?? null, original_amount: line?.original_amount ?? null, original_unit: line?.original_unit ?? null };
-          }),
-        };
-        const contents: Contents = { recipe, ...rows };
+        const contents: Contents = { recipe, ...keepingOriginals(existing, sent) };
         // The same contents again (a retry of a save that went through) change nothing and need no version.
         if (typed(existing) === typed(contents)) {
           return read(context, input.id);
@@ -551,19 +573,45 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
         if (before.updated_at !== input.expected_updated_at) {
           return fail({ code: "changed_since_read", recipe_id: input.id, current_updated_at: before.updated_at });
         }
-        await requireFreeIds(contents);
-        await prepare(context, contents);
-        // A row that stays keeps the time it was made.
-        const made = new Map<string, Timestamp>([...existing.steps, ...existing.ingredients].map((row) => [row.id, row.created_at]));
-        await storage.transaction(async (tx) => {
-          await tx.updateRecipe(recipe);
-          await tx.replaceContents(
-            recipe.id,
-            rows.steps.map((row) => ({ ...row, created_at: made.get(row.id) ?? stamp })),
-            rows.ingredients.map((row) => ({ ...row, created_at: made.get(row.id) ?? stamp })),
-          );
-          await publish(tx, stamp, { type: "recipes.recipe.changed", subject: recipe.id, data: {} });
+        await save(context, existing, contents, stamp);
+        return read(context, input.id);
+      });
+    },
+
+    async convertRecipe(context, raw) {
+      requirePermission(context, "recipes:write");
+      const input = parseInput(ConvertRecipeInput, raw);
+
+      return oneSave(async () => {
+        const existing = await requireContents(input.id);
+        const before = existing.recipe;
+        if (isMealRecipe(before)) {
+          return fail({ code: "recipe_of_meal", recipe_id: input.id });
+        }
+        if (before.archived_at !== null) {
+          return fail({ code: "recipe_archived", recipe_id: input.id });
+        }
+        const sent = new Map(input.lines.map((line) => [line.id, line]));
+        const known = new Set(existing.ingredients.map((row) => row.id));
+        const unknown = input.lines.findIndex((line) => !known.has(line.id));
+        if (unknown >= 0) {
+          return fail({ code: "invalid_input", field: `lines.${String(unknown)}.id`, reason: "unknown" });
+        }
+        const lines = existing.ingredients.map((row) => {
+          const line = sent.get(row.id) ?? fail({ code: "invalid_input", field: "lines", reason: "required" });
+          return { id: row.id, step_id: row.step_id, food_id: line.food_id, amount: line.amount, optional: row.optional, note: row.note };
         });
+        const stamp = nextVersion(now(), before.updated_at);
+        const rows = await rowsFor(context, { id: before.id, steps: [...existing.steps], ingredients: lines }, before.output_food_id, stamp);
+        const contents: Contents = { recipe: { ...before, unconverted: false, unverified: false, updated_at: stamp }, ...keepingOriginals(existing, rows) };
+        // A retry of a save that went through changes nothing and needs no version.
+        if (!before.unconverted && !before.unverified && typed(existing) === typed(contents)) {
+          return read(context, input.id);
+        }
+        if (before.updated_at !== input.expected_updated_at) {
+          return fail({ code: "changed_since_read", recipe_id: input.id, current_updated_at: before.updated_at });
+        }
+        await save(context, existing, contents, stamp);
         return read(context, input.id);
       });
     },

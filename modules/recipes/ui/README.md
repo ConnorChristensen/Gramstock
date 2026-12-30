@@ -1,6 +1,6 @@
 # recipes/ui
 
-The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the paste screen, the editor, a template's page and its editor, cook mode and Log a meal, after the [designs](../../../web/docs/README.md). A shell mounts them inside a `RecipesApiProvider`, which gives them typed clients of the recipes and catalog APIs.
+The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the paste screen, the editor, the Convert page, a template's page and its editor, cook mode and Log a meal, after the [designs](../../../web/docs/README.md). A shell mounts them inside a `RecipesApiProvider`, which gives them typed clients of the recipes and catalog APIs.
 
 | File | What it holds |
 |---|---|
@@ -16,6 +16,7 @@ The recipe screens (`@gramstock/recipes-ui`): the list, a recipe's page, the pas
 | `src/log-meal.tsx`, `src/log-recipe.tsx`, `src/log-form.tsx`, `src/log-name.tsx`, `src/log-parts.tsx` | F15, F8: Log a meal, for a recipe, a template or any name: what it was, the day (today or one of the six before) and the meal, and saving. The plan comes from the shell, as the planner is another module |
 | `src/log-foods.tsx`, `src/log-side.tsx`, `src/amount-box.tsx` | What comes out of stock and "Anything else?"; how much was made, who ate and the leftovers |
 | `src/log-model.ts`, `src/cook-model.ts` | What is sent as used, why it can't be saved yet, and the sums |
+| `src/convert.tsx`, `src/convert-model.ts` | E9c: the Convert page, and what it works out from a typed amount: a warning, or the food’s density |
 | `src/cook-mode.tsx`, `src/cook-ticks.ts` | E11: gathering and the steps, with ticks the browser tab keeps over a reload; it writes nothing |
 | `src/past-dates.tsx`, `src/date-answers.ts` | E8a, D7a: the warning about food past its date, and the question before cooking, with answers the browser tab keeps until the cook is saved, stopped or cancelled |
 | `src/ingredient-notes.ts` | What is said under an ingredient, on the page and in cook mode |
