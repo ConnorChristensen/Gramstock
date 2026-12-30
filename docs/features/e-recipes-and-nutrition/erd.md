@@ -21,6 +21,7 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 - **A template is saved whole,** like a recipe, under one `updated_at`, and the caller chooses its ID and its parts'. It has no dish, so a save writes to recipes only and can't make a loop. Any food can be a row or a tick, a recipe's dish too.
 - **What a part allows** is each row's ticks, or the row's own food where it has none, each with the row's amount. The screens call a part a group; the code and tables say part.
 - **What a template needs to be saved:** at least one part; in each, a name, at least one row, no food allowed twice (nor a product inside a category the part allows), at least as many foods as `min_count`, and `max_count`, if there is one, no less than `min_count`; a category that holds categories has at least one tick; every tick is inside its row's category; every food known and not deleted. Limits: 50 parts, 200 rows in a part, 200 foods allowed in a part, 100 characters of a part's name, 4,000 of its instructions, and a recipe's limits on the name. Two templates may have the same name. A food deleted later, or a tick moved out of its category, stays in the template: reading it says which, and the next save is refused until it is taken out. A deleted food isn't offered; a moved tick still is.
+- **The Convert page saves in one operation** (E9c): the foods and amounts, and `unconverted` or `unverified` cleared, refused if the recipe changed since it was read. Ticks aren't stored.
 - **Suggested weights are computed, not stored** (E9b): from `original_amount`, `original_unit` and the food's density or average unit weight on each read, so a better density improves them. Converting writes `amount`, which later density changes don't touch.
 - **One output per recipe.** A recipe that really makes two things (broth and shredded chicken) isn't supported: nobody can tell how the ingredients' nutrients split between the outputs. Adding outputs later only changes the recipes module (a `recipes_output` table instead of `output_food_id`).
 
@@ -53,6 +54,8 @@ erDiagram
 | finished_weight_g | decimal, null | E2; null = estimated from ingredients |
 | finished_weight_set_at | timestamp, null | |
 | original_ingredients, original_steps | text, null | E9a: the pasted text, never changed |
+| original_url, original_text | text, null | K7: the link, or the text given to AI, never changed. The two above are the paste screen's boxes. *Not built* |
+| unverified | bool | K7: AI converted it and nobody has finished the Convert page (E9c). False by default, and never true together with `unconverted`. Such a recipe is planned, checked against stock and calculated as any other. *Not built* |
 | unconverted | bool | E9a: true while any ingredient of a pasted recipe lacks a food or an amount; such a recipe can't be cooked |
 | from_template_id | id → recipes_template, null | set on the recipe made for one meal from a template (F14); such a recipe isn't listed among the recipes |
 | of_meal | bool | F15: the recipe of a meal logged by name; not listed either |
@@ -109,9 +112,9 @@ Ticks have no order: a screen sorts them by name. A row without ticks allows its
 | to_taste | bool | E1c: no amount, on purpose; excluded from nutrition, the finished-weight estimate, deductions and shopping |
 | spoon | enum(tsp, tbsp), null | how it was entered ("1 tbsp", B7a); `amount` holds the converted amount |
 | spoon_count | decimal, null | the "2" in "2 tbsp" |
-| original_text | text, null | E9a: the pasted line |
-| original_amount | decimal, null | E9b: the number read from that line. Added with converting, which can read it from `original_text` |
-| original_unit | enum(cup, tsp, tbsp, oz, piece, g, ml), null | E9b: its unit. Added with converting, as `original_amount` is |
+| original_text | text, null | E9a, K7: the line as pasted or imported |
+| original_amount | decimal, null | K7, E9b: the number in that line, from which a typed weight gives a density (E9c). *Not built* |
+| original_unit | enum(cup, tsp, tbsp, oz, piece, g, ml), null | K7, E9b: its unit. A volume in another unit (fluid ounces, pints) is stored in ml. *Not built* |
 | optional | bool | doesn't count for cookable now (E8) |
 | note | text, null | "finely chopped" |
 
@@ -122,7 +125,7 @@ Ticks have no order: a screen sorts them by name. A row without ticks allows its
 | recipe_id | id → recipes_recipe | |
 | position | int | |
 | text | text | |
-| original_text | text, null | E9a: the pasted paragraph |
+| original_text | text, null | E9a, K7: the paragraph as pasted or imported |
 
 ### recipes_tag
 | Field | Type | Notes |

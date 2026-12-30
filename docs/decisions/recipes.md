@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-30: One Convert page for every imported recipe, and finishing it verifies
+- **Decision:** pasted recipes and those imported with AI are converted on the same page, a line at a time, with the original measurement beside a box for the g or ml ([E9c](../features/e-recipes-and-nutrition/prd.md#e9c-convert-a-recipe-as-it-is-measured-out)). It needs no suggested weights. "Start cooking" waits until every line has a food and an amount, and pressing it converts or verifies the recipe. The ticks are only for the person.
+- **Alternatives:** (1) **A check screen of its own for AI recipes.** (2) **The recipe editor for pasted ones.** (3) **Wait for suggested weights (E9b).** (4) **Verify only when every line is ticked.** (5) **Start cooking with weights missing.**
+- **Why:** both jobs are the same: read the original, weigh it, type the number. The editor can do it, but its steps, order, types and pickers are in the way with a bowl on the scale. The app can't know what was really measured, so a rule on ticks would only be busywork that looks like a check. With an amount on every line, "converted" means one thing, and stock and nutrition leave nothing out.
+- **Given up:** a recipe counts as verified though someone pressed the button without weighing. A pasted recipe can't be cooked in a hurry with a line left open.
+- **Affects:** E9a, E9b, E9c, K7, B8.
+
 ## 2026-12-30: An amount after the name or in brackets is read too
 - **Decision:** a metric amount is filled in when it follows the name ("Flour 160g") or stands alone in brackets ("Butter (14g)"), as well as before the name. A bracket is read only when it holds the line's one metric amount and is surely the total (E9a).
 - **Alternatives:** read only what stands before the name; read every bracket; leave these lines to an AI helper.

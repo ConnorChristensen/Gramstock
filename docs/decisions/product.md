@@ -11,6 +11,20 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 - **Given up:** on a phone, Log a meal and Stock are two taps from Home, behind More, except through a line that needs attention or a meal's "Cooked".
 - **Affects:** H1, H2, F15; [principle 1](../../web/docs/principles.md#1-one-place-for-each-job); [navigation.md](../../web/docs/navigation.md); [user-flows.md](../user-flows.md).
 
+## 2026-12-30: AI imports and converts a whole recipe
+- **Decision:** the first AI helper takes a link or any text and fills in the whole recipe form, amounts in g or ml included ([K7](../features/k-ai-helpers/prd.md#k7-import-a-recipe-with-ai)). It may give amounts and propose new categories. The person saves the form, and the recipe is stored as converted but not verified. Every category name is sent, with its measure. With AI off the way in isn't shown.
+- **Alternatives:** (1) **Let AI fill in only part,** such as foods, and convert the rest by hand. (2) **Save it as an ordinary recipe,** with nothing to say that AI worked out the amounts. (3) **Treat it as unconverted,** out of stock checks and nutrition until verified. (4) **Send only the lowest-level categories, or none.** (5) **Show the way in with AI off,** with a hint to turn it on.
+- **Why:** the value is importing and converting in one go: what is left by hand is what takes the time. AI's weights are estimates, so they are marked until someone has weighed them, which costs least while measuring out for the first cook. An estimate is still far better than nothing for planning and shopping. AI must know a category's measure to give an amount in it, and flour or butter often has categories inside it. A choice that can't be used is clutter.
+- **Given up:** until verified, stock and nutrition rest on amounts that may be off. With a hosted provider, a recipe and all category names leave the server. The same recipe imported twice can come out slightly different.
+- **Affects:** K7, E3, E9c, B20, J5, `recipes_recipe.unverified`.
+
+## 2026-12-30: The AI provider opens a recipe's link, not the host
+- **Decision:** a link is given to the provider, whose own tool reads the page: Anthropic's [web fetch](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool). Text is always the other way in.
+- **Alternatives:** the host fetches the page and sends its text.
+- **Why:** a host that opens any address typed into it can be made to reach the home network, and guarding against that has to be right every time. The provider's tool is outside that network and adds only the page's tokens to the cost.
+- **Given up:** links over 250 characters, pages built by JavaScript and sites that refuse robots can't be opened (the tool's documentation, read 2026-12-30); the text is pasted instead. A provider without such a tool, such as a local model, imports from text only.
+- **Affects:** K7, `modules/ai/adapters`.
+
 ## 2026-12-30: AI doesn't match foods for pasted lines
 - **Decision:** there is no "Suggest foods", with AI or without. A pasted line whose food isn't found by its name waits for a person to choose it (E9a).
 - **Alternatives:** (1) **Keep it as it was designed:** AI, or a second look by name, fills in the foods and leaves the amounts empty. (2) **Keep only the part without AI.**

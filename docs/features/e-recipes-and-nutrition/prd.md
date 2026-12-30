@@ -121,7 +121,7 @@ A food opens beside the page as on a recipe's page (E1). From here the template 
 - **A name with a number in it stays a name:** "Pizza flour 00" has no unit, and a line that is a food's whole name ("7 Up") is that food.
 - **What a food is counted in goes in the note** (bunch, clove, head, cube), as do "to taste" and "garnish".
 - **"Salt, to taste"** is a line waiting for its amount like any other, with "to taste" in its note. It needs one before the recipe can be cooked, or is taken out.
-- **Until every ingredient has a food and an amount, the recipe is incomplete,** marked "Not converted". It can be read, edited and planned; it can't be cooked. Amounts are typed in the recipe's editor, beside the pasted line; "Convert" on the recipe's page opens it, planned or not. A planned meal's Cook button opens the editor instead, and saving the last amount goes back to the meal.
+- **Until every ingredient has a food and an amount, the recipe is incomplete,** marked "Not converted". It can be read, edited and planned; it can't be cooked. Foods and amounts are given on the Convert page (E9c) or in the recipe's editor, both beside the pasted line.
 - **Meanwhile nothing is calculated from it,** as from a recipe with no ingredients: its finished weight is unknown (not estimated, E3), its stock can't be checked yet, it is never cookable now (E8) and its nutrition is unknown (E6). Inside another recipe (E5), its dish counts only from stock.
 - **The original is kept:** the whole pasted text, never changed, and on each ingredient and step the line it came from, which the recipe and its editor can show. It and the steps as pasted are the only places imperial units appear (J5).
 
@@ -133,7 +133,22 @@ A food opens beside the page as on a recipe's page (E1). From here the template 
 Gramstock does the converting of a pasted recipe (E9a) that a person otherwise does by hand. °F and inches in the steps become °C and cm.
 
 - **Suggested weights:** cups (240 ml) and spoons through the food's density, or the assumed 1 g/ml (B8a); ounces exactly; pieces through the average unit weight (B7). A recipe not yet converted is planned with them, and its finished weight is their sum, marked "estimated" (E3).
-- **Convert** goes through the ingredients as they are measured out: the suggested weight is confirmed or replaced by what the scale says, and a line that matches no food is given one. If the weight typed implies another density, it offers to save that on the food (B8). **Start cooking waits until every ingredient has a food and a weight.** When every weight can be suggested, **Auto-convert** accepts them all at once.
+- **They are filled in on the Convert page** (E9c), to be confirmed or replaced. When every weight can be suggested, **Auto-convert** accepts them all at once.
+
+### E9c. Convert a recipe as it is measured out
+**M** · For: [Organiser], [Member]
+
+One page takes an imported recipe from its original measurements to grams and millilitres, without the recipe editor. It is for a pasted recipe that isn't converted (E9a) and for one that AI converted and nobody has verified ([K7](../k-ai-helpers/prd.md#k7-import-a-recipe-with-ai)).
+
+- **Each line shows the original measurement and a box for the g or ml.** An AI recipe's box holds the amount AI worked out, to confirm or correct. A pasted one's is empty unless the line itself states the amount (E9a). A line with no food asks which food it is, and can add one.
+- **A tick on each line** helps the person keep their place while measuring. Nothing checks that everything was ticked or measured out.
+- **Start cooking waits until every line has a food and an amount.** It then saves them and opens cook mode. Missing nutrition never holds it up (E6).
+- **Finishing the page converts a pasted recipe, and verifies an AI recipe.** Nothing else verifies one: not saving it in the editor.
+- **It opens** from "Convert" on a pasted recipe, "Check and cook" on an unverified one, and a planned meal's Cook button for either, which goes on with that meal. It shows the recipe's own amounts (1x); cook mode scales them (E7).
+- **A weight typed for a volume can set the food's density** (B8): 165 g for ¾ cup is 0.92 g/ml. A food with none gets it, and the line says so. If it differs from the food's own by more than 5 %, the page asks whether to update or keep that. An amount left as AI gave it never sets one. On a pasted recipe this waits for E9b, which reads its cups and spoons.
+- **An amount 3 times more or less than AI's** is let through with a warning to check the scale.
+
+([decision](../../decisions/recipes.md#2026-12-30-one-convert-page-for-every-imported-recipe-and-finishing-it-verifies))
 
 ### E9. Import from a web page
 **L** (re-check before building) · For: [Organiser]
