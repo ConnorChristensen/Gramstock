@@ -88,14 +88,27 @@ function statedOf(value: number | null, unit: string): Stated | null {
   return value > 0 && Math.abs(thousandths - Math.round(thousandths)) < 1e-6 ? { amount: Math.round(thousandths) / 1000, measure: metric.measure } : null;
 }
 
-/** The amount and unit a text starts with, and what comes after them. */
-function readAmount(body: string): { stated: Stated | null; containers: string[]; extra: string[]; rest: string } {
+interface Amount {
+  readonly stated: Stated | null;
+  /** How many the line counts; null when it gives no number, or none that says one amount. */
+  readonly count: number | null;
+  /** Whether a unit follows the number: "2 cups" measures, "2 eggs" counts. */
+  readonly measured: boolean;
+  readonly containers: string[];
+  readonly extra: string[];
+  readonly rest: string;
+}
+
+/** The amount and unit a text starts with, and what comes after them. With `ends`, the text may stop at them. */
+function readAmount(body: string, ends = false): Amount {
   let rest = body;
   const containers: string[] = [];
   const extra: string[] = [];
   const eat = (length: number) => {
     rest = rest.slice(length).replace(/^\s+/u, "");
   };
+  /** Whether enough is left after a word for it not to be the name itself: "3 cloves". */
+  const more = (length: number) => ends || rest.length > length;
 
   const article = wordFrom(rest, (word) => ARTICLES.has(word));
   if (article !== null && wordFrom(rest.slice(article.length), (word) => isUnit(word) || CONTAINERS.has(word)) !== null) {
@@ -116,10 +129,11 @@ function readAmount(body: string): { stated: Stated | null; containers: string[]
   }
 
   let stated: Stated | null = null;
-  // A unit with nothing after it is the name: "3 cloves".
+  let measured = false;
   const unit = wordFrom(rest, isUnit);
-  if (unit !== null && rest.length > unit.length && (quantity !== null || article !== null || UNITS.has(unit.word))) {
+  if (unit !== null && more(unit.length) && (quantity !== null || article !== null || UNITS.has(unit.word))) {
     eat(unit.length);
+    measured = true;
     stated = statedOf(value, unit.word);
     // "250 g/9 oz": the same amount again.
     const other = /^\/\s*/u.exec(rest);
@@ -133,7 +147,7 @@ function readAmount(body: string): { stated: Stated | null; containers: string[]
       eat(end);
     }
   }
-  for (let found = wordFrom(rest, (word) => CONTAINERS.has(word)); found !== null && rest.length > found.length; found = wordFrom(rest, (word) => CONTAINERS.has(word))) {
+  for (let found = wordFrom(rest, (word) => CONTAINERS.has(word)); found !== null && more(found.length); found = wordFrom(rest, (word) => CONTAINERS.has(word))) {
     containers.push(found.raw);
     eat(found.length);
   }
@@ -141,7 +155,48 @@ function readAmount(body: string): { stated: Stated | null; containers: string[]
   if (of !== null) {
     eat(of.length);
   }
-  return { stated, containers, extra, rest };
+  return { stated, count: value, measured, containers, extra, rest };
+}
+
+/** Where a number may start after a name. */
+const AFTER_SPACE = /(?<=\s)(?=[\d½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/gu;
+
+/**
+ * An amount after the name: "Flour 160g", "Green onions 1 bunch". Only the first number of the text is tried, and it
+ * needs a unit or what the food is counted in, with nothing after: "Pizza flour 00" and "Flour 100g plus 20g" are not read.
+ */
+function readTrailing(text: string): (Amount & { readonly name: string }) | null {
+  for (const { index } of text.matchAll(AFTER_SPACE)) {
+    const tail = text.slice(index);
+    if (readQuantity(tail) === null) {
+      continue;
+    }
+    const amount = readAmount(tail, true);
+    return amount.rest === "" && (amount.measured || amount.containers.length > 0) ? { ...amount, name: text.slice(0, index).trim() } : null;
+  }
+  return null;
+}
+
+/** A number with g, kg, ml or l, wherever it stands in a folded line. */
+const METRIC_AMOUNT = new RegExp(`[\\d½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]\\s*(?:${[...METRIC.keys()].join("|")})(?![\\p{L}\\p{N}])`, "gu");
+
+/**
+ * The metric amount a bracket gives for the whole line ("Butter (14g)", "2/3 cup sugar (87g)"), and which bracket.
+ * Only when it is the line's one metric amount and is surely the total: beside a can or a bunch it may be the size of
+ * each, and so may it beside "2 eggs".
+ */
+function readBracketed(text: string, bracketed: readonly string[], line: Amount): { stated: Stated; index: number } | null {
+  const total = line.containers.length === 0 && (line.count === null || line.count <= 1 || line.measured);
+  if (!total || [...foldText(text).matchAll(METRIC_AMOUNT)].length !== 1) {
+    return null;
+  }
+  for (const [index, inside] of bracketed.entries()) {
+    const amount = readAmount(inside.trim(), true);
+    if (amount.stated !== null && amount.rest === "" && amount.containers.length === 0) {
+      return { stated: amount.stated, index };
+    }
+  }
+  return null;
 }
 
 function ingredientOf(text: string): IngredientLine | null {
@@ -173,8 +228,8 @@ function ingredientOf(text: string): IngredientLine | null {
     body = body.slice(before[0].length);
   }
 
-  const { stated, containers, extra, rest } = readAmount(body);
-  const [first = "", ...after] = rest.split(COMMA);
+  const leading = readAmount(body);
+  const [first = "", ...after] = leading.rest.split(COMMA);
   const trailing: string[] = [];
   let phrase = unmarked(first);
   for (const words of TO_TASTE) {
@@ -184,6 +239,14 @@ function ingredientOf(text: string): IngredientLine | null {
       phrase = phrase.slice(0, at).trim();
     }
   }
+  // Only a line that starts with no amount is read for one after its name.
+  const last = leading.rest === body ? readTrailing(phrase) : null;
+  const amount = last ?? leading;
+  phrase = last === null ? phrase : unmarked(last.name);
+  const inBrackets = amount.stated === null ? readBracketed(text, bracketed, amount) : null;
+  const stated = inBrackets?.stated ?? amount.stated;
+  const { containers, extra } = amount;
+  const besides = bracketed.filter((_part, index) => index !== inBrackets?.index);
   // Nothing but an amount: the line is its own name.
   phrase = phrase === "" ? text.replace(BULLETS, "").trim() : phrase;
 
@@ -195,7 +258,7 @@ function ingredientOf(text: string): IngredientLine | null {
       words.shift();
     }
   }
-  const notes = [...containers, ...extra, ...trailing, ...[...after, ...bracketed].map(unmarked)].filter((part) => part !== "");
+  const notes = [...containers, ...extra, ...trailing, ...[...after, ...besides].map(unmarked)].filter((part) => part !== "");
   return { kind: "ingredient", text, phrase, name: words.join(" "), describing, notes, optional, stated };
 }
 

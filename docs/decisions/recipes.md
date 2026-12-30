@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-30: An amount after the name or in brackets is read too
+- **Decision:** a metric amount is filled in when it follows the name ("Flour 160g") or stands alone in brackets ("Butter (14g)"), as well as before the name. A bracket is read only when it holds the line's one metric amount and is surely the total (E9a).
+- **Alternatives:** read only what stands before the name; read every bracket; leave these lines to the AI helper (K6).
+- **Why:** the line states the amount, so this is reading, not converting. It is free, private and works for every household. A name that can't be split from its amount also finds no food. A bracket beside "2 cans" is often the size of each, so reading it would fill half the amount unnoticed, and a wrong amount is worse than an empty one.
+- **Given up:** "2 cans (400g)" and "2 eggs (60g)" are typed by hand even where the bracket was the total.
+- **Affects:** E9a; adds to [a pasted line is read as far as it says](#2026-12-26-a-pasted-line-is-read-as-far-as-it-says-and-no-further).
+
 ## 2026-12-29: Logging a template asks what went in
 - **Decision:** a template logged asks, group by group, which food was used, and fills in only a group that can be just one food. A food picked this way has its amount typed; one filled in starts at one person's. A group's counts aren't enforced. The meal gets a recipe of its own, as one planned from the template does. A bowl already planned is not matched: it is cooked from the plan.
 - **Alternatives:** fill the groups as planning does (F14), for the person to change; refuse a meal that breaks a group's minimum or maximum; mark a planned bowl of the same template as cooked.

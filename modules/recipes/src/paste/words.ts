@@ -26,6 +26,7 @@ export const CONTAINERS: ReadonlySet<string> = new Set([
   ...["pinch", "pinches", "dash", "dashes", "handful", "handfuls", "bunch", "bunches", "clove", "cloves", "slice", "slices"],
   ...["sprig", "sprigs", "stick", "sticks", "can", "cans", "tin", "tins", "jar", "jars", "packet", "packets", "package", "packages"],
   ...["snufje", "snufjes", "mespunt", "handje", "handvol", "bos", "bosje", "teen", "tenen", "teentje", "teentjes", "plak", "plakken", "plakje", "plakjes"],
+  ...["head", "heads", "cube", "cubes"],
   ...["takje", "takjes", "blik", "blikje", "blikjes", "pot", "potje", "potjes", "pak", "pakje", "pakjes", "zakje", "zakjes"],
 ]);
 
@@ -43,7 +44,7 @@ export const DESCRIBING: ReadonlySet<string> = new Set([
 export const OPTIONAL: ReadonlySet<string> = new Set(["optional", "optioneel", "eventueel"]);
 
 /** At the end of a line, these are its note. */
-export const TO_TASTE: readonly string[] = ["to taste", "naar smaak"];
+export const TO_TASTE: readonly string[] = ["to taste", "naar smaak", "for garnish", "to garnish", "garnish"];
 
 /** "a pinch", "een snufje". */
 export const ARTICLES: ReadonlySet<string> = new Set(["a", "an", "een"]);

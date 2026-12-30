@@ -38,6 +38,10 @@ test("else the food left when only describing words are taken away", () => {
   expect(found("400 ml coconut milk", foods)).toBeNull();
 });
 
+test("a line that is a food's whole name is that food, its number too", () => {
+  expect(found("7 Up", [food("7 Up"), food("Up")])).toBe("7 Up");
+});
+
 test("a category wins from a product of its name, and two equal matches are none", () => {
   expect(found("butter", [food("Butter"), food("Butter", "category")])).toBe("Butter");
   expect(found("butter", [food("Butter"), food("Butter")])).toBeNull();

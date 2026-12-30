@@ -53,9 +53,12 @@ function oneOf(matches: readonly Candidate[]): Candidate | null {
 /** Makes a finder over these foods, their names folded once. */
 export function foodFinder(foods: readonly Candidate[]): (line: IngredientLine) => Found | null {
   const folded = foods.map((food) => ({ food, words: foldedWords(food.name) }));
+  const named = (words: readonly string[]) => folded.filter((entry) => entry.words.length > 0 && sameWords(words, entry.words));
   return (line) => {
     const words = foldedWords(line.phrase);
-    const exact = folded.filter((entry) => entry.words.length > 0 && sameWords(words, entry.words));
+    // A food whose name starts with a number ("7 Up") is the whole line, before any of it is taken for an amount.
+    const whole = named(foldedWords(line.text));
+    const exact = whole.length > 0 ? whole : named(words);
     if (exact.length > 0) {
       const found = oneOf(exact.map((entry) => entry.food));
       return found === null ? null : { id: found.id, kept: "phrase" };

@@ -42,6 +42,30 @@ const LINES: readonly (readonly [text: string, stated: string | null, name: stri
   ["00 flour", null, "00 flour", null],
   ["1/3 l melk", null, "melk", null],
   ["0 g Test salt", null, "Test salt", null],
+  // After the name.
+  ["Test flour 160g", "160 g", "Test flour", null],
+  ["Test flour\t160g", "160 g", "Test flour", null],
+  ["Test powder 1.32 grams", "1.32 g", "Test powder", null],
+  ["Test onions 1 bunch", null, "Test onions", "bunch"],
+  ["Test flour: 160 g, sifted", "160 g", "Test flour", "sifted"],
+  ["Test tomatoes 2 x 400 g tins", "800 g", "Test tomatoes", "tins"],
+  ["Test flour 00 500g", "500 g", "Test flour 00", null],
+  // Not an amount.
+  ["Test pizza flour 00", null, "Test pizza flour 00", null],
+  ["Test flour 100g plus 20g", null, "Test flour 100g plus 20g", null],
+  ["Test flour 200-250 g", null, "Test flour", null],
+  // In brackets, when it is the one metric amount and surely the total.
+  ["Test butter (14g)", "14 g", "Test butter", null],
+  ["2/3 cup brown sugar (87g)", "87 g", "brown sugar", null],
+  ["Risotto rice (100g)", "100 g", "Risotto rice", null],
+  ["Test water (250ml total, 200ml on first boil)", null, "Test water", "250ml total, 200ml on first boil"],
+  ["2 eggs (60g)", null, "eggs", "60g"],
+  ["200g Test sugar (50g)", "200 g", "Test sugar", "50g"],
+  // Counted in, and notes.
+  ["2 heads broccoli", null, "broccoli", "heads"],
+  ["1/4 cube chicken stock", null, "chicken stock", "cube"],
+  ["Test flakes, garnish", null, "Test flakes", "garnish"],
+  ["Test sauce garnish", null, "Test sauce", "garnish"],
 ];
 
 test.each(LINES)("%s", (text, stated, name, note) => {
