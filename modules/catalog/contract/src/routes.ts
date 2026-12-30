@@ -32,12 +32,13 @@ import {
   SetExternalRefInput,
   UpdateFoodInput,
   UpdatePersonSettingsInput,
+  CategoryName,
 } from "./inputs.ts";
 import { ExternalRefRecord, InheritanceChoiceRecord, MembershipRecord } from "./records.ts";
 import { AncestorWire, BarcodeMatchWire, BarcodeWire, DensityViewWire, FoodViewWire } from "./wire.ts";
 
 /** The version of the catalog's API and events (semantic versioning; a breaking change needs a new major version). */
-export const CATALOG_CONTRACT_VERSION = "0.17.0";
+export const CATALOG_CONTRACT_VERSION = "0.18.0";
 
 /** The named refusals of the HTTP API, each carrying a `CatalogError`. */
 export const catalogRefusals = {
@@ -100,6 +101,9 @@ export const catalogContract = {
   listFoods: procedure
     .route({ method: "GET", path: "/foods", tags, summary: "Every food that is not archived, products and categories, by name (B10, D1): what a screen searches when someone picks a food." })
     .output(z.array(FoodViewWire)),
+  listCategories: procedure
+    .route({ method: "GET", path: "/categories", tags, summary: "Every category that isn't deleted and isn't a special one, by name, with its measure (K7)." })
+    .output(z.array(CategoryName)),
   updateFood: procedure
     .route({ method: "PATCH", path: "/foods/{id}", tags, summary: "Edit what was typed. Refused with changed_since_read if the food changed after expected_updated_at." })
     .input(UpdateFoodInput)

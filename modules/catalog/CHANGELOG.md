@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.18.0: `listCategories`, `GET /catalog/categories`, gives every category but the special ones, by name and measure (K7). Additive.
 - UI: a category's form has "Minimum in stock" (B9), kept by stock. It is refused for a food never kept in stock (B9a).
 - UI: the form's "Counts as fruit or vegetables" and the list's guess chip are gone: the two categories decide it (I3).
 - Contract version 0.17.0: a food says whether it is `special`, and the household has a Fruit and a Vegetable category (B20), made by `setUp`. `archiveFood` refuses them (`food_is_special`), and their form says they can be renamed but not deleted. A new column, with a migration.

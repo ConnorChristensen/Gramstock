@@ -170,7 +170,7 @@ test("the registry lists the modules, at the contract version and migrations the
   const modules = z.array(z.object({ module: z.string(), contract_version: z.string(), schema_version: z.number() })).parse((await call(app, "GET", "/modules")).json);
   expect(modules).toEqual([
     { module: "ai", contract_version: "0.1.0", schema_version: 1 },
-    { module: "catalog", contract_version: "0.17.0", schema_version: 11 },
+    { module: "catalog", contract_version: "0.18.0", schema_version: 11 },
     { module: "identity", contract_version: "0.1.0", schema_version: 1 },
     { module: "nutrition", contract_version: "0.17.0", schema_version: 11 },
     { module: "planner", contract_version: "0.19.0", schema_version: 4 },

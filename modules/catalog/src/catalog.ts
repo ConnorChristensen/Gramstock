@@ -575,6 +575,16 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
       return storage.transaction(async (tx) => viewsOf(tx, await listedFoods(tx)));
     },
 
+    async listCategories(context) {
+      requirePermission(context, "catalog:read");
+      return storage.transaction(async (tx) =>
+        (await tx.listFoods())
+          .filter((food) => food.kind === "category" && food.archived_at === null && food.special === null)
+          .sort(byName)
+          .map((food) => ({ id: food.id, name: food.name, measure: food.measure })),
+      );
+    },
+
     async listMemberships(context) {
       requirePermission(context, "catalog:read");
       return storage.transaction(async (tx) => {

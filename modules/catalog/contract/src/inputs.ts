@@ -186,6 +186,10 @@ export type BarcodeMatch = z.infer<typeof BarcodeMatch>;
 export const PersonSettingsView = z.object({ product_name_format: ProductNameFormat, updated_at: Timestamp.nullable() });
 export type PersonSettingsView = z.infer<typeof PersonSettingsView>;
 
+/** K7: a category as far as AI is told of it. */
+export const CategoryName = z.object({ id: FoodId, name: z.string(), measure: Measure });
+export type CategoryName = z.infer<typeof CategoryName>;
+
 export const UpdatePersonSettingsInput = z.object({
   /** The `updated_at` the caller read, or null if the person had no settings yet. */
   expected_updated_at: Timestamp.nullable(),
