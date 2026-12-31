@@ -19,7 +19,7 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 - **Affects:** A1, A2; `identity_session`, `identity_credential`, `identity_invite`; [erd.md](../erd.md) section 12.
 
 ## 2026-12-31: Development mode is for tests only
-- **Decision:** once sign-in is built, `bun run dev` asks people to sign in like any other start. Development mode, one fixed person and no sign-in, stays as a setting that the tests use.
+- **Decision:** `bun run dev` asks people to sign in like any other start. Development mode, one fixed person and no sign-in, stays as a setting that the tests use.
 - **Alternatives:** keep it as what `bun run dev` does; remove it.
 - **Why:** the app is used from `bun run dev` on a home network, so leaving it open there would leave the real household's data open. Most tests aren't about signing in and are simpler without it.
 - **Given up:** a developer makes an account before seeing the app. The setting still exists, so someone can turn it on by mistake.

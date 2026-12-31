@@ -8,7 +8,7 @@ The household, its people and how they sign in ([A](../../docs/features/a-accoun
 | `contract/` | `@gramstock/identity-contract`: records, inputs, refusal codes, events, HTTP routes, the storage and password ports and the storage test suite |
 | `adapters/memory/` | `@gramstock/identity-memory`: the storage port kept in memory |
 | `adapters/sqlite/` | `@gramstock/identity-sqlite`: the storage port on SQLite through Drizzle, with its migrations |
-| `ui/` | `@gramstock/identity-ui`: the settings cards ([ui/README.md](ui/README.md)) |
+| `ui/` | `@gramstock/identity-ui`: the settings cards and the sign-in and link forms ([ui/README.md](ui/README.md)) |
 | `tests/` | the module's tests |
 
 ## What it does so far

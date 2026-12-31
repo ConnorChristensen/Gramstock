@@ -4,10 +4,10 @@ Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Modul
 
 ## Design notes
 - A **user** is a login. A **person** is a member of a household: someone who appears in the plan. A person may have no user (A5: a child with a gram portion); a user has one person row, in the instance's one household (A6).
-- **Credentials are separate from users** so a different sign-in method could be added later without changing users. Passwords are the only one (A1), kept as Argon2id hashes ([decision](../../decisions/architecture.md#2026-12-31-sign-in-is-our-own-code-on-buns-password-hashing)). Identity checks the password and the session; the host sets the cookie and passes a verified user, person and household to every module.
+- **Credentials are separate from users** so a different sign-in method could be added later without changing users. Passwords are the only one (A1), kept as Argon2id hashes, 8 to 1,000 characters ([decision](../../decisions/architecture.md#2026-12-31-sign-in-is-our-own-code-on-buns-password-hashing)). Identity checks the password and the session; the host sets the cookie and passes a verified user, person and household to every module.
 - **The username is the person's name,** stored once, on `identity_person` ([decision](../../decisions/product.md#2026-12-31-a-persons-username-is-their-name-stored-once)). Signing in looks for a current person with that name, capitals ignored, who has a user.
 - **Tokens are stored only as hashes:** a session's, which the browser keeps in a cookie, and a link's. Neither can be shown again. Passwords, tokens and hashes are never in an event, a log, an error or an answer.
-- **One unused link per person:** making a new one ends the old. Removing a person ends their sessions and links. A new password chosen from a link ends all their sessions; one changed in settings ends all but the one in use.
+- **One unused link per person:** making a new one ends the old. Removing a person ends their sessions, their link and the links they made. A new password chosen from a link ends all their sessions; one changed in settings ends all but the one in use, and withdraws their unused link.
 - Nutrition on/off and targets (A4) belong to the **nutrition** module ([I](../i-targets-and-guidelines/erd.md)), not here. Identity knows nothing about food.
 - **A person's name is theirs alone:** no two current people have the same one, capitals ignored, since the plan shows names and initials. A removed person's name is free again. Names are stored as typed (NFC, surrounding space removed, any script, L13), 1 to 40 characters. The household's name is 1 to 60.
 - **A colour is one of six names**, not a colour code, so each theme can draw it readably: `blue`, `green`, `yellow`, `orange`, `pink`, `violet`. A new person gets the first that no current person has; when all six are taken, the one fewest have, the first on a tie (A11).
@@ -89,3 +89,4 @@ A member of a household, with or without a login.
 - `identity.household.changed`: its name or time zone, so open screens update (ERD rule 6.11).
 - `identity.person.created`, `identity.person.archived`: planner and nutrition add or hide the person.
 - `identity.person.changed`: a name or colour.
+- `identity.invite.changed`: a link was made, replaced, used or withdrawn, so open member lists update.
