@@ -8,6 +8,18 @@ const STUB_PORT = 3102;
 /** The nutrition tests' own host, and the web app in front of it. */
 const NUTRITION_HOST_PORT = 3103;
 const NUTRITION_WEB_PORT = 3104;
+/** The sign-in tests' own host, which is not in development mode, and their own build of the web app in front of it. */
+const ACCOUNTS_HOST_PORT = 3105;
+const ACCOUNTS_WEB_PORT = 3106;
+export const ACCOUNTS_WEB_URL = `http://127.0.0.1:${String(ACCOUNTS_WEB_PORT)}`;
+/** What the host and `bun run account:link` both need: they share a database file, made fresh for each run. */
+const ACCOUNTS_DATABASE = "e2e/accounts.sqlite";
+export const ACCOUNTS_HOST_ENV = {
+  NODE_ENV: "test",
+  DATABASE_URL: `file:${ACCOUNTS_DATABASE}`,
+  GRAMSTOCK_PUBLIC_URL: ACCOUNTS_WEB_URL,
+  GRAMSTOCK_BACKEND_PORT: String(ACCOUNTS_HOST_PORT),
+};
 export const HOST_URL = `http://127.0.0.1:${String(HOST_PORT)}`;
 export const NUTRITION_HOST_URL = `http://127.0.0.1:${String(NUTRITION_HOST_PORT)}`;
 
@@ -20,6 +32,7 @@ const BROWSERS = [
 ];
 
 const NUTRITION_TESTS = "**/nutrition*.e2e.ts";
+const ACCOUNTS_TESTS = "**/accounts*.e2e.ts";
 
 /** A made-up stand-in for the download of USDA's foods. */
 const USDA_DATABASE = "e2e/usda-fdc.sqlite";
@@ -57,13 +70,20 @@ export default defineConfig({
   timeout: 60_000,
   use: { baseURL: `http://127.0.0.1:${String(WEB_PORT)}`, trace: "retain-on-failure" },
   projects: [
-    ...BROWSERS.map((project) => ({ ...project, testIgnore: NUTRITION_TESTS })),
+    ...BROWSERS.map((project) => ({ ...project, testIgnore: [NUTRITION_TESTS, ACCOUNTS_TESTS] })),
     // The same five again for nutrition, one after another: they share one person, whose switch changes every screen.
     ...BROWSERS.map((project, index) => ({
       name: `nutrition-${project.name}`,
       use: { ...project.use, baseURL: `http://127.0.0.1:${String(NUTRITION_WEB_PORT)}` },
       testMatch: NUTRITION_TESTS,
       dependencies: BROWSERS.slice(index - 1, index).map((before) => `nutrition-${before.name}`),
+    })),
+    // And for signing in, one after another: the server's link is for the one organiser they share.
+    ...BROWSERS.map((project, index) => ({
+      name: `accounts-${project.name}`,
+      use: { ...project.use, baseURL: ACCOUNTS_WEB_URL },
+      testMatch: ACCOUNTS_TESTS,
+      dependencies: BROWSERS.slice(index - 1, index).map((before) => `accounts-${before.name}`),
     })),
   ],
   webServer: [
@@ -94,6 +114,22 @@ export default defineConfig({
       // Last: it is up once the web app behind it is, and Playwright starts these in order.
       url: `http://127.0.0.1:${String(NUTRITION_WEB_PORT)}/settings`,
       reuseExistingServer: false,
+    },
+    {
+      command: `rm -f ${ACCOUNTS_DATABASE} ${ACCOUNTS_DATABASE}-wal ${ACCOUNTS_DATABASE}-shm && bun host/src/main.ts`,
+      cwd: "..",
+      env: ACCOUNTS_HOST_ENV,
+      // Refused without a session, which says it is up.
+      url: `http://127.0.0.1:${String(ACCOUNTS_HOST_PORT)}/modules`,
+      reuseExistingServer: false,
+    },
+    {
+      command: `node node_modules/next/dist/bin/next build && node node_modules/next/dist/bin/next start -p ${String(ACCOUNTS_WEB_PORT)}`,
+      cwd: "../web",
+      env: { GRAMSTOCK_BACKEND_URL: `http://127.0.0.1:${String(ACCOUNTS_HOST_PORT)}`, GRAMSTOCK_WEB_DIST: ".next-e2e-accounts" },
+      url: `${ACCOUNTS_WEB_URL}/sign-in`,
+      reuseExistingServer: false,
+      timeout: 240_000,
     },
   ],
 });

@@ -22,12 +22,19 @@ const BATCH_MILLISECONDS = 100;
 /** The wait before opening a new connection when the browser gave up on the old one (the host was down, answered with an error). */
 const REOPEN_MILLISECONDS = 2000;
 
-/** Must sit inside the query client's provider. `address` is where the stream is, a path on the page's own origin. */
-export function LiveUpdates(props: { address: string; children: ReactNode }) {
+/**
+ * Must sit inside the query client's provider. `address` is where the stream is, a path on the page's own origin. `off`
+ * on a page without a session. `signedOut` is asked when the host refuses the stream, so it isn't asked for again.
+ */
+export function LiveUpdates(props: { address: string; off?: boolean; signedOut?: () => Promise<boolean>; children: ReactNode }) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<LiveStatus>("connecting");
 
+  const { address, off, signedOut } = props;
   useEffect(() => {
+    if (off === true) {
+      return;
+    }
     let source: EventSource | null = null;
     let batch: ReturnType<typeof setTimeout> | null = null;
     let reopen: ReturnType<typeof setTimeout> | null = null;
@@ -37,10 +44,15 @@ export function LiveUpdates(props: { address: string; children: ReactNode }) {
     const refetch = () => {
       void queryClient.invalidateQueries();
     };
+    const again = () => {
+      if (!stopped) {
+        reopen = setTimeout(open, REOPEN_MILLISECONDS);
+      }
+    };
     const open = () => {
       // A browser reconnects by itself after a dropped connection and sends the last event ID it saw. After one it gave up on,
       // this makes a new connection and says that ID itself.
-      const url = lastId === null ? props.address + LIVE_PATH : `${props.address}${LIVE_PATH}?last_event_id=${encodeURIComponent(lastId)}`;
+      const url = lastId === null ? address + LIVE_PATH : `${address}${LIVE_PATH}?last_event_id=${encodeURIComponent(lastId)}`;
       const next = new EventSource(url);
       source = next;
       next.addEventListener("open", () => { setStatus("live"); });
@@ -67,7 +79,15 @@ export function LiveUpdates(props: { address: string; children: ReactNode }) {
         setStatus("offline");
         // `CLOSED` means the browser will not try again by itself.
         if (next.readyState === EventSource.CLOSED && !stopped) {
-          reopen = setTimeout(open, REOPEN_MILLISECONDS);
+          if (signedOut === undefined) {
+            again();
+          } else {
+            signedOut().then((gone) => {
+              if (!gone) {
+                again();
+              }
+            }, again);
+          }
         }
       });
     };
@@ -83,7 +103,7 @@ export function LiveUpdates(props: { address: string; children: ReactNode }) {
         clearTimeout(reopen);
       }
     };
-  }, [props.address, queryClient]);
+  }, [address, off, signedOut, queryClient]);
 
   return <LiveStatusContext value={status}>{props.children}</LiveStatusContext>;
 }

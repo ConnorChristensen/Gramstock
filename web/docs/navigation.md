@@ -19,9 +19,10 @@ Part of the [web docs](README.md). The shell (`web/`) draws the navigation and m
 | `/recipes/templates/new`, `/recipes/templates/<id>/edit` | A template's editor (E12) | recipes | Yes | [Template editor](<design/Desktop/Template recipe editor.png>), [on a phone](<design/Phone/Template recipe editor, phone.png>) |
 | `/plan` | The week planner; `?add=<recipe id>` or `?template=<template id>` opens it to plan that recipe or template, `?date=` on that day's week, `?meal=<meal id>` with that meal open | planner | Yes, without nutrition | [Week planner](<design/Desktop/Week planner, nutrition off.png>), [add panel](<design/Desktop/Week planner, add entry.png>), [on a phone](<design/Phone/Plan, one day at a time.png>) |
 | `/shopping` | The shopping list: add, tick off, change, remove, clear ticked (G1, G4, G5) | shopping | Yes, without filling and putting away | [Shopping list](<design/Desktop/Shopping list, filling from the plan.png>) |
-| `/settings` | Household and personal settings | each module adds its section | Household: name and time zone, members and their usual portions, meal slots, first day of the week, date order. Personal: colour, product names | [Settings](<design/Desktop/Settings.png>) |
-| `/join/<token>` | Joining by invitation, or choosing a new password (A1, A2); without the navigation | identity | No | [Join](<design/Desktop/Join by invitation.png>) |
-| `/setup`, `/sign-in`, `/welcome` | Certificate setup, sign-in, first run | host, identity | No | [Certificate setup](<design/Desktop/Certificate setup.png>), [sign-in](<design/Desktop/Sign in.png>), [first run](<design/Desktop/First run, 2 of 6.png>) |
+| `/settings` | Household and personal settings | each module adds its section | Household: name and time zone, members, invitations and their usual portions, meal slots, first day of the week, date order. Personal: colour, password, product names | [Settings](<design/Desktop/Settings.png>) |
+| `/join/<token>` | Joining by invitation, or choosing a new password (A1, A2); without the navigation | identity | Yes | [Join](<design/Desktop/Join by invitation.png>) |
+| `/sign-in` | Signing in (A1), without the navigation; `?next=` is where to go afterwards. Every other screen but the one above leads here without a session | identity | Yes | [Sign in](<design/Desktop/Sign in.png>) |
+| `/setup`, `/welcome` | Certificate setup, first run | host, identity | No | [Certificate setup](<design/Desktop/Certificate setup.png>), [first run](<design/Desktop/First run, 2 of 6.png>) |
 
 A screen whose module isn't installed is not in the navigation and its address is not found. A pantry install (catalog + stock) shows Scan, Stock, Foods and Settings ([design](<design/Desktop/Stock, pantry-only install.png>)).
 
@@ -39,6 +40,3 @@ Rejected: a hamburger menu for everything (hides the daily jobs behind a tap); a
 ### Inside a screen
 - **No links that only repeat the bar** ([principle 1](principles.md#1-one-place-for-each-job), [decision](../../docs/decisions/product.md#2026-12-30-a-screen-has-no-links-that-only-repeat-the-navigation)): no "Back to stock", no "Open the week plan" on Home. A link that takes something along is kept: an expired food on Home opens Stock on that filter. A screen reached from another (a food's form from its stock details) may offer one link back to where the person came from.
 - **A floating button for the screen's main action** where the screen has one: Save on a form, Add on a list. It sits at the bottom end, above the phone's bottom bar.
-
-## Before the other modules and sign-in are built
-The side bar has no signed-in person at its foot, since nobody is signed in until sign-in is built.

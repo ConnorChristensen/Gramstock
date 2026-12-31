@@ -15,6 +15,7 @@ import { stockMessages, type Locale } from "@gramstock/stock-ui/messages";
 import { todayMessages } from "@gramstock/today-ui/messages";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@gramstock/ui/components/dialog";
 import { useLiveStatus } from "../live/live-updates.tsx";
+import { SheetAccount, SideAccount } from "./account.tsx";
 
 /** A name, so it is the same in every language. */
 const APP_NAME = "Gramstock";
@@ -72,6 +73,7 @@ export function SideBar(props: { locale: Locale }) {
           </a>
         ))}
       </nav>
+      <SideAccount locale={props.locale} />
     </aside>
   );
 }
@@ -126,6 +128,7 @@ export function BottomBar(props: { locale: Locale }) {
               </li>
             ))}
           </ul>
+          <SheetAccount locale={props.locale} />
         </DialogContent>
       </Dialog>
     </nav>

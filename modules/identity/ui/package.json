@@ -9,6 +9,10 @@
     "./household-card": "./src/household-card.tsx",
     "./members-card": "./src/members-card.tsx",
     "./colour-card": "./src/colour-card.tsx",
+    "./sign-in-form": "./src/sign-in-form.tsx",
+    "./join-form": "./src/join-form.tsx",
+    "./password-card": "./src/password-card.tsx",
+    "./auth-api": "./src/auth-api.ts",
     "./messages": "./src/messages.ts"
   },
   "dependencies": {

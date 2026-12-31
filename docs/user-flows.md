@@ -18,6 +18,8 @@ Left out: loading, errors, cancelling, "back" links and Reload notices, which wo
 **Signs that a flow is too complicated:** a screen that many arrows enter, a question asked on every path, or two paths that end in the same place for the same reason. A step is worth keeping only if a requirement needs it ([principles](prd.md#4-product-principles): "small and calm", "nothing behind a hidden step").
 
 ## 1. The screens and the links between them
+They are reached signed in ([section 10](#10-signing-in-and-joining)).
+
 The navigation bar reaches the nine screens in bold from everywhere, and the browser goes back, so a link on a screen has to take something along: a food, a recipe, a day or a filter ([decision](decisions/product.md#2026-12-30-a-screen-has-no-links-that-only-repeat-the-navigation)). Those links are drawn here. Not drawn: where a screen returns to after saving, which the sections below show.
 
 ```mermaid
@@ -276,4 +278,29 @@ flowchart LR
 ```
 
 ## 9. Settings
-Each card is changed on its own, so there is no path to draw. **Household:** name and time zone, members and their usual portions, meal slots, first day of the week, AI helpers, order of typed dates, expiry caution. **Personal:** colour, product names, nutrition and targets, how the day is spread, energy unit.
+Each card is changed on its own, so there is no path to draw. **Household:** name and time zone, members, their invitations (section 10) and usual portions, meal slots, first day of the week, AI helpers, order of typed dates, expiry caution. **Personal:** colour, password, product names, nutrition and targets, how the day is spread, energy unit.
+
+## 10. Signing in and joining
+[A](features/a-accounts-and-household/prd.md): A1, A2. Without a session every screen leads to Sign in, which returns to it. Signing out is at the foot of the side bar, and in the phone's More sheet.
+
+```mermaid
+flowchart TD
+  any(["Any screen, without a session"]) --> signIn(["Sign in"])
+  signIn --> right{"Username and password right?"}
+  right -->|"no"| signIn
+  right -->|"yes"| back(["Where they were going"])
+  signIn -.->|"password forgotten"| ask["Ask an organiser"]
+
+  invite["Members: Invite someone, or Invite to sign in"] --> link["Copy the link and send it"]
+  ask --> reset["Members: New password link"] --> link
+  link --> open(["The link's page"])
+  server["On the server: bun run account:link"] -->|"first account, or a locked-out organiser"| open
+  open --> works{"Link still works?"}
+  works -->|"no"| dead["Says to ask for a new one"]
+  works -->|"yes, to join"| join["Username and password"] --> account[("Account made, signed in")]
+  works -->|"yes, new password"| fresh["Password"] --> changed[("Password changed, signed in")]
+  account --> home(["Home"])
+  changed --> home
+
+  out["Sign out"] --> signIn
+```

@@ -5,9 +5,11 @@ import type { ContractRouterClient } from "@orpc/contract";
 import type { RouterUtils } from "@orpc/tanstack-query";
 import { createContext, useContext, type ReactNode } from "react";
 import type { identityContract } from "@gramstock/identity-contract/routes";
+import type { AuthApi } from "./auth-api.ts";
 
 export interface IdentityApi {
   readonly identity: RouterUtils<ContractRouterClient<typeof identityContract>>;
+  readonly auth: AuthApi;
 }
 
 const IdentityApiContext = createContext<IdentityApi | null>(null);
@@ -22,4 +24,8 @@ export function useIdentityApi(): IdentityApi {
     throw new Error("useIdentityApi needs an IdentityApiProvider above it");
   }
   return api;
+}
+
+export function useAuthApi(): AuthApi {
+  return useIdentityApi().auth;
 }

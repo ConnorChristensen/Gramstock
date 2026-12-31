@@ -1,6 +1,7 @@
 // Asks the host what Open Food Facts knows about a barcode (D3). The answer is checked with the shared schema where it arrives
 // (ERD section 11); anything else, or no answer, is "unavailable", so the form still opens.
 import { BARCODE_LOOKUP_PATH, BarcodeLookup } from "@gramstock/shared/barcode-lookup";
+import { signedFetch } from "../session.ts";
 
 // What the dialog says (English only, as a household never sees it): why the call is wanted and what declining it costs, so the answer
 // can be an informed one.
@@ -19,7 +20,7 @@ export async function findBarcode(barcode: string): Promise<BarcodeLookup> {
     return { status: "unavailable", reason: "declined" };
   }
   try {
-    const response = await fetch(`/api${BARCODE_LOOKUP_PATH}/${encodeURIComponent(barcode)}`);
+    const response = await signedFetch(`/api${BARCODE_LOOKUP_PATH}/${encodeURIComponent(barcode)}`);
     if (!response.ok) {
       return { status: "unavailable", reason: "source_error" };
     }

@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["next-env.d.ts", "src", "next.config.ts", ".next-e2e-accounts/types/**/*.ts"]
+}

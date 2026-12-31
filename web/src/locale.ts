@@ -1,5 +1,4 @@
-// The language of a request. Until sign-in exists the person's language is not known to the web
-// app, so it follows the browser's Accept-Language header; GRAMSTOCK_WEB_LOCALE overrides it. Only languages
+// The language of a request. A person's own language is not used yet (L2), so it follows the browser's Accept-Language header; GRAMSTOCK_WEB_LOCALE overrides it. Only languages
 // with messages are offered.
 import { headers } from "next/headers";
 import type { Locale } from "@gramstock/stock-ui/messages";

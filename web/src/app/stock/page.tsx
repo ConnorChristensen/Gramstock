@@ -1,4 +1,5 @@
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
+import { headers } from "next/headers";
 import { StockView } from "@gramstock/stock-ui/stock-view";
 import { createApi, hostUrl } from "../../api/clients.ts";
 import { requestLocale } from "../../locale.ts";
@@ -18,7 +19,8 @@ function quietly(request: Promise<unknown>): Promise<void> {
 export default async function Page(props: { searchParams: Promise<{ filter?: string | string[] }> }) {
   const { filter } = await props.searchParams;
   const locale = await requestLocale();
-  const api = createApi(hostUrl);
+  const cookie = (await headers()).get("cookie");
+  const api = createApi(hostUrl, cookie === null ? {} : { cookie });
   // The server fetches what the view shows first, so the page arrives with its data; the browser then keeps it fresh.
   const queryClient = new QueryClient();
   // If the host does not answer, the view in the browser asks again and says so.

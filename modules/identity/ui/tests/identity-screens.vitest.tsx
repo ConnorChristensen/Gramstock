@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { afterEach, expect, test } from "vitest";
 import { identityContract } from "@gramstock/identity-contract/routes";
 import { IdentityApiProvider, type IdentityApi } from "../src/api.tsx";
+import { createAuthApi } from "../src/auth-api.ts";
 import { ColourCard } from "../src/colour-card.tsx";
 import { HouseholdCard } from "../src/household-card.tsx";
 import { MembersCard } from "../src/members-card.tsx";
@@ -34,6 +35,8 @@ function fakeHost(options: { as?: string; refuse?: string } = {}) {
       switch (name) {
         case "getHousehold":
           return Promise.resolve(HOUSEHOLD);
+        case "listInvites":
+          return Promise.resolve([]);
         case "listPeople":
           return Promise.resolve(PEOPLE);
         case "getMe":
@@ -47,7 +50,8 @@ function fakeHost(options: { as?: string; refuse?: string } = {}) {
       }
     },
   };
-  const api: IdentityApi = { identity: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof identityContract>>(link)) };
+  const auth: IdentityApi["auth"] = createAuthApi(() => "http://host.test", () => Promise.reject(new Error("not used")));
+  const api: IdentityApi = { auth, identity: createTanstackQueryUtils(createORPCClient<ContractRouterClient<typeof identityContract>>(link)) };
   return { api, writes };
 }
 

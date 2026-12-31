@@ -3,6 +3,7 @@ import { FoodData } from "@gramstock/catalog-ui/food-data";
 import { ProductNamesSettings } from "@gramstock/catalog-ui/product-names-settings";
 import { ColourCard } from "@gramstock/identity-ui/colour-card";
 import { HouseholdCard } from "@gramstock/identity-ui/household-card";
+import { PasswordCard } from "@gramstock/identity-ui/password-card";
 import { EnergyUnitCard } from "@gramstock/nutrition-ui/energy-unit-card";
 import { NutritionCard } from "@gramstock/nutrition-ui/nutrition-card";
 import { SlotSharesCard } from "@gramstock/planner-ui/slot-shares-card";
@@ -35,6 +36,7 @@ export default async function Page(props: { searchParams: Promise<{ tab?: string
       personal={
         <>
           <ColourCard locale={locale} />
+          <PasswordCard locale={locale} />
           <ProductNamesSettings locale={locale} />
           <NutritionCard locale={locale} />
           <SlotSharesCard locale={locale} />

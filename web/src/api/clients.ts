@@ -21,27 +21,33 @@ import { plannerContract } from "@gramstock/planner-contract/routes";
 import { recipesContract } from "@gramstock/recipes-contract/routes";
 import { shoppingContract } from "@gramstock/shopping-contract/routes";
 import { stockContract } from "@gramstock/stock-contract/routes";
+import { createAuthApi } from "@gramstock/identity-ui/auth-api";
 import { searchFoods } from "../lookup/search-foods.ts";
+import { signedFetch } from "../session.ts";
 import { SCANNER_PATH, ScannerState, type ScanMode } from "@gramstock/shared/scanner";
 
-/** `baseUrl` is read when a request is made, so a component can build the clients while it renders on the server, where `window` does not exist. */
-export function createApi(baseUrl: () => string): StockApi & CatalogApi & RecipesApi & IdentityApi & PlannerApi & NutritionApi & TodayApi & ShoppingApi & AiApi {
-  const identity: ContractRouterClient<typeof identityContract> = createORPCClient(new OpenAPILink(identityContract, { url: () => `${baseUrl()}/identity` }));
-  const catalog: ContractRouterClient<typeof catalogContract> = createORPCClient(new OpenAPILink(catalogContract, { url: () => `${baseUrl()}/catalog` }));
-  const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new OpenAPILink(stockContract, { url: () => `${baseUrl()}/stock` }));
-  const recipes: ContractRouterClient<typeof recipesContract> = createORPCClient(new OpenAPILink(recipesContract, { url: () => `${baseUrl()}/recipes` }));
-  const planner: ContractRouterClient<typeof plannerContract> = createORPCClient(new OpenAPILink(plannerContract, { url: () => `${baseUrl()}/planner` }));
-  const nutrition: ContractRouterClient<typeof nutritionContract> = createORPCClient(new OpenAPILink(nutritionContract, { url: () => `${baseUrl()}/nutrition` }));
-  const shopping: ContractRouterClient<typeof shoppingContract> = createORPCClient(new OpenAPILink(shoppingContract, { url: () => `${baseUrl()}/shopping` }));
-  const ai: ContractRouterClient<typeof aiContract> = createORPCClient(new OpenAPILink(aiContract, { url: () => `${baseUrl()}/ai` }));
+/**
+ * `baseUrl` is read when a request is made, so a component can build the clients while it renders on the server, where
+ * `window` does not exist. There `headers` carry the asking person's cookie on to the host.
+ */
+export function createApi(baseUrl: () => string, headers: Record<string, string> = {}): StockApi & CatalogApi & RecipesApi & IdentityApi & PlannerApi & NutritionApi & TodayApi & ShoppingApi & AiApi {
+  const link = (path: string) => ({ url: () => `${baseUrl()}/${path}`, headers, fetch: (request: Request, init: RequestInit) => signedFetch(request, init) });
+  const identity: ContractRouterClient<typeof identityContract> = createORPCClient(new OpenAPILink(identityContract, link("identity")));
+  const catalog: ContractRouterClient<typeof catalogContract> = createORPCClient(new OpenAPILink(catalogContract, link("catalog")));
+  const stock: ContractRouterClient<typeof stockContract> = createORPCClient(new OpenAPILink(stockContract, link("stock")));
+  const recipes: ContractRouterClient<typeof recipesContract> = createORPCClient(new OpenAPILink(recipesContract, link("recipes")));
+  const planner: ContractRouterClient<typeof plannerContract> = createORPCClient(new OpenAPILink(plannerContract, link("planner")));
+  const nutrition: ContractRouterClient<typeof nutritionContract> = createORPCClient(new OpenAPILink(nutritionContract, link("nutrition")));
+  const shopping: ContractRouterClient<typeof shoppingContract> = createORPCClient(new OpenAPILink(shoppingContract, link("shopping")));
+  const ai: ContractRouterClient<typeof aiContract> = createORPCClient(new OpenAPILink(aiContract, link("ai")));
   // The planner's, shopping's and nutrition's cache keys carry their names: `getSettings` and the like are words another module may use too.
-  return { nutrition: createTanstackQueryUtils(nutrition, { path: ["nutrition"] }), planner: createTanstackQueryUtils(planner, { path: ["planner"] }), identity: createTanstackQueryUtils(identity), catalog: createTanstackQueryUtils(catalog), stock: createTanstackQueryUtils(stock), recipes: createTanstackQueryUtils(recipes), shopping: createTanstackQueryUtils(shopping, { path: ["shopping"] }), ai: createTanstackQueryUtils(ai, { path: ["ai"] }), scanner: scannerClient(baseUrl), foodSearch: (text) => searchFoods(baseUrl(), text) };
+  return { nutrition: createTanstackQueryUtils(nutrition, { path: ["nutrition"] }), planner: createTanstackQueryUtils(planner, { path: ["planner"] }), identity: createTanstackQueryUtils(identity), auth: createAuthApi(baseUrl, signedFetch), catalog: createTanstackQueryUtils(catalog), stock: createTanstackQueryUtils(stock), recipes: createTanstackQueryUtils(recipes), shopping: createTanstackQueryUtils(shopping, { path: ["shopping"] }), ai: createTanstackQueryUtils(ai, { path: ["ai"] }), scanner: scannerClient(baseUrl), foodSearch: (text) => searchFoods(baseUrl(), text) };
 }
 
 /** The phone scanner is the host's own, not a module's, so it has no contract client. */
 function scannerClient(baseUrl: () => string): StockApi["scanner"] {
   const call = async (method: string, path: string, body?: { mode: ScanMode }) => {
-    const response = await fetch(`${baseUrl()}${SCANNER_PATH}${path}`, { method, ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
+    const response = await signedFetch(`${baseUrl()}${SCANNER_PATH}${path}`, { method, ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
     if (!response.ok) {
       throw new Error(`scanner: ${String(response.status)}`);
     }
