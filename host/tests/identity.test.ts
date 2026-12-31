@@ -89,7 +89,7 @@ test("a database from before there were people keeps what it has and gains one p
   expect((await call(first, "POST", "/stock/packages", { ids: [newId(PackageId)], product_id: milk, date: "2027-01-15" })).status).toBe(200);
   first.db.$client.close();
   const old = new Database(join(folder, "host.sqlite"));
-  for (const table of ["identity_household", "identity_person", "identity_event", "identity_migrations"]) {
+  for (const table of ["identity_credential", "identity_session", "identity_invite", "identity_user", "identity_household", "identity_person", "identity_event", "identity_migrations"]) {
     old.run(`DROP TABLE ${table}`);
   }
   old.run("DELETE FROM host_module WHERE module = 'identity'");

@@ -6,8 +6,8 @@
 // lists come back ordered by ID, which is creation order for UUIDv7.
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import type { EventId, PersonId } from "@gramstock/shared/ids";
-import type { HouseholdRecord, PersonRecord } from "./records.ts";
+import type { EventId, InviteId, PersonId, SessionId, UserId } from "@gramstock/shared/ids";
+import type { CredentialRecord, HouseholdRecord, InviteRecord, PersonRecord, SessionRecord, UserRecord } from "./records.ts";
 
 /** An insert would duplicate a key, or make a second household. */
 export class StorageConflict extends Error {
@@ -41,6 +41,31 @@ export interface IdentityTransaction {
   listPeople(): Promise<PersonRecord[]>;
   insertPerson(row: PersonRecord): Promise<void>;
   updatePerson(row: PersonRecord): Promise<void>;
+
+  getUser(id: UserId): Promise<UserRecord | null>;
+  insertUser(row: UserRecord): Promise<void>;
+
+  /** A user has one credential. */
+  getCredential(user: UserId): Promise<CredentialRecord | null>;
+  insertCredential(row: CredentialRecord): Promise<void>;
+  updateCredential(row: CredentialRecord): Promise<void>;
+
+  getSessionByToken(tokenHash: string): Promise<SessionRecord | null>;
+  insertSession(row: SessionRecord): Promise<void>;
+  updateSession(row: SessionRecord): Promise<void>;
+  /** Deleting one that isn't there is nothing. */
+  deleteSession(id: SessionId): Promise<void>;
+  /** Every session of a user, but `keep`. */
+  deleteSessionsOfUser(user: UserId, keep: SessionId | null): Promise<void>;
+  /** Deletes the sessions that expired before `cutoff`, and says how many. */
+  deleteSessionsExpiredBefore(cutoff: Timestamp): Promise<number>;
+
+  getInvite(id: InviteId): Promise<InviteRecord | null>;
+  getInviteByToken(tokenHash: string): Promise<InviteRecord | null>;
+  /** Every link, used and withdrawn ones too. */
+  listInvites(): Promise<InviteRecord[]>;
+  insertInvite(row: InviteRecord): Promise<void>;
+  updateInvite(row: InviteRecord): Promise<void>;
 
   insertEvent(row: EventRecord): Promise<void>;
   listEvents(after: EventId | null, limit: number): Promise<EventRecord[]>;

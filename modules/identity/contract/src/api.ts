@@ -4,8 +4,8 @@
 import type { ListEventsInput } from "@gramstock/shared/events";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import type { IdentityEvent } from "./events.ts";
-import type { AddPersonInput, ListPeopleInput, PersonIdInput, UpdateHouseholdInput, UpdatePersonInput } from "./inputs.ts";
-import type { HouseholdRecord, PersonRecord } from "./records.ts";
+import type { AddPersonInput, CreateInviteInput, InviteIdInput, ListPeopleInput, PersonIdInput, UpdateHouseholdInput, UpdatePersonInput } from "./inputs.ts";
+import type { HouseholdRecord, InviteView, NewInvite, PersonRecord } from "./records.ts";
 
 export interface Identity {
   getHousehold(context: RequestContext): Promise<HouseholdRecord>;
@@ -24,6 +24,16 @@ export interface Identity {
   updatePerson(context: RequestContext, input: UpdatePersonInput): Promise<PersonRecord>;
   /** A2: removes a person from the lists (ERD rule 6.3). Repeating it changes nothing. */
   archivePerson(context: RequestContext, input: PersonIdInput): Promise<PersonRecord>;
+
+  /** A2: the links not yet used, expired or withdrawn, oldest first. Organisers only. */
+  listInvites(context: RequestContext): Promise<InviteView[]>;
+  /**
+   * A1, A2: makes a link that works once, for 7 days, ending any other unused one for the same person. Asked again
+   * with the ID of an unused link, it replaces that link's token. Organisers only.
+   */
+  createInvite(context: RequestContext, input: CreateInviteInput): Promise<NewInvite>;
+  /** A2: ends an unused link. Repeating it, or withdrawing a used one, changes nothing. Organisers only. */
+  withdrawInvite(context: RequestContext, input: InviteIdInput): Promise<void>;
 
   /** ERD section 12: the events after `after`, oldest first. */
   listEvents(context: RequestContext, input: ListEventsInput): Promise<IdentityEvent[]>;

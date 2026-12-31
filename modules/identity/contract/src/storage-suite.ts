@@ -4,10 +4,10 @@
 // `create` must return an empty storage each time it is called. Failures throw `SuiteFailure`.
 import { TimeZone, Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
-import { EventId, HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
+import { CredentialId, EventId, HouseholdId, InviteId, newId, PersonId, SessionId, UserId } from "@gramstock/shared/ids";
 import { Locale } from "@gramstock/shared/request-context";
 import { CountryCode, HouseholdName, PersonName } from "./records.ts";
-import type { HouseholdRecord, PersonRecord } from "./records.ts";
+import type { CredentialRecord, HouseholdRecord, InviteRecord, PersonRecord, SessionRecord, UserRecord } from "./records.ts";
 import { StorageConflict, StorageNotFound } from "./storage.ts";
 import type { IdentityStorage } from "./storage.ts";
 
@@ -71,6 +71,24 @@ function person(name: string): PersonRecord {
 
 function eventOf(at: Timestamp): EventRecord {
   return { id: newId(EventId), type: "identity.person.changed", subject: newId(PersonId), data: {}, occurred_at: at };
+}
+
+const T3 = Timestamp.parse("2026-01-02T10:00:00.000Z");
+
+function user(): UserRecord {
+  return { id: newId(UserId), locale: Locale.parse("en-GB"), created_at: T1, updated_at: T1 };
+}
+
+function credentialOf(owner: UserRecord): CredentialRecord {
+  return { id: newId(CredentialId), user_id: owner.id, password_hash: "test hash", created_at: T1, updated_at: T1 };
+}
+
+function sessionOf(owner: UserRecord, token: string, expires = T3): SessionRecord {
+  return { id: newId(SessionId), user_id: owner.id, token_hash: token, last_used_at: T1, expires_at: expires, created_at: T1, updated_at: T1 };
+}
+
+function invite(token: string): InviteRecord {
+  return { id: newId(InviteId), invited_by: null, purpose: "join", token_hash: token, for_person_id: null, expires_at: T3, accepted_at: null, withdrawn_at: null, created_at: T1, updated_at: T1 };
 }
 
 /** The tests, in the order they should be reported. */
@@ -152,6 +170,73 @@ export function storageTests(create: () => IdentityStorage): StorageTest[] {
       check((await tx.deleteEventsBefore(T2)) === 1, "one deleted");
       expectData(await tx.listEvents(null, 10), [newer], "what is left");
     });
+  });
+
+  add("a user has one credential", async (storage) => {
+    const [one, two] = [user(), user()];
+    const secret = credentialOf(one);
+    await storage.transaction(async (tx) => {
+      await tx.insertUser(one);
+      await tx.insertUser(two);
+      await tx.insertCredential(secret);
+    });
+    await storage.transaction(async (tx) => {
+      expectData(await tx.getUser(one.id), one, "getUser");
+      expectData(await tx.getUser(newId(UserId)), null, "unknown user");
+      expectData(await tx.getCredential(one.id), secret, "getCredential");
+      expectData(await tx.getCredential(two.id), null, "none");
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.insertUser(one)), StorageConflict, "same user");
+    await expectThrows(() => storage.transaction((tx) => tx.insertCredential(credentialOf(one))), StorageConflict, "a second credential");
+    const changed = { ...secret, password_hash: "test other hash", updated_at: T2 };
+    await storage.transaction((tx) => tx.updateCredential(changed));
+    expectData(await storage.transaction((tx) => tx.getCredential(one.id)), changed, "updated");
+    await expectThrows(() => storage.transaction((tx) => tx.updateCredential(credentialOf(two))), StorageNotFound, "missing");
+  });
+
+  add("sessions are read by their token and deleted one, by user or by expiry", async (storage) => {
+    const [one, two] = [user(), user()];
+    const [a, b, c, old] = [sessionOf(one, "a"), sessionOf(one, "b"), sessionOf(two, "c"), sessionOf(two, "old", T2)];
+    await storage.transaction(async (tx) => {
+      await tx.insertUser(one);
+      await tx.insertUser(two);
+      for (const row of [a, b, c, old]) {
+        await tx.insertSession(row);
+      }
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.insertSession(sessionOf(two, "a"))), StorageConflict, "same token");
+    const used = { ...a, last_used_at: T2, updated_at: T2 };
+    await storage.transaction((tx) => tx.updateSession(used));
+    await expectThrows(() => storage.transaction((tx) => tx.updateSession(sessionOf(one, "missing"))), StorageNotFound, "missing");
+    const left = () => storage.transaction(async (tx) => [await tx.getSessionByToken("a"), await tx.getSessionByToken("b"), await tx.getSessionByToken("c"), await tx.getSessionByToken("old")]);
+    expectData(await left(), [used, b, c, old], "read");
+    check((await storage.transaction((tx) => tx.deleteSessionsExpiredBefore(T3))) === 1, "one expired");
+    await storage.transaction((tx) => tx.deleteSessionsOfUser(one.id, a.id));
+    expectData(await left(), [used, null, c, null], "all of a user's but one");
+    await storage.transaction(async (tx) => {
+      await tx.deleteSession(c.id);
+      await tx.deleteSession(c.id);
+      await tx.deleteSessionsOfUser(one.id, null);
+    });
+    expectData(await left(), [null, null, null, null], "none");
+  });
+
+  add("links are read by ID or token and listed by ID", async (storage) => {
+    const [first, second] = [invite("one"), invite("two")];
+    await storage.transaction(async (tx) => {
+      await tx.insertInvite(second);
+      await tx.insertInvite(first);
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.insertInvite(invite("one"))), StorageConflict, "same token");
+    const used = { ...first, accepted_at: T2, updated_at: T2 };
+    await storage.transaction((tx) => tx.updateInvite(used));
+    await storage.transaction(async (tx) => {
+      expectData(await tx.getInvite(first.id), used, "getInvite");
+      expectData(await tx.getInviteByToken("two"), second, "getInviteByToken");
+      expectData(await tx.getInviteByToken("three"), null, "unknown token");
+      expectData(await tx.listInvites(), [used, second], "listInvites");
+    });
+    await expectThrows(() => storage.transaction((tx) => tx.updateInvite(invite("missing"))), StorageNotFound, "missing");
   });
 
   return tests;

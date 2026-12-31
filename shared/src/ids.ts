@@ -14,6 +14,15 @@ export type HouseholdId = z.infer<typeof HouseholdId>;
 export const PersonId = z.uuidv7().brand<"PersonId">();
 export type PersonId = z.infer<typeof PersonId>;
 
+export const SessionId = z.uuidv7().brand<"SessionId">();
+export type SessionId = z.infer<typeof SessionId>;
+
+export const CredentialId = z.uuidv7().brand<"CredentialId">();
+export type CredentialId = z.infer<typeof CredentialId>;
+
+export const InviteId = z.uuidv7().brand<"InviteId">();
+export type InviteId = z.infer<typeof InviteId>;
+
 export const FoodId = z.uuidv7().brand<"FoodId">();
 export type FoodId = z.infer<typeof FoodId>;
 

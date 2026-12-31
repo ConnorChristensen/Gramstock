@@ -2,7 +2,7 @@
 // Written with the change, in the same transaction (`identity_event`), and kept 30 days.
 import { z } from "zod";
 import { EventData, eventSchema } from "@gramstock/shared/events";
-import { HouseholdId, PersonId } from "@gramstock/shared/ids";
+import { HouseholdId, InviteId, PersonId } from "@gramstock/shared/ids";
 
 export const IdentityEvent = z.discriminatedUnion("type", [
   eventSchema("identity", "identity.household.created", HouseholdId, EventData),
@@ -11,6 +11,8 @@ export const IdentityEvent = z.discriminatedUnion("type", [
   /** A name or colour. */
   eventSchema("identity", "identity.person.changed", PersonId, EventData),
   eventSchema("identity", "identity.person.archived", PersonId, EventData),
+  /** A link was made, replaced, used or withdrawn. */
+  eventSchema("identity", "identity.invite.changed", InviteId, EventData),
 ]);
 export type IdentityEvent = z.infer<typeof IdentityEvent>;
 

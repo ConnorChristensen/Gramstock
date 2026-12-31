@@ -53,6 +53,12 @@ export function createIdentityRouter(identity: Identity) {
     addPerson: os.addPerson.handler(({ input, context }) => identity.addPerson(context.request, input)),
     updatePerson: os.updatePerson.handler(({ input, context }) => identity.updatePerson(context.request, input)),
     archivePerson: os.archivePerson.handler(({ input, context }) => identity.archivePerson(context.request, input)),
+    listInvites: os.listInvites.handler(({ context }) => identity.listInvites(context.request)),
+    createInvite: os.createInvite.handler(({ input, context }) => identity.createInvite(context.request, input)),
+    withdrawInvite: os.withdrawInvite.handler(async ({ input, context }) => {
+      await identity.withdrawInvite(context.request, input);
+      return null;
+    }),
     listEvents: os.listEvents.handler(({ input, context }) => identity.listEvents(context.request, input)),
   });
 }

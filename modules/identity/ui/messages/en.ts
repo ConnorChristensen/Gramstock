@@ -48,5 +48,12 @@ export default {
   error_cannot_remove_self: "You can’t remove yourself.",
   error_last_owner: "The household needs at least one organiser.",
   error_changed_since_read: "This was changed elsewhere. Close it and try again.",
+  error_wrong_credentials: "That username and password don’t match.",
+  error_too_many_tries: "Too many tries at once. Wait a minute and try again.",
+  error_link_invalid: "This link no longer works. Ask for a new one.",
+  error_invite_not_found: "That link was not found.",
+  error_has_login: "That person already signs in.",
+  error_no_login: "That person doesn’t sign in yet.",
+  error_not_signed_in: "You are signed out. Sign in again.",
   error_other: "Something went wrong. Try again.",
 };

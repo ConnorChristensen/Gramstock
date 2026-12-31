@@ -32,6 +32,7 @@ import type { HostConfig } from "./config.ts";
 import { migrateAll, openDatabase } from "./database.ts";
 import type { HostDatabase } from "./database.ts";
 import { DEV_PERSON, devContext } from "./dev-context.ts";
+import { passwords } from "./passwords.ts";
 import { openUsdaFoods } from "./usda.ts";
 import { createWorkflows } from "./workflows.ts";
 import { version } from "../package.json" with { type: "json" };
@@ -60,7 +61,7 @@ export async function createHost(
   migrateAll(db);
   // One connection, so one serializer: transactions of different modules wait for each other.
   const serialize = createSerializer();
-  const identity = createIdentity({ storage: createIdentityStorage(db, { serialize }) });
+  const identity = createIdentity({ storage: createIdentityStorage(db, { serialize }), passwords, sleep: (milliseconds) => Bun.sleep(milliseconds) });
   const catalog = createCatalog({ storage: createCatalogStorage(db, { serialize }) });
   const stock = createStock({ storage: createStockStorage(db, { serialize }), catalog });
   const recipes = createRecipes({ storage: createRecipesStorage(db, { serialize }), catalog, stock });

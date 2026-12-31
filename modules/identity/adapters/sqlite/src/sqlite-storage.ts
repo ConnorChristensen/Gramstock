@@ -3,16 +3,16 @@
 // Transactions: `BEGIN` and `COMMIT` around the module's work, one at a time through the `Serializer`.
 // Every row read is parsed with the contract's schema, so what comes out of the database is checked like any
 // other input (ERD section 11).
-import { asc, eq, gt, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, lt, ne, sql } from "drizzle-orm";
 import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { HouseholdRecord, PersonRecord } from "@gramstock/identity-contract/records";
+import { CredentialRecord, HouseholdRecord, InviteRecord, PersonRecord, SessionRecord, UserRecord } from "@gramstock/identity-contract/records";
 import { StorageConflict, StorageNotFound } from "@gramstock/identity-contract/storage";
 import type { IdentityStorage, IdentityTransaction } from "@gramstock/identity-contract/storage";
 import { EventData, EventRecord } from "@gramstock/shared/events";
 import { createSerializer } from "@gramstock/shared/serializer";
 import type { Serializer } from "@gramstock/shared/serializer";
-import { identityEvent, identityHousehold, identityPerson } from "./schema.ts";
+import { identityCredential, identityEvent, identityHousehold, identityInvite, identityPerson, identitySession, identityUser } from "./schema.ts";
 
 /** A Drizzle SQLite database with a synchronous driver (`bun:sqlite`, better-sqlite3). */
 export type SqliteDatabase = SQLiteAsyncDatabase<"sync", unknown>;
@@ -23,6 +23,19 @@ export interface SqliteStorageOptions {
 }
 
 const ForeignKeysPragma = z.array(z.object({ foreign_keys: z.number() }));
+
+/** An insert that found its key taken made no row. */
+function requireMade(made: readonly unknown[], table: string): void {
+  if (made.length === 0) {
+    throw new StorageConflict(table);
+  }
+}
+
+function requireFound(changed: readonly unknown[], table: string): void {
+  if (changed.length === 0) {
+    throw new StorageNotFound(table);
+  }
+}
 
 /** Runs a synchronous database call so that a failure arrives as a rejection, as the port promises. */
 function run<Result>(work: () => Result): Promise<Result> {
@@ -80,6 +93,78 @@ export function createSqliteStorage(db: SqliteDatabase, options: SqliteStorageOp
         if (made.length === 0) {
           throw new StorageNotFound("identity_person");
         }
+      }),
+
+    getUser: (id) =>
+      run(() => {
+        const row = db.select().from(identityUser).where(eq(identityUser.id, id)).get();
+        return row === undefined ? null : UserRecord.parse(row);
+      }),
+    insertUser: (row) =>
+      run(() => {
+        requireMade(db.insert(identityUser).values(row).onConflictDoNothing().returning({ id: identityUser.id }).all(), "identity_user");
+      }),
+
+    getCredential: (user) =>
+      run(() => {
+        const row = db.select().from(identityCredential).where(eq(identityCredential.user_id, user)).get();
+        return row === undefined ? null : CredentialRecord.parse(row);
+      }),
+    insertCredential: (row) =>
+      run(() => {
+        requireMade(db.insert(identityCredential).values(row).onConflictDoNothing().returning({ id: identityCredential.id }).all(), "identity_credential");
+      }),
+    updateCredential: (row) =>
+      run(() => {
+        const { id, ...changes } = row;
+        requireFound(db.update(identityCredential).set(changes).where(eq(identityCredential.id, id)).returning({ id: identityCredential.id }).all(), "identity_credential");
+      }),
+
+    getSessionByToken: (hash) =>
+      run(() => {
+        const row = db.select().from(identitySession).where(eq(identitySession.token_hash, hash)).get();
+        return row === undefined ? null : SessionRecord.parse(row);
+      }),
+    insertSession: (row) =>
+      run(() => {
+        requireMade(db.insert(identitySession).values(row).onConflictDoNothing().returning({ id: identitySession.id }).all(), "identity_session");
+      }),
+    updateSession: (row) =>
+      run(() => {
+        const { id, ...changes } = row;
+        requireFound(db.update(identitySession).set(changes).where(eq(identitySession.id, id)).returning({ id: identitySession.id }).all(), "identity_session");
+      }),
+    deleteSession: (id) =>
+      run(() => {
+        db.delete(identitySession).where(eq(identitySession.id, id)).run();
+      }),
+    deleteSessionsOfUser: (user, keep) =>
+      run(() => {
+        db.delete(identitySession)
+          .where(and(eq(identitySession.user_id, user), keep === null ? undefined : ne(identitySession.id, keep)))
+          .run();
+      }),
+    deleteSessionsExpiredBefore: (cutoff) => run(() => db.delete(identitySession).where(lt(identitySession.expires_at, cutoff)).returning({ id: identitySession.id }).all().length),
+
+    getInvite: (id) =>
+      run(() => {
+        const row = db.select().from(identityInvite).where(eq(identityInvite.id, id)).get();
+        return row === undefined ? null : InviteRecord.parse(row);
+      }),
+    getInviteByToken: (hash) =>
+      run(() => {
+        const row = db.select().from(identityInvite).where(eq(identityInvite.token_hash, hash)).get();
+        return row === undefined ? null : InviteRecord.parse(row);
+      }),
+    listInvites: () => run(() => db.select().from(identityInvite).orderBy(asc(identityInvite.id)).all().map((row) => InviteRecord.parse(row))),
+    insertInvite: (row) =>
+      run(() => {
+        requireMade(db.insert(identityInvite).values(row).onConflictDoNothing().returning({ id: identityInvite.id }).all(), "identity_invite");
+      }),
+    updateInvite: (row) =>
+      run(() => {
+        const { id, ...changes } = row;
+        requireFound(db.update(identityInvite).set(changes).where(eq(identityInvite.id, id)).returning({ id: identityInvite.id }).all(), "identity_invite");
       }),
 
     insertEvent: (row) =>

@@ -6,11 +6,11 @@ import { ListEventsInput } from "@gramstock/shared/events";
 import type { IdentityError } from "./errors.ts";
 import { IdentityError as IdentityErrorSchema } from "./errors.ts";
 import { IdentityEvent } from "./events.ts";
-import { AddPersonInput, ListPeopleInput, PersonIdInput, UpdateHouseholdInput, UpdatePersonInput } from "./inputs.ts";
-import { HouseholdRecord, PersonRecord } from "./records.ts";
+import { AddPersonInput, CreateInviteInput, InviteIdInput, ListPeopleInput, PersonIdInput, UpdateHouseholdInput, UpdatePersonInput } from "./inputs.ts";
+import { HouseholdRecord, InviteView, NewInvite, PersonRecord } from "./records.ts";
 
 /** The version of the identity API and events (semantic versioning; a breaking change needs a new major version). */
-export const IDENTITY_CONTRACT_VERSION = "0.1.0";
+export const IDENTITY_CONTRACT_VERSION = "0.2.0";
 
 /** The named refusals of the HTTP API, each carrying an `IdentityError`. */
 export const identityRefusals = {
@@ -32,12 +32,20 @@ export function refusalNameOf(error: IdentityError): keyof typeof identityRefusa
       return "FORBIDDEN";
     case "household_not_found":
     case "person_not_found":
+    case "invite_not_found":
+    case "link_invalid":
       return "NOT_FOUND";
     case "id_in_use":
     case "person_archived":
     case "name_in_use":
     case "changed_since_read":
       return "CONFLICT";
+    case "has_login":
+    case "no_login":
+      return "CONFLICT";
+    case "wrong_credentials":
+    case "too_many_tries":
+    case "not_signed_in":
     case "cannot_remove_self":
     case "last_owner":
       return "REFUSED";
@@ -68,6 +76,12 @@ export const identityContract = {
     .input(UpdatePersonInput)
     .output(PersonRecord),
   archivePerson: procedure.route({ method: "POST", path: "/people/{id}/archive", tags, summary: "Remove a person from the lists (A2, ERD rule 6.3). Repeat-safe." }).input(PersonIdInput).output(PersonRecord),
+  listInvites: procedure.route({ method: "GET", path: "/invites", tags, summary: "The unused links (A2). Organisers only." }).output(z.array(InviteView)),
+  createInvite: procedure
+    .route({ method: "POST", path: "/invites", tags, summary: "Make a link, for someone new, for a person without a login or for a new password. Its token is told only here. With the ID of an unused link, replaces it. Organisers only." })
+    .input(CreateInviteInput)
+    .output(NewInvite),
+  withdrawInvite: procedure.route({ method: "POST", path: "/invites/{id}/withdraw", tags, summary: "Withdraw an unused link. Repeat-safe. Organisers only." }).input(InviteIdInput).output(z.null()),
   listEvents: procedure
     .route({ method: "GET", path: "/events", tags, summary: "The events after one, oldest first (ERD section 12)." })
     .input(ListEventsInput)

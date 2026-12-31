@@ -48,5 +48,12 @@ export default {
   error_cannot_remove_self: "Je kunt jezelf niet verwijderen.",
   error_last_owner: "Het huishouden heeft minstens één organisator nodig.",
   error_changed_since_read: "Dit is ergens anders gewijzigd. Sluit dit en probeer opnieuw.",
+  error_wrong_credentials: "Die gebruikersnaam en dat wachtwoord horen niet bij elkaar.",
+  error_too_many_tries: "Te veel pogingen tegelijk. Wacht een minuut en probeer het opnieuw.",
+  error_link_invalid: "Deze link werkt niet meer. Vraag om een nieuwe.",
+  error_invite_not_found: "Die link is niet gevonden.",
+  error_has_login: "Die persoon logt al in.",
+  error_no_login: "Die persoon logt nog niet in.",
+  error_not_signed_in: "Je bent uitgelogd. Log opnieuw in.",
   error_other: "Er ging iets mis. Probeer opnieuw.",
 };

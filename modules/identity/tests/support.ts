@@ -7,6 +7,7 @@ import { createMemoryStorage } from "@gramstock/identity-memory/memory-storage";
 import { timestampFromMillis } from "@gramstock/shared/dates";
 import { newId, PersonId, UserId } from "@gramstock/shared/ids";
 import { RequestContext } from "@gramstock/shared/request-context";
+import type { PasswordHasher } from "@gramstock/identity-contract/passwords";
 import { createIdentity } from "../src/identity.ts";
 
 export const ORGANISER = PersonId.parse("01900000-0000-7000-8000-000000000002");
@@ -20,14 +21,31 @@ export const SET_UP = {
   person: { id: ORGANISER, display_name: "Test Organiser" },
 };
 
+/** Stands in for Argon2id, which the host supplies. */
+export const fakePasswords: PasswordHasher = {
+  hash: (password) => Promise.resolve(`hashed:${password}`),
+  verify: (password, hash) => Promise.resolve(hash === `hashed:${password}`),
+};
+
 export async function newFixture() {
   let millis = Date.parse("2026-01-01T10:00:00.000Z");
-  const identity = createIdentity({ storage: createMemoryStorage(), now: () => timestampFromMillis(millis) });
+  const waits: number[] = [];
+  const identity = createIdentity({
+    storage: createMemoryStorage(),
+    passwords: fakePasswords,
+    now: () => timestampFromMillis(millis),
+    sleep: (milliseconds) => {
+      waits.push(milliseconds);
+      return Promise.resolve();
+    },
+  });
   await identity.setUp(SET_UP);
   const home = contextFor(ORGANISER);
   return {
     identity,
     home,
+    /** The waits guessing was slowed by. */
+    waits,
     advance: (ms: number) => {
       millis += ms;
     },

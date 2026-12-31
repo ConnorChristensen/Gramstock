@@ -35,5 +35,19 @@ function refusalMessage(t: IdentityMessages, refusal: IdentityError): string {
       return t("error_last_owner");
     case "changed_since_read":
       return t("error_changed_since_read");
+    case "wrong_credentials":
+      return t("error_wrong_credentials");
+    case "too_many_tries":
+      return t("error_too_many_tries");
+    case "link_invalid":
+      return t("error_link_invalid");
+    case "invite_not_found":
+      return t("error_invite_not_found");
+    case "has_login":
+      return t("error_has_login");
+    case "no_login":
+      return t("error_no_login");
+    case "not_signed_in":
+      return t("error_not_signed_in");
   }
 }
