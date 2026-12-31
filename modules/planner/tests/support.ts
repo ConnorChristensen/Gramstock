@@ -13,12 +13,13 @@ import { RecipesFailure } from "@gramstock/recipes-contract/errors";
 import { CookRecord, RecipeName, RecipeRecord, TemplateRecord } from "@gramstock/recipes-contract/records";
 import { LocalDate, timestampFromMillis } from "@gramstock/shared/dates";
 import { CookId, FoodId, MealSlotId, newId, PersonId, PlanEntryId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, UserId } from "@gramstock/shared/ids";
-import { RequestContext } from "@gramstock/shared/request-context";
+import { personOf, RequestContext } from "@gramstock/shared/request-context";
 import { createPlanner } from "../src/planner.ts";
 import type { PlannerModule } from "../src/planner.ts";
 
-export function contextFor(overrides: Partial<{ role: string; permissions: string[]; time_zone: string; person: PersonId }> = {}): RequestContext {
-  return RequestContext.parse({ user: newId(UserId), person: newId(PersonId), locale: "en-GB", time_zone: "Europe/London", role: "owner", permissions: ["planner:read", "planner:write"], ...overrides });
+export function contextFor(overrides: Partial<{ role: string; permissions: string[]; time_zone: string; person: PersonId }> = {}): RequestContext & { readonly person: PersonId } {
+  const context = RequestContext.parse({ user: newId(UserId), person: newId(PersonId), locale: "en-GB", time_zone: "Europe/London", role: "owner", permissions: ["planner:read", "planner:write"], ...overrides });
+  return { ...context, person: personOf(context) };
 }
 
 const STAMP = "2026-01-01T00:00:00.000Z";

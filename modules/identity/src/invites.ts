@@ -6,7 +6,7 @@ import { timestampFromMillis, timestampToMillis } from "@gramstock/shared/dates"
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { InviteId, PersonId } from "@gramstock/shared/ids";
 import { publish } from "./events.ts";
-import { personOf } from "./people.ts";
+import { personRow } from "./people.ts";
 import { fail, nextVersion } from "./support.ts";
 
 const LINK_DAYS = 7;
@@ -55,7 +55,7 @@ export interface InviteRequest {
 export async function issueInvite(tx: IdentityTransaction, stamp: Timestamp, request: InviteRequest): Promise<InviteView> {
   const { id, purpose, for_person_id, invited_by, token_hash } = request;
   if (for_person_id !== null) {
-    const person = await personOf(tx, for_person_id);
+    const person = await personRow(tx, for_person_id);
     if (person.archived_at !== null) {
       fail({ code: "person_archived", person_id: person.id });
     }

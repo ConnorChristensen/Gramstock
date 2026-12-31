@@ -8,6 +8,7 @@ import type { EnergyUnit, PersonSettingsRecord } from "@gramstock/nutrition-cont
 import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
 import { localDateOf } from "@gramstock/shared/dates";
 import type { Timestamp } from "@gramstock/shared/dates";
+import { personOf } from "@gramstock/shared/request-context";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { publish } from "./events.ts";
 import { fillGuideline } from "./target-rows.ts";
@@ -18,7 +19,7 @@ const KJ_COUNTRIES: ReadonlySet<string> = new Set(["AU", "NZ"]);
 
 /** A4: refuses with `nutrition_off` unless the person asking has nutrition on. */
 export async function requireTracking(storage: NutritionStorage, context: RequestContext): Promise<void> {
-  const row = await storage.transaction((tx) => tx.getPersonSettings(context.person));
+  const row = await storage.transaction((tx) => tx.getPersonSettings(personOf(context)));
   if (row?.tracking !== true) {
     fail({ code: "nutrition_off" });
   }
@@ -73,18 +74,18 @@ export function settingsOperations(deps: SettingsDependencies): Pick<Nutrition, 
     async getSettings(context) {
       requirePermission(context, "nutrition:read");
       const usual = await usualUnit(context);
-      return viewOf(await storage.transaction((tx) => tx.getPersonSettings(context.person)), usual);
+      return viewOf(await storage.transaction((tx) => tx.getPersonSettings(personOf(context))), usual);
     },
 
     async updateSettings(context, raw) {
       requirePermission(context, "nutrition:write");
       const input = parseInput(UpdateSettingsInput, raw);
-      if (!(await peopleOf(context)).includes(context.person)) {
-        fail({ code: "person_not_found", person_id: context.person });
+      if (!(await peopleOf(context)).includes(personOf(context))) {
+        fail({ code: "person_not_found", person_id: personOf(context) });
       }
       const usual = await usualUnit(context);
       return storage.transaction(async (tx) => {
-        const existing = await tx.getPersonSettings(context.person);
+        const existing = await tx.getPersonSettings(personOf(context));
         const tracking = input.tracking ?? existing?.tracking ?? false;
         const energy_unit = input.energy_unit === undefined ? (existing?.energy_unit ?? null) : input.energy_unit;
         // The same again (a retry of a save that went through) changes nothing and needs no version.
@@ -96,7 +97,7 @@ export function settingsOperations(deps: SettingsDependencies): Pick<Nutrition, 
         }
         const stamp = now();
         const row: PersonSettingsRecord = {
-          person_id: context.person,
+          person_id: personOf(context),
           tracking,
           // Off and on again starts a new stretch.
           tracking_since: tracking ? (existing?.tracking_since ?? localDateOf(stamp, context.time_zone)) : null,
@@ -109,9 +110,9 @@ export function settingsOperations(deps: SettingsDependencies): Pick<Nutrition, 
         await tx.putPersonSettings(row);
         // I2: turning nutrition on fills in the guideline's limits.
         if (tracking && existing?.tracking !== true) {
-          await fillGuideline(tx, context.person, localDateOf(stamp, context.time_zone), stamp);
+          await fillGuideline(tx, personOf(context), localDateOf(stamp, context.time_zone), stamp);
         }
-        await publish(tx, stamp, { type: "nutrition.settings.changed", subject: context.person, data: {} });
+        await publish(tx, stamp, { type: "nutrition.settings.changed", subject: personOf(context), data: {} });
         return viewOf(row, usual);
       });
     },

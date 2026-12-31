@@ -7,6 +7,7 @@ import type { NutritionForPlanner } from "@gramstock/planner-contract/ports";
 import type { PlannerStorage, PlannerTransaction } from "@gramstock/planner-contract/storage";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { PersonId } from "@gramstock/shared/ids";
+import { personOf } from "@gramstock/shared/request-context";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { publish } from "./events.ts";
 import { shownShares } from "./shares.ts";
@@ -33,7 +34,7 @@ export function slotShareOperations(deps: SlotShareDependencies): Pick<Planner, 
 
   /** A4: shares are of nutrition, so only for someone who has it on. */
   async function requireTracking(context: RequestContext): Promise<void> {
-    if (nutrition === undefined || !(await nutrition.listTracking(context)).person_ids.includes(context.person)) {
+    if (nutrition === undefined || !(await nutrition.listTracking(context)).person_ids.includes(personOf(context))) {
       fail({ code: "nutrition_off" });
     }
   }
@@ -42,7 +43,7 @@ export function slotShareOperations(deps: SlotShareDependencies): Pick<Planner, 
     async getSlotShares(context) {
       requirePermission(context, "planner:read");
       await requireTracking(context);
-      return (await storage.transaction((tx) => viewOf(tx, context.person))).view;
+      return (await storage.transaction((tx) => viewOf(tx, personOf(context)))).view;
     },
 
     async setSlotShares(context, raw) {
@@ -53,7 +54,7 @@ export function slotShareOperations(deps: SlotShareDependencies): Pick<Planner, 
         fail({ code: "invalid_input", field: "shares", reason: "not_100" });
       }
       return storage.transaction(async (tx) => {
-        const { view, rows, slots } = await viewOf(tx, context.person);
+        const { view, rows, slots } = await viewOf(tx, personOf(context));
         const gone = input.shares.find((row) => slots.get(row.slot_id)?.archived_at !== null);
         if (gone !== undefined) {
           fail({ code: "slot_not_found", slot_id: gone.slot_id });
@@ -69,11 +70,11 @@ export function slotShareOperations(deps: SlotShareDependencies): Pick<Planner, 
         const stamp = now();
         const updated_at = view.updated_at === null ? stamp : nextVersion(stamp, view.updated_at);
         await tx.setSlotShares(
-          context.person,
-          input.shares.map(({ slot_id, percent }) => ({ person_id: context.person, slot_id, percent, created_at: rows.find((row) => row.slot_id === slot_id)?.created_at ?? stamp, updated_at })),
+          personOf(context),
+          input.shares.map(({ slot_id, percent }) => ({ person_id: personOf(context), slot_id, percent, created_at: rows.find((row) => row.slot_id === slot_id)?.created_at ?? stamp, updated_at })),
         );
         await publish(tx, stamp, { type: "planner.settings.changed", subject: "household", data: {} });
-        return (await viewOf(tx, context.person)).view;
+        return (await viewOf(tx, personOf(context))).view;
       });
     },
   };

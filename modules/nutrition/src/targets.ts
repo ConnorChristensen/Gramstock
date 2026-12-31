@@ -20,6 +20,7 @@ import { publish } from "./events.ts";
 import { requireTracking } from "./settings.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 import { inForce, limitRow, limitsOn, subjectOf, targetsOn } from "./target-rows.ts";
+import { personOf } from "@gramstock/shared/request-context";
 
 export interface TargetDependencies {
   readonly storage: NutritionStorage;
@@ -75,8 +76,8 @@ export function targetOperations(deps: TargetDependencies): Pick<Nutrition, "get
       const wanted = new Map(input.targets.map((target, index) => [target.code, amountOf(`targets.${String(index)}.amount`, target.amount)] as const));
       const wantedLimits = input.limits === undefined ? null : new Map(input.limits.map((limit, index) => [limit.code, amountOf(`limits.${String(index)}.amount`, limit.amount)] as const));
       return storage.transaction(async (tx) => {
-        const settings = (await tx.getPersonSettings(context.person)) ?? fail({ code: "nutrition_off" });
-        const rows = await tx.listTargets(context.person);
+        const settings = (await tx.getPersonSettings(personOf(context))) ?? fail({ code: "nutrition_off" });
+        const rows = await tx.listTargets(personOf(context));
         const stamp = now();
         const today = localDateOf(stamp, context.time_zone);
         const before = new Map(targetsOn(rows, today).map((target) => [target.code, perDay.of(target.amount)]));
@@ -85,7 +86,7 @@ export function targetOperations(deps: TargetDependencies): Pick<Nutrition, "get
         const changedLimits = wantedLimits === null ? [] : LimitCode.options.filter((code) => limitsBefore.get(code) !== wantedLimits.get(code));
         // The same again (a retry of a save that went through) changes nothing and needs no version.
         if (changed.length === 0 && changedLimits.length === 0 && settings.on_target_percent === input.on_target_percent && settings.close_percent === input.close_percent) {
-          return viewOf(context.person, today, rows, settings);
+          return viewOf(personOf(context), today, rows, settings);
         }
         if (settings.updated_at !== input.expected_updated_at) {
           fail({ code: "changed_since_read", current_updated_at: settings.updated_at });
@@ -95,7 +96,7 @@ export function targetOperations(deps: TargetDependencies): Pick<Nutrition, "get
           const same = rows.find((row) => row.nutrient_code === code && row.kind === "target" && row.valid_from === today);
           await tx.putTarget({
             id: same?.id ?? newId(TargetId),
-            person_id: context.person,
+            person_id: personOf(context),
             nutrient_code: code,
             food_group_code: null,
             kind: "target",
@@ -109,12 +110,12 @@ export function targetOperations(deps: TargetDependencies): Pick<Nutrition, "get
         }
         for (const code of changedLimits) {
           const same = inForce(rows, subjectOf(code), LIMITS[code].kind, today);
-          await tx.putTarget(limitRow(context.person, code, wantedLimits?.get(code) ?? null, "manual", today, stamp, same?.valid_from === today ? same : undefined));
+          await tx.putTarget(limitRow(personOf(context), code, wantedLimits?.get(code) ?? null, "manual", today, stamp, same?.valid_from === today ? same : undefined));
         }
         const next = { ...settings, on_target_percent: input.on_target_percent, close_percent: input.close_percent, updated_at: nextVersion(stamp, settings.updated_at) };
         await tx.putPersonSettings(next);
-        await publish(tx, stamp, { type: "nutrition.settings.changed", subject: context.person, data: {} });
-        return viewOf(context.person, today, await tx.listTargets(context.person), next);
+        await publish(tx, stamp, { type: "nutrition.settings.changed", subject: personOf(context), data: {} });
+        return viewOf(personOf(context), today, await tx.listTargets(personOf(context)), next);
       });
     },
   };

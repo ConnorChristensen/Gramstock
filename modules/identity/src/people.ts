@@ -30,6 +30,6 @@ export async function freeColour(tx: IdentityTransaction): Promise<PersonColour>
   return PERSON_COLOURS.reduce<PersonColour>((best, colour) => (users(colour) < users(best) ? colour : best), PERSON_COLOURS[0]);
 }
 
-export async function personOf(tx: IdentityTransaction, id: PersonId): Promise<PersonRecord> {
+export async function personRow(tx: IdentityTransaction, id: PersonId): Promise<PersonRecord> {
   return (await tx.getPerson(id)) ?? fail({ code: "person_not_found", person_id: id });
 }

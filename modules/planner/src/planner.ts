@@ -19,6 +19,7 @@ import type { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events";
 import { MealSlotId, newId, PlanDishId } from "@gramstock/shared/ids";
 import type { FoodId, PersonId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
+import { personOf } from "@gramstock/shared/request-context";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { weekStartOf } from "./dates.ts";
 import { dayOperations } from "./days.ts";
@@ -554,7 +555,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
       const settings = await storage.transaction(settingsOf);
       const start = weekStartOf(input.date ?? today, settings.week_start);
       const tracking = nutrition === undefined ? [] : (await nutrition.listTracking(context)).person_ids;
-      if (nutrition === undefined || !tracking.includes(context.person)) {
+      if (nutrition === undefined || !tracking.includes(personOf(context))) {
         return fail({ code: "nutrition_off" });
       }
       const end = addDays(start, 6);
@@ -647,7 +648,7 @@ export function createPlanner(options: PlannerOptions): PlannerModule {
       }
       const { days } = await nutrition.autoPortions(context, { days: previewDays(previewed) });
       // A4: why a day can't be balanced is only for someone with nutrition on.
-      const lacking = tracking.includes(context.person)
+      const lacking = tracking.includes(personOf(context))
         ? new Map(days.flatMap((day) => {
             const first = day.status === "unknown_value" ? firstLacking(previewed, day) : null;
             return first === null ? [] : [[day.person_id, first] as const];

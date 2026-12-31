@@ -11,15 +11,16 @@ import { createMemoryStorage } from "@gramstock/nutrition-memory/memory-storage"
 import { DEFAULT_DENSITY, Density } from "@gramstock/shared/amounts/density";
 import { timestampFromMillis } from "@gramstock/shared/dates";
 import { FoodId, HouseholdId, newId, PersonId, UserId } from "@gramstock/shared/ids";
-import { RequestContext } from "@gramstock/shared/request-context";
+import { personOf, RequestContext } from "@gramstock/shared/request-context";
 import { RecipeView, TemplateStock, TemplateView } from "@gramstock/recipes-contract/inputs";
 import { RecipesFailure } from "@gramstock/recipes-contract/errors";
 import { RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
 import { createNutrition } from "../src/nutrition.ts";
 import type { NutritionModule } from "../src/nutrition.ts";
 
-export function contextFor(overrides: Partial<{ permissions: string[]; time_zone: string; person: PersonId }> = {}): RequestContext {
-  return RequestContext.parse({ user: newId(UserId), person: newId(PersonId), locale: "en-GB", time_zone: "Europe/London", role: "member", permissions: ["nutrition:read", "nutrition:write"], ...overrides });
+export function contextFor(overrides: Partial<{ permissions: string[]; time_zone: string; person: PersonId }> = {}): RequestContext & { readonly person: PersonId } {
+  const context = RequestContext.parse({ user: newId(UserId), person: newId(PersonId), locale: "en-GB", time_zone: "Europe/London", role: "member", permissions: ["nutrition:read", "nutrition:write"], ...overrides });
+  return { ...context, person: personOf(context) };
 }
 
 const STAMP = "2026-01-01T00:00:00.000Z";
@@ -231,7 +232,7 @@ export interface Fixture {
   readonly nutrition: NutritionModule;
   readonly world: World;
   /** A person of the household with nutrition off, until a test turns it on. */
-  readonly home: RequestContext;
+  readonly home: RequestContext & { readonly person: PersonId };
   /** Moves the clock forward; it never moves by itself. */
   readonly advance: (ms: number) => void;
 }

@@ -26,6 +26,7 @@ import { parseInput, requirePermission } from "./support.ts";
 import { limitsOn, targetsOn } from "./target-rows.ts";
 import { valueMeals } from "./value-meals.ts";
 import type { TreeDependencies } from "./tree.ts";
+import { personOf } from "@gramstock/shared/request-context";
 
 export interface TotalsDependencies extends TreeDependencies {
   readonly identity: IdentityForNutrition;
@@ -164,7 +165,7 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
         };
       });
 
-      const reader = stored.settings.get(context.person);
+      const reader = stored.settings.get(personOf(context));
       return {
         reader: {
           energy_unit: reader?.energy_unit ?? usual,

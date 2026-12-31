@@ -55,6 +55,7 @@ import type { ProductIdentity } from "./duplicates.ts";
 import { eventOf, publish } from "./events.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 import { ancestorsOf, byName, descendantsOf } from "./tree.ts";
+import { personOf } from "@gramstock/shared/request-context";
 
 export interface CatalogOptions {
   readonly storage: CatalogStorage;
@@ -877,14 +878,14 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
 
     async personSettings(context) {
       requirePermission(context, "catalog:read");
-      return storage.transaction(async (tx) => settingsView(await tx.getPersonSettings(context.person)));
+      return storage.transaction(async (tx) => settingsView(await tx.getPersonSettings(personOf(context))));
     },
 
     async updatePersonSettings(context, raw) {
       requirePermission(context, "catalog:write");
       const input = parseInput(UpdatePersonSettingsInput, raw);
       return storage.transaction(async (tx) => {
-        const existing = await tx.getPersonSettings(context.person);
+        const existing = await tx.getPersonSettings(personOf(context));
         // The same settings again (a retry of an edit that went through) change nothing and need no version.
         if (existing?.product_name_format === input.product_name_format) {
           return settingsView(existing);
@@ -894,7 +895,7 @@ export function createCatalog(options: CatalogOptions): CatalogModule {
         }
         const stamp = now();
         const row: PersonSettingsRecord = {
-          person_id: context.person,
+          person_id: personOf(context),
           product_name_format: input.product_name_format,
           created_at: existing?.created_at ?? stamp,
           updated_at: existing === null ? stamp : nextVersion(stamp, existing.updated_at),

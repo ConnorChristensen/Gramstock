@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-31: A request context can be without a person
+- **Decision:** `person` and `user` in `RequestContext` can be null. The phone scanner app has neither (D17), and the host's own jobs, which act as an organiser, have no user while that organiser has no login. An operation about the person asking takes them through `personOf`, which throws if there is none.
+- **Alternatives:** a second context type for the scanner, taken by stock's and the catalog's scanning operations; a made-up person and user for the scanner and the jobs.
+- **Why:** the schema already allows a movement and an unknown scan without a person. A second type would reach through every function a scan passes, and a made-up person would be recorded as if someone had done it.
+- **Given up:** the type no longer promises a person. That only the scanner is without one rests on its permissions, which reach stock and reading the catalog.
+- **Affects:** `shared/`; D17, F10; [erd.md](../erd.md) section 12.
+
 ## 2026-12-31: Sign-in is our own code, on Bun's password hashing
 - **Decision:** the identity module checks passwords and keeps sessions and links itself. Passwords are hashed with Argon2id by `Bun.password`, which the host gives the module through a port, so the module doesn't depend on Bun. No sign-in library is used.
 - **Alternatives:** [Better Auth](https://github.com/better-auth/better-auth) (MIT), after a trial of whether it fits one household, its roles and the request context.

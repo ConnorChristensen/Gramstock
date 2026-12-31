@@ -13,12 +13,13 @@ import { EVENT_RETENTION_DAYS, ListEventsInput } from "@gramstock/shared/events"
 import { HouseholdId, newId } from "@gramstock/shared/ids";
 import { hashToken, newToken } from "@gramstock/shared/tokens";
 import type { PersonId } from "@gramstock/shared/ids";
+import { personOf } from "@gramstock/shared/request-context";
 import type { RequestContext, Role } from "@gramstock/shared/request-context";
 import { accountOperations } from "./accounts.ts";
 import type { AccountOperations } from "./accounts.ts";
 import { eventOf, publish } from "./events.ts";
 import { issueInvite, unused, viewOf, withdraw, withdrawWhere } from "./invites.ts";
-import { currentPeople, freeColour, personOf, requireFreeName } from "./people.ts";
+import { currentPeople, freeColour, personRow, requireFreeName } from "./people.ts";
 import { fail, nextVersion, parseInput, requirePermission } from "./support.ts";
 
 export interface IdentityOptions {
@@ -118,7 +119,7 @@ export function createIdentity(options: IdentityOptions): IdentityModule {
 
     async getMe(context) {
       requirePermission(context, "identity:read");
-      return storage.transaction((tx) => personOf(tx, context.person));
+      return storage.transaction((tx) => personRow(tx, personOf(context)));
     },
 
     async listPeople(context, raw) {
@@ -130,7 +131,7 @@ export function createIdentity(options: IdentityOptions): IdentityModule {
     async getPerson(context, raw) {
       requirePermission(context, "identity:read");
       const input = parseInput(PersonIdInput, raw);
-      return storage.transaction((tx) => personOf(tx, input.id));
+      return storage.transaction((tx) => personRow(tx, input.id));
     },
 
     async addPerson(context, raw) {
@@ -167,7 +168,7 @@ export function createIdentity(options: IdentityOptions): IdentityModule {
       requirePermission(context, "identity:write");
       const input = parseInput(UpdatePersonInput, raw);
       return storage.transaction(async (tx) => {
-        const existing = await personOf(tx, input.id);
+        const existing = await personRow(tx, input.id);
         if (existing.archived_at !== null) {
           fail({ code: "person_archived", person_id: input.id });
         }
@@ -199,7 +200,7 @@ export function createIdentity(options: IdentityOptions): IdentityModule {
       requireOwner(context);
       const input = parseInput(PersonIdInput, raw);
       return storage.transaction(async (tx) => {
-        const existing = await personOf(tx, input.id);
+        const existing = await personRow(tx, input.id);
         if (existing.archived_at !== null) {
           return existing;
         }
