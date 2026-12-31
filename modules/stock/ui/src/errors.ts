@@ -21,6 +21,8 @@ export function refusalMessage(t: StockMessages, refusal: StockError): string {
   switch (refusal.code) {
     case "permission_denied":
       return t("error_permission_denied");
+    case "owner_only":
+      return t("error_owner_only");
     case "invalid_input":
       return t("error_invalid_input", { field: refusal.field });
     case "invalid_amount":

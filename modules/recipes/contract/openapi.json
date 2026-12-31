@@ -423,6 +423,17 @@
                     "type": "object",
                     "properties": {
                       "code": {
+                        "const": "owner_only"
+                      }
+                    },
+                    "required": [
+                      "code"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
                         "const": "invalid_input"
                       },
                       "field": {
@@ -15590,6 +15601,17 @@
                               "required": [
                                 "code",
                                 "permission"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "const": "owner_only"
+                                }
+                              },
+                              "required": [
+                                "code"
                               ]
                             },
                             {

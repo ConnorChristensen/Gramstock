@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock stock",
-    "version": "0.19.0"
+    "version": "0.20.0"
   },
   "servers": [
     {
@@ -27,6 +27,17 @@
             "required": [
               "code",
               "permission"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "const": "owner_only"
+              }
+            },
+            "required": [
+              "code"
             ]
           },
           {

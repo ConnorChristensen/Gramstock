@@ -110,6 +110,7 @@ export default {
   date_example_dmy: "150327",
   date_example_mdy: "031527",
   error_permission_denied: "You are not allowed to do that.",
+  error_owner_only: "Only an organiser can do this.",
   error_invalid_input: "Something in the request was not valid ({field}).",
   error_invalid_amount: "The amount is not valid ({field}).",
   error_food_not_found: "That food no longer exists.",

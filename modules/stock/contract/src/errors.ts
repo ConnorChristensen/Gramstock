@@ -11,6 +11,8 @@ export const AmountReason = z.enum(["not_a_number", "negative_amount", "too_many
 export const StockError = z.discriminatedUnion("code", [
   /** The caller's context lacks the permission (stock's own, or one a call to another module needs). */
   z.object({ code: z.literal("permission_denied"), permission: Permission }),
+  /** Only an organiser (the `owner` role) may do this: the household's settings. */
+  z.object({ code: z.literal("owner_only") }),
   /** An input failed its schema: `field` is its path ("ids.0", "date"), `reason` the schema's code. */
   z.object({ code: z.literal("invalid_input"), field: z.string(), reason: z.string() }),
   /** An amount field was refused. */

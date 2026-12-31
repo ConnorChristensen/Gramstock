@@ -89,7 +89,7 @@ Stock view: a table of what is in stock, **grouped by category at a level the pe
 ### D14. Expiry list and reminder
 **M** · For: [Organiser], [Member]
 
-Expiring soon, overdue and expired packages are found with the status filters of the stock view (D13), which count each; there is no separate list. **Expiring soon starts a number of days before a package's date,** which the household sets in its settings, from 0 (only on the day itself) to 365, and 7 until it is changed. Plus an optional daily reminder.
+Expiring soon, overdue and expired packages are found with the status filters of the stock view (D13), which count each; there is no separate list. **Expiring soon starts a number of days before a package's date,** which the household sets in its settings, from 0 (only on the day itself) to 365, and 7 until it is changed. Only an organiser changes this and the household's order of typed dates (C6). Plus an optional daily reminder.
 
 ### D16. What was just scanned in
 **M** · For: [Organiser], [Member]

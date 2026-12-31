@@ -24,6 +24,9 @@ export function settingsOperations({ storage, now }: SettingsDeps): SettingsOper
 
     async updateHouseholdSettings(context, raw) {
       requirePermission(context, "stock:write");
+      if (context.role !== "owner") {
+        fail({ code: "owner_only" });
+      }
       const input = parseInput(UpdateHouseholdSettingsInput, raw);
       return storage.transaction(async (tx) => {
         const existing = await tx.getHouseholdSettings();

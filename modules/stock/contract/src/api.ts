@@ -65,7 +65,7 @@ export interface Stock {
 
   /** C6, D14: the household's reminder time and printed date order; the defaults if never changed. */
   householdSettings(context: RequestContext): Promise<HouseholdSettingsView>;
-  /** C4, D14: changes them, checked with `expected_updated_at`. */
+  /** C4, D14: changes them, checked with `expected_updated_at`. Organisers only. */
   updateHouseholdSettings(context: RequestContext, input: UpdateHouseholdSettingsInput): Promise<HouseholdSettingsView>;
 
   /** B9a: marks a food as never kept in stock, or puts it back. Refused while the food has live packages. Repeating it changes nothing. */

@@ -24,7 +24,14 @@ type Card = "caution" | "order";
  * `household` and `personal` are other modules' cards: the household's come before stock's, the asking person's are on
  * their own tab. Without any personal ones the page is the household's alone.
  */
-export function SettingsView(props: { locale: Locale; household?: ReactNode; personal?: ReactNode; open?: string | undefined }) {
+export function SettingsView(props: {
+  locale: Locale;
+  household?: ReactNode;
+  personal?: ReactNode;
+  open?: string | undefined;
+  /** For someone who isn't an organiser: stock's household settings are shown and can't be changed. */
+  readOnly?: boolean;
+}) {
   const t = useMemo(() => stockMessages(props.locale), [props.locale]);
   const api = useStockApi();
   const queryClient = useQueryClient();
@@ -123,6 +130,7 @@ export function SettingsView(props: { locale: Locale; household?: ReactNode; per
     );
   }
   const current = opened;
+  const readOnly = props.readOnly === true;
   const changedElsewhere = settings.data.updated_at !== opened.updated_at;
   const chosen = choice ?? current.printed_date_order;
   const daysText = typedDays ?? String(current.expiring_soon_days);
@@ -176,16 +184,18 @@ export function SettingsView(props: { locale: Locale; household?: ReactNode; per
             <div className="flex flex-col gap-2">
               <label htmlFor="expiring-soon-days" className="text-sm font-medium">{t("settings_caution_label")}</label>
               <div className="flex items-center gap-2">
-                <Input id="expiring-soon-days" inputMode="numeric" className="h-11 w-24 text-end" value={daysText} aria-invalid={days === null} aria-describedby="expiring-soon-hint" onChange={(event) => { setTypedDays(event.target.value); setSaved(null); }} />
+                <Input id="expiring-soon-days" inputMode="numeric" className="h-11 w-24 text-end" value={daysText} disabled={readOnly} aria-invalid={days === null} aria-describedby="expiring-soon-hint" onChange={(event) => { setTypedDays(event.target.value); setSaved(null); }} />
                 <span className="text-sm text-muted-foreground">{t("settings_caution_unit", { count: days ?? 0 })}</span>
               </div>
               <p id="expiring-soon-hint" className="text-sm text-muted-foreground">{t("settings_caution_hint")}</p>
               {days === null ? <p role="alert" className="text-sm text-destructive">{t("settings_caution_invalid")}</p> : null}
             </div>
             {outcome("caution")}
-            <div className="flex justify-end">
-              <Button type="submit" className="h-11 px-4" disabled={save.isPending || days === null || days === current.expiring_soon_days}>{t("settings_save")}</Button>
-            </div>
+            {readOnly ? null : (
+              <div className="flex justify-end">
+                <Button type="submit" className="h-11 px-4" disabled={save.isPending || days === null || days === current.expiring_soon_days}>{t("settings_save")}</Button>
+              </div>
+            )}
           </form>
           <form
             className="flex flex-col gap-4 rounded-xl border p-4"
@@ -194,7 +204,7 @@ export function SettingsView(props: { locale: Locale; household?: ReactNode; per
               send("order", { printed_date_order: chosen });
             }}
           >
-            <fieldset className="flex flex-col gap-2">
+            <fieldset className="flex flex-col gap-2" disabled={readOnly}>
               <legend className="font-medium">{t("settings_date_order_title")}</legend>
               <p className="text-sm text-muted-foreground">{t("settings_date_order_description")}</p>
               {ORDERS.map((order) => (
@@ -205,9 +215,11 @@ export function SettingsView(props: { locale: Locale; household?: ReactNode; per
               ))}
             </fieldset>
             {outcome("order")}
-            <div className="flex justify-end">
-              <Button type="submit" className="h-11 px-4" disabled={save.isPending || chosen === current.printed_date_order}>{t("settings_save")}</Button>
-            </div>
+            {readOnly ? null : (
+              <div className="flex justify-end">
+                <Button type="submit" className="h-11 px-4" disabled={save.isPending || chosen === current.printed_date_order}>{t("settings_save")}</Button>
+              </div>
+            )}
           </form>
         </>,
       )}

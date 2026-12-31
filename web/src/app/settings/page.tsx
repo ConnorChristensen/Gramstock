@@ -8,9 +8,9 @@ import { NutritionCard } from "@gramstock/nutrition-ui/nutrition-card";
 import { SlotSharesCard } from "@gramstock/planner-ui/slot-shares-card";
 import { SlotsCard } from "@gramstock/planner-ui/slots-card";
 import { WeekStartCard } from "@gramstock/planner-ui/week-start-card";
-import { SettingsView } from "@gramstock/stock-ui/settings-view";
 import { requestLocale } from "../../locale.ts";
 import { Members } from "./members.tsx";
+import { Settings } from "./view.tsx";
 
 // The settings are read in the browser, so the page itself has nothing to fetch.
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export default async function Page(props: { searchParams: Promise<{ tab?: string
   const { tab } = await props.searchParams;
   const locale = await requestLocale();
   return (
-    <SettingsView
+    <Settings
       locale={locale}
       open={typeof tab === "string" ? tab : undefined}
       household={

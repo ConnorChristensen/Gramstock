@@ -51,7 +51,7 @@ import { ShelfLifeRecord } from "./records.ts";
 import { AvailableWire, DeductionPlanWire, ExpiryListWire, MovementWire, PackageWire, RecentScansWire, ShortfallWire, StockOnWire, BelowMinimumWire, KeepStockedWire } from "./wire.ts";
 
 /** The version of stock's API and events (semantic versioning; a breaking change needs a new major version). */
-export const STOCK_CONTRACT_VERSION = "0.19.0";
+export const STOCK_CONTRACT_VERSION = "0.20.0";
 
 /** The named refusals of the HTTP API, each carrying a `StockError`. */
 export const stockRefusals = {
@@ -69,6 +69,7 @@ export function refusalNameOf(error: StockError): keyof typeof stockRefusals {
     case "invalid_amount":
       return "BAD_REQUEST";
     case "permission_denied":
+    case "owner_only":
       return "FORBIDDEN";
     case "food_not_found":
     case "barcode_not_found":

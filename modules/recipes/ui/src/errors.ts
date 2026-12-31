@@ -25,6 +25,7 @@ export function recipesErrorOf(error: unknown): RecipesError | null {
 export function stockRefusalMessage(t: RecipesMessages, refusal: StockError, names: Names): string {
   switch (refusal.code) {
     case "permission_denied":
+    case "owner_only":
       return t("refused_permission");
     case "package_changed_since_read":
     case "package_removed":

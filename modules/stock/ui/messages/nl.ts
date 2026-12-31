@@ -110,6 +110,7 @@ export default {
   date_example_dmy: "150327",
   date_example_mdy: "031527",
   error_permission_denied: "Dat mag je niet doen.",
+  error_owner_only: "Alleen een beheerder kan dit doen.",
   error_invalid_input: "Iets in het verzoek was niet geldig ({field}).",
   error_invalid_amount: "De hoeveelheid is niet geldig ({field}).",
   error_food_not_found: "Dat product bestaat niet meer.",

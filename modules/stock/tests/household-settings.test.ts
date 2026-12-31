@@ -67,3 +67,10 @@ test("D14: expiring soon starts 7 days before until the household says otherwise
   expect(saved.expiring_soon_days).toBe(0);
   expect(await fixture.stock.householdSettings(fixture.home)).toEqual(saved);
 });
+
+test("only an organiser changes the household's stock settings, and anyone reads them", async () => {
+  const fixture = newFixture();
+  const member = { ...fixture.home, role: "member" as const };
+  expect(await refusal(() => fixture.stock.updateHouseholdSettings(member, { expected_updated_at: null, printed_date_order: "mdy", expiring_soon_days: 3 }))).toEqual({ code: "owner_only" });
+  expect(await fixture.stock.householdSettings(member)).toMatchObject({ printed_date_order: "dmy", updated_at: null });
+});
