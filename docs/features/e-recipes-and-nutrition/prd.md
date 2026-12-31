@@ -46,6 +46,8 @@ Nutrition **per 100 g of finished dish** = the ingredients' nutrients ÷ the fin
 
 The recipe's page also shows it **for the whole recipe**: a second tab of the nutrition card gives what all of the batch being looked at holds, so what it makes at that multiplier (E7) at the same nutrition per 100 g ([decision](../../decisions/nutrition-and-planning.md#2026-12-30-a-recipes-nutrition-is-also-shown-for-the-whole-batch)). Per 100 g is shown first.
 
+The nutrition card of a recipe and of a template (E12) has a **pie chart of each macro's share of the energy**: carbohydrate and protein at 4 kcal a gram, fat at 9, a range at its average. Each slice's colour also marks its row. With a macro unknown, in part or whole (E6), there is no chart and the card says which, as the shares would be wrong ([decision](../../decisions/nutrition-and-planning.md#2026-12-31-the-nutrition-card-charts-each-macros-share-of-the-energy)).
+
 ### E5. Recipes nest
 **M** · For: [Organiser]
 

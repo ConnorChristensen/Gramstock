@@ -1,4 +1,4 @@
-// What a recipe's and a template's nutrition cards share: four nutrients shown and four folded, a figure that isn't
+// What a recipe's and a template's nutrition cards share: a pie chart of the macros, four nutrients shown and four folded, a figure that isn't
 // known naming the food behind it (E6), and the fold that says where a range comes from (E1a).
 import { ChevronRight } from "lucide-react";
 import { useId, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import type { FoodId } from "@gramstock/shared/ids";
 import type { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { Alert, AlertDescription } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
+import { MacroPie, macroShares, sliceColour, type MacroShares } from "./macro-chart.tsx";
 import type { NutritionMessages } from "./messages.ts";
 
 const MAIN: readonly NutrientCode[] = ["energy_kcal", "protein", "fat", "carbohydrate"];
@@ -30,22 +31,29 @@ export function lackingIn(values: NutrientValues): FoodId[] {
   });
 }
 
-export function FiguresCard(props: { t: NutritionMessages; subtitle?: string; children?: ReactNode }) {
+/** With `values`, the card has their chart beside its title, or says why it has none. */
+export function FiguresCard(props: { t: NutritionMessages; locale: string; subtitle?: string; values?: NutrientValues; children?: ReactNode }) {
+  const { t } = props;
   const id = useId();
+  const shares = props.values === undefined ? null : macroShares(props.values);
   return (
     <section aria-labelledby={id} className={CARD}>
-      <div className="flex flex-col gap-1 p-4 pb-2">
-        <h2 id={id} className="text-base font-medium">{props.t("nutrition_card")}</h2>
-        {props.subtitle === undefined ? null : <p className="text-muted-foreground">{props.subtitle}</p>}
+      <div className="flex items-start justify-between gap-3 p-4 pb-2">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 id={id} className="text-base font-medium">{t("nutrition_card")}</h2>
+          {props.subtitle === undefined ? null : <p className="text-muted-foreground">{props.subtitle}</p>}
+          {shares === null ? null : <p className="text-muted-foreground">{"slices" in shares ? t("chart_note") : t("chart_unknown", { macro: shares.unknown })}</p>}
+        </div>
+        {shares !== null && "slices" in shares ? <MacroPie t={t} locale={props.locale} slices={shares.slices} /> : null}
       </div>
       {props.children}
     </section>
   );
 }
 
-export function FiguresFailed(props: { t: NutritionMessages; retry: () => void }) {
+export function FiguresFailed(props: { t: NutritionMessages; locale: string; retry: () => void }) {
   return (
-    <FiguresCard t={props.t}>
+    <FiguresCard t={props.t} locale={props.locale}>
       <div className="flex flex-col items-start gap-2 px-4 pb-4">
         <Alert variant="destructive">
           <AlertDescription>{props.t("load_failed")}</AlertDescription>
@@ -86,15 +94,17 @@ function Lacking(props: RowsProps & { missing: readonly FoodId[] }) {
   );
 }
 
-function Rows(props: RowsProps & { codes: readonly NutrientCode[] }) {
+function Rows(props: RowsProps & { codes: readonly NutrientCode[]; shares?: MacroShares | null }) {
   const { t, locale, unit, values } = props;
   return (
     <dl className="flex flex-col">
       {props.codes.map((code) => {
         const value = values[code];
+        const colour = sliceColour(props.shares ?? null, code);
         return (
           <div key={code} className="flex justify-between gap-3 border-b py-2 last:border-b-0">
             <dt className="min-w-0">
+              {colour === undefined ? null : <span aria-hidden="true" className="me-1.5 inline-block size-2 rounded-full" style={{ backgroundColor: colour }} />}
               {t(`nutrient_${code}`)}
               {value.status === "known" ? null : <Lacking {...props} missing={value.missing} />}
             </dt>
@@ -123,7 +133,7 @@ export function FigureRows(props: RowsProps & { ranges: readonly { readonly key:
   return (
     <>
       <div className="px-4">
-        <Rows {...props} codes={MAIN} />
+        <Rows {...props} codes={MAIN} shares={macroShares(props.values)} />
       </div>
       <Fold title={t("more_fold")}>
         <Rows {...props} codes={MORE} />

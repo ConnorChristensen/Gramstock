@@ -41,13 +41,13 @@ function Card(props: Props & { id: RecipeTemplateId; unit: EnergyUnit }) {
   const nameOf = useFoodNames(props.locale, data === undefined ? [] : [...lackingIn(data.values), ...data.ranges.map((range) => range.food_id)]);
   if (nutrition.isError || data === undefined) {
     // A multiplier too large is said by the box it was typed in.
-    return nutrition.isError && props.times === 1 ? <FiguresFailed t={t} retry={() => { void nutrition.refetch(); }} /> : null;
+    return nutrition.isError && props.times === 1 ? <FiguresFailed t={t} locale={props.locale} retry={() => { void nutrition.refetch(); }} /> : null;
   }
   const per = t("template_per", { times: new Intl.NumberFormat(props.locale, { maximumFractionDigits: 3 }).format(data.times) });
   const covers = data.ranges.length === 0 ? "" : ` ${t(data.ranges.every((range) => range.in_stock) ? "template_range_stock" : "template_range_all")}`;
   const energy = (value: number | { min: number; max: number }) => formatNutrient(value, props.unit, props.locale);
   return (
-    <FiguresCard t={t} subtitle={`${per}${covers}`}>
+    <FiguresCard t={t} locale={props.locale} subtitle={`${per}${covers}`} values={data.values}>
       <FigureRows
         t={t}
         locale={props.locale}

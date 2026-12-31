@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2026-12-31: The nutrition card charts each macro's share of the energy
+- **Decision:** a recipe's and a template's nutrition card has a pie chart of how much of the energy comes from carbohydrate, protein and fat ([E4](../features/e-recipes-and-nutrition/prd.md#e4-nutrition-per-100-g-of-finished-dish)).
+- **Alternatives:** figures only; shares of the macros' weight.
+- **Why:** the make-up of a dish is seen at a glance, without comparing three figures. Weight would mislead, as a gram of fat gives more than twice the energy of a gram of the others.
+- **Given up:** room on the card. The slices don't show how sure a range is, and needn't add up to the energy figure, which counts more than the three macros.
+- **Affects:** E4, E12.
+
 ## 2026-12-30: A recipe's nutrition is also shown for the whole batch
 - **Decision:** the nutrition card of a recipe's page has two tabs, per 100 g and whole recipe. The second is per 100 g × the finished weight at the multiplier chosen (E7). It opens on per 100 g.
 - **Alternatives:** per 100 g only; both figures side by side; per portion.

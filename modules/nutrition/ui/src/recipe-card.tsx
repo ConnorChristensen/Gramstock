@@ -42,11 +42,11 @@ function Card(props: Props & { id: RecipeId; unit: EnergyUnit }) {
   const nameOf = useFoodNames(props.locale, data === undefined ? [] : foodsIn(data));
   const [whole, setWhole] = useState(false);
   if (data === undefined) {
-    return nutrition.isError ? <FiguresFailed t={t} retry={() => { void nutrition.refetch(); }} /> : null;
+    return nutrition.isError ? <FiguresFailed t={t} locale={props.locale} retry={() => { void nutrition.refetch(); }} /> : null;
   }
   if (data.problem !== null) {
     return (
-      <FiguresCard t={t}>
+      <FiguresCard t={t} locale={props.locale}>
         <Problem t={t} locale={props.locale} problem={data.problem} nameOf={nameOf} />
       </FiguresCard>
     );
@@ -96,13 +96,13 @@ function Card(props: Props & { id: RecipeId; unit: EnergyUnit }) {
   const subtitle = ranges.length === 0 ? per : `${per} ${t("recipe_range")}`;
   if (props.madeG === null) {
     return (
-      <FiguresCard t={t} subtitle={subtitle}>
+      <FiguresCard t={t} locale={props.locale} subtitle={subtitle} values={data.values}>
         {rows}
       </FiguresCard>
     );
   }
   return (
-    <FiguresCard t={t} subtitle={subtitle}>
+    <FiguresCard t={t} locale={props.locale} subtitle={subtitle} values={data.values}>
       <Tabs value={whole ? "whole" : "per_100"} onValueChange={(value) => { setWhole(value === "whole"); }} className="gap-0">
         <TabsList className="mx-4 w-auto self-stretch group-data-horizontal/tabs:h-9 max-md:group-data-horizontal/tabs:h-11">
           <TabsTrigger value="per_100">{t("tab_per_100")}</TabsTrigger>

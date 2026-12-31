@@ -310,6 +310,7 @@ Invalid data is rejected with an error naming the field; it's never passed on ha
 | Tests | **`bun test`** (backend: unit, storage, contract), **Vitest** (web app), **Playwright** (end-to-end, also in the pseudo-locales) |
 | Development environment | **Varlock**: the dev scripts read their settings from `.env.schema` |
 | Host HTTP server | **Hono** on Bun, mounting the modules' oRPC handlers |
+| Charts | **Recharts** ([decision](decisions/architecture.md#2026-12-31-charts-are-drawn-with-recharts)) |
 | Components and styling | **shadcn/ui** (style `radix-nova`, on Radix UI; its source is copied into the shared `ui/` package) and **Tailwind CSS 4**, with logical (start/end) classes so right-to-left works |
 | Reference web app | **Next.js** (React) with server-side rendering; **TanStack Query** for fetching and refetching, through the oRPC client |
 | Messages and formatting | **i18next** with **i18next-icu**: ICU messages in typed message files, checked down to their parameters; built-in `Intl` for formats; translation platform later (L14) |

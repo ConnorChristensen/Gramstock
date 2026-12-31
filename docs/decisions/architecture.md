@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-31: Charts are drawn with Recharts
+- **Decision:** charts use [Recharts](https://recharts.org) (MIT, checked 2026-12-31), in the `ui/` package that needs one.
+- **Alternatives:** drawing the SVG ourselves; another chart library.
+- **Why:** drawing charts is a solved problem, and our own drawing has to get the geometry right again: a pie made of dashed circles left a gap. Recharts is what shadcn/ui's charts are built on, so it fits the components used here.
+- **Given up:** a large dependency for one small pie.
+- **Affects:** ERD section 11; E4.
+
 ## 2026-12-27: The host backs up the database before a migration that could damage data
 - **Decision:** before migrating, the host copies the SQLite file if a pending migration does anything but create a table or an index or add a column, and doesn't migrate without a good copy. The same copy is made by hand with `bun run db:backup` before other destructive changes. Backups are kept until someone deletes them.
 - **Alternatives:** a backup before every migration, or at every start; relying on the person to make one.
