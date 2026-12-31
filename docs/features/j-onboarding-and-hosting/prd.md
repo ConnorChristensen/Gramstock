@@ -10,7 +10,7 @@ The [host], who installs, upgrades and backs up the instance, and the [organiser
 ### J1. First run
 **M** · For: [Organiser]
 
-First run: create household, confirm its language and country (L2, taken from the device), invite members, ask "track nutrition?" per person, show the notice about food dates (C11), then a guided first scan and first recipe.
+First run, opened from the link that the server's command makes (A1): choose a username and password, create household, confirm its language and country (L2, taken from the device), invite members, ask "track nutrition?" per person, show the notice about food dates (C11), then a guided first scan and first recipe.
 
 ### J2. Helpful empty states
 **M** · For: [Organiser], [Member]

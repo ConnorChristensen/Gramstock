@@ -10,12 +10,18 @@ The [organiser] creates the household and invites the others; [members][member] 
 ### A1. Log in with a username and password
 **M** · For: [Organiser], [Member]
 
-Log in with a username and a password. The username is what the person signs in with and the name others in the household see; no two people have the same one. An account is created at first run (J1) or by accepting an invitation (A2). There is no other way to sign in, and Gramstock never sends email. A person changes their own password in settings, which signs out their other devices. **A forgotten password** is replaced through a new link that an organiser makes for that person, on which they choose a new one.
+Log in with a username and a password. The username is what the person signs in with and the name others in the household see; no two people have the same one. An account is created from a one-time link: the first one from a link made by a command on the server, every other from an invitation (A2). There is no other way to sign in, and Gramstock never sends email.
+
+- **A password has at least 8 characters,** and no other rules. After five wrong tries for a name, each further try waits longer, up to a minute. A wrong name and a wrong password get the same answer.
+- **A device stays signed in** until 90 days after it was last used, or until the person signs out.
+- **A person changes their own password** in settings, giving the current one, which signs out their other devices.
+- **A forgotten password** is replaced through a new link that an organiser makes for that person, on which they choose a new one. That signs them out everywhere else. The command on the server makes such a link too, for an organiser with nobody to ask.
+- **Renaming someone changes what they sign in with,** and the rename says so.
 
 ### A2. The household and its members
 **M** · For: [Organiser]
 
-The instance's household is created when the instance is set up; invite members by link, one link per person, on which they choose their own username and password; a member can leave or be removed. **Joining is only by invitation:** there are no open sign-ups and no sign-up setting. An organiser can change the household's name and time zone in settings; the time zone decides what day it is.
+The instance's household is created when the instance is set up; invite members by link, one link per person, on which they choose their own username and password; a member can leave or be removed, which signs them out at once. **A link** works once, for 7 days, and is shown only when it is made; an organiser can withdraw an unused one or make a new one, which ends the old. It can be made for someone already in the household without a login (A5): they keep their name, portions and history. **Joining is only by invitation:** there are no open sign-ups and no sign-up setting. An organiser can change the household's name and time zone in settings; the time zone decides what day it is.
 
 ### A3. What the household shares
 **M** · For: [Organiser], [Member]

@@ -4,6 +4,13 @@ Packages, dates, shelf lives, keeping stocked and the shopping list ([C](../feat
 
 ---
 
+## 2026-12-31: The phone scanner app has one secret address for the household
+- **Decision:** a scanner app (D17) posts to an address with a secret key in it. The household has one, which an organiser makes in the household settings. It is shown once, and a new one ends the old. The key can only send scans, and those scans are recorded without a person.
+- **Alternatives:** (1) **An address for each person,** so that a scan says who made it. (2) **No key,** leaving that one route open to the network. (3) **The key in a header:** whether Binary Eye can send one is *unverified*.
+- **Why:** a scanner app can't sign in, and an open route would let anyone on the network change the stock. One address is set up once and pasted into every phone. Addresses per person can be added later without changing how scans are handled.
+- **Given up:** phone scans don't say who made them, and replacing the address means changing it on every phone. A key in an address can end up in a screenshot, a proxy's log or the app's own backup; whoever has it can add stock or take it out until it is replaced.
+- **Affects:** D17, `host_scanner_key`, `stock_movement.person_id`, `stock_unknown_scan.person_id`.
+
 ## 2026-12-30: Choices made while building the shopping list, not yet confirmed
 - **Decision:** chosen by the builder where no requirement or design said, for the user to confirm or change:
   - Free text has no amount, though the design shows "1 box" on one: [G4](../features/g-shopping/prd.md#g4-add-anything) gives it none.

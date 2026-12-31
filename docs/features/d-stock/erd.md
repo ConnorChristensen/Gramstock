@@ -62,7 +62,7 @@ Opening, freezing and thawing set `date` from the shelf-life defaults (D5, D6); 
 | reverses_id | id → stock_movement, null | for `undo`: the movement it reverses |
 | amount | decimal, null | for `deduct`: amount taken; for `remove`: amount still on the package when removed (the drift corrected, D15); for `set_amount`: the amount it had before; for `set_size`: the size it had before |
 | cook_id | ref → recipes.cook, null | the cook that deducted, opened or added, or that undid it |
-| person_id | ref → identity.person, null | who did it |
+| person_id | ref → identity.person, null | who did it; null for a scan from a phone's scanner app (D17) |
 | occurred_at | timestamp | |
 | previous_date | date, null | for `set_date`, `open`, `freeze`, `thaw`; supports C9 |
 | previous_date_origin | enum(default, printed), null | with `previous_date`, so undoing a cook's opening restores both |
@@ -92,7 +92,7 @@ D16: an unknown barcode scanned in, so every device can show it among the last h
 |---|---|---|
 | id | id | |
 | barcode | text | |
-| person_id | ref → identity.person, null | who scanned it |
+| person_id | ref → identity.person, null | who scanned it; null for a scan from a phone's scanner app (D17) |
 | occurred_at | timestamp | rows older than an hour are no longer shown and may be deleted |
 
 **Undoing an add** (D16) marks the package removed with no `removed_as` and writes an `undo` movement reversing its `add`. It is refused once the package has any other movement, so nothing done to it since is lost.

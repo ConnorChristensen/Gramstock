@@ -3,13 +3,13 @@
 Part of the [Gramstock ERD](../../erd.md). Requirements: [prd.md](prd.md). Module: the **host**, plus every module's export contract.
 
 ## Design notes
-- **Only host tables** (below). Instance settings are in identity ([A](../a-accounts-and-households/erd.md)); household settings are in each module. First run (J1) is a UI flow that writes through the module APIs.
+- **Only host tables** (below). Instance settings are the host's environment variables; household settings are in each module. First run (J1) is a UI flow that writes through the module APIs.
 - **The host keeps a module registry** it reports to the UI: which modules are installed, at which contract versions. The UI shows only features whose modules are there (J2's empty states included).
 - **Each module migrates its own schema** and records its version, so modules upgrade independently and a self-hoster's upgrade keeps data (J3).
 - **Live updates (J8)** are a host stream built on the modules' event tables; see the [overview](../../erd.md#live-updates-to-the-ui-j8). They need no table: the UI keeps its own last event ID, and stale saves are refused by each module comparing `updated_at` ([rule 6.12](../../erd.md#6-rules-every-module-follows)).
 
 ## Host tables
-The host owns four small tables. How events, request context and workflows work is in the [overview](../../erd.md#12-running-across-processes-events-request-context-workflows).
+The host owns five small tables. How events, request context and workflows work is in the [overview](../../erd.md#12-running-across-processes-events-request-context-workflows).
 
 ### host_module
 The module registry.
@@ -62,6 +62,14 @@ Every error of the last 30 days (J11). One row per identical error, with a count
 - **No event is published:** an error changes nothing in the household's data.
 - **Not in the household export** (below); a full backup includes them.
 - `host_workflow_run.last_error` stays: it is the current state of a run, while failed attempts are counted here.
+
+### host_scanner_key
+The key in the household's scanner address (D17). One row, replaced when a new address is made.
+| Field | Type | Notes |
+|---|---|---|
+| id | id | |
+| key_hash | text | the key itself is shown once and not kept |
+| created_at | timestamp | |
 
 ### host_signing_key
 Keys for signing request-context tokens.

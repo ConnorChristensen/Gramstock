@@ -4,6 +4,20 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2026-12-31: Sign-in is our own code, on Bun's password hashing
+- **Decision:** the identity module checks passwords and keeps sessions and links itself. Passwords are hashed with Argon2id by `Bun.password`, which the host gives the module through a port, so the module doesn't depend on Bun. No sign-in library is used.
+- **Alternatives:** [Better Auth](https://github.com/better-auth/better-auth) (MIT), after a trial of whether it fits one household, its roles and the request context.
+- **Why:** one household signing in with a username and a password (A1) needs three small tables, a cookie and a few routes, and the hard part, the hashing, is already in Bun. A library is worth most for what Gramstock has ruled out: email, magic links and other providers. It would also bring tables and rules of its own beside the household's people and invitations, which have to be built either way.
+- **Given up:** a widely used library's testing and security fixes: mistakes in the session code are ours to find, so it gets a security review before it merges. Two-step sign-in or passkeys would have to be built, or this decision reopened.
+- **Affects:** A1, A2; `identity_session`, `identity_credential`, `identity_invite`; [erd.md](../erd.md) section 12.
+
+## 2026-12-31: Development mode is for tests only
+- **Decision:** once sign-in is built, `bun run dev` asks people to sign in like any other start. Development mode, one fixed person and no sign-in, stays as a setting that the tests use.
+- **Alternatives:** keep it as what `bun run dev` does; remove it.
+- **Why:** the app is used from `bun run dev` on a home network, so leaving it open there would leave the real household's data open. Most tests aren't about signing in and are simpler without it.
+- **Given up:** a developer makes an account before seeing the app. The setting still exists, so someone can turn it on by mistake.
+- **Affects:** A1; `host/`; narrows [a development mode stands in for sign-in](#2026-12-21-a-development-mode-stands-in-for-sign-in).
+
 ## 2026-12-31: Charts are drawn with Recharts
 - **Decision:** charts use [Recharts](https://recharts.org) (MIT, checked 2026-12-31), in the `ui/` package that needs one.
 - **Alternatives:** drawing the SVG ourselves; another chart library.

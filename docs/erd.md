@@ -167,7 +167,7 @@ erDiagram
 
 | Table | Module | Defined in |
 |---|---|---|
-| `identity_instance`, `identity_user`, `identity_credential`, `identity_household`, `identity_person`, `identity_invite` | identity | [A](features/a-accounts-and-households/erd.md) |
+| `identity_user`, `identity_credential`, `identity_session`, `identity_household`, `identity_person`, `identity_invite` | identity | [A](features/a-accounts-and-households/erd.md) |
 | `catalog_food`, `catalog_product`, `catalog_membership`, `catalog_barcode`, `catalog_external_ref`, `catalog_household_settings`, `catalog_person_settings`, `catalog_inheritance_choice` | catalog | [B](features/b-foods/erd.md) |
 | `nutrition_food`, `nutrition_food_value` (and `nutrition_nutrient`, built in) | nutrition | [B](features/b-foods/erd.md) |
 | `stock_keep_stocked`, `stock_untracked_food` | stock | [B](features/b-foods/erd.md) |
@@ -180,7 +180,7 @@ erDiagram
 | `shopping_entry` | shopping | [G](features/g-shopping/erd.md) |
 | none | – | [H](features/h-today/erd.md) |
 | `nutrition_person_settings`, `nutrition_target` (and `nutrition_guideline`, `nutrition_guideline_rule`, `nutrition_food_group`, built in) | nutrition | [I](features/i-targets-and-guidelines/erd.md) |
-| `host_module`, `host_workflow_run`, `host_error`, `host_signing_key`; each module's `<module>_event` and `<module>_subscription` (section 12) | host, every module | [J](features/j-onboarding-and-hosting/erd.md) |
+| `host_module`, `host_workflow_run`, `host_error`, `host_scanner_key`, `host_signing_key`; each module's `<module>_event` and `<module>_subscription` (section 12) | host, every module | [J](features/j-onboarding-and-hosting/erd.md) |
 | `ai_provider`, `ai_household_settings`, `ai_suggestion` | ai | [K](features/k-ai-helpers/erd.md) |
 | none of its own; adds fields to identity, catalog, stock, planner and nutrition tables, and `planner_household_settings` | several | [L](features/l-languages-and-regions/erd.md) |
 
@@ -351,14 +351,14 @@ The choices rest on a few facts: the load is tiny (a household makes a few hundr
 
 ### Request context: signed short-lived tokens
 1. **One typed context.** `shared/` defines `RequestContext`: user, person, locale, time zone, role, and permissions (e.g. `stock:read`, `planner:write`). Every module handler receives it and checks its role and permissions itself.
-2. **In one process,** the host checks the login and passes the context directly. Until sign-in exists the host runs in **development mode** (`GRAMSTOCK_DEV_MODE=1`, or it refuses to start): every request gets one fixed person and user with every permission, so only the host's `contextOf` changes when sign-in arrives (decisions/architecture.md).
+2. **In one process,** the host turns the session cookie into the context, with the person's role as it is at that moment, and passes it directly. Without a valid session every route answers `401`, except signing in and reading or accepting a link (A1, A2); the live stream checks its session again while it is open. The cookie can't be read by scripts, isn't sent with another website's requests, and is sent only over HTTPS when the instance's address is HTTPS; a change sent from another website is refused. **Jobs of the host's own** (the day-end snapshot, work at startup) have no session and act as the organiser longest in the household. **Development mode** (`GRAMSTOCK_DEV_MODE=1`), where every request is made by one fixed person with every permission, is for tests ([decision](decisions/architecture.md#2026-12-31-development-mode-is-for-tests-only)). Until sign-in is built it is the only mode, and the host refuses to start without it.
 3. **Across processes,** the host puts the same context in a **signed token** (JWT) that expires after **5 minutes**. Modules verify it with the host's **public** key, which the host publishes; they never hold a secret, so a module can't create tokens. Exactly one signing algorithm is accepted (EdDSA), using a well-tested library. After checking the signature the claims are validated with the same Zod schema as the in-process context.
 4. **Module-to-module calls** made for a user (planner asking nutrition for portions) pass the user's token on. Calls a module makes for itself (the day-end snapshot) use a token the host issues for that module, limited to what the job needs.
 5. **Permissions enforce product rules:** the ai module gets read-only permissions, so "AI only suggests" (K) holds even if its code is wrong.
 6. **Key rotation:** the host publishes the old and new public keys side by side during a changeover.
 7. **Later:** full OAuth 2 for outside apps builds on the same tokens.
 
-Removing a member takes effect within 5 minutes, when their last token expires.
+Removing a member takes effect at once in one process, and within 5 minutes across processes, when their last token expires.
 
 ### Workflows: repeat-safe steps, retried forward
 Twelve actions span several modules: **cooking** (F8), **logging a meal by name or from a template** (F15), **undoing a cook** (F8a), **eating** a meal of leftovers or a food, **undoing that**, **planning a meal from a template** (F14), **removing such a meal**, **putting shopping away** (G5), **changing a food's measure** (B14), **purging a household**, the **day-end snapshot** (F10), and **correcting a past day** (F10a). They can't be one database transaction, because each module has its own storage.
@@ -382,7 +382,7 @@ Twelve actions span several modules: **cooking** (F8), **logging a meal by name 
 | Day-end snapshot | for each day that has ended and isn't saved, oldest first: planner stores the day's automatic portions → planner sends the day's entries → nutrition stores the snapshot → nutrition deletes cook values no longer needed (E) |
 | Correct a past day | planner checks the change (else refuses) and stores it: a meal added, changed or removed, or a skip added or ended → nutrition corrects the snapshot, valuing an added meal now (F10a) → recipes deletes the recipe and dish of a removed meal from a template (F14) or logged by name (F15). Stock isn't touched |
 
-**The phone scanner (D17)** is the host's own, beside the modules: it calls catalog and stock through their contracts and owns no table. A scanner app posts `{"content": barcode}` to `POST /scanner/scans`; other fields are ignored. `PUT /scanner/mode` sets the household's mode, `GET /scanner` returns the mode, the scan-ins waiting for a date or amount (the others are added at once) and the latest results, and `DELETE /scanner/waiting/{id}` drops one once it's added or skipped. Scans are handled one at a time, and all of this is in memory. A scan screen asks once a second. Bodies must be `application/json`, so another website's page can't send one without the host's leave. The shapes are in `shared/src/scanner.ts`.
+**The phone scanner (D17)** is the host's own, beside the modules: it calls catalog and stock through their contracts and owns only its key (`host_scanner_key`). A scanner app posts `{"content": barcode}` to `POST /scanner/scans?key=<key>`; other fields are ignored. The key works for that route alone, and the host keeps it out of its logs. `PUT /scanner/mode` sets the household's mode, `GET /scanner` returns the mode, the scan-ins waiting for a date or amount (the others are added at once) and the latest results, and `DELETE /scanner/waiting/{id}` drops one once it's added or skipped. Scans are handled one at a time, and all of this is in memory. A scan screen asks once a second. Bodies must be `application/json`, so another website's page can't send one without the host's leave. The shapes are in `shared/src/scanner.ts`.
 
 ### Live updates to the UI (J8)
 Built on the events above; no extra tables.

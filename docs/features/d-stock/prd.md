@@ -101,6 +101,8 @@ The scan screen shows **every package scanned in during the last hour from any d
 
 A barcode scanner app on a phone (tried with Binary Eye) can send each scan to Gramstock, which acts on it **once**, however many screens are open. It acts in the **scan mode** chosen last on any screen: **Purchase** (scan in, D1), **Consume** (scan out, D8), **Open** (D5) or **Bin** (D9). The mode is chosen on the scan screen, so a desktop can set it while someone scans with a phone. A scan screen starts in Purchase when it opens. Every open one shows the current mode. Scan out, open and bin happen at once, with no scan screen needed. A scan-in also happens at once, unless it needs something typed (D1); then it waits until someone types it on a scan screen, or skips it. Unknown barcodes are handled as in D3 and D16. Scan screens show what each phone scan did.
 
+**The app sends to the household's scanner address,** which has a secret key in it, since it can't sign in. There is one for the whole household. An organiser makes it in the household settings, where it is shown once; making a new one ends the old. The key only sends scans: it reads nothing and can't change the mode. A phone scan is recorded without a person ([decision](../../decisions/stock.md#2026-12-31-the-phone-scanner-app-has-one-secret-address-for-the-household)).
+
 ### D18. Correct a package by hand
 **M** · For: [Organiser], [Member]
 

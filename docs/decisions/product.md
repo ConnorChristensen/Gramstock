@@ -4,6 +4,34 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 
 ---
 
+## 2026-12-31: The first account is made from a link printed on the server
+- **Decision:** a command run on the server prints a one-time link for the household's first organiser, on which they choose a username and password. The same command makes a new-password link for an organiser who is locked out.
+- **Alternatives:** a "create the first account" page, open to anyone until the account exists; a username and password in the server's settings.
+- **Why:** whoever opens such a page first owns the household, and on a home network that needn't be the host. Someone who can run a command on the server can already read the database, so the link gives them nothing new. A password in the settings stays there as readable text.
+- **Given up:** the first start needs one step in a terminal.
+- **Affects:** A1, J1, J3; replaces what [people sign in with a username](#2026-12-23-people-sign-in-with-a-username-and-gramstock-sends-no-email) gives up for a locked-out organiser.
+
+## 2026-12-31: An invitation link is shown only once
+- **Decision:** a link is shown, with a button to copy it, when it is made. Afterwards the Members card says that an unused link exists, and an organiser can withdraw it or make a new one. It works once, for 7 days.
+- **Alternatives:** keep the link readable so that it can be copied again, as the settings design has it.
+- **Why:** a link that can be shown again has to be stored readable, and then a copy of the database or a backup holds a way into the household. A lost link costs one tap to replace.
+- **Given up:** a link lost before it is sent can't be looked up, and the design's "Copy link" on an unused one isn't built.
+- **Affects:** A1, A2, `identity_invite`; [web/docs](../../web/docs/README.md#when-a-design-and-the-requirements-disagree).
+
+## 2026-12-31: A password has at least 8 characters, and a device stays signed in for 90 days
+- **Decision:** the only rule for a password is its length, at least 8 characters. After five wrong tries for a name, each further try waits longer, up to a minute. A device is signed out 90 days after it was last used.
+- **Alternatives:** no minimum, as the design's hint "Anything you'll remember" suggests; rules about digits and symbols; signing out after days or hours; blocking an account after wrong tries.
+- **Why:** a very short password can be guessed even when tries are slowed, and rules about symbols make passwords harder to remember. Phones and a kitchen screen are used with food in hand, so signing in often would get in the way. A block would let anyone on the network lock someone else out.
+- **Given up:** a lost phone stays signed in until its owner changes their password. A short password someone likes is refused.
+- **Affects:** A1, `identity_session`.
+
+## 2026-12-31: A person's username is their name, stored once
+- **Decision:** the name on the person is what they sign in with, capitals ignored. There is no separate username field.
+- **Alternatives:** a username on the user as well, kept equal to the name; a username that may differ from the name shown.
+- **Why:** A1 makes them the same, and two copies can drift apart. Names are already unique among current people and free again when someone is removed, which is what a username needs.
+- **Given up:** an organiser who renames someone changes what that person signs in with, so the rename says so.
+- **Affects:** A1, A2, `identity_user`, `identity_person.display_name`.
+
 ## 2026-12-30: A screen has no links that only repeat the navigation
 - **Decision:** a link to a screen in the navigation bar is left out unless it takes something along, such as a filter, a day or a recipe. So Home has no "Log a meal", "Open the week plan" or "See all in stock", and Settings and the food form have no "Back to stock".
 - **Alternatives:** keep them as shortcuts, as Home's designs draw them; leave out only those in a screen's header.
@@ -98,7 +126,7 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 ## 2026-12-24: The household and its people are built before sign-in, then the planner, then templates
 - **Decision:** the next things built are the household and the people in it (part of A), the week planner without nutrition (F), and then template recipes (E12, F14), in that order. Sign-in, invitations and passwords (A1, A2) wait, and development mode stays until they are built.
 - **Alternatives:** all of A first, sign-in included; the template editor first, before a meal can be planned from a template.
-- **Why:** a template is useful once a meal can be planned from it, and a plan needs to know who eats, not who is signed in. Whether the sign-in library fits is still *unverified* ([A's ERD](../features/a-accounts-and-households/erd.md#open-questions)), and nothing here depends on the answer. A person without a login is a requirement of its own (A5), so none of it is thrown away.
+- **Why:** a template is useful once a meal can be planned from it, and a plan needs to know who eats, not who is signed in. Whether the sign-in library fits is still *unverified* (settled since: [our own code](architecture.md#2026-12-31-sign-in-is-our-own-code-on-buns-password-hashing)), and nothing here depends on the answer. A person without a login is a requirement of its own (A5), so none of it is thrown away.
 - **Given up:** until sign-in exists, everyone who can open the app acts as the one development person, so what is recorded per person says who eats, never who tapped.
 - **Affects:** A, E12, F; the order of the build, not what is required at launch.
 
