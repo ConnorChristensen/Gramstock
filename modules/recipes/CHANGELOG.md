@@ -3,6 +3,8 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.34.0: a step has `timers`, each a `name` and `seconds`, optional when a recipe is saved. A new column, with a migration (E1).
+- Screens: the editor adds named timers to a step, and cook mode runs them (E1, E11).
 - Contract version 0.33.0: `convertRecipe`, `POST /{id}/convert`, saves the food and amount of every line, which converts a pasted recipe and verifies an AI one (E9c).
 - Screens: the Convert page, opened by “Convert” and by “Check and cook” on an AI recipe’s page; the unconverted page has “Edit” too (E9c, K7).
 - Contract version 0.32.0: `ai_import` is the `text` or the `url` AI was given; a link is kept in `original_url` (K7). A new column, with a migration.

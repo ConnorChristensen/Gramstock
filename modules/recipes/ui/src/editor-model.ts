@@ -6,12 +6,15 @@ import { FoodId, newId, RecipeIngredientId, RecipeStepId } from "@gramstock/shar
 import { foldedWords, normalizeText } from "@gramstock/shared/text";
 import type { RecipeViewWire } from "@gramstock/recipes-contract/wire";
 import { numberText } from "./format.ts";
-import type { OriginalUnit, RecipeType } from "@gramstock/recipes-contract/records";
+import { MAX_TIMER_SECONDS, type OriginalUnit, type RecipeType } from "@gramstock/recipes-contract/records";
 import type { ImportedRecipe } from "./imported.ts";
 
 export const MAX_NAME = 200;
 export const MAX_STEP_TEXT = 4000;
 export const MAX_NOTE = 200;
+export const MAX_TIMER_NAME = 100;
+const SECONDS_IN = { s: 1, min: 60, h: 3600 } as const;
+export type TimeUnit = keyof typeof SECONDS_IN;
 export const MAX_STEPS = 200;
 export const MAX_INGREDIENTS = 500;
 
@@ -34,12 +37,22 @@ export interface Line {
   readonly measured?: { readonly amount: number; readonly unit: OriginalUnit } | null;
 }
 
+/** A step's timer as typed. `key` tells them apart on the screen only; `fresh` is one added just now. */
+export interface TimerDraft {
+  readonly key: string;
+  readonly name: string;
+  readonly length: string;
+  readonly unit: TimeUnit;
+  readonly fresh?: boolean;
+}
+
 export interface Step {
   readonly id: RecipeStepId;
   readonly text: string;
   /** E9a: the pasted paragraph it came from. */
   readonly original: string | null;
   readonly lines: readonly Line[];
+  readonly timers: readonly TimerDraft[];
 }
 
 export interface Draft {
@@ -52,7 +65,7 @@ export interface Draft {
 }
 
 export function newStep(): Step {
-  return { id: newId(RecipeStepId), text: "", original: null, lines: [] };
+  return { id: newId(RecipeStepId), text: "", original: null, lines: [], timers: [] };
 }
 
 export function newLine(): Line {
@@ -62,6 +75,12 @@ export function newLine(): Line {
 /** A step as it is added, with one empty line ready to type the first ingredient on. */
 function startedStep(): Step {
   return { ...newStep(), lines: [newLine()] };
+}
+
+/** A length in the largest unit that gives a whole number. */
+function typedTime(seconds: number, locale: string): { length: string; unit: TimeUnit } {
+  const unit: TimeUnit = seconds % 3600 === 0 ? "h" : seconds % 60 === 0 ? "min" : "s";
+  return { length: numberText(seconds / SECONDS_IN[unit], locale), unit };
 }
 
 export function emptyDraft(): Draft {
@@ -78,6 +97,7 @@ export function draftOf(view: RecipeViewWire, locale: string): Draft {
       id: step.id,
       text: step.text,
       original: step.original_text,
+      timers: step.timers.map((timer, index) => ({ key: `${step.id}.${String(index)}`, name: timer.name, ...typedTime(timer.seconds, locale) })),
       lines: view.ingredients
         .filter((row) => row.step_id === step.id)
         .map((row) => ({
@@ -113,6 +133,7 @@ export function draftOfImport(recipe: ImportedRecipe, locale: string): Draft {
       id: newId(RecipeStepId),
       text: step.text,
       original: step.original ?? step.text,
+      timers: [],
       lines: recipe.ingredients
         .filter((row) => row.step === index)
         .map((row) => ({
@@ -149,6 +170,10 @@ export function moveStep(draft: Draft, id: RecipeStepId, index: number): Draft {
 
 export function setStepText(draft: Draft, id: RecipeStepId, text: string): Draft {
   return { ...draft, steps: draft.steps.map((step) => (step.id === id ? { ...step, text } : step)) };
+}
+
+export function setStepTimers(draft: Draft, id: RecipeStepId, timers: readonly TimerDraft[]): Draft {
+  return { ...draft, steps: draft.steps.map((step) => (step.id === id ? { ...step, timers } : step)) };
 }
 
 export function addLine(draft: Draft, stepId: RecipeStepId): Draft {
@@ -250,11 +275,17 @@ export type ProblemCode =
   | "food_archived"
   | "amount_required"
   | "amount_invalid"
-  | "note_too_long";
+  | "note_too_long"
+  | "timer_name_and_time"
+  | "timer_name_required"
+  | "timer_name_too_long"
+  | "timer_time_invalid"
+  | "timer_time_too_long";
 
 export type Problem =
   | { readonly at: "name" | "type" | "weight" | "recipe"; readonly code: ProblemCode }
   | { readonly at: "step"; readonly step: number; readonly stepId: RecipeStepId; readonly code: ProblemCode }
+  | { readonly at: "timer"; readonly step: number; readonly stepId: RecipeStepId; readonly key: string; readonly code: ProblemCode }
   | { readonly at: "line"; readonly step: number; readonly line: number; readonly lineId: RecipeIngredientId; readonly food: FoodId | null; readonly code: ProblemCode };
 
 export interface Contents {
@@ -262,7 +293,7 @@ export interface Contents {
   readonly type: RecipeType;
   readonly no_cooking: boolean;
   readonly finished_weight_g: number | null;
-  readonly steps: { id: RecipeStepId; text: string }[];
+  readonly steps: { id: RecipeStepId; text: string; timers: { name: string; seconds: number }[] }[];
   readonly ingredients: { id: RecipeIngredientId; step_id: RecipeStepId; food_id: FoodId | null; amount: number | null; optional: boolean; note: string | null }[];
 }
 
@@ -321,7 +352,25 @@ export function readDraft(draft: Draft, archived: ReadonlySet<FoodId>, unconvert
     } else if (text.length > MAX_STEP_TEXT) {
       problems.push({ at: "step", step: number, stepId: step.id, code: "text_too_long" });
     }
-    steps.push({ id: step.id, text });
+    const timers: Contents["steps"][number]["timers"] = [];
+    for (const timer of step.timers) {
+      const timerName = clean(timer.name);
+      const length = amountOf(timer.length);
+      const seconds = length === null ? 0 : Math.round(length * SECONDS_IN[timer.unit]);
+      const problem = (code: ProblemCode) => { problems.push({ at: "timer", step: number, stepId: step.id, key: timer.key, code }); };
+      if (timerName === "") {
+        problem(seconds < 1 ? "timer_name_and_time" : "timer_name_required");
+      } else if (timerName.length > MAX_TIMER_NAME) {
+        problem("timer_name_too_long");
+      } else if (seconds < 1) {
+        problem("timer_time_invalid");
+      }
+      if (seconds > MAX_TIMER_SECONDS) {
+        problem("timer_time_too_long");
+      }
+      timers.push({ name: timerName, seconds });
+    }
+    steps.push({ id: step.id, text, timers });
     for (const [lineIndex, line] of step.lines.entries()) {
       if (isBlank(line)) {
         continue;

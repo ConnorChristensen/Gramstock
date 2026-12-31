@@ -4,6 +4,13 @@ Recipes, finished weights, sub-recipes, cooking and batches ([E](../features/e-r
 
 ---
 
+## 2026-12-31: A step's timers are saved with the recipe, and run only in the browser
+- **Decision:** a step holds its timers, each a name and a length in seconds, in one column of the step ([E1](../features/e-recipes-and-nutrition/prd.md#e1-a-recipe)). A running timer is kept by the browser tab that started it, as cook mode's ticks are, and never reaches the host.
+- **Alternatives:** a table of timers; one time per step, without a name; times read out of the step's text; timers run by the host, with notifications.
+- **Why:** timers are only ever read and written whole with their step, so a table adds rows and joins for nothing. A step can have two things on at once, which names tell apart. Reading times out of text is a guess. A timer is for the person at the stove with cook mode open; running it on the host needs push messages, which the web app has none of.
+- **Given up:** a timer makes no sound, and is silent with the screen off or the app closed. Another device doesn't see it.
+- **Affects:** E1, E11, `recipes_step`.
+
 ## 2026-12-30: One Convert page for every imported recipe, and finishing it verifies
 - **Decision:** pasted recipes and those imported with AI are converted on the same page, a line at a time, with the original measurement beside a box for the g or ml ([E9c](../features/e-recipes-and-nutrition/prd.md#e9c-convert-a-recipe-as-it-is-measured-out)). It needs no suggested weights. "Start cooking" waits until every line has a food and an amount, and pressing it converts or verifies the recipe. The ticks are only for the person.
 - **Alternatives:** (1) **A check screen of its own for AI recipes.** (2) **The recipe editor for pasted ones.** (3) **Wait for suggested weights (E9b).** (4) **Verify only when every line is ticked.** (5) **Start cooking with weights missing.**

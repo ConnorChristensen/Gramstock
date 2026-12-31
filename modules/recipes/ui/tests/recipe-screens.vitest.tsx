@@ -57,7 +57,7 @@ const FOODS = [food(ONIONS, "Test Onions"), food(BEANS, "Test Beans"), food(SAUC
 function recipe(id: string, dish: string, name: string) {
   return { id, output_food_id: dish, from_template_id: null, of_meal: false, name, type: id === CHILI ? "main" : "ingredient", no_cooking: false, finished_weight_g: null, finished_weight_set_at: null, archived_at: null, created_at: VERSION, updated_at: VERSION };
 }
-const step = (id: number, position: number, text: string) => ({ id: uuid(id), recipe_id: CHILI, position, text, created_at: VERSION, updated_at: VERSION });
+const step = (id: number, position: number, text: string) => ({ id: uuid(id), recipe_id: CHILI, position, text, timers: [], created_at: VERSION, updated_at: VERSION });
 const line = (id: number, stepId: number, position: number, foodId: string, amount: number) => ({ id: uuid(id), recipe_id: CHILI, step_id: uuid(stepId), position, food_id: foodId, amount, optional: false, note: null, original_text: null, original_amount: null, original_unit: null, created_at: VERSION, updated_at: VERSION });
 
 /** The stock of the chili: onions short and partly frozen, the sauce short but makeable but for its beans. */
@@ -116,11 +116,11 @@ function oldPlan(without: unknown, optional: boolean) {
   };
 }
 
-function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; pasted?: boolean; twice?: boolean; unverified?: boolean; unconverted?: boolean } = {}) {
+function fakeHost(options: { ingredient?: string; refuse?: string; open?: "sauce"; stock?: boolean; old?: "relied on" | "optional"; templates?: boolean; bowl?: string[] | null; cooked?: string; ofMeal?: boolean; pasted?: boolean; twice?: boolean; unverified?: boolean; unconverted?: boolean; timers?: { name: string; seconds: number }[] } = {}) {
   const calls: Call[] = [];
   const chili = {
     recipe: { ...recipe(CHILI, CHILI_DISH, "Test Chili"), from_template_id: options.ofMeal === true ? uuid(50) : null },
-    steps: [step(20, 0, "Fry the onions."), step(21, 1, "Simmer.")],
+    steps: [{ ...step(20, 0, "Fry the onions."), timers: options.timers ?? [] }, step(21, 1, "Simmer.")],
     ingredients: [{ ...line(30, 20, 0, options.ingredient ?? ONIONS, 200), original_text: options.pasted === true ? "2 test onions" : null }, line(31, 21, 0, SAUCE_DISH, 300), ...(options.twice === true ? [{ ...line(32, 21, 1, ONIONS, 5), optional: true }] : [])],
     finished: { weight_g: 500, estimated: true },
     loop: null,
@@ -933,4 +933,43 @@ test("E9c: a pasted recipe can't be cooked until every line has a food and an am
   await user.click(start);
   await waitFor(() => { expect(cooking).toBe(1); });
   expect(host.writes()[0]?.input).toMatchObject({ lines: [{ food_id: BEANS, amount: 40 }, { food_id: SAUCE_DISH, amount: 300 }] });
+});
+
+test("E1: a step's timer is checked and saved with the recipe, in seconds", async () => {
+  const user = userEvent.setup();
+  const host = fakeHost();
+  show(host.api, <RecipeEditor locale="en" recipeId={CHILI} onSaved={() => undefined} onDeleted={() => undefined} />);
+  await user.click(await screen.findByRole("button", { name: "Add a timer to step 2" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(screen.getByText("give the timer a name and a time.")).toBeTruthy();
+  expect(host.writes()).toEqual([]);
+  await user.type(screen.getByRole("textbox", { name: "Name of the timer" }), "Simmer");
+  await user.type(screen.getByRole("textbox", { name: "How long" }), "1,5");
+  await user.selectOptions(screen.getByRole("combobox", { name: "Unit of time" }), "h");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => { expect(host.writes()).toHaveLength(1); });
+  expect(host.writes()[0]).toMatchObject({ path: "updateRecipe", input: { steps: [{ timers: [] }, { timers: [{ name: "Simmer", seconds: 5400 }] }] } });
+});
+
+test("E11: a timer started in cook mode runs, pauses, gets a minute more, is brought back and survives a reload", async () => {
+  screenIs(false);
+  const user = userEvent.setup();
+  const host = fakeHost({ timers: [{ name: "Fry", seconds: 600 }] });
+  show(host.api, <CookMode locale="en" recipeId={CHILI} make={null} />);
+  await user.click(await screen.findByRole("checkbox", { name: "Got everything" }));
+  await user.click(screen.getByRole("button", { name: "Start Fry, 10 min" }));
+  // No room beside the steps here, so the strip names it and opens the list.
+  await user.click(screen.getByRole("button", { name: /Fry: (10:00|9:5\d)/u }));
+  const sheet = await screen.findByRole("dialog", { name: "Timers" });
+  await user.click(within(sheet).getByRole("button", { name: "Pause Fry" }));
+  expect(within(sheet).getByText("Paused")).toBeTruthy();
+  await user.click(within(sheet).getByRole("button", { name: "Add 1 minute to Fry" }));
+  expect(within(sheet).getByRole("timer").textContent).toMatch(/^(11:00|10:5\d)$/u);
+  await user.click(within(sheet).getByRole("button", { name: "Remove the timer Fry" }));
+  await user.click(within(sheet).getByRole("button", { name: "Undo" }));
+  expect(within(sheet).getByRole("button", { name: "Resume Fry" })).toBeTruthy();
+
+  cleanup();
+  show(host.api, <CookMode locale="en" recipeId={CHILI} make={null} />);
+  expect(await screen.findByRole("button", { name: /Fry, paused at/u })).toBeTruthy();
 });

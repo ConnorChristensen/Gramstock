@@ -61,10 +61,10 @@ No requirement describes these, and none is built:
 
 33. **Eating out:** a third kind of entry on the plan, with a name and who eats out. It uses nothing from the kitchen, and that day is shown as "Not tracked" and left out of the week's numbers.
 34. **A side bar that collapses** to icons.
-41. **Timers:** the editor gives a step named timers, and cook mode starts them and lists those running, to pause, extend or stop ([E11](../../docs/features/e-recipes-and-nutrition/prd.md#e11-cook-mode) has none).
 
 ### Importing: not built yet
 38. **Importing with AI** ([K7](../../docs/features/k-ai-helpers/prd.md#k7-import-a-recipe-with-ai)): the designs' recipe page says an AI recipe's nutrition is unknown until it is cooked; it is estimated (E3), as any converted recipe's.
+42. **Timers from AI:** the filled-in form (AI import 3) has a timer. AI reads none (K7).
 39. **"Cancel" and "Recipes"** on the empty form and the paste screen go to the recipe list, not back to the choice of how to start.
 40. **The Convert page** (Import 4, [E9c](../../docs/features/e-recipes-and-nutrition/prd.md#e9c-convert-a-recipe-as-it-is-measured-out)). The design lets cooking start with weights missing, where Start cooking waits. Its pictures show a pasted recipe with suggested weights (E9b), which a pasted recipe doesn't have, and none shows an AI recipe. Left out: "an exact conversion" and how a suggestion was worked out, as an AI amount isn't either; and "You have no food called …" under the food box, which the box's own list says. Where the design's words don't hold, the built ones say what happens: the density question doesn't claim the food's density "suggested" AI's amount, and "Density changes to … when you start cooking" stands for "Density updated to …", as nothing is saved before Start cooking.
 

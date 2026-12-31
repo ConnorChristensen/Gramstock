@@ -2,7 +2,7 @@
 // E11: cook mode. Gather the ingredients, then the steps in order, each with what goes into it. It changes nothing:
 // "Cooked" opens the confirmation, where stock changes once it is saved. Food past its date is asked about first (D7a).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, CookingPot, ListChecks, X } from "lucide-react";
+import { ChevronDown, ChevronUp, CookingPot, ListChecks, Timer, X } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import type { FoodViewWire } from "@gramstock/catalog-contract/wire";
 import type { IngredientWire, PlannedPackageWire, RecipeViewWire } from "@gramstock/recipes-contract/wire";
@@ -13,6 +13,8 @@ import { Skeleton } from "@gramstock/ui/components/skeleton";
 import { useRecipesApi } from "./api.tsx";
 import { amountFromZero } from "./cook-model.ts";
 import { clearTicks, readTicks, saveTicks, toggled, type Ticks } from "./cook-ticks.ts";
+import { clockText, remaining, timerId } from "./cook-timers.ts";
+import { TimerAside, TimerStrip, useTimers, type Timers } from "./timer-panel.tsx";
 import { useFoodName } from "./foods.ts";
 import { amountText, scaledText } from "./format.ts";
 import { byFood, sum } from "./combine.ts";
@@ -138,6 +140,7 @@ interface Line {
 function Cooking(props: CookingProps) {
   const { t, locale, view, make } = props;
   const nameOf = useFoodName(locale);
+  const timers = useTimers(props.id);
   const after = [make === null ? "" : `make=${String(make)}`, props.carry].filter((part) => part !== "").join("&");
   const [ticks, setTicks] = useState<Ticks>(() => readTicks(props.id, make));
   const change = (patch: Partial<Ticks>) => {
@@ -183,7 +186,8 @@ function Cooking(props: CookingProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <section className={`${PAGE} flex-1`}>
+      <div className="flex flex-1">
+      <section className={`${PAGE} min-w-0 flex-1`}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold break-words">{t("cooking_title", { name: view.recipe.name })}</h1>
@@ -258,13 +262,19 @@ function Cooking(props: CookingProps) {
                   lines={lines.filter((line) => line.row.step_id === step.id)}
                   ticks={ticks}
                   change={change}
+                  locale={locale}
+                  timers={timers}
                 />
               ))}
             </ol>
           </>
         )}
       </section>
-      <div className="sticky bottom-14 z-10 flex flex-wrap items-center justify-between gap-3 border-t bg-background p-4 md:bottom-0 md:px-6">
+      <TimerAside t={t} timers={timers} />
+      </div>
+      <div className="sticky bottom-14 z-10 md:bottom-0">
+      <TimerStrip t={t} timers={timers} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-background p-4 md:px-6">
         <p className="text-sm text-muted-foreground">{t("cooking_footer")}</p>
         <Button asChild className="ms-auto h-11 px-4">
           <a href={`/log?recipe=${props.id}${after === "" ? "" : `&${after}`}`}>
@@ -273,11 +283,12 @@ function Cooking(props: CookingProps) {
           </a>
         </Button>
       </div>
+      </div>
     </div>
   );
 }
 
-function Step(props: { t: RecipesMessages; step: RecipeViewWire["steps"][number]; number: number; lines: readonly Line[]; ticks: Ticks; change: (patch: Partial<Ticks>) => void }) {
+function Step(props: { t: RecipesMessages; step: RecipeViewWire["steps"][number]; number: number; lines: readonly Line[]; ticks: Ticks; change: (patch: Partial<Ticks>) => void; locale: string; timers: Timers }) {
   const { t, step, ticks, change } = props;
   const done = ticks.done.includes(step.id);
   const open = !ticks.shut.includes(step.id);
@@ -309,9 +320,55 @@ function Step(props: { t: RecipesMessages; step: RecipeViewWire["steps"][number]
             </ul>
           )}
           <p className="text-base leading-relaxed break-words whitespace-pre-line">{step.text}</p>
+          {step.timers.length === 0 ? null : (
+            <div className="flex flex-wrap gap-2">
+              {step.timers.map((timer, index) => (
+                <TimerButton key={index} t={t} locale={props.locale} timers={props.timers} id={timerId(step.id, index)} name={timer.name} seconds={timer.seconds} step={props.number} />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </li>
+  );
+}
+
+/** "Start Simmer, 40 min"; once started it says what is left, and takes the person to the timer. */
+function TimerButton(props: { t: RecipesMessages; locale: string; timers: Timers; id: string; name: string; seconds: number; step: number }) {
+  const { t, timers, id, name, seconds } = props;
+  const running = timers.list.find((timer) => timer.id === id);
+  const left = running === undefined ? 0 : remaining(running, timers.now);
+  const up = running !== undefined && left <= 0;
+  const length = () => {
+    const parts = [
+      [Math.floor(seconds / 3600), "length_hours"],
+      [Math.floor(seconds / 60) % 60, "length_minutes"],
+      [seconds % 60, "length_seconds"],
+    ] as const;
+    return parts.flatMap(([count, key]) => (count === 0 ? [] : [t(key, { count: new Intl.NumberFormat(props.locale).format(count) })])).join(" ");
+  };
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className={`h-auto min-h-11 max-w-full px-4 py-2 whitespace-normal tabular-nums ${running === undefined ? "" : "bg-muted"} ${up ? "border-destructive text-destructive hover:text-destructive" : ""}`}
+      onClick={() => {
+        if (running === undefined) {
+          timers.start({ id, name, seconds, step: props.step });
+        } else {
+          timers.show(id);
+        }
+      }}
+    >
+      <Timer className="size-4" aria-hidden="true" />
+      {running === undefined
+        ? t("timer_start", { name, length: length() })
+        : up
+          ? t("timer_button_up", { name })
+          : running.left === null
+            ? t("timer_button_left", { name, time: clockText(left) })
+            : t("timer_button_paused", { name, time: clockText(left) })}
+    </Button>
   );
 }
 

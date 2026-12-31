@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock recipes",
-    "version": "0.33.0"
+    "version": "0.34.0"
   },
   "servers": [
     {
@@ -1656,6 +1656,29 @@
                     }
                   ]
                 },
+                "timers": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "seconds": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 604800
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "seconds"
+                    ]
+                  }
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time"
@@ -1671,6 +1694,7 @@
                 "position",
                 "text",
                 "original_text",
+                "timers",
                 "created_at",
                 "updated_at"
               ]
@@ -2025,6 +2049,28 @@
                         },
                         "text": {
                           "type": "string"
+                        },
+                        "timers": {
+                          "type": "array",
+                          "maxItems": 20,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "seconds": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 604800
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "seconds"
+                            ]
+                          },
+                          "default": []
                         },
                         "original_text": {
                           "anyOf": [
@@ -4117,6 +4163,28 @@
                         },
                         "text": {
                           "type": "string"
+                        },
+                        "timers": {
+                          "type": "array",
+                          "maxItems": 20,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "seconds": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 604800
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "seconds"
+                            ]
+                          },
+                          "default": []
                         }
                       },
                       "required": [

@@ -6,7 +6,7 @@ import { gram } from "@gramstock/shared/amounts/gram";
 import { Timestamp } from "@gramstock/shared/dates";
 import type { EventRecord } from "@gramstock/shared/events";
 import { CookId, EventId, FoodId, newId, RecipeId, RecipeIngredientId, RecipeStepId, RecipeTemplateId, RecipeTemplatePartId } from "@gramstock/shared/ids";
-import { AmountEach, IngredientNote, RecipeName, StepText, TemplateName, TemplatePartName } from "./records.ts";
+import { AmountEach, IngredientNote, RecipeName, StepText, TemplateName, TemplatePartName, TimerName } from "./records.ts";
 import type { CookRecord, IngredientRecord, RecipeRecord, StepRecord, TemplateChoiceRecord, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "./records.ts";
 import { StorageConflict, StorageNotFound } from "./storage.ts";
 import type { RecipesStorage } from "./storage.ts";
@@ -77,7 +77,7 @@ function recipe(name: string): RecipeRecord {
 }
 
 function step(of: RecipeRecord, position: number): StepRecord {
-  return { id: newId(RecipeStepId), recipe_id: of.id, position, text: StepText.parse(`Test step ${String(position)}`), original_text: null, created_at: T1, updated_at: T1 };
+  return { id: newId(RecipeStepId), recipe_id: of.id, position, text: StepText.parse(`Test step ${String(position)}`), original_text: null, timers: [], created_at: T1, updated_at: T1 };
 }
 
 function ingredient(of: StepRecord, position: number): IngredientRecord {
@@ -125,7 +125,7 @@ export function storageTests(create: () => RecipesStorage): StorageTest[] {
 
   add("a pasted recipe keeps its text byte for byte, and a line without a food or an amount (E9a)", async (storage) => {
     const row = { ...recipe("Test Pasted"), original_ingredients: "½ cup Test flour\r\n\t🍌 Test fruit \r\n", original_steps: "Mix.\r\n\r\nBake at 350°F.", unconverted: true };
-    const first = { ...step(row, 0), original_text: "Mix." };
+    const first = { ...step(row, 0), original_text: "Mix.", timers: [{ name: TimerName.parse("Test rest"), seconds: 90 }] };
     const line = { ...ingredient(first, 0), food_id: null, amount: null, original_text: "½ cup Test flour" };
     await storage.transaction(async (tx) => {
       await tx.insertRecipe(row);

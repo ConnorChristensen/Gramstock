@@ -1,6 +1,7 @@
 // What has been ticked in cook mode (E11). It is this browser tab's own, so that a reload in the middle of
 // cooking loses nothing, and never reaches the host.
 import { z } from "zod";
+import { timersKey } from "./cook-timers.ts";
 
 const Ticks = z.object({
   /** The batch they were made for, in g; another batch starts afresh. */
@@ -39,10 +40,11 @@ export function saveTicks(recipeId: string, ticks: Ticks): void {
   }
 }
 
-/** Once cooking is stopped or saved, the next time starts with nothing ticked. */
+/** Once cooking is stopped or saved, the next time starts with nothing ticked and no timer running. */
 export function clearTicks(recipeId: string): void {
   try {
     window.sessionStorage.removeItem(keyOf(recipeId));
+    window.sessionStorage.removeItem(timersKey(recipeId));
   } catch {
     // As in `readTicks`.
   }

@@ -11,10 +11,10 @@ import { StockError } from "@gramstock/stock-contract/errors";
 import { PastDate } from "@gramstock/stock-contract/inputs";
 import { DateOrigin, DateType, PackageRecord, ShelfLifeDays } from "@gramstock/stock-contract/records";
 import { FoodName } from "@gramstock/catalog-contract/records";
-import { AmountEach, CookRecord, IngredientNote, IngredientRecord, OriginalUnit, RecipeName, RecipeRecord, RecipeType, StepRecord, StepText, TemplateName, TemplatePartName, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "./records.ts";
+import { AmountEach, CookRecord, IngredientNote, IngredientRecord, MAX_TIMERS_PER_STEP, OriginalUnit, RecipeName, RecipeRecord, RecipeType, StepRecord, StepText, StepTimer, TemplateName, TemplatePartName, TemplatePartRecord, TemplateRecord, TemplateRowRecord } from "./records.ts";
 
 /** One step as sent. Its position is its place in the list. */
-export const StepInput = z.object({ id: RecipeStepId, text: StepText });
+export const StepInput = z.object({ id: RecipeStepId, text: StepText, timers: z.array(StepTimer).max(MAX_TIMERS_PER_STEP).default([]) });
 export type StepInput = z.input<typeof StepInput>;
 
 /** One ingredient as sent. It names its step, and its position in the step follows the order sent. */

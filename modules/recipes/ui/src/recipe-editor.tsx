@@ -11,6 +11,7 @@ import { FoodId as FoodIdSchema, newId, RecipeId, type FoodId, type RecipeIngred
 import { Alert, AlertDescription, AlertTitle } from "@gramstock/ui/components/alert";
 import { Button } from "@gramstock/ui/components/button";
 import { Input } from "@gramstock/ui/components/input";
+import { TimerFields } from "./timer-fields.tsx";
 import { useRecipesApi } from "./api.tsx";
 import {
   addLine,
@@ -37,6 +38,8 @@ import {
   setLine,
   setNewMeasure,
   setStepText,
+  setStepTimers,
+  MAX_TIMER_NAME,
   type Draft,
   type Line,
   type LineFood,
@@ -263,6 +266,8 @@ function Editor(props: RecipeEditorProps & { t: RecipesMessages; original: Recip
         return t("problem_in_weight", { problem: said });
       case "recipe":
         return said;
+      case "timer":
+        return t("problem_in_step", { step: problem.step, problem: said });
       case "step":
         return t("problem_in_step", { step: problem.step, problem: said });
       case "line": {
@@ -419,6 +424,16 @@ function sayProblem(t: RecipesMessages, code: ProblemCode): string {
       return t("error_amount_invalid");
     case "note_too_long":
       return t("error_note_too_long", { max: MAX_NOTE });
+    case "timer_name_and_time":
+      return t("error_timer_name_and_time");
+    case "timer_name_required":
+      return t("error_timer_name_required");
+    case "timer_name_too_long":
+      return t("error_timer_name_too_long", { max: MAX_TIMER_NAME });
+    case "timer_time_invalid":
+      return t("error_timer_time_invalid");
+    case "timer_time_too_long":
+      return t("error_timer_time_too_long");
   }
 }
 
@@ -512,6 +527,16 @@ function StepCard(props: Shared & { step: Step; index: number; added: RecipeIngr
           />
           {problem === undefined ? null : <FieldError text={sayProblem(t, problem.code)} />}
           {!props.showOriginals || step.original === null || step.original === step.text ? null : <p className="text-sm text-muted-foreground break-words whitespace-pre-line" dir="auto">{t("original_line", { text: step.original })}</p>}
+          <TimerFields
+            t={t}
+            step={number}
+            timers={step.timers}
+            problemOf={(key) => {
+              const found = props.problems.find((other) => other.at === "timer" && other.stepId === step.id && other.key === key);
+              return found === undefined ? null : sayProblem(t, found.code);
+            }}
+            onChange={(timers) => { change((current) => setStepTimers(current, step.id, timers)); }}
+          />
         </div>
       </div>
     </div>

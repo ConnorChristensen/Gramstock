@@ -254,7 +254,7 @@ export function createBowls(options: BowlsOptions): Pick<Recipes, "checkTemplate
         }
         const step_id = newId(RecipeStepId);
         // Without instructions the step says what goes in.
-        steps.push({ id: step_id, text: part.instructions ?? StepText.parse(new Intl.ListFormat(context.locale, { type: "unit" }).format(picks.map((pick) => pick.view.food.name)).slice(0, 4000)) });
+        steps.push({ id: step_id, text: part.instructions ?? StepText.parse(new Intl.ListFormat(context.locale, { type: "unit" }).format(picks.map((pick) => pick.view.food.name)).slice(0, 4000)), timers: [] });
         for (const [position, { food_id, view, each }] of picks.entries()) {
           const id = newId(RecipeIngredientId);
           portion += each;

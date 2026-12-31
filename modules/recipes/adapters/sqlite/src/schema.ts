@@ -39,6 +39,8 @@ export const recipesStep = sqliteTable(
     position: integer("position", { mode: "number" }).notNull(),
     text: text("text").notNull(),
     original_text: text("original_text"),
+    /** E1: read and replaced whole with its step, so never queried on its own. */
+    timers: text("timers", { mode: "json" }).notNull().default([]),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },

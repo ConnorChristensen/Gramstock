@@ -127,6 +127,7 @@ Ticks have no order: a screen sorts them by name. A row without ticks allows its
 | position | int | |
 | text | text | |
 | original_text | text, null | E9a, K7: the paragraph as pasted or imported |
+| timers | json | E1: a list of `{name, seconds}` in order; empty when the step has none |
 
 ### recipes_tag
 | Field | Type | Notes |

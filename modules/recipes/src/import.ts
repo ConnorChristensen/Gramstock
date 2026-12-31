@@ -144,7 +144,7 @@ export function createImports(options: ImportOptions): Pick<Recipes, "readPasted
 
         const stamp = now();
         const times = { created_at: stamp, updated_at: stamp };
-        const steps: StepRecord[] = paste.steps.map((text, position) => ({ id: newId(RecipeStepId), recipe_id: input.id, position, text: StepText.parse(text), original_text: text, ...times }));
+        const steps: StepRecord[] = paste.steps.map((text, position) => ({ id: newId(RecipeStepId), recipe_id: input.id, position, text: StepText.parse(text), original_text: text, timers: [], ...times }));
         const inStep = new Map<RecipeStepId, number>();
         const ingredients = paste.found.map(({ line, food, amount, note, step: place }, index): IngredientRecord => {
           const step = steps[place];

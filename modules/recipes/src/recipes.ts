@@ -109,7 +109,7 @@ function typed(contents: Contents): string {
     recipe.finished_weight_g,
     recipe.original_text,
     recipe.original_url,
-    steps.map((step) => [step.id, step.text, step.original_text]),
+    steps.map((step) => [step.id, step.text, step.original_text, step.timers.map((timer) => [timer.name, timer.seconds])]),
     ingredients.map((row) => [row.id, row.step_id, row.food_id, row.amount, row.optional, row.note, row.original_text, row.original_amount, row.original_unit]),
   ]);
 }
@@ -340,7 +340,7 @@ export function createRecipes(options: RecipesOptions): RecipesModule {
     }
     const foods = await foodsOf(context, input.ingredients.flatMap((ingredient) => ingredient.food_id ?? []));
     const times = { created_at: stamp, updated_at: stamp };
-    const steps = input.steps.map((step, position) => ({ id: step.id, recipe_id: input.id, position, text: step.text, original_text: null, ...times }));
+    const steps = input.steps.map((step, position) => ({ id: step.id, recipe_id: input.id, position, text: step.text, original_text: null, timers: step.timers, ...times }));
     const inStep = new Map<string, number>();
     const ingredients = input.ingredients.map((ingredient, index): IngredientRecord => {
       const field = `ingredients.${String(index)}`;

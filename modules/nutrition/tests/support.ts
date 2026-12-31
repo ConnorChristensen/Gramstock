@@ -68,7 +68,7 @@ export class World {
           finished_weight_g: options.finished === undefined ? null : options.finished * 1000, finished_weight_set_at: null,
           original_ingredients: null, original_steps: null, unconverted: options.unconverted ?? false, original_text: null, original_url: null, unverified: false, archived_at: null, ...times,
         },
-        steps: [{ id: step, recipe_id: id, position: 0, text: "Mix.", original_text: null, ...times }],
+        steps: [{ id: step, recipe_id: id, position: 0, text: "Mix.", original_text: null, timers: [], ...times }],
         ingredients: lines.map(([food_id, amount, line], position) => ({
           id: newId(RecipeIngredientId), recipe_id: id, step_id: step, position, food_id,
           amount: options.unconverted === true ? null : amount * 1000, optional: line?.optional ?? false, note: null,

@@ -1,0 +1,1 @@
+ALTER TABLE `recipes_step` ADD `timers` text DEFAULT '[]' NOT NULL;

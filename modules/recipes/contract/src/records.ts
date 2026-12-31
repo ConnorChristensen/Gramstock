@@ -74,6 +74,17 @@ export const RecipeRecord = z.object({
 });
 export type RecipeRecord = z.infer<typeof RecipeRecord>;
 
+/** E1: the longest a timer can run, and the most one step has. */
+export const MAX_TIMER_SECONDS = 7 * 24 * 60 * 60;
+export const MAX_TIMERS_PER_STEP = 20;
+
+export const TimerName = typedText(100).brand<"TimerName">();
+export type TimerName = z.infer<typeof TimerName>;
+
+/** E1: a named timer of a step, started from cook mode (E11). */
+export const StepTimer = z.object({ name: TimerName, seconds: z.int().min(1).max(MAX_TIMER_SECONDS) });
+export type StepTimer = z.infer<typeof StepTimer>;
+
 /** recipes_step */
 export const StepRecord = z.object({
   id: RecipeStepId,
@@ -83,6 +94,7 @@ export const StepRecord = z.object({
   text: StepText,
   /** E9a, K7: the paragraph or line it was pasted or imported as. */
   original_text: z.string().nullable(),
+  timers: z.array(StepTimer).max(MAX_TIMERS_PER_STEP),
   created_at: Timestamp,
   updated_at: Timestamp,
 });
