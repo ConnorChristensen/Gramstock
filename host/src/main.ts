@@ -1,7 +1,6 @@
 // Starts the host: reads and checks the settings, opens and migrates the database, wires the modules to
 // their SQLite storage (stock and recipes on the real catalog, through the catalog's contract), makes the
 // household if there is none yet, and serves HTTP.
-// `bun run dev` runs it in development mode.
 import { createAi } from "@gramstock/ai/ai";
 import { createAnthropicProvider } from "@gramstock/ai-anthropic/anthropic-provider";
 import type { AiProvider } from "@gramstock/ai-contract/provider";
@@ -24,14 +23,17 @@ import { createSqliteStorage as createStockStorage } from "@gramstock/stock-sqli
 import { createOpenFoodFacts } from "@gramstock/open-food-facts/open-food-facts";
 import type { BarcodeLookupPort } from "@gramstock/shared/barcode-lookup";
 import { localDateOf, timestampFromMillis } from "@gramstock/shared/dates";
+import { RequestContext } from "@gramstock/shared/request-context";
 import type { Locale } from "@gramstock/shared/request-context";
+import type { IdentityModule } from "@gramstock/identity/identity";
 import { createSerializer } from "@gramstock/shared/serializer";
 import { createApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import type { HostConfig } from "./config.ts";
 import { migrateAll, openDatabase } from "./database.ts";
 import type { HostDatabase } from "./database.ts";
-import { DEV_PERSON, devContext } from "./dev-context.ts";
+import { DEV_PERSON, PERMISSIONS } from "./dev-context.ts";
+import { createSessions } from "./sessions.ts";
 import { passwords } from "./passwords.ts";
 import { openUsdaFoods } from "./usda.ts";
 import { createWorkflows } from "./workflows.ts";
@@ -42,6 +44,14 @@ function countryOf(locale: Locale): CountryCode {
   const tag = new Intl.Locale(locale);
   const region = CountryCode.safeParse(tag.maximize().region);
   return region.success ? region.data : CountryCode.parse(new Intl.Locale(tag.language).maximize().region);
+}
+
+/** Until there is a first run (J1), the household and its first organiser are made from the settings, once. */
+export function setUpHousehold(identity: IdentityModule, config: HostConfig): Promise<void> {
+  return identity.setUp({
+    household: { name: config.devHouseholdName, time_zone: config.devTimeZone, locale: config.devLocale, country: countryOf(config.devLocale) },
+    person: { id: DEV_PERSON, display_name: config.devPersonName },
+  });
 }
 
 /** Everything the host runs on: the database, the modules wired together, and the HTTP app. */
@@ -65,24 +75,22 @@ export async function createHost(
   const catalog = createCatalog({ storage: createCatalogStorage(db, { serialize }) });
   const stock = createStock({ storage: createStockStorage(db, { serialize }), catalog });
   const recipes = createRecipes({ storage: createRecipesStorage(db, { serialize }), catalog, stock });
-  // Until there is a first run (J1), the household and the development person are made from the settings, once.
-  await identity.setUp({
-    household: { name: config.devHouseholdName, time_zone: config.devTimeZone, locale: config.devLocale, country: countryOf(config.devLocale) },
-    person: { id: DEV_PERSON, display_name: config.devPersonName },
-  });
-  /** Read for each request, so a change to the household counts at once. */
-  const contextOf = async () => {
-    const facts = await identity.contextFacts(DEV_PERSON);
+  await setUpHousehold(identity, config);
+  const secure = config.publicUrl.startsWith("https:");
+  const { contextOf, recheck, renewal } = createSessions({ identity, devMode: config.devMode, devLocale: config.devLocale, secure });
+  /** For what the host does by itself, with nobody asking: read each time, so a change to the household counts at once. */
+  const jobContext = async () => {
+    const facts = await identity.jobFacts();
     if (facts === null) {
-      throw new Error("the development person isn't in the household");
+      throw new Error("the household has no organiser");
     }
-    return devContext(config.devLocale, facts);
+    return RequestContext.parse({ ...facts, role: "owner", permissions: PERMISSIONS });
   };
   const nutrition = createNutrition({ storage: createNutritionStorage(db, { serialize }), catalog, identity, stock, recipes, now: clock });
   // People who already had nutrition on get the guideline's limits too (I2).
-  await nutrition.fillGuidelines(await contextOf());
+  await nutrition.fillGuidelines(await jobContext());
   // F10: no day before this one is ever saved. Noted once, at the first start that knows about it.
-  await nutrition.startSaving(await contextOf(), { today: localDateOf(clock(), (await contextOf()).time_zone) });
+  await nutrition.startSaving(await jobContext(), { today: localDateOf(clock(), (await jobContext()).time_zone) });
   const planner = createPlanner({ storage: createPlannerStorage(db, { serialize }), catalog, identity, recipes, nutrition, now: clock });
   const shopping = createShopping({ storage: createShoppingStorage(db, { serialize }), catalog, stock, now: clock });
   // K: what is asked and answered is never logged, only how a call went.
@@ -90,16 +98,16 @@ export async function createHost(
     console.log(`ai: ${call.outcome} after ${String(call.milliseconds)} ms${call.usage === null ? "" : `, ${String(call.usage.input_tokens)} tokens in, ${String(call.usage.output_tokens)} out`}`);
   } });
   // The plan starts with slots and a week that fit the household as it is now.
-  const household = await identity.getHousehold(await contextOf());
+  const household = await identity.getHousehold(await jobContext());
   await planner.setUp({ locale: household.locale, country: household.country });
   // B20: the household has its special categories.
   await catalog.setUp({ locale: household.locale });
   // What the catalog changed while stock wasn't listening (ERD section 12).
-  await stock.followCatalog(await contextOf());
+  await stock.followCatalog(await jobContext());
   const workflows = createWorkflows({ db, serialize, recipes, stock, planner, nutrition, checkpoint, now });
   const foodLookup = openUsdaFoods(config.usdaDatabasePath);
-  const app = createApp({ db, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, lookup, foodLookup, contextOf });
-  return { app, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, lookup, foodLookup, db, contextOf };
+  const app = createApp({ db, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, lookup, foodLookup, contextOf, recheck, renewal, publicUrl: config.publicUrl, now });
+  return { app, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, lookup, foodLookup, db, contextOf, jobContext };
 }
 
 /** K7: how long an answer that waits for AI may take, in seconds. Bun otherwise ends a quiet connection after 10. */
@@ -127,16 +135,16 @@ const previousRun = (globalThis.__gramstockRun ??= {});
 if (import.meta.main) {
   try {
     const config = loadConfig(Bun.env);
-    const { app, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, db, contextOf } = await createHost(config);
+    const { app, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, db, jobContext } = await createHost(config);
     // Runs cut short by the last stop are finished before anything is served (ERD section 12); one that fails
     // again is retried once a minute, backing off.
     await workflows.resume("all");
     // Days that ended while the host was stopped are saved now, and later ones within a minute of their end (F10).
-    await workflows.saveDays(await contextOf());
+    await workflows.saveDays(await jobContext());
     const resumeTimer = setInterval(() => {
       void workflows.resume("due").catch(console.error);
-      void contextOf().then((context) => workflows.saveDays(context)).catch(console.error);
-      void contextOf().then((context) => stock.followCatalog(context)).catch(console.error);
+      void jobContext().then((context) => workflows.saveDays(context)).catch(console.error);
+      void jobContext().then((context) => stock.followCatalog(context)).catch(console.error);
     }, 60_000);
     resumeTimer.unref();
     // Events older than 30 days are deleted (ERD section 12): at start, then once a day.
@@ -146,8 +154,12 @@ if (import.meta.main) {
         console.log(`deleted ${String(deleted)} events older than 30 days`);
       }
     };
-    await prune();
-    const pruneTimer = setInterval(() => void prune().catch(console.error), 86_400_000);
+    const daily = async () => {
+      await prune();
+      await identity.pruneSessions();
+    };
+    await daily();
+    const pruneTimer = setInterval(() => void daily().catch(console.error), 86_400_000);
     pruneTimer.unref();
     // `bun --hot` runs this file again on every change, in the same process: the previous run's timer and database connection
     // are ended here, so they don't pile up. (Bun does not call `import.meta.hot.dispose` for the entry file.)
@@ -158,7 +170,11 @@ if (import.meta.main) {
       db.$client.close();
     };
     const server = serveHost(app, config.host, config.port);
-    console.log(`gramstock host (development mode: one fixed person, no sign-in) on http://${server.hostname ?? config.host}:${String(server.port)}, database ${config.databasePath}`);
+    const mode = config.devMode ? " (development mode: one fixed person, NO sign-in)" : "";
+    console.log(`gramstock host${mode} on http://${server.hostname ?? config.host}:${String(server.port)}, database ${config.databasePath}`);
+    if (!config.devMode && (await identity.jobFacts())?.user === null) {
+      console.log("Nobody can sign in yet: `bun run account:link` prints the link that makes the first account.");
+    }
   } catch (error) {
     if (error instanceof ConfigError) {
       console.error("gramstock host: not started, a setting is wrong:");

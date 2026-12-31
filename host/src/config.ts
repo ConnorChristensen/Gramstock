@@ -13,10 +13,15 @@ function machineTimeZone(): string {
 
 const Settings = z.object({
   /**
-   * Until sign-in exists every request is made by one fixed person, so
-   * nobody is kept out. The host starts only when this is "1", to make that a choice, never an accident.
+   * For tests only: every request is made by one fixed person, so nobody is kept out. "1" turns it on; anything else
+   * but nothing stops the start, so a typo can't be read as either.
    */
-  GRAMSTOCK_DEV_MODE: z.literal("1", "dev_mode_required"),
+  GRAMSTOCK_DEV_MODE: z.literal("1", "dev_mode_must_be_one").optional(),
+  /** The address people open the app at: it builds links, and over HTTPS the session cookie is sent over HTTPS only. */
+  GRAMSTOCK_PUBLIC_URL: z
+    .url({ protocol: /^https?$/u, error: "public_url_must_be_http" })
+    .transform((url) => url.replace(/\/+$/u, ""))
+    .default("http://127.0.0.1:3001"),
   /** `file:<path>` of the SQLite database, which is created if it isn't there; `file::memory:` keeps nothing. */
   DATABASE_URL: z
     .string()
@@ -27,7 +32,7 @@ const Settings = z.object({
     .string()
     .regex(/^file:.+$/u, "usda_database_url_must_be_a_file")
     .default("file:./usda-fdc.sqlite"),
-  /** The address to listen on. Loopback by default: in development mode anyone who can reach the host is the household. */
+  /** The address to listen on. Loopback by default: the web app is what others reach. */
   GRAMSTOCK_BACKEND_HOST: z.string().min(1).default("127.0.0.1"),
   GRAMSTOCK_BACKEND_PORT: z.coerce.number().pipe(z.int().min(1).max(65_535)).default(3000),
   /** The development person's language (L1), and a new household's. */
@@ -50,6 +55,10 @@ const Settings = z.object({
 });
 
 export interface HostConfig {
+  /** No sign-in: every request is one fixed person's. For tests only. */
+  readonly devMode: boolean;
+  /** Where the app is opened, without a trailing slash. */
+  readonly publicUrl: string;
   /** Where the SQLite file is, or `:memory:`. */
   readonly databasePath: string;
   /** Where the copy of USDA's foods is. */
@@ -98,6 +107,8 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): H
   const settings = parsed.data;
   const target = settings.DATABASE_URL.slice("file:".length);
   return {
+    devMode: settings.GRAMSTOCK_DEV_MODE === "1",
+    publicUrl: settings.GRAMSTOCK_PUBLIC_URL,
     databasePath: target === ":memory:" ? ":memory:" : target,
     usdaDatabasePath: settings.GRAMSTOCK_USDA_DATABASE_URL.slice("file:".length),
     host: settings.GRAMSTOCK_BACKEND_HOST,

@@ -7,8 +7,10 @@ One Hono process on Bun that mounts the installed modules (identity, catalog, st
 | `src/config.ts` | Reads and checks the settings; a bad one stops the start and is named |
 | `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
 | `src/backup.ts` | Copies the database before a risky migration, and by hand with `bun run db:backup` |
+| `src/sessions.ts`, `src/auth-routes.ts` | Who is asking, from the session cookie; signing in and out, links and passwords under `/auth` |
+| `src/account-link.ts`, `src/passwords.ts` | `bun run account:link`; Argon2id through `Bun.password` |
 | `src/dev-context.ts` | The request context of development mode |
-| `src/app.ts` | The routes: `/identity/*`, `/catalog/*`, `/stock/*`, `/recipes/*`, `/nutrition/*`, `/planner/*`, `/shopping/*`, `/ai/*`, `/lookup/barcode/{barcode}`, `/lookup/foods?q=`, `/events`, `/live`, `/modules` |
+| `src/app.ts` | The routes: `/identity/*`, `/catalog/*`, `/stock/*`, `/recipes/*`, `/nutrition/*`, `/planner/*`, `/shopping/*`, `/ai/*`, `/lookup/barcode/{barcode}`, `/lookup/foods?q=`, `/events`, `/live`, `/modules`, `/auth/*` |
 | `src/workflows.ts` | Cooking, logging a meal by name or from a template, eating and their undo, planning and removing a meal from a template, saving each day that has ended (F10) and correcting one (F10a), as repeat-safe steps saved in `host_workflow_run`; unfinished runs are retried at start and then once a minute, backing off. Days that are due are looked for at the same times, so one missed while the host was off is saved at the next start |
 | `src/usda.ts` | Opens the local copy of USDA's foods ([sources/usda-fdc](../sources/usda-fdc/README.md)) for the food search |
 | `src/live.ts` | One open screen's connection to `/live`: the loop that sends new events |
@@ -17,13 +19,39 @@ One Hono process on Bun that mounts the installed modules (identity, catalog, st
 | `scripts/ai-quality.ts` | `bun run ai:test-models`: how well a model reads and converts whole recipes (K7), with time and cost, on made-up recipes in `scripts/ai-cases/`. The expected weights of cups and spoons of dry food there are usual kitchen figures, *unverified*. It spends money only with `--yes`; its first lines say the options |
 | `tests/` | Config checks, and the whole flow over HTTP |
 
-## Development mode
-There is no sign-in yet. The host starts only with `GRAMSTOCK_DEV_MODE=1` (`bun run dev` sets it), and then every request is made by one fixed person with every permission: an organiser of the household, made at the first start, whose role and whose household's time zone are read for each request. It listens on `127.0.0.1` only by default. Don't expose it: anyone who can reach the port is the household. [Settings](#settings) lists what you can change.
+## Signing in (A1, A2)
+**Every route needs a session**, but `POST /auth/sign-in`, `POST /auth/links/read` and `POST /auth/links/accept`; without one the answer is 401. The check runs before any route is matched, and a test goes through every registered route.
+
+| Route | Body | Does |
+|---|---|---|
+| `POST /auth/sign-in` | `username`, `password` | sets the `gramstock_session` cookie |
+| `POST /auth/links/read` | `token` | what a link is for |
+| `POST /auth/links/accept` | `token`, `password`, and `username` to join | uses the link and signs in |
+| `POST /auth/sign-out` | | ends this session |
+| `POST /auth/password` | `current_password`, `new_password` | changes it and signs out the other devices |
+
+Organisers make links under `/identity/invites`. The first account is made from a link printed on the server, which also serves a locked-out organiser; with a name it makes one for that person:
+
+```sh
+bun run account:link          # the organiser longest in the household
+bun run account:link Sam
+```
+
+- **The cookie** is `HttpOnly` and `SameSite=Lax`, and `Secure` when `GRAMSTOCK_PUBLIC_URL` is HTTPS.
+- **A change from another website is refused:** a request other than `GET` with an `Origin` must come from `GRAMSTOCK_PUBLIC_URL` or from the address it was sent to (`Host`, or `X-Forwarded-Host` from the web app).
+- **Jobs of the host's own** (saving ended days, following the catalog) act as the organiser longest in the household, signed in or not.
+
+### Development mode
+For tests only ([decision](../docs/decisions/architecture.md#2026-12-31-development-mode-is-for-tests-only)). With `GRAMSTOCK_DEV_MODE=1` nobody signs in: every request is made by one fixed person with every permission. Anyone who can reach the port is the household.
 
 ## Try it
 ```sh
 bun install
 bun run dev            # http://127.0.0.1:3000, database ./gramstock.sqlite (ignored by git); reloads on every code change (bun --hot); a new migration is a SQL file nothing imports, so it does not trigger a reload: save any TypeScript file after generating one
+```
+The `curl` examples here send no cookie, so try them on a throwaway database without sign-in:
+```sh
+GRAMSTOCK_DEV_MODE=1 DATABASE_URL=file:./try.sqlite bun run dev
 ```
 IDs are UUIDv7s the client makes (so a retry can't add twice). Any generator works; this one is in the repo:
 ```sh
@@ -99,7 +127,7 @@ Stop and start the host: the data is still there. Every route, with its inputs a
 `GET /lookup/barcode/{barcode}` asks [Open Food Facts](../sources/open-food-facts/README.md) about a barcode and answers, in the asking person's language, one of `{ "status": "found", "product": { barcode, name, name_language, brand, measure, package_size, category_tags } }`, `{ "status": "not_found" }` or `{ "status": "unavailable", "reason": "network" | "busy" | "invalid_response" | "source_error" }`. It only suggests: nothing is written to a module, and the household confirms in the food form. The only thing sent to Open Food Facts is the barcode, with the User-Agent `Gramstock/<version>`. Under `next dev` the web app asks for confirmation in a dialog before every lookup (a bug that loops must not get your address blocked); a production build never asks. The first lookup of a barcode takes a few seconds when others are queued ahead of it (15 a minute at most); the host remembers answers until it restarts.
 
 ## Scanning with a phone, by hand
-Browsers allow the camera only over HTTPS or on `localhost`. Until the install sets this up (J3, J9, [decision](../docs/decisions/product.md#2026-12-22-phones-reach-gramstock-over-https-with-a-local-certificate-by-default)), [Caddy](https://caddyserver.com) can be run by hand in front of the web app. **There is no sign-in yet: while Caddy runs, anyone on the network can read and change your data.**
+Browsers allow the camera only over HTTPS or on `localhost`. Until the install sets this up (J3, J9, [decision](../docs/decisions/product.md#2026-12-22-phones-reach-gramstock-over-https-with-a-local-certificate-by-default)), [Caddy](https://caddyserver.com) can be run by hand in front of the web app. Set `GRAMSTOCK_PUBLIC_URL` to the HTTPS address (step 2), so the cookie is sent over HTTPS only.
 
 1. Start the host (`bun run dev` in the repository root). Stop the web app's dev server if it runs, then start a built one, which a phone can use through a proxy:
    ```sh
@@ -146,11 +174,12 @@ curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/j
 - The response says `Cache-Control: no-cache, no-transform`, so a proxy such as the web app's rewrite does not compress and hold the stream back.
 
 ## Settings
-`bun run dev` reads these through [`.env.schema`](../.env.schema), which declares each one. Change one in `.env.local` in the repository root or in the shell ([how](../README.md#running-in-development-mode)). Started another way, the host reads only the environment.
+`bun run dev` reads these through [`.env.schema`](../.env.schema), which declares each one. Change one in `.env.local` in the repository root or in the shell ([how](../README.md#running-it)). Started another way, the host reads only the environment.
 
 | Variable | Default | |
 |---|---|---|
-| `GRAMSTOCK_DEV_MODE` | none | must be `1` |
+| `GRAMSTOCK_PUBLIC_URL` | `http://127.0.0.1:3001`; with `bun run dev`, the web app's address | where the app is opened: it builds the command's links, and over HTTPS the cookie is `Secure` |
+| `GRAMSTOCK_DEV_MODE` | none | `1` turns sign-in off, for tests only |
 | `DATABASE_URL` | `file:./gramstock.sqlite` | `file:<path>` or `file::memory:` |
 | `GRAMSTOCK_BACKEND_HOST`, `GRAMSTOCK_BACKEND_PORT` | `127.0.0.1`, `3000` | where to listen |
 | `GRAMSTOCK_OPEN_FOOD_FACTS_URL` | `https://world.openfoodfacts.org` | where unknown barcodes are looked up; an `http` or `https` address |
@@ -158,7 +187,7 @@ curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/j
 | `GRAMSTOCK_AI_API_KEY` | none | the key AI helpers use ([K](../docs/features/k-ai-helpers/prd.md)); a secret, so set it in `.env.local` or the shell. Without it no provider is set up. An organiser still has to turn AI helpers on in Settings. Reading a recipe with it takes up to 2 minutes: a proxy in front of Gramstock has to wait that long |
 | `GRAMSTOCK_AI_PROVIDER`, `GRAMSTOCK_AI_MODEL` | `anthropic`, `claude-sonnet-5-6` | who answers. Each call is logged as its outcome, time and token counts, never what was sent or answered |
 | `GRAMSTOCK_USDA_DATABASE_URL` | `file:./usda-fdc.sqlite` | the local copy of USDA's foods, made by `bun run usda:download` ([sources/usda-fdc](../sources/usda-fdc/README.md)) |
-| `GRAMSTOCK_DEV_LOCALE` | `en-US` | the development person's language; a new household's language, and its country, from the language's region (`en-US` is `US`) |
+| `GRAMSTOCK_DEV_LOCALE` | `en-US` | a new household's language (and the development person's), and its country, from the language's region (`en-US` is `US`) |
 | `GRAMSTOCK_DEV_TIME_ZONE` | the machine's | a new household's time zone |
 | `GRAMSTOCK_DEV_HOUSEHOLD_NAME`, `GRAMSTOCK_DEV_PERSON_NAME` | `Household`, `Organiser` | what a new household and its first person are called |
 

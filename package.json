@@ -18,8 +18,9 @@
     "modules/*/ui"
   ],
   "scripts": {
-    "dev": "GRAMSTOCK_DEV_MODE=1 varlock run -- bun --hot host/src/main.ts",
-    "db:backup": "GRAMSTOCK_DEV_MODE=1 varlock run -- bun host/src/backup.ts",
+    "dev": "varlock run -- bun --hot host/src/main.ts",
+    "db:backup": "varlock run -- bun host/src/backup.ts",
+    "account:link": "varlock run -- bun host/src/account-link.ts",
     "usda:download": "varlock run -- bun sources/usda-fdc/scripts/build.ts",
     "lint": "oxlint --report-unused-disable-directives",
     "ai:test-models": "varlock run -- bun host/scripts/ai-quality.ts",

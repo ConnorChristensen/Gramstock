@@ -18,22 +18,34 @@ export interface LiveTiming {
   readonly pollMilliseconds: number;
   /** How long a quiet connection waits before sending a comment line, so the connection and anything between is kept open. */
   readonly heartbeatMilliseconds: number;
+  /** How often the session is looked at again: a stream stays open for hours, and ends with it (A1). */
+  readonly sessionCheckMilliseconds: number;
 }
 
 /** The delay a browser waits before it reconnects, sent with `ready` so it is the host's choice and not each browser's. */
 const RECONNECT_MILLISECONDS = 2000;
 
-/** Says what the connection is (`ready`, with the cursor as its ID), then sends every event after it until the screen goes away. */
+/** Says what the connection is (`ready`, with the cursor as its ID), then sends every event after it until the screen or its session goes away. */
 export async function followEvents(
   stream: SSEStreamingApi,
-  options: { request: RequestContext; read: ReadEvents; start: EventId; ready: LiveReady; timing: LiveTiming; now?: () => number },
+  options: { request: RequestContext; recheck: () => Promise<RequestContext | null>; read: ReadEvents; start: EventId; ready: LiveReady; timing: LiveTiming; now?: () => number },
 ): Promise<void> {
   const now = options.now ?? Date.now;
   await stream.writeSSE({ event: LIVE_READY, id: options.start, retry: RECONNECT_MILLISECONDS, data: JSON.stringify(options.ready) });
   let after: EventId = options.start;
   let lastWrite = now();
+  let request = options.request;
+  let checked = now();
   while (!stream.aborted && !stream.closed) {
-    const events = await options.read(options.request, { after, limit: MAX_EVENTS_PER_PAGE });
+    if (now() - checked >= options.timing.sessionCheckMilliseconds) {
+      const current = await options.recheck();
+      if (current === null) {
+        return;
+      }
+      request = current;
+      checked = now();
+    }
+    const events = await options.read(request, { after, limit: MAX_EVENTS_PER_PAGE });
     for (const event of events) {
       await stream.writeSSE({ id: event.id, data: JSON.stringify(event) });
       after = event.id;

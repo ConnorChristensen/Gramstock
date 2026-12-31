@@ -51,7 +51,7 @@ const week = async (host: Host) => Week.parse(await ok(host, "GET", `/planner/we
 
 /** The energy saved of the day for the one person, and the meals they skipped of it. */
 async function saved(host: Host) {
-  const totals = await host.nutrition.totals(await host.contextOf(), { days: [], past: [LocalDate.parse(PAST)] });
+  const totals = await host.nutrition.totals(await host.jobContext(), { days: [], past: [LocalDate.parse(PAST)] });
   const energy = totals.days[0]?.values.energy_kcal;
   return [energy === undefined || energy.status === "unknown" ? 0 : energy.range.min, totals.weeks[0]?.skipped_meals ?? 0];
 }
@@ -72,7 +72,7 @@ async function household(host: Host) {
   const breakfast = meal(100);
   await ok(host, "POST", "/planner/entries", breakfast);
   now = Date.parse("2026-03-06T12:00:00Z");
-  await host.workflows.saveDays(await host.contextOf());
+  await host.workflows.saveDays(await host.jobContext());
   return { oats, breakfast, meal, slot: (at: number) => slots[at]?.id ?? expect.unreachable("a slot") };
 }
 
@@ -103,7 +103,7 @@ test("a corrected meal keeps its saved values, an added one keeps those of the d
   expect(await saved(host)).toEqual([1100, 0]);
   await revalue(host, oats, 900);
   now = Date.parse("2026-03-07T12:00:00Z");
-  await host.workflows.saveDays(await host.contextOf());
+  await host.workflows.saveDays(await host.jobContext());
   expect(await saved(host)).toEqual([1100, 0]);
 
   await ok(host, "DELETE", `/planner/past-entries/${breakfast.id}`);

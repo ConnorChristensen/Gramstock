@@ -24,8 +24,8 @@ const DAY = 86_400_000;
 async function setup(now: () => number = Date.now) {
   const config = loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, "live.sqlite")}`, GRAMSTOCK_DEV_TIME_ZONE: "Europe/London" });
   const host = await createHost(config);
-  const context = await host.contextOf();
-  const app = createApp({ db: host.db, identity: host.identity, catalog: host.catalog, stock: host.stock, recipes: host.recipes, nutrition: host.nutrition, planner: host.planner, shopping: host.shopping, ai: host.ai, workflows: host.workflows, lookup: host.lookup, foodLookup: host.foodLookup, contextOf: () => Promise.resolve(context), liveTiming: { pollMilliseconds: 20, heartbeatMilliseconds: 60 }, now });
+  const context = await host.jobContext();
+  const app = createApp({ db: host.db, identity: host.identity, catalog: host.catalog, stock: host.stock, recipes: host.recipes, nutrition: host.nutrition, planner: host.planner, shopping: host.shopping, ai: host.ai, workflows: host.workflows, lookup: host.lookup, foodLookup: host.foodLookup, contextOf: () => Promise.resolve(context), liveTiming: { pollMilliseconds: 20, heartbeatMilliseconds: 60, sessionCheckMilliseconds: 1 }, now });
   return { app, context };
 }
 
@@ -154,7 +154,7 @@ test("a last event ID older than the events are kept, or not an event ID at all,
 test("a person without permission to read gets a refusal, not a stream", async () => {
   const config = loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, "denied.sqlite")}` });
   const host = await createHost(config);
-  const context = { ...(await host.contextOf()), permissions: [] };
+  const context = { ...(await host.jobContext()), permissions: [] };
   const app = createApp({ db: host.db, identity: host.identity, catalog: host.catalog, stock: host.stock, recipes: host.recipes, nutrition: host.nutrition, planner: host.planner, shopping: host.shopping, ai: host.ai, workflows: host.workflows, lookup: host.lookup, foodLookup: host.foodLookup, contextOf: () => Promise.resolve(context) });
   const response = await app.request("/live");
   expect(response.status).toBe(403);

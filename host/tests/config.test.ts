@@ -23,9 +23,10 @@ test("development mode alone is enough, and the defaults are the safe ones", () 
   expect(config.databasePath).toBe("./gramstock.sqlite");
 });
 
-test("without GRAMSTOCK_DEV_MODE=1 the host doesn't start (there is no sign-in to fall back on)", () => {
-  expect(problemsOf({})).toEqual([{ setting: "GRAMSTOCK_DEV_MODE", reason: "dev_mode_required" }]);
-  expect(problemsOf({ GRAMSTOCK_DEV_MODE: "true" })).toEqual([{ setting: "GRAMSTOCK_DEV_MODE", reason: "dev_mode_required" }]);
+test("people sign in unless development mode is asked for by exactly 1", () => {
+  expect(loadConfig({}).devMode).toBe(false);
+  expect(loadConfig({ GRAMSTOCK_DEV_MODE: "1" }).devMode).toBe(true);
+  expect(problemsOf({ GRAMSTOCK_DEV_MODE: "true" })).toEqual([{ setting: "GRAMSTOCK_DEV_MODE", reason: "dev_mode_must_be_one" }]);
 });
 
 test("a bad port, database URL, locale or time zone is refused, every one named", () => {

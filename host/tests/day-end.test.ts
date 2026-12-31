@@ -47,11 +47,11 @@ async function ok(host: Host, method: string, path: string, body?: unknown): Pro
   return json;
 }
 
-const save = async (host: Host) => host.workflows.saveDays(await host.contextOf());
+const save = async (host: Host) => host.workflows.saveDays(await host.jobContext());
 
 /** Which of these days are saved for the one person there is, with the energy of each. */
 async function saved(host: Host, past: readonly string[]) {
-  const totals = await host.nutrition.totals(await host.contextOf(), { days: [], past: past.map((date) => LocalDate.parse(date)) });
+  const totals = await host.nutrition.totals(await host.jobContext(), { days: [], past: past.map((date) => LocalDate.parse(date)) });
   return totals.days.map((day) => {
     const energy = day.values.energy_kcal;
     return [String(day.date), energy.status === "unknown" ? null : energy.range.min];
@@ -202,7 +202,7 @@ async function cooked(host: Host, date: string) {
   return { cook, recipe, entry, leftovers, beans };
 }
 
-const keptCooks = async (host: Host) => (await host.nutrition.listCooks(await host.contextOf())).cook_ids;
+const keptCooks = async (host: Host) => (await host.nutrition.listCooks(await host.jobContext())).cook_ids;
 
 test("E4: a batch's values are kept while a meal to come eats it or a package of it is left", async () => {
   at("2026-03-05T12:00:00Z");

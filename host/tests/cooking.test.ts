@@ -596,7 +596,7 @@ async function bars(host: Host) {
 
 /** The energy of 100 g of a meal from the batch. */
 async function energyOf(host: Host, made: Awaited<ReturnType<typeof bars>>) {
-  const totals = await host.nutrition.totals(await host.contextOf(), {
+  const totals = await host.nutrition.totals(await host.jobContext(), {
     days: [{ person_id: DEV_PERSON, date: "2027-01-01", meals: [{ entry_id: newId(PlanEntryId), served: { kind: "cook", cook_id: made.request.id, recipe_id: made.recipe }, grams: 100 }] }],
   });
   const value = totals.days[0]?.values.energy_kcal;
@@ -652,7 +652,7 @@ test("a cook begun without the nutrition module is finished with it, and keeps n
       }
     },
   });
-  await expect(without.cook(await host.contextOf(), made.request)).rejects.toThrow("the host stops here");
+  await expect(without.cook(await host.jobContext(), made.request)).rejects.toThrow("the host stops here");
   await host.workflows.resume("all");
   await changeHeld(host, made.held);
   // Live: the bar is used up, so both bars count.
@@ -812,7 +812,7 @@ test("F15: a named meal is valued from what went in, and a food without values l
   await ok(host, "PUT", `/nutrition/foods/${valued.beans}/values`, { values: [{ code: "energy_kcal", per_100: 100, source: "label" }], expected_updated_at: null });
   await ok(host, "POST", "/recipes/meals", valued.named);
   const energyAt = async (cook_id: CookId, recipe_id: RecipeId) => {
-    const totals = await host.nutrition.totals(await host.contextOf(), {
+    const totals = await host.nutrition.totals(await host.jobContext(), {
       days: [{ person_id: DEV_PERSON, date: "2027-01-01", meals: [{ entry_id: newId(PlanEntryId), served: { kind: "cook", cook_id, recipe_id }, grams: 100 }] }],
     });
     return totals.days[0]?.values.energy_kcal;

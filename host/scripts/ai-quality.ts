@@ -160,7 +160,7 @@ async function run(model: string): Promise<void> {
         : createAnthropicProvider({ apiKey: apiKey(), model });
       const folder = mkdtempSync(join(tmpdir(), "gramstock-ai-"));
       try {
-        const config = loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, "test.sqlite")}` });
+        const config = loadConfig({ DATABASE_URL: `file:${join(folder, "test.sqlite")}` });
         const host = await createHost(config, undefined, undefined, undefined, undefined, {
           ...provider,
           readRecipe: async (request, signal) => {
@@ -170,7 +170,7 @@ async function run(model: string): Promise<void> {
             return answer;
           },
         });
-        const context = await host.contextOf();
+        const context = await host.jobContext();
         const categoryName = new Map<FoodId, string>();
         for (const category of cases.categories) {
           const id = newId(FoodId);

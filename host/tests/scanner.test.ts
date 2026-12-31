@@ -21,8 +21,8 @@ const CODE = "4000000000001";
 
 async function setup() {
   const config = loadConfig({ GRAMSTOCK_DEV_MODE: "1", DATABASE_URL: `file:${join(folder, "scanner.sqlite")}`, GRAMSTOCK_DEV_TIME_ZONE: "Europe/London" });
-  const { app, catalog, stock, contextOf } = await createHost(config);
-  const context = await contextOf();
+  const { app, catalog, stock, jobContext } = await createHost(config);
+  const context = await jobContext();
   const id = newId(FoodId);
   await catalog.createFood(context, { kind: "product", id, name: "Test Milk 1 L", measure: "ml", package_size: 1000 });
   await catalog.setBarcode(context, { barcode: CODE, product_id: id });

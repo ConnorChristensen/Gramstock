@@ -1,7 +1,9 @@
 // The host's HTTP surface: each module's API mounted under its name (`/identity`, `/catalog`, `/stock`, `/recipes`, `/nutrition`, `/planner`, `/shopping`, `/ai`), the merged
-// event feed (`/events`, ERD section 12), the phone scanner (`/scanner`, D17) and the module registry (`/modules`). The host is the
-// only place that knows which modules are installed and who is asking: it builds the request context for
-// each call (`contextOf`, development mode today, sign-in later) and hands it to the module's router.
+// event feed (`/events`, ERD section 12), the phone scanner (`/scanner`, D17), the module registry (`/modules`) and
+// signing in (`/auth`, A1). The host is the only place that knows which modules are installed and who is asking: it
+// builds the request context for each call (`contextOf`, from the session cookie) and hands it to the module's router.
+// Every route needs a session but those of `OPEN_AUTH_ROUTES`, checked before any route is matched, so a new one can't
+// be forgotten.
 // Errors keep the shape oRPC gives refusals everywhere: `{ defined, code, status, message, data }`, where
 // `data` is the module's code and typed parameters, never a sentence the UI would show.
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
@@ -50,10 +52,13 @@ import { MAX_EVENTS_PER_PAGE } from "@gramstock/shared/events";
 import { FOOD_LOOKUP_PATH, type FoodLookupPort } from "@gramstock/shared/food-lookup";
 import { EventId } from "@gramstock/shared/ids";
 import { SCANNER_PATH } from "@gramstock/shared/scanner";
+import { AUTH_PATH } from "@gramstock/identity-contract/auth";
 import { invalidInputOf } from "@gramstock/shared/invalid-input";
 import { cursorAt, cursorIsTooOld, LIVE_PATH } from "@gramstock/shared/live";
 import type { RequestContext } from "@gramstock/shared/request-context";
+import { authRoutes, OPEN_AUTH_ROUTES } from "./auth-routes.ts";
 import type { HostDatabase } from "./database.ts";
+import { Unauthenticated } from "./sessions.ts";
 import { followEvents } from "./live.ts";
 import { createScanner, scannerRoutes } from "./scanner.ts";
 import type { LiveTiming } from "./live.ts";
@@ -75,8 +80,14 @@ export interface AppDependencies {
   readonly lookup: BarcodeLookupPort;
   /** Where a food's nutrition is searched by name (B4). */
   readonly foodLookup: FoodLookupPort;
-  /** Who is making this request (ERD section 12). Development mode answers with one fixed person. */
+  /** Who is making this request (ERD section 12); throws `Unauthenticated` without a session. */
   readonly contextOf: (request: Request) => Promise<RequestContext>;
+  /** The same, read again for a stream that stays open: null once the session is gone. */
+  readonly recheck?: (request: Request) => Promise<RequestContext | null>;
+  /** The session cookie to send again, if this request moved the session's expiry. */
+  readonly renewal?: (request: Request) => Promise<string | null>;
+  /** Where the app is opened. */
+  readonly publicUrl?: string;
   /** How the live stream looks for changes. Tests make it quick. */
   readonly liveTiming?: LiveTiming;
   /** The time, in milliseconds. Tests set it. */
@@ -84,7 +95,7 @@ export interface AppDependencies {
 }
 
 /** A change shows on every open screen within a few seconds (J8): one second to notice it, and a comment line when quiet so nothing in between closes the connection. */
-const DEFAULT_LIVE_TIMING: LiveTiming = { pollMilliseconds: 1000, heartbeatMilliseconds: 5000 };
+const DEFAULT_LIVE_TIMING: LiveTiming = { pollMilliseconds: 1000, heartbeatMilliseconds: 5000, sessionCheckMilliseconds: 3000 };
 
 /** The query of `GET /events`: events after one, at most `limit`. */
 const EventsQuery = z.object({
@@ -92,7 +103,26 @@ const EventsQuery = z.object({
   limit: z.coerce.number().pipe(z.int().min(1).max(MAX_EVENTS_PER_PAGE)).default(100),
 });
 
-type ErrorStatus = 400 | 403 | 404 | 409 | 422 | 500;
+type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 422 | 500;
+
+/**
+ * Whether a change may come from where it did: not from another website. A browser says where with `Origin`; it must
+ * be the app's address, or the address the request itself was sent to (which the web app passes on), so that the app
+ * works by every name it is opened under. Without `Origin` it is not a browser's cross-site request.
+ */
+function fromHere(request: Request, publicUrl: string): boolean {
+  const origin = request.headers.get("origin");
+  if (request.method === "GET" || request.method === "HEAD" || origin === null || origin === new URL(publicUrl).origin) {
+    return true;
+  }
+  const sentTo = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ?? request.headers.get("host") ?? new URL(request.url).host;
+  return URL.canParse(origin) && new URL(origin).host === sentTo;
+}
+
+/** What is logged of a bug. A failed query carries its values, which may be hashes, so only its cause is kept. */
+function loggable(error: Error): unknown {
+  return "params" in error ? (error.cause ?? "a database query failed") : error;
+}
 
 /** An error body in the shape oRPC gives its refusals, so a client reads every error the same way. */
 function errorBody(code: string, status: ErrorStatus, data: unknown, defined: boolean) {
@@ -140,6 +170,9 @@ export function createApp(deps: AppDependencies): Hono {
   const { db, identity, catalog, stock, recipes, nutrition, planner, shopping, ai, workflows, lookup, foodLookup, contextOf } = deps;
   const liveTiming = deps.liveTiming ?? DEFAULT_LIVE_TIMING;
   const now = deps.now ?? Date.now;
+  const publicUrl = deps.publicUrl ?? "http://127.0.0.1:3001";
+  const recheck = deps.recheck ?? contextOf;
+  const renewal = deps.renewal ?? (() => Promise.resolve(null));
   // A query string holds only text: the plugin reads "7" as the number and "true" as the boolean where the schema says so.
   const identityHandler = new OpenAPIHandler(createIdentityRouter(identity), {
     plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
@@ -195,6 +228,24 @@ export function createApp(deps: AppDependencies): Hono {
   }
 
   const app = new Hono();
+
+  app.use("*", async (c, next) => {
+    if (!fromHere(c.req.raw, publicUrl)) {
+      return c.json(errorBody("FORBIDDEN", 403, undefined, false), 403);
+    }
+    if (OPEN_AUTH_ROUTES.has(`${c.req.method} ${c.req.path}`)) {
+      return next();
+    }
+    await contextOf(c.req.raw);
+    await next();
+    const cookie = await renewal(c.req.raw);
+    // Signing in or out has set its own.
+    if (cookie !== null && !c.res.headers.has("set-cookie")) {
+      c.res.headers.append("set-cookie", cookie);
+    }
+    return undefined;
+  });
+  app.route(AUTH_PATH, authRoutes(identity, { secure: publicUrl.startsWith("https:"), refuse }));
 
   async function serve(c: Context, handler: typeof identityHandler | typeof catalogHandler | typeof stockHandler | typeof recipesHandler | typeof nutritionHandler | typeof plannerHandler | typeof shoppingHandler | typeof aiHandler, prefix: "/identity" | "/catalog" | "/stock" | "/recipes" | "/nutrition" | "/planner" | "/shopping" | "/ai") {
     const request = await contextOf(c.req.raw);
@@ -267,7 +318,7 @@ export function createApp(deps: AppDependencies): Hono {
     } catch (error) {
       return refuse(c, error);
     }
-    const response = streamSSE(c, (stream) => followEvents(stream, { request, read: readEvents, start, ready: { resumed: resumable }, timing: liveTiming, now }));
+    const response = streamSSE(c, (stream) => followEvents(stream, { request, recheck: () => recheck(c.req.raw), read: readEvents, start, ready: { resumed: resumable }, timing: liveTiming, now }));
     // `no-transform` keeps a proxy (the web app's rewrite compresses by default) from holding the stream back to compress it.
     response.headers.set("cache-control", "no-cache, no-transform");
     return response;
@@ -275,7 +326,10 @@ export function createApp(deps: AppDependencies): Hono {
 
   app.notFound((c) => c.json(errorBody("NOT_FOUND", 404, undefined, false), 404));
   app.onError((error, c) => {
-    console.error(error);
+    if (error instanceof Unauthenticated) {
+      return c.json(errorBody("UNAUTHORIZED", 401, undefined, false), 401);
+    }
+    console.error(loggable(error));
     return c.json(errorBody("INTERNAL_SERVER_ERROR", 500, undefined, false), 500);
   });
   return app;
