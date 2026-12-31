@@ -3,7 +3,9 @@
 // after another: the link printed on the server is for the one organiser they share.
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
+import { z } from "zod";
 import { ACCOUNTS_HOST_ENV, ACCOUNTS_WEB_URL } from "../playwright.config.ts";
+import { nutritionMessages } from "@gramstock/nutrition-ui/messages";
 import { identityMessages, stockMessages, uniqueName } from "./support.ts";
 
 type Language = "en" | "nl" | "en-XA" | "en-XB";
@@ -59,6 +61,15 @@ test("the organiser invites someone, who joins, signs out and signs in again", a
   expect(made.status()).toBe(200);
   expect(await (await page.request.get("/stock")).text()).toContain(food);
 
+  // The organiser turns nutrition on for themselves, and sees it on.
+  const { updated_at } = z.object({ updated_at: z.string().nullable() }).parse(await (await page.request.get("/api/nutrition/settings")).json());
+  expect((await page.request.put("/api/nutrition/settings", { data: { tracking: true, expected_updated_at: updated_at } })).status()).toBe(200);
+  const nutritionSwitch = async () => {
+    await page.goto("/settings?tab=personal");
+    return page.getByRole("form", { name: nutritionMessages(language)("nutrition_title") }).getByRole("switch");
+  };
+  await expect(await nutritionSwitch()).toBeChecked();
+
   await page.goto("/settings");
   const members = page.getByRole("region", { name: t("members_title") });
   await members.getByRole("button", { name: t("invite_someone") }).click();
@@ -107,4 +118,12 @@ test("the organiser invites someone, who joins, signs out and signs in again", a
   await theirs.request.post("/api/auth/sign-out");
   await expect(theirs).toHaveURL(/\/sign-in\?next=%2Fplan$/u, { timeout: 15_000 });
   await elsewhere.close();
+
+  // A4: in the browser the organiser just signed out of, the other person has their own settings, with nutrition off.
+  await page.goto("/sign-in");
+  await page.getByRole("textbox", { name: t("username_label") }).fill(name);
+  await page.locator("input[type=password]").fill(PASSWORD);
+  await page.locator("form button[type=submit]").click();
+  await expect(page).toHaveURL(/\/today$/u);
+  await expect(await nutritionSwitch()).not.toBeChecked();
 });
