@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@gramstock/ui/components/dropdown-menu";
 import { Input } from "@gramstock/ui/components/input";
 import { PersonMark } from "@gramstock/ui/components/person-mark";
+import { copyText } from "@gramstock/ui/lib/copy";
 import { useIdentityApi } from "./api.tsx";
 import { cardClass, Failure, PendingCard } from "./card.tsx";
 import { errorMessage } from "./errors.ts";
@@ -149,22 +150,6 @@ function useLinks(t: IdentityMessages, organiser: boolean): Links {
   };
 }
 
-/** The clipboard is there only over HTTPS or on this computer; elsewhere the box's text is selected and copied. */
-async function copy(text: string, box: HTMLInputElement | null): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    box?.select();
-    try {
-      // oxlint-disable-next-line typescript/no-deprecated -- deprecated, but the only way to copy on a plain http address
-      return document.execCommand("copy");
-    } catch {
-      return false;
-    }
-  }
-}
-
 function InviteRow({ t, invite, name, links }: { t: IdentityMessages; invite: InviteView; name: string | null; links: Links }) {
   const box = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -183,7 +168,7 @@ function InviteRow({ t, invite, name, links }: { t: IdentityMessages; invite: In
         {address === null ? null : <input ref={box} readOnly dir="ltr" aria-label={title} className="w-full min-w-0 bg-transparent text-sm text-muted-foreground" value={address} onFocus={(event) => { event.target.select(); }} />}
       </span>
       {address === null ? null : (
-        <Button type="button" variant="outline" className="h-11 px-4" onClick={() => { void copy(address, box.current).then((done) => { setCopied(done ? address : null); }); }}>
+        <Button type="button" variant="outline" className="h-11 px-4" onClick={() => { void copyText(address, box.current).then((done) => { setCopied(done ? address : null); }); }}>
           {t(copied === address ? "link_copied" : "copy_link")}
         </Button>
       )}

@@ -6,7 +6,7 @@ import type { RouterUtils } from "@orpc/tanstack-query";
 import { createContext, useContext, type ReactNode } from "react";
 import type { catalogContract } from "@gramstock/catalog-contract/routes";
 import type { stockContract } from "@gramstock/stock-contract/routes";
-import type { ScanMode, ScannerState } from "@gramstock/shared/scanner";
+import type { ScanMode, ScannerAddress, ScannerState } from "@gramstock/shared/scanner";
 
 /** The host's phone scanner (D17). */
 export interface ScannerApi {
@@ -14,6 +14,9 @@ export interface ScannerApi {
   readonly setMode: (mode: ScanMode) => Promise<ScannerState>;
   /** A waiting scan-in was added or skipped. */
   readonly dismiss: (id: string) => Promise<ScannerState>;
+  readonly address: () => Promise<ScannerAddress>;
+  /** Makes a new scanner address and returns it, the only time it is told. */
+  readonly newAddress: () => Promise<string>;
 }
 
 export interface StockApi {

@@ -9,6 +9,7 @@ import { NutritionCard } from "@gramstock/nutrition-ui/nutrition-card";
 import { SlotSharesCard } from "@gramstock/planner-ui/slot-shares-card";
 import { SlotsCard } from "@gramstock/planner-ui/slots-card";
 import { WeekStartCard } from "@gramstock/planner-ui/week-start-card";
+import { ScannerAddressCard } from "@gramstock/stock-ui/scanner-address-card";
 import { requestLocale } from "../../locale.ts";
 import { Members } from "./members.tsx";
 import { Settings } from "./view.tsx";
@@ -31,6 +32,7 @@ export default async function Page(props: { searchParams: Promise<{ tab?: string
           <SlotsCard locale={locale} />
           <WeekStartCard locale={locale} />
           <AiSettingsCard locale={locale} />
+          <ScannerAddressCard locale={locale} />
         </>
       }
       personal={

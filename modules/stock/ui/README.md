@@ -18,6 +18,7 @@ The stock screens ([D](../../../docs/features/d-stock/prd.md)), as React compone
 | `src/scan-model.ts` | What the scan screen decides without a camera: the same code within 3 seconds is one scan, what a typed barcode must look like, which package an open scan opens (from the contract, shared with the host) |
 | `src/field.tsx` | A labelled input with a fixed-height line for what is said about the typing, shared by the add dialog and the scan entry |
 | `src/settings-view.tsx` | **The settings page (C6):** Household and Personal tabs; other modules' household and personal cards are handed in by the shell, the household's shown first. Its own setting is the household's date order for typing a printed date, day-month-year or month-day-year, saved in stock's household settings. It saves against the version it opened with and says when the settings changed since (J8) |
+| `src/scanner-address-card.tsx` | The household settings' card for the scanner address (D17): an organiser makes or replaces it, and it is shown once |
 | `src/stock-display.ts` | The package actions, the wording of amounts and statuses, and the status colours |
 | `src/product-name.ts` | A product named with the person's pattern (B19) |
 | `src/use-stored-level.ts` | The level of grouping, kept in the browser's local storage (D13) |

@@ -278,7 +278,7 @@ flowchart LR
 ```
 
 ## 9. Settings
-Each card is changed on its own, so there is no path to draw. **Household:** name and time zone, members, their invitations (section 10) and usual portions, meal slots, first day of the week, AI helpers, order of typed dates, expiry caution. **Personal:** colour, password, product names, nutrition and targets, how the day is spread, energy unit.
+Each card is changed on its own, so there is no path to draw. **Household:** name and time zone, members, their invitations (section 10) and usual portions, meal slots, first day of the week, AI helpers, order of typed dates, expiry caution, scanner address. **Personal:** colour, password, product names, nutrition and targets, how the day is spread, energy unit.
 
 ## 10. Signing in and joining
 [A](features/a-accounts-and-household/prd.md): A1, A2. Without a session every screen leads to Sign in, which returns to it. Signing out is at the foot of the side bar, and in the phone's More sheet.

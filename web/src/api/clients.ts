@@ -24,7 +24,7 @@ import { stockContract } from "@gramstock/stock-contract/routes";
 import { createAuthApi } from "@gramstock/identity-ui/auth-api";
 import { searchFoods } from "../lookup/search-foods.ts";
 import { signedFetch } from "../session.ts";
-import { SCANNER_PATH, ScannerState, type ScanMode } from "@gramstock/shared/scanner";
+import { NewScannerKey, SCANNER_PATH, ScannerAddress, ScannerState, type ScanMode } from "@gramstock/shared/scanner";
 
 /**
  * `baseUrl` is read when a request is made, so a component can build the clients while it renders on the server, where
@@ -46,17 +46,23 @@ export function createApi(baseUrl: () => string, headers: Record<string, string>
 
 /** The phone scanner is the host's own, not a module's, so it has no contract client. */
 function scannerClient(baseUrl: () => string): StockApi["scanner"] {
-  const call = async (method: string, path: string, body?: { mode: ScanMode }) => {
+  const call = async (method: string, path: string, body?: { mode: ScanMode }): Promise<unknown> => {
     const response = await signedFetch(`${baseUrl()}${SCANNER_PATH}${path}`, { method, ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
     if (!response.ok) {
       throw new Error(`scanner: ${String(response.status)}`);
     }
-    return ScannerState.parse(await response.json());
+    return response.json();
   };
+  const state = async (method: string, path: string, body?: { mode: ScanMode }) => ScannerState.parse(await call(method, path, body));
   return {
-    state: () => call("GET", ""),
-    setMode: (mode) => call("PUT", "/mode", { mode }),
-    dismiss: (id) => call("DELETE", `/waiting/${encodeURIComponent(id)}`),
+    state: () => state("GET", ""),
+    setMode: (mode) => state("PUT", "/mode", { mode }),
+    dismiss: (id) => state("DELETE", `/waiting/${encodeURIComponent(id)}`),
+    address: async () => ScannerAddress.parse(await call("GET", "/address")),
+    newAddress: async () => {
+      const { key } = NewScannerKey.parse(await call("POST", "/address"));
+      return `${baseUrl()}${SCANNER_PATH}/scans?key=${key}`;
+    },
   };
 }
 

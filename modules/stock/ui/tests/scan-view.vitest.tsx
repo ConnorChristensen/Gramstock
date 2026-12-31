@@ -52,6 +52,8 @@ function fakeHost(options: { dateType?: "best_before" | "none"; sealedDays?: num
   let recent = options.recent ?? [];
   let phone: ScannerState = { mode: "in", waiting: [], results: [], ...options.phone };
   const scanner: StockApi["scanner"] = {
+    address: () => Promise.resolve({ can_change: false, created_at: null }),
+    newAddress: () => Promise.reject(new Error("not used")),
     state: () => Promise.resolve(phone),
     setMode: (mode) => {
       phone = { ...phone, mode };

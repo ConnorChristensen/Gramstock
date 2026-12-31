@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Screens: the household settings' "Scanner address" card (D17).
 - Contract version 0.20.0, breaking: only an organiser changes the household settings; anyone else is refused with `owner_only`, and the settings page shows them without a way to change them (A2).
 - Contract version 0.19.0: a category's minimum in stock (B9): `keepStocked`, `setKeepStocked` and `belowMinimum`, with the event `stock.keep_stocked.changed` and the errors `not_a_category`, `food_kept_stocked` and `keep_stocked_changed_since_read`. A food with a minimum can't be marked not stocked (B9a). New table `stock_keep_stocked`.
 - Screens: Home's lines for packages expired, overdue, expiring soon and open, and for shortfalls ("check stock") (H2, D11). The stock view can open on a status filter.

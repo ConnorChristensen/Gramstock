@@ -12,6 +12,7 @@ import { packageToOpen } from "@gramstock/stock-contract/package-to-open";
 import type { StockModule } from "@gramstock/stock/stock";
 import { MovementId, newId, PackageId, UnknownScanId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
+import type { ScannerKey } from "./scanner-key.ts";
 import { PhoneScan, SetScanMode } from "@gramstock/shared/scanner";
 import type { ScanMode, ScannerState, ScanOutcome, ScanResult, WaitingScan } from "@gramstock/shared/scanner";
 
@@ -28,7 +29,7 @@ interface Household {
 
 export function createScanner(deps: { readonly catalog: CatalogModule; readonly stock: StockModule }) {
   const { catalog, stock } = deps;
-  // Development mode has one household; sign-in makes this one state per household.
+  // An instance holds one household.
   const household: Household = { mode: "in", waiting: [], results: [], last: Promise.resolve() };
 
   async function act(context: RequestContext, barcode: string, mode: ScanMode): Promise<ScanOutcome> {
@@ -106,7 +107,16 @@ export function createScanner(deps: { readonly catalog: CatalogModule; readonly 
 
 export type Scanner = ReturnType<typeof createScanner>;
 
-export function scannerRoutes(scanner: Scanner, contextOf: (request: Request) => Promise<RequestContext>): Hono {
+export interface ScannerAccess {
+  /** Who is signed in; throws without a session. */
+  readonly contextOf: (request: Request) => Promise<RequestContext>;
+  /** The same, or for a scan sent with the household's key, what that key may do. */
+  readonly scanContextOf: (request: Request) => Promise<RequestContext>;
+  readonly key: ScannerKey;
+}
+
+export function scannerRoutes(scanner: Scanner, access: ScannerAccess): Hono {
+  const { contextOf, scanContextOf, key } = access;
   const app = new Hono();
 
   /** The JSON body, or null. Only `application/json` is read: a page of another website can't send that without the host's leave. */
@@ -136,12 +146,23 @@ export function scannerRoutes(scanner: Scanner, contextOf: (request: Request) =>
     return c.json(scanner.state());
   });
   app.post("/scans", async (c) => {
-    const request = await contextOf(c.req.raw);
+    const request = await scanContextOf(c.req.raw);
     const body = PhoneScan.safeParse(await jsonOf(c));
     if (!body.success) {
       return invalid(c);
     }
     return c.json(await scanner.scan(request, body.data.content));
+  });
+  app.get("/address", async (c) => {
+    const { role } = await contextOf(c.req.raw);
+    return c.json({ can_change: role === "owner", created_at: key.createdAt() });
+  });
+  app.post("/address", async (c) => {
+    const { role } = await contextOf(c.req.raw);
+    if (role !== "owner") {
+      return c.json({ defined: true, code: "FORBIDDEN", status: 403, message: "FORBIDDEN", data: { code: "owner_only" } }, 403);
+    }
+    return c.json({ key: await key.replace() });
   });
   app.delete("/waiting/:id", async (c) => {
     await contextOf(c.req.raw);

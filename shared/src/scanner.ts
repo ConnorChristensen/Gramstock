@@ -49,3 +49,10 @@ export const ScannerState = z.object({
   results: z.array(ScanResult),
 });
 export type ScannerState = z.infer<typeof ScannerState>;
+
+/** The household's scanner address, as a settings screen reads it: never the key. Only an organiser makes a new one. */
+export const ScannerAddress = z.object({ can_change: z.boolean(), created_at: z.string().nullable() });
+export type ScannerAddress = z.infer<typeof ScannerAddress>;
+
+/** A key just made, the only time it is told. */
+export const NewScannerKey = z.object({ key: z.string().min(1) });

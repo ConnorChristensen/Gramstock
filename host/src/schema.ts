@@ -12,6 +12,13 @@ export const hostModule = sqliteTable("host_module", {
   installed_at: text("installed_at").notNull(),
 });
 
+/** host_scanner_key: the key in the household's scanner address (D17). One row at most. */
+export const hostScannerKey = sqliteTable("host_scanner_key", {
+  id: text("id").primaryKey(),
+  key_hash: text("key_hash").notNull(),
+  created_at: text("created_at").notNull(),
+});
+
 /** host_workflow_run: one run of a workflow over several modules (ERD section 12). */
 export const hostWorkflowRun = sqliteTable(
   "host_workflow_run",

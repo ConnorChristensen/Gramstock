@@ -61,6 +61,7 @@ import type { HostDatabase } from "./database.ts";
 import { Unauthenticated } from "./sessions.ts";
 import { followEvents } from "./live.ts";
 import { createScanner, scannerRoutes } from "./scanner.ts";
+import { createScannerKey } from "./scanner-key.ts";
 import type { LiveTiming } from "./live.ts";
 import { listModules } from "./registry.ts";
 
@@ -229,11 +230,32 @@ export function createApp(deps: AppDependencies): Hono {
 
   const app = new Hono();
 
+  const scannerKey = createScannerKey(db, now);
+  /** Whether this is a scan sent with the household's key (D17), which needs no session and may do nothing else. */
+  const sentWithKey = async (request: Request): Promise<boolean> => {
+    const url = new URL(request.url);
+    const key = url.searchParams.get("key");
+    return request.method === "POST" && url.pathname === `${SCANNER_PATH}/scans` && key !== null && (await scannerKey.matches(key));
+  };
+  /** A scan with the key is recorded without a person. */
+  const scanContextOf = async (request: Request): Promise<RequestContext> => {
+    if (!(await sentWithKey(request))) {
+      return contextOf(request);
+    }
+    const facts = await identity.jobFacts();
+    if (facts === null) {
+      throw new Error("the household has no organiser");
+    }
+    return { person: null, user: null, role: "member", time_zone: facts.time_zone, locale: facts.locale, permissions: ["catalog:read", "stock:read", "stock:write"] };
+  };
   app.use("*", async (c, next) => {
     if (!fromHere(c.req.raw, publicUrl)) {
       return c.json(errorBody("FORBIDDEN", 403, undefined, false), 403);
     }
     if (OPEN_AUTH_ROUTES.has(`${c.req.method} ${c.req.path}`)) {
+      return next();
+    }
+    if (await sentWithKey(c.req.raw)) {
       return next();
     }
     await contextOf(c.req.raw);
@@ -285,7 +307,7 @@ export function createApp(deps: AppDependencies): Hono {
   });
 
   // D17: barcodes from a scanner app on a phone, and the mode they are handled in.
-  app.route(SCANNER_PATH, scannerRoutes(createScanner({ catalog, stock }), contextOf));
+  app.route(SCANNER_PATH, scannerRoutes(createScanner({ catalog, stock }), { contextOf, scanContextOf, key: scannerKey }));
 
   app.get("/modules", (c) => c.json(listModules(db)));
 

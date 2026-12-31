@@ -10,6 +10,7 @@
     "./attention": "./src/attention.tsx",
     "./food-stock": "./src/food-stock.tsx",
     "./settings-view": "./src/settings-view.tsx",
+    "./scanner-address-card": "./src/scanner-address-card.tsx",
     "./scan-view": "./src/scan-view.tsx",
     "./messages": "./src/messages.ts"
   },

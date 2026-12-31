@@ -225,3 +225,37 @@ test("the jobs run with nobody signed in, before any account exists", async () =
   await host.workflows.saveDays(context);
   await host.stock.followCatalog(context);
 });
+
+test("the scanner's key sends scans without a person and does nothing else, and a new one ends the old (D17)", async () => {
+  const host = await createHost(configFor());
+  const alex = await organiser(host);
+  const sam = await accept(host, (await invite(host, alex)).token, "Test Sam");
+  const milk = newId(FoodId);
+  expect((await call(host, "POST", "/catalog/foods", { cookie: alex, body: { kind: "product", id: milk, name: "Test Milk 1 L", measure: "ml", package_size: 1000 } })).status).toBe(200);
+  expect((await call(host, "PUT", "/catalog/barcodes/4000000000001", { cookie: alex, body: { product_id: milk } })).status).toBe(200);
+  const address = async (cookie: string) => (await call(host, "GET", "/scanner/address", { cookie })).json;
+  expect(await address(alex)).toEqual({ can_change: true, created_at: null });
+  expect(await address(sam)).toEqual({ can_change: false, created_at: null });
+  expect(await call(host, "POST", "/scanner/address", { cookie: sam })).toMatchObject({ status: 403, json: { data: { code: "owner_only" } } });
+  const make = async () => z.object({ key: z.string() }).parse((await call(host, "POST", "/scanner/address", { cookie: alex })).json).key;
+  const key = await make();
+  const scan = (withKey: string) => call(host, "POST", `/scanner/scans?key=${withKey}`, { body: { content: "4000000000001" } });
+
+  expect((await call(host, "PUT", "/scanner/mode", { cookie: alex, body: { mode: "out" } })).status).toBe(200);
+  // Nothing in stock yet: the key gets the module's answer, so it reached stock.
+  expect(await scan(key)).toMatchObject({ status: 200, json: { outcome: { kind: "refused" } } });
+  await call(host, "PUT", "/scanner/mode", { cookie: alex, body: { mode: "in" } });
+  await call(host, "PUT", `/stock/foods/${milk}/shelf-life`, { cookie: alex, body: { expected_updated_at: null, pick: { kind: "own", values: { date_type: "best_before", sealed: { amount: 7, unit: "day" } } } } });
+  expect(await scan(key)).toMatchObject({ status: 200, json: { outcome: { kind: "added" } } });
+  const packages = await call(host, "GET", `/stock/packages?product_id=${milk}`, { cookie: alex });
+  expect(packages.json).toHaveLength(1);
+
+  const unauthenticated = { status: 401 };
+  for (const [method, path] of [["GET", `/scanner?key=${key}`], ["PUT", `/scanner/mode?key=${key}`], ["GET", `/scanner/address?key=${key}`], ["POST", `/scanner/address?key=${key}`], ["GET", `/scanner/scans?key=${key}`], ["POST", `/scanner/scans/?key=${key}`], ["POST", `/stock/packages?key=${key}`], ["GET", `/identity/me?key=${key}`]] as const) {
+    expect([path, (await call(host, method, path, method === "GET" ? {} : { body: {} })).status]).toEqual([path, unauthenticated.status]);
+  }
+  expect((await scan("not the key")).status).toBe(401);
+  const second = await make();
+  expect((await scan(key)).status).toBe(401);
+  expect((await scan(second)).status).toBe(200);
+});

@@ -8,6 +8,7 @@ One Hono process on Bun that mounts the installed modules (identity, catalog, st
 | `src/database.ts` | Opens the file (WAL, foreign keys on), runs the host's and each module's migrations, writes `host_module` |
 | `src/backup.ts` | Copies the database before a risky migration, and by hand with `bun run db:backup` |
 | `src/sessions.ts`, `src/auth-routes.ts` | Who is asking, from the session cookie; signing in and out, links and passwords under `/auth` |
+| `src/scanner.ts`, `src/scanner-key.ts` | The phone scanner (D17) and the key in its address |
 | `src/account-link.ts`, `src/passwords.ts` | `bun run account:link`; Argon2id through `Bun.password` |
 | `src/dev-context.ts` | The request context of development mode |
 | `src/app.ts` | The routes: `/identity/*`, `/catalog/*`, `/stock/*`, `/recipes/*`, `/nutrition/*`, `/planner/*`, `/shopping/*`, `/ai/*`, `/lookup/barcode/{barcode}`, `/lookup/foods?q=`, `/events`, `/live`, `/modules`, `/auth/*` |
@@ -20,7 +21,7 @@ One Hono process on Bun that mounts the installed modules (identity, catalog, st
 | `tests/` | Config checks, and the whole flow over HTTP |
 
 ## Signing in (A1, A2)
-**Every route needs a session**, but `POST /auth/sign-in`, `POST /auth/links/read` and `POST /auth/links/accept`; without one the answer is 401. The check runs before any route is matched, and a test goes through every registered route.
+**Every route needs a session**, but `POST /auth/sign-in`, `POST /auth/links/read`, `POST /auth/links/accept` and a scan sent with the household's [scanner key](#scanning-with-a-scanner-app-d17); without one the answer is 401. The check runs before any route is matched, and a test goes through every registered route.
 
 | Route | Body | Does |
 |---|---|---|
@@ -153,17 +154,21 @@ Browsers allow the camera only over HTTPS or on `localhost`. Until the install s
 Stop Caddy when you're done, and remove the certificate from the phone if you won't use it again.
 
 ## Scanning with a scanner app (D17)
-Tried with Binary Eye on Android. The phone must reach the web app over the network ([root README](../README.md#opening-it-from-other-devices-on-your-network)). In the app's settings, forward scans to the address below as a JSON POST, with your computer's address:
+Tried with Binary Eye on Android. The phone must reach the web app over the network ([root README](../README.md#opening-it-from-other-devices-on-your-network)). An organiser makes the household's scanner address in Settings, under "Scanner address"; it looks like this, and is shown only then:
 
 ```
-http://192.168.1.20:3001/api/scanner/scans
+http://192.168.1.20:3001/api/scanner/scans?key=<key>
 ```
 
-Choose the mode on the scan screen (`/scan`), then scan. To try it without a phone:
+In the app's settings, forward scans to it as a JSON POST. Choose the mode on the scan screen (`/scan`), then scan.
 
-```sh
-curl -X POST http://localhost:3000/scanner/scans -H 'content-type: application/json' -d '{"content":"4000000000001"}'
-```
+- **The key does one thing:** `POST /scanner/scans`. The scans are recorded without a person. A new address ends the old one, and only the key's hash is kept (`host_scanner_key`).
+- **It is in the address,** so it shows wherever addresses are logged: the web app's development server leaves these requests out of its log, and a proxy of your own should too.
+
+| Route | Who | Does |
+|---|---|---|
+| `GET /scanner/address` | anyone signed in | `{ can_change, created_at }`, never the key |
+| `POST /scanner/address` | an organiser | makes a new key and returns it |
 
 ## Live updates (J8)
 `GET /live` is a server-sent events stream for open screens ([ERD section 12](../docs/erd.md#live-updates-to-the-ui-j8)). Try it with `curl -N localhost:3000/live` while changing something in another terminal.
