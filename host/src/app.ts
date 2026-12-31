@@ -340,7 +340,12 @@ export function createApp(deps: AppDependencies): Hono {
     } catch (error) {
       return refuse(c, error);
     }
-    const response = streamSSE(c, (stream) => followEvents(stream, { request, recheck: () => recheck(c.req.raw), read: readEvents, start, ready: { resumed: resumable }, timing: liveTiming, now }));
+    const response = streamSSE(c, (stream) => followEvents(stream, { request, recheck: () =>
+        recheck(c.req.raw).catch((error: unknown) => {
+          // Logged here, as the app's own errors are: from inside the stream it would be printed with its values.
+          console.error(error instanceof Error ? loggable(error) : "the session could not be checked");
+          return null;
+        }), read: readEvents, start, ready: { resumed: resumable }, timing: liveTiming, now }));
     // `no-transform` keeps a proxy (the web app's rewrite compresses by default) from holding the stream back to compress it.
     response.headers.set("cache-control", "no-cache, no-transform");
     return response;
