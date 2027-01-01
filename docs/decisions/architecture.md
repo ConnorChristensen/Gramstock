@@ -4,6 +4,13 @@ Modules, contracts, typing, events, request context, workflows and live updates.
 
 ---
 
+## 2027-01-01: The web app's build doesn't check libraries' type files
+- **Decision:** `web/tsconfig.json` sets `skipLibCheck`. Our own code keeps every strict flag.
+- **Alternatives:** turn off `exactOptionalPropertyTypes` for the web app; patch the library's types; replace Recharts.
+- **Why:** Recharts depends on Redux Toolkit, whose type files (2.17.0, its newest, checked 2027-01-01) fail under `exactOptionalPropertyTypes`, which stops `next build`. We can't fix a library's types, and its errors say nothing about our code. Turning the flag off would loosen the check of our own code instead, and a patch has to be made again at every update.
+- **Given up:** a library whose types are really broken, or clash with another's, isn't reported when the web app is built. `bun run check` doesn't report one either: oxlint only reports errors in our own files.
+- **Affects:** ERD section 11; `web/`.
+
 ## 2026-12-31: A request context can be without a person
 - **Decision:** `person` and `user` in `RequestContext` can be null. The phone scanner app has neither (D17), and the host's own jobs, which act as an organiser, have no user while that organiser has no login. An operation about the person asking takes them through `personOf`, which throws if there is none.
 - **Alternatives:** a second context type for the scanner, taken by stock's and the catalog's scanning operations; a made-up person and user for the scanner and the jobs.
