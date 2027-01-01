@@ -805,7 +805,7 @@ test("F15: a named meal that is refused leaves no recipe behind that anything sh
   expect((await namedState(host, made)).meals).toEqual([[true, [200]]]);
 });
 
-test("F15: a named meal is valued from what went in, and a food without values leaves it unknown", async () => {
+test("F15: a named meal is valued from what went in, and a food without values leaves it only bounded", async () => {
   const host = await hostOn("named-values.sqlite");
   const valued = await named(host);
   await ok(host, "PUT", "/nutrition/settings", { tracking: true, expected_updated_at: null });
@@ -823,7 +823,7 @@ test("F15: a named meal is valued from what went in, and a food without values l
   const [recipe, dish] = [newId(RecipeId), newId(FoodId)];
   const mixed = { ...valued.named, id: newId(CookId), recipe_id: recipe, output_food_id: dish, made_g: 200, eaten_g: 200, used: [{ food_id: valued.rice, amount: 200 }], meal: { ...valued.named.meal, entry_id: newId(PlanEntryId) }, leftovers: null };
   await ok(host, "POST", "/recipes/meals", mixed);
-  expect((await energyAt(mixed.id, recipe))?.status).toBe("unknown");
+  expect(await energyAt(mixed.id, recipe)).toMatchObject({ status: "at_least", range: { min: 0, max: 0 } });
 });
 
 for (const at of points(["make", "deduct", "record", "nutrition", "leftovers", "plan", "cook"])) {

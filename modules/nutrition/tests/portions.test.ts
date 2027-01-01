@@ -22,7 +22,7 @@ function meal(per100: readonly [number, number, number, number], options: { gram
 const ALL = { energy_kcal: 2000, protein: 120, carbohydrate: 250, fat: 60 };
 
 function sized(meals: readonly PortionMeal[], targets: Partial<Record<TargetNutrient, number>>, skipped = 0) {
-  const result = balance(meals, targets, skipped);
+  const result = balance(meals, targets, 10, skipped);
   if (result.status !== "balanced") {
     return result.status;
   }
@@ -60,13 +60,29 @@ describe("automatic portions (F3)", () => {
     expect(sized([meal(A), meal([0, 0, 0, 0], { grams: 250 })], { energy_kcal: 2000 })).toEqual([2000, undefined]);
   });
 
-  test("don't balance a day while a meal, fixed ones too, lacks a value for a target", () => {
+  /** `of`, with some of one nutrient possibly missing, per 100 g. */
+  const lacking = (of: PortionMeal, code: TargetNutrient, could_add: number, food: FoodId): PortionMeal => {
+    const value = of.values[code];
+    const range = value.status === "unknown" ? { min: 0, avg: 0, max: 0 } : value.range;
+    return { ...of, values: { ...of.values, [code]: { status: "at_least", range, could_add, missing: [food] } } };
+  };
+
+  test("balance on what is known while what could be missing, at those grams, counts as on target", () => {
     const pesto = newId(FoodId);
     const done = meal(A, { grams: 100, fixed: true });
-    const unknown = { ...done, values: { ...done.values, protein: { status: "at_least" as const, range: { min: 1, avg: 1, max: 1 }, missing: [pesto] } } };
-    expect(balance([meal(B), unknown], ALL)).toEqual({ status: "unknown_value", lacking: [{ entry_id: unknown.entry_id, codes: ["protein"], missing: [pesto] }] });
-    // Without a protein target its value doesn't matter.
-    expect(balance([meal(B), unknown], { energy_kcal: 2000 }).status).toBe("balanced");
+    // 100 g of it could hold 12 g of protein: 10 % of the 120 g aimed for.
+    expect(balance([meal(B), lacking(done, "protein", 12, pesto)], ALL, 10).status).toBe("balanced");
+    const short = lacking(done, "protein", 13, pesto);
+    expect(balance([meal(B), short], ALL, 10)).toEqual({ status: "unknown_value", lacking: [{ entry_id: short.entry_id, codes: ["protein"], missing: [pesto] }] });
+    // A person who counts 20 % as on target, and one without a protein target.
+    expect(balance([meal(B), short], ALL, 20).status).toBe("balanced");
+    expect(balance([meal(B), short], { energy_kcal: 2000 }, 10).status).toBe("balanced");
+  });
+
+  test("don't balance around a meal whose energy isn't known at all", () => {
+    const pesto = newId(FoodId);
+    const blank = lacking(meal([0, 0, 0, 0]), "energy_kcal", 900, pesto);
+    expect(balance([meal(A), blank], { energy_kcal: 2000 }, 10)).toEqual({ status: "unknown_value", lacking: [{ entry_id: blank.entry_id, codes: ["energy_kcal"], missing: [pesto] }] });
   });
 });
 

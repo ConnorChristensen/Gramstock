@@ -87,7 +87,7 @@ export function CategoryNutrition(props: { t: CatalogMessages; locale: Locale; f
   }
   const unit: EnergyUnit = settings.data.energy_unit;
   const figure = (value: NutrientValue, code: NutrientCode) =>
-    value.status === "unknown" ? t("nutrition_unknown") : formatNutrient(value.range, code === "energy_kcal" ? unit : code === "salt" ? "salt" : "g", locale);
+    value.status !== "known" ? t("nutrition_unknown") : formatNutrient(value.range, code === "energy_kcal" ? unit : code === "salt" ? "salt" : "g", locale);
   const name = (id: FoodId) => {
     const view = props.foods?.find((each) => each.food.id === id);
     return view === undefined ? "…" : nameOf(view);

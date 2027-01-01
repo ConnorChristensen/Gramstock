@@ -461,8 +461,8 @@ const PESTO = uuid(20);
 const known = (min: number, max = min) => ({ status: "known", range: { min, max } });
 const on = { status: "on", side: null, could_be: "on" };
 const lacking = { status: "data_missing", missing: [PESTO] };
-const values = { energy_kcal: known(1960, 2130), protein: known(98), fat: known(60), carbohydrate: known(250), fibre: { status: "at_least", range: { min: 12, max: 12 }, missing: [PESTO] }, sugars: known(40), saturated_fat: known(18), salt: known(4) };
-const weekOf = (code: string, mark: unknown) => ({ days: 1, total: code === "energy_kcal" ? { min: 1960, max: 2130 } : { min: 98, max: 98 }, target: code === "energy_kcal" ? 2000 : 100, average: code === "energy_kcal" ? { min: 1960, max: 2130 } : { min: 98, max: 98 }, average_target: code === "energy_kcal" ? 2000 : 100, left_out: [], mark, could_be_over: code === "energy_kcal" });
+const values = { energy_kcal: known(1960, 2130), protein: known(98), fat: known(60), carbohydrate: known(250), fibre: { status: "at_least", range: { min: 12, max: 12 }, could_add: 3, missing: [PESTO] }, sugars: known(40), saturated_fat: known(18), salt: known(4) };
+const weekOf = (code: string, mark: unknown) => ({ days: 1, total: code === "energy_kcal" ? { min: 1960, max: 2130 } : { min: 98, max: 98 }, target: code === "energy_kcal" ? 2000 : 100, average: code === "energy_kcal" ? { min: 1960, max: 2130 } : { min: 98, max: 98 }, average_target: code === "energy_kcal" ? 2000 : 100, total_could_add: code === "energy_kcal" ? 200 : 0, average_could_add: code === "energy_kcal" ? 200 : 0, missing: code === "energy_kcal" ? [PESTO] : [], mark, could_be_over: code === "energy_kcal" });
 const accuracy = { generic: [PESTO], assumed_density: [], to_taste: [] };
 const NUTRITION = {
   start: "2026-03-02",
@@ -483,11 +483,12 @@ const NUTRITION = {
       mix: { planned: { protein: 0.25, carbohydrate: 0.5, fat: 0.25 }, target: null },
       ranged_by: [{ food_id: PESTO, adds: { energy_kcal: 170, protein: 0, fat: 0, carbohydrate: 0, fibre: 0, sugars: 0, saturated_fat: 0, salt: 0 } }],
       accuracy,
+      missing_values: { food_ids: [PESTO], could_add: { energy_kcal: 200, protein: 0, fat: 0, carbohydrate: 0, fibre: 3, sugars: 0, saturated_fat: 0, salt: 0 } },
       estimated: [],
       skipped_meals: 0,
       flags: [
-        { code: "salt", limit: 5, state: "not_met", value: { min: 5.6, avg: 5.6, max: 5.6 }, partial: false, missing: [] },
-        { code: "fat", limit: 30, state: "could_go_either_way", value: { min: 28, avg: 30, max: 33 }, partial: false, missing: [] },
+        { code: "salt", limit: 5, state: "not_met", value: { min: 5.6, avg: 5.6, max: 5.6 }, could_add: 0, missing: [] },
+        { code: "fat", limit: 30, state: "could_go_either_way", value: { min: 28, avg: 30, max: 33 }, could_add: 0, missing: [] },
       ],
       skipped_days: 0,
     },
@@ -514,7 +515,10 @@ test("a day has each person's marks and no numbers, and the week opens its break
   await user.click(screen.getByRole("button", { name: "Test Alex’s week: see the breakdown" }));
   const panel = await screen.findByRole("dialog");
   expect(within(panel).getByText("Could be over your 2,000 kcal a day, because of Test Pesto.")).toBeDefined();
-  expect(within(panel).getByText("at least 12 g")).toBeDefined();
+  expect(within(panel).getByText("12–15 g")).toBeDefined();
+  // The upper end of the week's energy includes what could be missing, and the food is named (F6, F11).
+  expect(within(panel).getByText(/1,960–2,330 kcal|1,960–2,330 of/u)).toBeDefined();
+  expect(within(panel).getByText("Test Pesto has no value: over the week that could add up to 200 kcal and 3 g fibre.")).toBeDefined();
   expect(within(panel).getByText("Test Pesto is a category, so its values are a range.")).toBeDefined();
   expect(within(panel).getByText("Salt, at most 5 g")).toBeDefined();
   expect(within(panel).getByText("Over")).toBeDefined();

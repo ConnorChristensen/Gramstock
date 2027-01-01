@@ -2,10 +2,9 @@
 // and the average energy per day (F6). A range is never one number.
 import type { WeekTotals } from "@gramstock/nutrition-contract/inputs";
 import type { EnergyUnit } from "@gramstock/nutrition-contract/records";
-import type { ValueRange } from "@gramstock/nutrition-contract/values";
+import { certainRange, type ValueRange } from "@gramstock/nutrition-contract/values";
 import { formatNutrient } from "@gramstock/shared/format-nutrient";
-import type { LocalDate } from "@gramstock/shared/dates";
-import { longWeekday } from "./format.ts";
+import type { FoodId } from "@gramstock/shared/ids";
 import type { PlannerMessages } from "./messages.ts";
 
 /** In the order the rings and the legend go round. */
@@ -16,7 +15,7 @@ const DOTS = { carbohydrate: "bg-[oklch(.55_.2_262)]", protein: "bg-[oklch(.6_.1
 type Shares = NonNullable<WeekTotals["mix"]["planned"]>;
 
 /** A range of whole grams, or one figure where its ends are the same. */
-function grams(range: ValueRange, locale: string): string {
+function grams(range: Pick<ValueRange, "min" | "max">, locale: string): string {
   const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   return format.format(range.min) === format.format(range.max) ? format.format(range.min) : format.formatRange(range.min, range.max);
 }
@@ -54,12 +53,12 @@ export function Macros(props: { t: PlannerMessages; locale: string; week: WeekTo
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       {MACROS.map((code) => {
-        const { total, target } = props.week.nutrients[code];
+        const { total, total_could_add, target } = props.week.nutrients[code];
         const nutrient = t(`nutrient_${code}`);
         return (
           <li key={code} className="flex items-center gap-1.5">
             <span className={`size-2.5 shrink-0 rounded-full ${DOTS[code]}`} aria-hidden="true" />
-            {total === null ? t("macro_unknown", { nutrient }) : target === null ? t("macro_only", { nutrient, value: grams(total, locale) }) : t("macro_of", { nutrient, value: grams(total, locale), target: format.format(target) })}
+            {total === null ? t("macro_unknown", { nutrient }) : target === null ? t("macro_only", { nutrient, value: grams(certainRange(total, total_could_add), locale) }) : t("macro_of", { nutrient, value: grams(certainRange(total, total_could_add), locale), target: format.format(target) })}
           </li>
         );
       })}
@@ -67,15 +66,17 @@ export function Macros(props: { t: PlannerMessages; locale: string; week: WeekTo
   );
 }
 
-/** "Saturday is left out: its energy is incomplete."; null when every day counts. */
-export function leftOutText(t: PlannerMessages, locale: string, dates: readonly LocalDate[]): string | null {
-  return dates.length === 0 ? null : t("left_out", { days: new Intl.ListFormat(locale).format(dates.map((date) => longWeekday(date, locale))), count: dates.length });
+/** "Pesto has no value": the foods that widen the energy; null when none does. */
+export function noEnergyText(t: PlannerMessages, locale: string, week: WeekTotals, nameOf: (id: FoodId) => string): string | null {
+  const { missing } = week.nutrients.energy_kcal;
+  return missing.length === 0 ? null : t("no_value_note", { names: new Intl.ListFormat(locale).format(missing.map(nameOf)), count: missing.length });
 }
 
-export function AverageEnergy(props: { t: PlannerMessages; locale: string; unit: EnergyUnit; week: WeekTotals }) {
+export function AverageEnergy(props: { t: PlannerMessages; locale: string; unit: EnergyUnit; week: WeekTotals; nameOf: (id: FoodId) => string }) {
   const { t, locale, unit } = props;
-  const { average, average_target: target, left_out } = props.week.nutrients.energy_kcal;
-  const note = leftOutText(t, locale, left_out);
+  const { average: known, average_could_add, average_target: target } = props.week.nutrients.energy_kcal;
+  const average = known === null ? null : certainRange(known, average_could_add);
+  const note = noEnergyText(t, locale, props.week, props.nameOf);
   const value = average === null ? t("unknown") : formatNutrient(average, unit, locale);
   // Some room beyond whichever reaches furthest.
   const scale = Math.max(average?.max ?? 0, target ?? 0) * 1.1;

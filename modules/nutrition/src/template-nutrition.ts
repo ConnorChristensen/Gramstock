@@ -4,13 +4,14 @@
 import type { Nutrition } from "@gramstock/nutrition-contract/api";
 import { GetTemplateNutritionInput } from "@gramstock/nutrition-contract/inputs";
 import type { PartShare, TemplateNutrition } from "@gramstock/nutrition-contract/inputs";
-import type { NutrientValue, ValueRange } from "@gramstock/nutrition-contract/values";
+import { mostPer100g } from "@gramstock/nutrition-contract/nutrients";
+import type { NutrientValue, Spread, ValueRange } from "@gramstock/nutrition-contract/values";
 import type { TemplateStock, TemplateView } from "@gramstock/recipes-contract/inputs";
 import { allowedFoods } from "@gramstock/recipes-contract/records";
 import type { Measure } from "@gramstock/shared/amounts/shared";
 import type { FoodId } from "@gramstock/shared/ids";
 import { eachNutrient, rounded, roundedAll, roundedNumber } from "./calc/figures.ts";
-import { mergeAccuracy, widthOf } from "./calc/recipe.ts";
+import { addSpreads, mergeAccuracy, missingShares, noValue, widthOf } from "./calc/recipe.ts";
 import { bowlFigures, poolsOf } from "./calc/template.ts";
 import type { BowlPart } from "./calc/template.ts";
 import { viaRecipes } from "./recipes-access.ts";
@@ -29,11 +30,11 @@ interface Filled extends BowlPart {
   readonly candidates: BowlPart["stocked"];
 }
 
-/** The range over what is known of several foods per 100, as a category's is. */
+/** The range over what is known of the energy of several foods per 100, as a category's is. */
 function across(values: readonly NutrientValue[], missing: FoodId): NutrientValue {
   const known = values.flatMap((value): ValueRange[] => (value.status === "known" ? [value.range] : []));
   if (known.length === 0) {
-    return { status: "unknown", missing: [missing] };
+    return noValue(missing, mostPer100g("energy_kcal"));
   }
   const min = Math.min(...known.map((range) => range.min));
   const max = Math.max(...known.map((range) => range.max));
@@ -87,7 +88,7 @@ export function templateNutritionOperations(deps: TreeDependencies): Pick<Nutrit
       const productsOf = (food: FoodId): FoodId[] => {
         const category = tree.category(food);
         if (category !== null) {
-          return category.used.flatMap((product) => (product.energy.status === "unknown" ? [] : [product.food_id]));
+          return category.used.flatMap((product) => (product.energy.status === "known" ? [product.food_id] : []));
         }
         return tree.figures(food).values.energy_kcal.status === "known" ? [food] : [];
       };
@@ -115,6 +116,11 @@ export function templateNutritionOperations(deps: TreeDependencies): Pick<Nutrit
           },
         ];
       });
+      // A food two parts may take could go in the bowl twice.
+      const gaps = new Map<FoodId, Spread>();
+      for (const candidate of filled.flatMap((each) => each.candidates)) {
+        addSpreads(gaps, candidate.figures.gaps, candidate.amount / 100);
+      }
       return {
         template_id,
         times,
@@ -122,6 +128,7 @@ export function templateNutritionOperations(deps: TreeDependencies): Pick<Nutrit
         accuracy: mergeAccuracy(filled.flatMap((each) => each.candidates.map((candidate) => candidate.figures.accuracy))),
         stock_known: house !== null,
         ranges,
+        missing_values: missingShares(gaps).map(({ food_id, could_add }) => ({ food_id, could_add: eachNutrient((code) => roundedNumber(could_add[code])) })),
       };
     },
   };

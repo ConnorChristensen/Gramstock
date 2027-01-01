@@ -1,10 +1,10 @@
-// A week against its targets (F6, F6a): for each nutrient, the days that have a meal and a complete value, against the
-// targets of those same days. A day whose value is incomplete is left out and named.
+// A week against its targets (F6, F6a): for each nutrient, the days that have a meal, against the targets of those same
+// days. Missing values widen the range and never leave a day out (E6).
 import type { WeekNutrient } from "@gramstock/nutrition-contract/inputs";
 import type { TargetNutrient } from "@gramstock/nutrition-contract/nutrients";
 import type { NutrientValue, NutrientValues } from "@gramstock/nutrition-contract/values";
 import type { LocalDate } from "@gramstock/shared/dates";
-import type { FoodId } from "@gramstock/shared/ids";
+import { couldAdd, missingOf } from "./figures.ts";
 import { judge } from "./judge.ts";
 import type { Percents } from "./judge.ts";
 import { scaledValue } from "./recipe.ts";
@@ -18,34 +18,33 @@ export interface WeekDayValues {
 }
 
 export function weekNutrient(code: TargetNutrient, days: readonly WeekDayValues[], percents: Percents): WeekNutrient {
-  const complete = days.filter((day) => day.values[code].status === "known");
-  const aimed = complete.filter((day) => day.targets[code] !== undefined);
-  const counted = aimed.length === 0 ? complete : aimed;
-  const left_out = days.filter((day) => day.values[code].status !== "known").map((day) => day.date);
-  if (counted.length === 0) {
-    const missing = [...new Set<FoodId>(days.flatMap((day) => missingOf(day.values[code])))];
-    const wanted = days.some((day) => day.targets[code] !== undefined);
-    return { days: 0, total: null, target: null, average: null, average_target: null, left_out, mark: wanted && missing.length > 0 ? { status: "data_missing", missing } : null, could_be_over: false };
-  }
+  const aimed = days.filter((day) => day.targets[code] !== undefined);
+  const counted = aimed.length === 0 ? days : aimed;
   const total = sum(counted.map((day) => day.values[code]));
-  const range = total.status === "unknown" ? { min: 0, avg: 0, max: 0 } : total.range;
-  const average = { min: range.min / counted.length, avg: range.avg / counted.length, max: range.max / counted.length };
   const target = aimed.length === 0 ? null : aimed.reduce((all, day) => all + (day.targets[code] ?? 0), 0);
   const average_target = target === null ? null : target / counted.length;
+  const missing = [...missingOf(total)];
+  // No day, or a meal that can't be calculated: nothing to add up.
+  if (counted.length === 0 || total.status === "unknown") {
+    const mark = target === null || missing.length === 0 ? null : { status: "data_missing" as const, missing };
+    return { days: counted.length, total: null, target, average: null, average_target, total_could_add: 0, average_could_add: 0, missing, mark, could_be_over: false };
+  }
+  const { range } = total;
+  const average = { min: range.min / counted.length, avg: range.avg / counted.length, max: range.max / counted.length };
+  const total_could_add = couldAdd(total);
+  const average_could_add = counted.length === 0 ? 0 : total_could_add / counted.length;
   return {
     days: counted.length,
     total: range,
     target,
     average,
     average_target,
-    left_out,
+    total_could_add,
+    average_could_add,
+    missing,
     mark: target === null ? null : judge(total, target, "target", percents),
-    could_be_over: average_target !== null && average.min <= average_target && average_target < average.max,
+    could_be_over: average_target !== null && average.min <= average_target && average_target < average.max + average_could_add,
   };
-}
-
-function missingOf(value: NutrientValue): readonly FoodId[] {
-  return value.status === "known" ? [] : value.missing;
 }
 
 /** Each of the three as a share of their grams; null when one isn't there or all are 0. */
@@ -57,7 +56,7 @@ export function mixOf(protein: number | null, carbohydrate: number | null, fat: 
   return { protein: protein / all, carbohydrate: carbohydrate / all, fat: fat / all };
 }
 
-/** The average per day over the days given, incomplete ones included with their known part (F7). At least one day. */
+/** The average per day over the days given (F7). At least one day. */
 export function perDay(days: readonly NutrientValues[], code: keyof NutrientValues): NutrientValue {
   return scaledValue(sum(days.map((values) => values[code])), 1 / days.length);
 }

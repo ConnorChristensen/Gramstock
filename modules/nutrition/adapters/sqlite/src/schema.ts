@@ -56,6 +56,8 @@ export const nutritionCookValue = sqliteTable(
     avg: integer("avg", { mode: "number" }).notNull(),
     max: integer("max", { mode: "number" }).notNull(),
     partial: integer("partial", { mode: "boolean" }).notNull(),
+    // Null: saved before it was kept.
+    could_add: integer("could_add", { mode: "number" }),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
@@ -74,6 +76,8 @@ export const nutritionCookGroup = sqliteTable(
     avg: integer("avg", { mode: "number" }).notNull(),
     max: integer("max", { mode: "number" }).notNull(),
     partial: integer("partial", { mode: "boolean" }).notNull().default(false),
+    // Null: saved before it was kept.
+    could_add: integer("could_add", { mode: "number" }),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
@@ -186,6 +190,8 @@ export const nutritionSnapshotValue = sqliteTable(
     avg: integer("avg", { mode: "number" }).notNull(),
     max: integer("max", { mode: "number" }).notNull(),
     partial: integer("partial", { mode: "boolean" }).notNull(),
+    // Null: saved before it was kept.
+    could_add: integer("could_add", { mode: "number" }),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },
@@ -203,6 +209,8 @@ export const nutritionSnapshotGroup = sqliteTable(
     avg: integer("avg", { mode: "number" }).notNull(),
     max: integer("max", { mode: "number" }).notNull(),
     partial: integer("partial", { mode: "boolean" }).notNull(),
+    // Null: saved before it was kept.
+    could_add: integer("could_add", { mode: "number" }),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
   },

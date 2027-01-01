@@ -17,7 +17,7 @@ test("each macro's share is of the energy, a gram of fat counting for more", () 
 });
 
 test("a macro known only in part leaves no chart, and is named", () => {
-  const part: NutrientValue = { status: "at_least", range: { min: 1, avg: 1, max: 1 }, missing: [FoodId.parse("01890000-0000-7000-8000-000000000000")] };
+  const part: NutrientValue = { status: "at_least", range: { min: 1, avg: 1, max: 1 }, could_add: 5, missing: [FoodId.parse("01890000-0000-7000-8000-000000000000")] };
   expect(macroShares(values({ carbohydrate: known(9), protein: part }))).toEqual({ unknown: "protein" });
 });
 

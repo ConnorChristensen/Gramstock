@@ -14,13 +14,14 @@ import type { FoodId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import type { RequestContext } from "@gramstock/shared/request-context";
 import { amountInMeasure } from "./amounts.ts";
+import { boundsOf, weightPer100 } from "./calc/bounds.ts";
 import { categoryFigures, categoryShare } from "./calc/category.ts";
 import type { CategoryDefaults, CategoryFigures, CategoryProduct } from "./calc/category.ts";
-import { eachNutrient } from "./calc/figures.ts";
+import { couldAdd, eachNutrient } from "./calc/figures.ts";
 import { openDefaults } from "./food-defaults.ts";
 import { valueOf } from "./food-values.ts";
 import { fruitAndVegetables } from "./group-reader.ts";
-import { EXACT, mergeAccuracy, nothingKnown, recipeFigures, spreadOf } from "./calc/recipe.ts";
+import { EXACT, mergeAccuracy, noValue, noValues, recipeFigures, spreadOf } from "./calc/recipe.ts";
 import type { Figures } from "./calc/recipe.ts";
 
 export interface TreeDependencies {
@@ -87,14 +88,20 @@ function shareOf(inGroup: boolean): NutrientValue {
   return { status: "known", range: { min: grams, avg: grams, max: grams } };
 }
 
-function ownFigures(food: FoodId, { values, assumed }: ProductNode, inGroup: boolean): Figures {
+/** What 100 of a food weighs at most: by its own or inherited density, not the assumed one (E6). */
+const weightOf = (measure: Measure, density: Density): number => weightPer100(measure, density?.kind === "own" || density?.kind === "inherited" ? density.density : undefined);
+
+function ownFigures(food: FoodId, { values, assumed, weight }: ProductNode, inGroup: boolean): Figures {
+  const bounds = boundsOf(weight, values);
+  const lacking = NutrientCode.options.filter((code) => values[code] === undefined);
   return {
     values: eachNutrient((code) => {
       const range = values[code];
-      return range === undefined ? { status: "unknown", missing: [food] } : { status: "known", range };
+      return range === undefined ? noValue(food, bounds[code]) : { status: "known", range };
     }),
     accuracy: assumed ? { ...EXACT, assumed_density: [food] } : EXACT,
     spreads: new Map(),
+    gaps: lacking.length === 0 ? new Map() : new Map([[food, eachNutrient((code) => (values[code] === undefined ? bounds[code] : 0))]]),
     group: shareOf(inGroup),
   };
 }
@@ -124,6 +131,8 @@ interface ProductNode {
   readonly printed: Partial<Readonly<Record<NutrientCode, number>>>;
   /** Some value was converted by the default density (B8a). */
   readonly assumed: boolean;
+  /** What 100 of it weighs at most. */
+  readonly weight: number;
   /** It has no value of its own and uses its categories' (B5b). */
   readonly on_defaults: boolean;
 }
@@ -133,6 +142,7 @@ interface CategoryNode {
   readonly view: FoodView;
   readonly members: readonly Member[];
   readonly defaults: CategoryDefaults;
+  readonly weight: number;
 }
 
 type Node =
@@ -192,16 +202,19 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     const lacking = [...own, ...asked.filter((view) => view.kind === "category")].filter(({ food }) => (rows.get(food.id) ?? []).length < NutrientCode.options.length);
     const given = await defaults.of(lacking.map(({ food }) => food));
     const all = new Map([...own, ...asked.filter((view) => view.kind === "category")].map(({ food }) => [food.id, withDefaults(rows.get(food.id) ?? [], given.get(food.id))]));
-    // Only values stored per 100 of the other measure, and products measured the other way from a category, need a density.
+    // Values stored per 100 of the other measure, products measured the other way from a category, and what is in ml, as a
+    // value it lacks is bounded by its weight, need a density.
     const converting = [...all].filter(([id, values]) => values.some((value) => value.per_measure !== null && value.per_measure !== views.get(id)?.food.measure)).map(([id]) => id);
     const mixed = [...inside].flatMap(([category, products]) => products.filter((member) => member.food.measure !== views.get(category)?.food.measure).map((member) => member.food.id));
-    const needed = [...new Set([...converting, ...mixed])];
+    const liquid = [...all.keys()].filter((id) => views.get(id)?.food.measure === "ml");
+    const needed = [...new Set([...converting, ...mixed, ...liquid])];
     const densities = new Map((needed.length === 0 ? [] : await catalog.densities(context, { ids: needed })).map((view) => [view.food_id, view]));
     for (const view of own) {
       nodes.set(view.food.id, {
         kind: "product",
         view,
         ...converted(view.food.measure, all.get(view.food.id) ?? [], densities.get(view.food.id)),
+        weight: weightOf(view.food.measure, densities.get(view.food.id)),
         on_defaults: (rows.get(view.food.id) ?? []).length === 0 && (given.get(view.food.id)?.values.length ?? 0) > 0,
       });
     }
@@ -226,6 +239,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
           kind: "category",
           view,
           defaults: converted(view.food.measure, all.get(view.food.id) ?? [], densities.get(view.food.id)),
+          weight: weightOf(view.food.measure, densities.get(view.food.id)),
           members: products.map(({ food }) => ({ id: food.id, in_stock: stocked.has(food.id), measure: food.measure, into: view.food.measure, density: densities.get(food.id) })),
         });
       }
@@ -233,7 +247,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     return [...next].filter((id) => !nodes.has(id));
   }
 
-  function categoryOf(id: FoodId, { members, defaults: own }: CategoryNode, path: ReadonlySet<FoodId>): CategoryResult {
+  function categoryOf(id: FoodId, { members, defaults: own, weight }: CategoryNode, path: ReadonlySet<FoodId>): CategoryResult {
     const before = categories.get(id);
     if (before !== undefined) {
       return before;
@@ -254,7 +268,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
         if (asPrinted !== undefined) {
           known[code] = { min: asPrinted, avg: asPrinted, max: asPrinted };
         } else if (value.status === "known") {
-          // A dish with a part unknown lacks the value: its known part says nothing of where the range ends.
+          // A dish with a value missing lacks it: its known part says nothing of where the range ends.
           known[code] = times(value.range, across.rate);
           assumed ||= across.assumed;
         }
@@ -266,7 +280,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
       return node?.kind === "product" && node.on_defaults ? [node] : [];
     });
     const result = {
-      ...categoryFigures(id, products, own),
+      ...categoryFigures(id, products, own, weight),
       members,
       on_defaults: using.map((node) => node.view.food.id),
       // One that takes them from a nearer category, or from another one, has values of a different kind.
@@ -284,7 +298,7 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
     const node = nodes.get(id);
     // Recipes refuses a loop (E5); the path is a guard against one made while this was being read.
     if (node === undefined || path.has(id)) {
-      return nothingKnown(id);
+      return noValues(id, boundsOf(weightPer100("g")), weightPer100("g"));
     }
     let figures: Figures;
     if (node.kind === "product") {
@@ -295,13 +309,17 @@ export function openTree(deps: TreeDependencies, context: RequestContext) {
       const accuracy = mergeAccuracy([{ ...EXACT, generic: [id], assumed_density: [...result.assumed_density] }, ...used]);
       const inside = node.members.map((member) => ({ ...member, ...figuresOf(member.id, new Set(path).add(id)) }));
       // One inside Fruit or Vegetable holds nothing else; any other counts by its products, and has none with nothing inside.
-      const share = group.has(id) ? shareOf(true) : (categoryShare(inside) ?? (inside.length === 0 ? shareOf(false) : { status: "unknown" as const, missing: [id] }));
-      figures = { values: result.values, accuracy, spreads: new Map([[id, spreadOf(result.values)]]), group: share };
+      const share = group.has(id) ? shareOf(true) : (categoryShare(inside) ?? (inside.length === 0 ? shareOf(false) : noValue(id, node.weight)));
+      const unvalued = NutrientCode.options.some((code) => result.values[code].status !== "known");
+      const gaps = unvalued ? new Map([[id, eachNutrient((code) => couldAdd(result.values[code]))]]) : new Map();
+      figures = { values: result.values, accuracy, spreads: new Map([[id, spreadOf(result.values)]]), gaps, group: share };
     } else {
       const lines = node.recipe === null ? [] : linesOf(node.recipe);
       const finished = node.recipe?.finished.weight_g ?? null;
       if (lines.length === 0 || finished === null || node.recipe === null) {
-        return nothingKnown(id);
+        // The dish of a recipe that can't be calculated is a food with no values (E6).
+        const weight = weightPer100(node.view.food.measure);
+        return noValues(id, boundsOf(weight), weight);
       }
       const inner = new Set(path).add(id);
       figures = recipeFigures(

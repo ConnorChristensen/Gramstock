@@ -171,9 +171,10 @@ One row per plan entry of the day, eaten by anyone or not.
 | dish_id | id → nutrition_snapshot_dish | |
 | nutrient_code | text → nutrition_nutrient | primary key with `dish_id` |
 | min, avg, max | decimal | per 100 g of the dish; equal when exact |
-| partial | bool | true when some of the dish has no value for this nutrient: the numbers are the known part only (E6) |
+| partial | bool | true when some of the dish has no value for this nutrient: the numbers are the known part only (E6), 0 when nothing is known |
+| could_add | decimal, null | E6: the most the foods without a value could add, per 100 g of the dish; 0 when none lacks one. Null: not saved with the row |
 
-A nutrient with **no row** was wholly unknown for that dish on that day, and stays unknown. With no row or a `partial` one, totals for that day show the known part as "at least" ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-the-known-part-of-a-dish-counts-in-totals-as-at-least)).
+**What could be missing stays as it was saved,** even if the food gets a value later. Without `could_add` on a partial value, or without a row for a nutrient, it is read as [a cooked batch's](../e-recipes-and-nutrition/erd.md#nutrition_cook_value) is: at most 100 g, or 900 kcal, per 100 g of the dish ([decision](../../decisions/nutrition-and-planning.md#2027-01-01-a-missing-value-counts-as-the-most-it-could-be)).
 
 ### nutrition_snapshot_group
 Food-group content for guideline flags (F7: grams of fruit and veg).
@@ -183,6 +184,7 @@ Food-group content for guideline flags (F7: grams of fruit and veg).
 | food_group_id | id → nutrition_food_group | primary key with `dish_id` |
 | min, avg, max | decimal | grams of the group per 100 g of the dish; equal when exact. A category holding foods in and out of the group gives a range |
 | partial | bool | the known part only |
+| could_add | decimal, null | as in `nutrition_snapshot_value`, in grams of the group |
 
 `food_group_id` is the group's code (`fruit_veg`, [I](../i-targets-and-guidelines/erd.md)).
 
@@ -198,8 +200,8 @@ Only people who had nutrition on when the day was saved (A4).
 ## Calls between planner and nutrition
 | Call | Notes |
 |---|---|
-| `nutrition.auto_portions(days: person, date, skipped share, meals to size with their share, what is fixed)` → grams per meal, or why the day can't be balanced | F3: averages for ranges, no limits, rounded to 10 g; the planner asks when it reads the plan, and for a meal being added or changed (`preview_portions`), and never on its own |
-| `nutrition.totals(days: person, date, skipped share and meals, entries with grams)` → per day: each nutrient's exact min/avg/max, or "at least" with the entries missing it, and the target marks; for the week: totals, target checks, guideline flags, accuracy notes | F6, F6a, F7, F11; computed live for today and the future; a day's figures are in the answer but not on screen |
+| `nutrition.auto_portions(days: person, date, skipped share, meals to size with their share, what is fixed)` → grams per meal, or why the day can't be balanced | F3: averages for ranges, no limits, rounded to 10 g; refused when missing values could add too much at those grams; the planner asks when it reads the plan, and for a meal being added or changed (`preview_portions`), and never on its own |
+| `nutrition.totals(days: person, date, skipped share and meals, entries with grams)` → per day: each nutrient's exact min/avg/max, with the foods missing it and the most they could add, and the target marks; for the week: totals, target checks, guideline flags, accuracy notes | F6, F6a, F7, F11; computed live for today and the future; a day's figures are in the answer but not on screen |
 | `nutrition.start_saving(today)`, `nutrition.days_to_save(until)` | F10; the host sets `saving_since` once, and asks which ended days are still to save |
 | `nutrition.snapshot(date, entries with who ate how many grams, and what each person skipped)` | F10; run by the host's day-end workflow once the household's day has ended. Repeat-safe: a day already in `nutrition_snapshot_day` is left as it is |
 | `nutrition.correct_snapshot(date, entries added or changed, entries removed, what each person skips now, whose skips changed)` | F10's forgotten meals, and F10a. A saved dish's values never change; an added entry is valued then. A person whose skip was added or ended, or who is newly among the eaters of a meal they skipped, gets the skipped share of now |

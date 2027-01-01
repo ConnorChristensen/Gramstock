@@ -130,9 +130,10 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
       avg: Per100.parse(500),
       max: Per100.parse(1000),
       partial,
+      could_add: partial ? Per100.parse(200) : null,
       ...stamps,
     });
-    const cookGroup = (cook_id: CookRecord["cook_id"]): CookGroupRecord => ({ cook_id, food_group_id: "fruit_veg", min: Per100.parse(0), avg: Per100.parse(120_000), max: Per100.parse(240_000), partial: true, ...stamps });
+    const cookGroup = (cook_id: CookRecord["cook_id"]): CookGroupRecord => ({ cook_id, food_group_id: "fruit_veg", min: Per100.parse(0), avg: Per100.parse(120_000), max: Per100.parse(240_000), partial: true, could_add: null, ...stamps });
     await storage.transaction(async (tx) => {
       expectData(await tx.getCook(mine), null, "none yet");
       await tx.insertCook(cook(mine));
@@ -195,8 +196,8 @@ export function storageTests(create: () => NutritionStorage): StorageTest[] {
       ...stamps,
     };
     const skipped: SnapshotPersonRecord = { date: monday.date, person_id: newId(PersonId), skipped_share: 1 / 3, skipped_meals: 1, ...stamps };
-    const value: SnapshotValueRecord = { dish_id: dish.id, nutrient_code: "protein", min: Per100.parse(0), avg: Per100.parse(500), max: Per100.parse(1000), partial: true, ...stamps };
-    const group = { dish_id: dish.id, food_group_id: "fruit_veg" as const, min: Per100.parse(0), avg: Per100.parse(0), max: Per100.parse(0), partial: false, ...stamps };
+    const value: SnapshotValueRecord = { dish_id: dish.id, nutrient_code: "protein", min: Per100.parse(0), avg: Per100.parse(500), max: Per100.parse(1000), partial: true, could_add: Per100.parse(2000), ...stamps };
+    const group = { dish_id: dish.id, food_group_id: "fruit_veg" as const, min: Per100.parse(0), avg: Per100.parse(0), max: Per100.parse(0), partial: false, could_add: null, ...stamps };
     const eaten: SnapshotEatenRecord = { dish_id: dish.id, person_id: skipped.person_id, grams: Grams.parse(350_000), plate_weighed: true, ...stamps };
     await storage.transaction(async (tx) => {
       expectData(await tx.lastSnapshotDay(), null, "none saved");

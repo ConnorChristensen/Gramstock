@@ -3,6 +3,7 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.21.0, breaking: a week of nutrition is as nutrition 0.18.0 answers it: no day is left out for a missing value, and the range includes what could be missing (E6). Screens say which foods lack a value.
 - Contract version 0.20.0: a meal says whether its recipe is `unverified`. Screens: the Cook buttons of such a meal, and of one not converted, open the Convert page, which goes on with the meal (E9c).
 - Screens: today's meals for Home, with everyone's grams, whose batch it is, what is missing and "Cooked" (H1).
 - Screens: `log-plan` hands over the meals of the weeks a meal can be logged for, not only the current one (F15).

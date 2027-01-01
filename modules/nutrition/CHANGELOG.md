@@ -3,6 +3,8 @@
 Versions follow semantic versioning; a breaking contract change is a new major version (ERD section 3).
 
 ## Unreleased
+- Contract version 0.18.0, breaking: a missing value counts as the most it could be (E6). An `at_least` value has `could_add`, and `unknown` is only for what can’t be calculated. Recipe and template figures have `missing_values`; a week’s nutrients have `total_could_add`, `average_could_add` and `missing` in place of `left_out`, and a week `missing_values`; a flag has `could_add` in place of `partial`. Automatic portions balance a day unless what could be missing is more than counts as on target. The SQLite adapter gains a migration, `could_add` on cooked batches and saved days.
+- Screens: ranges in place of “Unknown” and “at least”, and the fold “Foods without a value” on a recipe’s and a template’s card.
 - Screens: a recipe’s and a template’s nutrition card have a pie chart of each macro’s share of the energy (E4).
 - Contract version 0.17.0: default values on a category (B5b). `setFoodValues` takes a category; `getFoodDefaults` answers what a food gets from the categories above it; products count with them everywhere, `listGaps` included. A category's basis has `on_defaults` and `all_on_its_defaults`, and a range's source can be `default`. The catalog port needs `ancestors`.
 - Contract version 0.16.0: `prepareCook` takes what was `used` and how much it made, and a batch's values come from that; the recipe's don't change (E4, F8).

@@ -7,7 +7,7 @@ import type { RecipeView } from "@gramstock/recipes-contract/inputs";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import type { RecipeId } from "@gramstock/shared/ids";
 import { eachNutrient, rounded, roundedAll, roundedNumber } from "./calc/figures.ts";
-import { EXACT, nothingKnown, recipeFigures } from "./calc/recipe.ts";
+import { EXACT, missingShares, recipeFigures, unknownValues } from "./calc/recipe.ts";
 import { viaRecipes } from "./recipes-access.ts";
 import { requireTracking } from "./settings.ts";
 import { fail, parseInput, requirePermission } from "./support.ts";
@@ -39,7 +39,7 @@ export function recipeNutritionOperations(deps: TreeDependencies): Pick<Nutritio
       const problem = problemOf(view);
       const finished = view.finished.weight_g;
       if (problem !== null || finished === null) {
-        return { recipe_id, values: nothingKnown(view.recipe.output_food_id).values, accuracy: EXACT, problem, ranges: [] };
+        return { recipe_id, values: unknownValues(view.recipe.output_food_id), accuracy: EXACT, problem, ranges: [], missing_values: [] };
       }
       // A deleted recipe still says what it held.
       const lines = linesOf({ ...view, recipe: { ...view.recipe, archived_at: null } });
@@ -62,7 +62,7 @@ export function recipeNutritionOperations(deps: TreeDependencies): Pick<Nutritio
             per: food.food.measure,
             energy: rounded(category.values.energy_kcal),
             source: category.sources.energy_kcal,
-            products: category.used.filter((product) => product.energy.status !== "unknown").length,
+            products: category.used.filter((product) => product.energy.status === "known").length,
             adds: eachNutrient((code) => roundedNumber(spread[code])),
           },
         ];
@@ -73,6 +73,7 @@ export function recipeNutritionOperations(deps: TreeDependencies): Pick<Nutritio
         accuracy: figures.accuracy,
         problem: null,
         ranges: ranges.sort((a, b) => b.adds.energy_kcal - a.adds.energy_kcal || (a.food_id < b.food_id ? -1 : 1)),
+        missing_values: missingShares(figures.gaps).map(({ food_id, could_add }) => ({ food_id, could_add: eachNutrient((code) => roundedNumber(could_add[code])) })),
       };
     },
   };

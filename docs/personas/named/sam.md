@@ -11,7 +11,7 @@ Part of the [personas](../README.md). Builds on: [Member](../generic/member.md),
 - **When a milk runs out:** scans the carton out, which keeps stock right (D8).
 
 ## What matters most to them
-- **One exact value once every ingredient is a product** (E1b), and unknowns shown as unknown, never as zero (E6).
+- **One exact value once every ingredient is a product** (E1b), with a value for everything; a missing one widens the range and is named, never zero (E6).
 - **Their own targets and portions** in a meal planned by someone else (F3, I1).
 - **Fixing the record** when they didn't eat what was planned, since the plan is the only record (F10a).
 

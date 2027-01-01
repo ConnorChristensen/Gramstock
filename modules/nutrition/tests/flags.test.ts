@@ -11,7 +11,7 @@ import { newFixture, turnOn } from "./support.ts";
 
 const known = (min: number, max = min): NutrientValue => ({ status: "known", range: { min, avg: (min + max) / 2, max } });
 const PESTO = [newFixture().world.food("Test pesto")];
-const atLeast = (min: number): NutrientValue => ({ status: "at_least", range: { min, avg: min, max: min }, missing: PESTO });
+const atLeast = (min: number, could_add = 100) => ({ status: "at_least", range: { min, avg: min, max: min }, could_add, missing: PESTO }) satisfies NutrientValue;
 
 function day(values: Partial<Record<keyof FlagDay["values"], NutrientValue>>, limits: Partial<Record<LimitCode, number>>, skipped = false): FlagDay {
   return { values: eachNutrient((code) => values[code] ?? known(0)), group: known(0), limits, skipped };
@@ -29,7 +29,21 @@ describe("flags (F7)", () => {
     expect(stateOf([day({ salt: atLeast(5.4) }, { salt: 5 })], "salt")).toBe("not_met");
     expect(stateOf([day({ salt: atLeast(3) }, { salt: 5 })], "salt")).toBe("not_checked");
     expect(stateOf([day({ fibre: atLeast(26) }, { fibre: 25 })], "fibre")).toBe("met");
-    expect(stateOf([day({ fat: known(70), energy_kcal: atLeast(1800) }, { fat: 30 })], "fat")).toBe("not_checked");
+    expect(stateOf([day({ fat: known(70), energy_kcal: atLeast(1800, 900) }, { fat: 30 })], "fat")).toBe("not_checked");
+  });
+
+  test("met and not met stand while the most that could be missing doesn't change them", () => {
+    expect(stateOf([day({ salt: atLeast(3, 1) }, { salt: 5 })], "salt")).toBe("met");
+    expect(stateOf([day({ fibre: atLeast(10, 10) }, { fibre: 25 })], "fibre")).toBe("not_met");
+    // Between 30 % and 33 % whatever is missing, and between 20 % and 23 %.
+    expect(stateOf([day({ fat: atLeast(70, 7), energy_kcal: known(1900) }, { fat: 30 })], "fat")).toBe("not_met");
+    expect(stateOf([day({ fat: atLeast(42, 6), energy_kcal: known(1900) }, { fat: 30 })], "fat")).toBe("met");
+    const [flag] = flagsOf([day({ salt: atLeast(3, 4) }, { salt: 5 })]);
+    expect(flag).toMatchObject({ state: "not_checked", value: { min: 3, max: 3 }, could_add: 4, missing: PESTO });
+  });
+
+  test("a range that crosses the limit without the missing values still could go either way", () => {
+    expect(stateOf([day({ salt: { ...atLeast(3, 1), range: { min: 3, avg: 5, max: 7 } } }, { salt: 5 })], "salt")).toBe("could_go_either_way");
   });
 
   test("it is the average over the days that counts", () => {

@@ -8,7 +8,7 @@ import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { LimitCode, LIMITS } from "./limits.ts";
 import { Per100, TargetNutrient } from "./nutrients.ts";
 import { EnergyUnit, FoodValueSource, TargetKind } from "./records.ts";
-import { Accuracy, Mark, NutrientValue, NutrientValues, Spread, ValueRange } from "./values.ts";
+import { Accuracy, KeptNutrientValue, Mark, NutrientValue, NutrientValues, Spread, ValueRange } from "./values.ts";
 
 export const SettingsView = z.object({
   tracking: z.boolean(),
@@ -203,6 +203,10 @@ export const RecipeProblem = z.discriminatedUnion("code", [
 ]);
 export type RecipeProblem = z.infer<typeof RecipeProblem>;
 
+/** E6: a food without a value, and the most it could add, in the figures' own basis. */
+export const MissingShare = z.object({ food_id: FoodId, could_add: Spread });
+export type MissingShare = z.infer<typeof MissingShare>;
+
 /** E4: per 100 g of finished dish. */
 export const RecipeNutrition = z.object({
   recipe_id: RecipeId,
@@ -211,6 +215,8 @@ export const RecipeNutrition = z.object({
   problem: RecipeProblem.nullable(),
   /** The generic ingredients, at any depth, the widest in energy first. */
   ranges: z.array(RangeShare),
+  /** The foods without a value, at any depth, the most energy first. */
+  missing_values: z.array(MissingShare),
 });
 export type RecipeNutrition = z.infer<typeof RecipeNutrition>;
 
@@ -248,6 +254,8 @@ export const TemplateNutrition = z.object({
   stock_known: z.boolean(),
   /** The parts that add to a range, in the template's order. */
   ranges: z.array(PartShare),
+  /** The foods the parts may take that have no value, each with what one of it in the bowl could add. */
+  missing_values: z.array(MissingShare),
 });
 export type TemplateNutrition = z.infer<typeof TemplateNutrition>;
 
@@ -277,14 +285,14 @@ export type Served = z.infer<typeof Served>;
  * what they rest on. `spreads` is how much each generic food adds to a range.
  */
 export const CookNutrition = z.object({
-  values: NutrientValues,
+  values: z.record(NutrientCode, KeptNutrientValue),
   weight_estimated: z.boolean(),
   generic: z.array(FoodId),
   spreads: z.array(z.object({ food_id: FoodId, adds: Spread })),
   assumed_density: z.array(FoodId),
   to_taste: z.array(FoodId),
   /** Grams of fruit and vegetables per 100 g; left out by cook runs saved before it was kept. */
-  fruit_veg: NutrientValue.optional(),
+  fruit_veg: KeptNutrientValue.optional(),
 });
 export type CookNutrition = z.infer<typeof CookNutrition>;
 
@@ -345,7 +353,7 @@ export const AutoPortionsInput = z.object({
 });
 export type AutoPortionsInput = z.input<typeof AutoPortionsInput>;
 
-/** A meal that lacks a value for some of what the day is balanced on, and the foods that lack it (E6). */
+/** A meal that could add too much for the day to be balanced (F3, E6): for which nutrients, and the foods that lack a value. */
 export const LackingMeal = z.object({ entry_id: PlanEntryId, codes: z.array(TargetNutrient).min(1), missing: z.array(FoodId).min(1) });
 export type LackingMeal = z.infer<typeof LackingMeal>;
 
@@ -382,7 +390,7 @@ export const DayTotals = z.object({
 });
 export type DayTotals = z.infer<typeof DayTotals>;
 
-/** F6: one nutrient over the days of the week whose value is complete. */
+/** F6: one nutrient over the days of the week that have a meal. */
 export const WeekNutrient = z.object({
   /** How many days count; those with a target, when any has one. */
   days: z.int().nonnegative(),
@@ -392,11 +400,13 @@ export const WeekNutrient = z.object({
   /** Per counted day. */
   average: ValueRange.nullable(),
   average_target: z.number().positive().nullable(),
-  /** Days with a meal that are left out, as their value is incomplete. */
-  left_out: z.array(LocalDate),
+  /** E6: the most that missing values could add to `total` and to `average`, and the foods without a value. */
+  total_could_add: z.number().nonnegative(),
+  average_could_add: z.number().nonnegative(),
+  missing: z.array(FoodId),
   /** The counted days' total against their targets; null without a target. */
   mark: Mark.nullable(),
-  /** F6a: the average per day is a range with the target in it. */
+  /** F6a: the average per day, with what could be missing, is a range with the target in it. */
   could_be_over: z.boolean(),
 });
 export type WeekNutrient = z.infer<typeof WeekNutrient>;
@@ -405,16 +415,16 @@ export const FlagState = z.enum(["met", "not_met", "could_go_either_way", "not_c
 export type FlagState = z.infer<typeof FlagState>;
 
 /**
- * F7: a week against one limit or minimum, on the average per day. `limit` and `value` are in the unit `LIMITS` gives
- * the code. `value` is null when nothing can be said of it; `partial`: it is the known part only, and `missing` are the
- * foods that lack a value.
+ * F7: a week against one limit or minimum, on the average per day. `limit`, `value` and `could_add` are in the unit
+ * `LIMITS` gives the code. `value` is null when nothing can be said of it; `could_add` is the most the `missing` foods,
+ * which lack a value, could add above its highest end (E6).
  */
 export const Flag = z.object({
   code: LimitCode,
   limit: z.number().positive(),
   state: FlagState,
   value: ValueRange.nullable(),
-  partial: z.boolean(),
+  could_add: z.number().nonnegative(),
   missing: z.array(FoodId),
 });
 export type Flag = z.infer<typeof Flag>;
@@ -425,8 +435,7 @@ export const WeekTotals = z.object({
   person_id: PersonId,
   nutrients: z.record(TargetNutrient, WeekNutrient),
   /**
-   * Per day over the days with a meal and none skipped, incomplete ones with their known part (F7); null when there is
-   * no such day.
+   * Per day over the days with a meal and none skipped (F7); null when there is no such day.
    */
   per_day: NutrientValues.nullable(),
   /** F7: the person's limits and minima, in the order they are listed. */
@@ -438,6 +447,8 @@ export const WeekTotals = z.object({
   /** The generic foods that make the week a range, and how much each adds to it over the week. */
   ranged_by: z.array(z.object({ food_id: FoodId, adds: Spread })),
   accuracy: Accuracy,
+  /** F11: the foods without a value among the week's meals, and the most they could add over the week. */
+  missing_values: z.object({ food_ids: z.array(FoodId), could_add: Spread }),
   /** The dishes among the meals whose finished weight is estimated (F11). */
   estimated: z.array(FoodId),
   /** F11: how many of those meals were on a weighed plate. */

@@ -181,7 +181,10 @@ A batch's nutrition per 100 g, saved when it's cooked (E4, D12), so leftovers ke
 | cook_id | ref → recipes.cook | |
 | nutrient_code | text → nutrition_nutrient | primary key with `cook_id` |
 | min, avg, max | decimal | per 100 g of the finished dish; equal when exact |
-| partial | bool | true when some ingredient has no value for this nutrient: the numbers are the known part only; no row when nothing is known |
+| partial | bool | true when some ingredient has no value for this nutrient: the numbers are the known part only, 0 when nothing is known |
+| could_add | decimal, null | E6: the most the foods without a value could add, per 100 g of the dish; 0 when none lacks one. Null: not saved with the row |
+
+**Without `could_add`** on a partial value, or without a row for a nutrient that `missing` names, the dish holds at most 100 g, or 900 kcal, per 100 g: what the known part leaves of that could be missing ([decision](../../decisions/nutrition-and-planning.md#2027-01-01-a-missing-value-counts-as-the-most-it-could-be)).
 
 The values are worked out from **what was used** (the lines of the log, F8), at the start of the cook, **before stock is deducted**, since using up a package can change a category's range; they use the finished weight as the cook leaves it (E2). A batch cooked before nutrition was installed has no rows, and its leftovers take the recipe's live values.
 
@@ -200,7 +203,7 @@ What a batch's values rest on. It names foods by ID, not by name as [a saved day
 | missing | json | E6: per nutrient, the foods with no value for it; empty when all is known |
 | group_missing | json | I3: the foods that leave the fruit and vegetables unknown or known in part |
 
-The batch's food-group grams per 100 g are in `nutrition_cook_group` (`cook_id`, `food_group_id`, `min`, `avg`, `max`, `partial`; a category holding foods in and out of the group gives a range). A batch with neither a row nor `group_missing` was cooked before they were kept, and counts them as its recipe has them now.
+The batch's food-group grams per 100 g are in `nutrition_cook_group` (`cook_id`, `food_group_id`, `min`, `avg`, `max`, `partial`, `could_add`; a category holding foods in and out of the group gives a range). A batch with neither a row nor `group_missing` was cooked before they were kept, and counts them as its recipe has them now.
 
 **Deleted when no longer needed,** so these rows don't pile up: at the day-end workflow, nutrition deletes a cook's rows once (1) stock has no live package from that cook (all eaten or binned) and (2) every plan day that ate from it has been saved (F10 copies the values into the day's snapshot). No new foods are created per cook: every batch of a recipe is the same output product; only these values are per cook.
 
@@ -211,9 +214,9 @@ The batch's food-group grams per 100 g are in `nutrition_cook_group` (`cook_id`,
 | Ingredient amount in the food's measure | the line's amount, converted through spoons (B7a) and, across g and ml, the food's density; with none set, the assumed density (B8a), giving a min–avg–max amount instead of one number |
 | Per 100 g of finished dish (E4) | total ÷ finished weight × 100. Finished weight = the one recipes gives: `finished_weight_g`, else the ingredient sum it estimates (E3), in which a ml with no density counts as 1 g. The estimate stays one number: and the recipe says its weight is estimated (F11) ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-nutrition-uses-the-finished-weight-recipes-gives)) |
 | Range contributions (E1a) | for each generic ingredient and each assumed-density ingredient, (max − min) of its share, per nutrient |
-| Unknown nutrients (E6) | per nutrient: the ingredients, at any depth, with no value for it; that nutrient is unknown for the recipe, the others are still calculated |
+| Missing values (E6) | per nutrient: the ingredients, at any depth, with no value for it, and the most each could add: its amount ÷ 100 × its bound. The value is the known range, the foods missing and the sum of what they could add, which is never mixed into the range or its average |
 | A dish inside a category (E5a) | counts with its recipe's values; a nutrient its recipe knows only in part is one it lacks, as for any product (B5a) |
-| Template's bowl (E12) | per part and nutrient: a part takes n of the foods stock has enough of or can make (E8), up to `max_count` (all of them without one): the lowest is the n smallest contributions (value per 100 × the amount), the highest the n largest, the average n × their mean; the parts add up. Where the house has fewer than `min_count`, the rest of the minimum is worked out the same way over the part's other foods and added. Without stock, n is `max_count`, or all of them, over all the part may use. A part with a minimum of 0 and nothing in the house is left out. A food with no value may add nothing to the lowest, and is named |
+| Template's bowl (E12) | per part and nutrient: a part takes n of the foods stock has enough of or can make (E8), up to `max_count` (all of them without one): the lowest is the n smallest contributions (value per 100 × the amount), the highest the n largest, the average n × their mean; the parts add up. Where the house has fewer than `min_count`, the rest of the minimum is worked out the same way over the part's other foods and added. Without stock, n is `max_count`, or all of them, over all the part may use. A part with a minimum of 0 and nothing in the house is left out. A food with no value adds nothing to the lowest, may add up to its bound (E6) to the highest, and is named |
 | Can't calculate (E6) | the ingredients, at any depth, pasted and still without a weight (E9a), or in a loop, with what each is missing; then every nutrient is unknown. Nothing is calculated from a recipe with no ingredients that have an amount. Used in another recipe or a category, the dish of such a recipe, or of a deleted one, is a food with no values. A missing density never causes this (B8a) |
 
 ## Computed by recipes with stock (no tables)

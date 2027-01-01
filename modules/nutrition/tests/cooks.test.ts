@@ -1,4 +1,6 @@
 // A cooked batch keeps the figures it had when it was cooked (E4, D12).
+import { Per100 } from "@gramstock/nutrition-contract/nutrients";
+import { figuresOfKept } from "../src/kept.ts";
 import { expect, test } from "bun:test";
 import { CookId, FoodId, newId, PlanEntryId, RecipeId } from "@gramstock/shared/ids";
 import { newFixture, turnOn } from "./support.ts";
@@ -41,7 +43,7 @@ test("E4: a batch keeps its values when a food changes; one with none saved foll
 
   const { day, week } = await eaten(fixture, cook, id);
   expect(day?.values.energy_kcal).toEqual({ status: "known", range: { min: 100, avg: 100, max: 100 } });
-  expect(day?.values.protein).toEqual({ status: "unknown", missing: [beans] });
+  expect(day?.values.protein).toEqual({ status: "at_least", range: { min: 0, avg: 0, max: 0 }, could_add: 100, missing: [beans] });
   expect(week?.estimated).toEqual([dish]);
   expect((await eaten(fixture, newId(CookId), id)).day?.values.energy_kcal).toEqual({ status: "known", range: { min: 300, avg: 300, max: 300 } });
 });
@@ -74,7 +76,7 @@ test("E6: a batch nothing was said to go into has no figures, not zeros", async 
   const nutrition = await fixture.nutrition.prepareCook(fixture.home, { recipe_id: id, used: { lines: [], made_g: 250 } });
   const cook = newId(CookId);
   await fixture.nutrition.saveCook(fixture.home, { cook_id: cook, nutrition });
-  expect((await eaten(fixture, cook, id)).day?.values.energy_kcal.status).toBe("unknown");
+  expect((await eaten(fixture, cook, id)).day?.values.energy_kcal).toMatchObject({ status: "at_least", range: { min: 0, max: 0 } });
 });
 
 test("D12: what is known in part stays so, and a generic ingredient keeps its range and its cause", async () => {
@@ -90,7 +92,7 @@ test("D12: what is known in part stays so, and a generic ingredient keeps its ra
   fixture.world.members.set(beans, []);
 
   const { day, week } = await eaten(fixture, cook, id);
-  expect(day?.values.energy_kcal).toEqual({ status: "at_least", range: { min: 50, avg: 75, max: 100 }, missing: [salt] });
+  expect(day?.values.energy_kcal).toEqual({ status: "at_least", range: { min: 50, avg: 75, max: 100 }, could_add: 450, missing: [salt] });
   expect(day?.accuracy.generic).toEqual([beans]);
   expect(week?.ranged_by.map((cause) => [cause.food_id, cause.adds.energy_kcal])).toEqual([[beans, 50]]);
 });
@@ -122,4 +124,15 @@ test("a dish used in another recipe counts with its recipe's live values, whatev
   const outer = fixture.world.recipe("Test wrap", [[dish, 100]]);
   await values(fixture, beans, { energy_kcal: 300 });
   expect((await fixture.nutrition.getRecipeNutrition(fixture.home, { recipe_id: outer.id })).values.energy_kcal).toMatchObject({ range: { avg: 300 } });
+});
+
+test("E6: a value saved without could_add is read as the most the dish could still hold", () => {
+  const food = newId(FoodId);
+  const basis = { weight_estimated: false, generic: [], spreads: [], assumed_density: [], excluded_to_taste: [], missing: { protein: [food], energy_kcal: [food] }, group_missing: [food] };
+  const row = { nutrient_code: "protein" as const, min: Per100.parse(12_000), avg: Per100.parse(12_000), max: Per100.parse(12_000), partial: true, could_add: null };
+  const figures = figuresOfKept(basis, [row], []);
+  expect(figures.values.protein).toEqual({ status: "at_least", range: { min: 12, avg: 12, max: 12 }, could_add: 88, missing: [food] });
+  // No row at all: nothing of it was known.
+  expect(figures.values.energy_kcal).toEqual({ status: "at_least", range: { min: 0, avg: 0, max: 0 }, could_add: 900, missing: [food] });
+  expect(figures.group).toEqual({ status: "at_least", range: { min: 0, avg: 0, max: 0 }, could_add: 100, missing: [food] });
 });

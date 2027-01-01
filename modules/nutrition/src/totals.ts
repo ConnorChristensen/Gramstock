@@ -10,7 +10,7 @@ import type { PersonSettingsRecord, TargetRecord } from "@gramstock/nutrition-co
 import type { Mark, NutrientValue, ValueRange } from "@gramstock/nutrition-contract/values";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
 import type { FoodId, PersonId } from "@gramstock/shared/ids";
-import { eachNutrient, rounded, roundedAll, roundedNumber } from "./calc/figures.ts";
+import { couldAdd, eachNutrient, missingOf, rounded, roundedAll, roundedNumber } from "./calc/figures.ts";
 import { flagsOf } from "./calc/flags.ts";
 import type { FlagDay } from "./calc/flags.ts";
 import { judge } from "./calc/judge.ts";
@@ -144,9 +144,17 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
         const aimed = mixOf(nutrients.protein.average_target, nutrients.carbohydrate.average_target, nutrients.fat.average_target);
         for (const code of TARGET_NUTRIENTS) {
           const week = nutrients[code];
-          nutrients[code] = { ...week, total: roundedRange(week.total), average: roundedRange(week.average), average_target: roundedOrNull(week.average_target) };
+          nutrients[code] = {
+            ...week,
+            total: roundedRange(week.total),
+            average: roundedRange(week.average),
+            average_target: roundedOrNull(week.average_target),
+            total_could_add: roundedNumber(week.total_could_add),
+            average_could_add: roundedNumber(week.average_could_add),
+          };
         }
         const whole = person.days.filter((day) => !day.skipped).map((day) => day.values);
+        const all = eachNutrient((code) => sum(person.days.map((day) => day.values[code])));
         return {
           person_id,
           nutrients,
@@ -159,6 +167,10 @@ export function totalsOperations(deps: TotalsDependencies): Pick<Nutrition, "tot
             .filter((cause) => Object.values(cause.adds).some((add) => add > 0))
             .sort((a, b) => b.adds.energy_kcal - a.adds.energy_kcal || (a.food_id < b.food_id ? -1 : 1)),
           accuracy: mergeAccuracy(person.accuracy),
+          missing_values: {
+            food_ids: [...new Set(NutrientCode.options.flatMap((code) => missingOf(all[code])))],
+            could_add: eachNutrient((code) => roundedNumber(couldAdd(all[code]))),
+          },
           estimated: [...person.estimated],
           plates_weighed: person.plates.weighed === 0 ? "none" : person.plates.weighed === person.plates.meals ? "all" : "some",
           skipped_meals: person.skipped,

@@ -10,7 +10,7 @@ import { FoodNutrition, Gaps, GetFoodDefaultsInput, GetFoodNutritionInput, GetFo
 import { FoodDefaultsWire, FoodValuesWire } from "./wire.ts";
 
 /** The version of the nutrition API and events (semantic versioning; a breaking change needs a new major version). */
-export const NUTRITION_CONTRACT_VERSION = "0.17.0";
+export const NUTRITION_CONTRACT_VERSION = "0.18.0";
 
 /** The named refusals of the HTTP API, each carrying a `NutritionError`. */
 export const nutritionRefusals = {

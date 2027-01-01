@@ -38,7 +38,7 @@ function Card(props: Props & { id: RecipeTemplateId; unit: EnergyUnit }) {
     retry: false,
   });
   const { data } = nutrition;
-  const nameOf = useFoodNames(props.locale, data === undefined ? [] : [...lackingIn(data.values), ...data.ranges.map((range) => range.food_id)]);
+  const nameOf = useFoodNames(props.locale, data === undefined ? [] : [...lackingIn(data.values), ...data.missing_values.map((share) => share.food_id), ...data.ranges.map((range) => range.food_id)]);
   if (nutrition.isError || data === undefined) {
     // A multiplier too large is said by the box it was typed in.
     return nutrition.isError && props.times === 1 ? <FiguresFailed t={t} locale={props.locale} retry={() => { void nutrition.refetch(); }} /> : null;
@@ -55,11 +55,13 @@ function Card(props: Props & { id: RecipeTemplateId; unit: EnergyUnit }) {
         values={data.values}
         nameOf={nameOf}
         onOpenFood={props.onOpenFood}
+        missingValues={data.missing_values}
+        uncovered={data.accuracy.to_taste.length === 0 ? [] : [t("uncovered_to_taste")]}
         ranges={data.ranges.map((range) => {
           const name = range.name ?? nameOf(range.food_id);
           const unit = range.per === "mixed" ? t("unit_either") : range.per;
           const line =
-            range.energy.status === "unknown"
+            range.energy.status !== "known"
               ? t("range_no_energy", { name })
               : t(range.in_stock ? "range_stock" : "range_all", { name, energy: energy(range.energy.range), unit, count: range.products });
           return {

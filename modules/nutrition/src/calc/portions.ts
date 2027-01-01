@@ -2,12 +2,14 @@
 // worked out"): the grams of the meals to size are chosen together so that the day comes as close as it can to the
 // targets for kcal, protein, carbs and fat, kcal counting four times. A small pull towards an equal share of the
 // energy settles what the targets leave open. With meal shares (F3a) the pull is towards each meal's share and counts
-// much more. A skipped meal (F2a) lowers every target by its share.
+// much more. A skipped meal (F2a) lowers every target by its share. Missing values don't count towards the balance, and
+// it is refused if they could add more than counts as on target at the grams it gives (E6).
 import type { LackingMeal } from "@gramstock/nutrition-contract/inputs";
 import { TARGET_NUTRIENTS } from "@gramstock/nutrition-contract/nutrients";
 import type { TargetNutrient } from "@gramstock/nutrition-contract/nutrients";
 import type { NutrientValues } from "@gramstock/nutrition-contract/values";
 import type { FoodId, PlanEntryId } from "@gramstock/shared/ids";
+import { couldAdd, missingOf } from "./figures.ts";
 
 export interface PortionMeal {
   readonly entry_id: PlanEntryId;
@@ -33,6 +35,8 @@ const EQUAL_WEIGHT = 0.01;
 const SHARE_WEIGHT = 1;
 /** A day with less than this left of it has nothing to balance. */
 const NOTHING = 1e-9;
+/** Floating-point noise must not push a value over a boundary it is on. */
+const NOISE = 1e-6;
 const STEP = 10;
 /** Grams. */
 const SETTLED = 0.001;
@@ -51,7 +55,8 @@ export function lowered(amount: number, skipped: number): number | undefined {
   return 1 - skipped <= NOTHING ? undefined : amount * (1 - skipped);
 }
 
-export function balance(meals: readonly PortionMeal[], targets: Partial<Readonly<Record<TargetNutrient, number>>>, skipped = 0): Balance {
+/** `onTargetPercent`: the person's own (I1), how much of a target may be missing. */
+export function balance(meals: readonly PortionMeal[], targets: Partial<Readonly<Record<TargetNutrient, number>>>, onTargetPercent: number, skipped = 0): Balance {
   if (targets.energy_kcal === undefined) {
     return { status: "no_energy_target" };
   }
@@ -62,20 +67,36 @@ export function balance(meals: readonly PortionMeal[], targets: Partial<Readonly
   const codes = TARGET_NUTRIENTS.filter((code) => targets[code] !== undefined);
   // Ordered by ID, so that the answer never depends on the order the meals came in.
   const ordered = meals.toSorted((a, b) => (a.entry_id < b.entry_id ? -1 : 1));
-  const lacking = ordered.flatMap((meal): LackingMeal[] => {
-    const unknown = codes.filter((code) => meal.values[code].status !== "known");
-    const missing = [...new Set<FoodId>(unknown.flatMap((code) => {
-      const value = meal.values[code];
-      return value.status === "known" ? [] : value.missing;
-    }))];
-    return unknown.length === 0 ? [] : [{ entry_id: meal.entry_id, codes: unknown, missing }];
-  });
-  if (lacking.length > 0) {
-    return { status: "unknown_value", lacking };
+  const lackingMeals = (lacks: (meal: PortionMeal, code: TargetNutrient) => boolean): LackingMeal[] =>
+    ordered.flatMap((meal): LackingMeal[] => {
+      const found = codes.filter((code) => lacks(meal, code));
+      const missing = [...new Set<FoodId>(found.flatMap((code) => missingOf(meal.values[code])))];
+      return found.length === 0 ? [] : [{ entry_id: meal.entry_id, codes: found, missing }];
+    });
+  const incalculable = lackingMeals((meal, code) => meal.values[code].status === "unknown");
+  if (incalculable.length > 0) {
+    return { status: "unknown_value", lacking: incalculable };
   }
   const perGram = (meal: PortionMeal, code: TargetNutrient): number => {
     const value = meal.values[code];
     return value.status === "known" ? value.range.avg / 100 : 0;
+  };
+  const missingPerGram = (meal: PortionMeal, code: TargetNutrient): number => couldAdd(meal.values[code]) / 100;
+  // A meal with no known energy can't be sized, and one that could have some mustn't be balanced around as if it had none.
+  const blind = new Set(ordered.filter((meal) => !meal.fixed && meal.share !== 0 && perGram(meal, "energy_kcal") === 0 && missingPerGram(meal, "energy_kcal") > 0));
+  /** The grams, or why not: what could be missing at these grams is more than counts as on target. */
+  const checked = (grams: ReadonlyMap<PlanEntryId, number>): Balance => {
+    const gramsOf = (meal: PortionMeal) => grams.get(meal.entry_id) ?? meal.grams;
+    const over = new Set(
+      codes.filter((code) => {
+        const missing = ordered.reduce((total, meal) => total + missingPerGram(meal, code) * gramsOf(meal), 0);
+        return missing * 100 - (targets[code] ?? 0) * (1 - skipped) * onTargetPercent > NOISE;
+      }),
+    );
+    if (over.size === 0 && blind.size === 0) {
+      return { status: "balanced", grams };
+    }
+    return { status: "unknown_value", lacking: lackingMeals((meal, code) => missingPerGram(meal, code) > 0 && (blind.has(meal) || (over.has(code) && gramsOf(meal) > 0))) };
   };
   const fixed = codes.map(() => 0);
   let fixedEnergy = 0;
@@ -94,7 +115,7 @@ export function balance(meals: readonly PortionMeal[], targets: Partial<Readonly
   }
   const left = energy - fixedEnergy;
   if (left <= 0) {
-    return { status: "balanced", grams: new Map(sized.map((meal) => [meal.entry_id, STEP])) };
+    return checked(new Map(sized.map((meal) => [meal.entry_id, STEP])));
   }
   const weight = meals.some((meal) => meal.share !== null) ? SHARE_WEIGHT : EQUAL_WEIGHT;
   const whole = sized.reduce((total, meal) => total + meal.share, 0);
@@ -124,5 +145,5 @@ export function balance(meals: readonly PortionMeal[], targets: Partial<Readonly
       break;
     }
   }
-  return { status: "balanced", grams: new Map(sized.map((meal, at) => [meal.entry_id, Math.max(STEP, Math.round((grams[at] ?? 0) / STEP) * STEP)])) };
+  return checked(new Map(sized.map((meal, at) => [meal.entry_id, Math.max(STEP, Math.round((grams[at] ?? 0) / STEP) * STEP)])));
 }

@@ -58,6 +58,7 @@ The PRDs decide what Gramstock does; the designs decide how it looks. A design t
 44. **"Anything you'll remember."** under a new password says nothing of the minimum of 8 characters (A1), so the hint names it.
 45. **Signing in has controls no design shows,** built without one: inviting someone already in the household without a login and a new-password link, both in a person's menu, the page a new-password link opens, and the page of a link that no longer works (A1, A2), and the "Scanner address" card in the household settings, which only an organiser sees (D17). The person at the foot of the side bar opens a menu with "Sign out".
 37. **Home** has "Log a meal", "Open the week plan" and "See all in stock" in the designs. They only repeat the navigation, so they aren't built ([decision](../../docs/decisions/product.md#2026-12-30-a-screen-has-no-links-that-only-repeat-the-navigation)).
+46. **A nutrient some food has no value for** reads "Unknown" on the designs' recipe and template cards; E6 gives a range. The rows show it, and a fold "Foods without a value", built without a design, says what each could add. The week's figures name the foods under the energy bar and in "How exact is this?".
 
 ### Drawn ahead of the requirements
 No requirement describes these, and none is built:

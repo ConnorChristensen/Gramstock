@@ -51,7 +51,7 @@ describe("totals (F6)", () => {
     const result = await nutrition.totals(home, { days: [dayOf(me, [breakfast, snack])] });
     const [day] = result.days;
     expect(day?.values.energy_kcal).toEqual({ status: "known", range: { min: 1900, avg: 2010, max: 2120 } });
-    expect(day?.values.protein.status).toBe("unknown");
+    expect(day?.values.protein.status).toBe("at_least");
     expect(day?.marks).toEqual({ energy_kcal: { status: "on", side: null, could_be: false } });
     expect(day?.causes.map((cause) => cause.entry_id)).toEqual([breakfast.entry_id, snack.entry_id]);
     const [week] = result.weeks;

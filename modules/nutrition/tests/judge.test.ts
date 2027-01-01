@@ -8,7 +8,7 @@ import { mixOf, weekNutrient } from "../src/calc/week.ts";
 
 const food = newId(FoodId);
 const known = (min: number, max = min, avg = (min + max) / 2): NutrientValue => ({ status: "known", range: { min, avg, max } });
-const atLeast = (value: number): NutrientValue => ({ status: "at_least", range: { min: value, avg: value, max: value }, missing: [food] });
+const atLeast = (value: number, could_add = 900): NutrientValue => ({ status: "at_least", range: { min: value, avg: value, max: value }, could_add, missing: [food] });
 const usual = { on_target_percent: 10, close_percent: 20 };
 const wide = { on_target_percent: 5, close_percent: 30 };
 
@@ -25,6 +25,13 @@ describe("marks (F6)", () => {
     expect(of(atLeast(1600))).toEqual(missing);
     expect(of(atLeast(2500))).toEqual(mark("off", "over"));
     expect(of({ status: "unknown", missing: [food] })).toEqual(missing);
+  });
+
+  test("a mark stands while the most that could be missing doesn't change it", () => {
+    const of = (value: NutrientValue) => judge(value, 2000, "target", usual);
+    expect(of(atLeast(1900, 100))).toEqual(mark("on"));
+    expect(of(atLeast(1900, 400))).toEqual(missing);
+    expect(of(atLeast(1000, 100))).toEqual(mark("off", "under"));
   });
 
   test("with a person's own percentages", () => {
@@ -57,9 +64,11 @@ describe("the week (F6, F6a)", () => {
     targets: { energy_kcal: target },
   });
 
-  test("averages the complete days, and names the incomplete one", () => {
-    const week = weekNutrient("energy_kcal", [day("2026-03-02", known(2000)), day("2026-03-03", known(1900, 2100)), day("2026-03-04", atLeast(900))], usual);
-    expect(week).toMatchObject({ days: 2, average: { min: 1950, avg: 2000, max: 2050 }, target: 4000, average_target: 2000, left_out: ["2026-03-04"], could_be_over: true });
+  test("counts every day with a meal, missing values widening the range", () => {
+    const week = weekNutrient("energy_kcal", [day("2026-03-02", known(2000)), day("2026-03-03", known(1900, 2100)), day("2026-03-04", atLeast(1800, 600))], usual);
+    expect(week).toMatchObject({ days: 3, total: { min: 5700, avg: 5800, max: 5900 }, total_could_add: 600, average_could_add: 200, target: 6000, missing: [food], could_be_over: true });
+    // 5,900 of 6,000 kcal is on target, and 6,500 still is.
+    expect(week.mark).toEqual(mark("on"));
   });
 
   test("each day counts against its own target, and a day without one isn't compared", () => {
@@ -72,8 +81,9 @@ describe("the week (F6, F6a)", () => {
     expect(weekNutrient("energy_kcal", [{ ...day("2026-03-02", known(2000)), targets: {} }], usual)).toMatchObject({ days: 1, target: null, mark: null, could_be_over: false });
   });
 
-  test("with no complete day, the mark says the data is missing", () => {
-    expect(weekNutrient("energy_kcal", [day("2026-03-02", atLeast(100))], usual)).toMatchObject({ days: 0, total: null, mark: missing });
+  test("with nothing known, the range is all that could be missing and the mark says so", () => {
+    expect(weekNutrient("energy_kcal", [day("2026-03-02", atLeast(0, 3000))], usual)).toMatchObject({ days: 1, total: { min: 0, max: 0 }, total_could_add: 3000, mark: missing, could_be_over: true });
+    expect(weekNutrient("energy_kcal", [day("2026-03-02", atLeast(100, 3000))], usual)).toMatchObject({ mark: missing });
   });
 
   test("the mix is each one's share of the grams of the three", () => {

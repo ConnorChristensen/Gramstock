@@ -7,7 +7,8 @@ import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import type { Timestamp } from "@gramstock/shared/dates";
 import type { CookId } from "@gramstock/shared/ids";
-import { nothingKnown, recipeFigures } from "./calc/recipe.ts";
+import { boundsOf, weightPer100 } from "./calc/bounds.ts";
+import { noValues, recipeFigures } from "./calc/recipe.ts";
 import { publish } from "./events.ts";
 import { figuresOfKept, keptOf, rowsOf } from "./kept.ts";
 import type { SavedFigures } from "./kept.ts";
@@ -54,7 +55,7 @@ export function cookOperations(deps: CookDependencies): Pick<Nutrition, "prepare
       const measured = finished_weight_g !== null && view.finished.estimated;
       // What was used is all in what was made, so its values are over that weight.
       const finished = used?.made_g ?? (measured ? finished_weight_g : view.finished.weight_g === null ? null : toNumber(view.finished.weight_g));
-      let figures = nothingKnown(view.recipe.output_food_id);
+      let figures = noValues(view.recipe.output_food_id, boundsOf(weightPer100("g")), weightPer100("g"));
       if (lines.length > 0 && finished !== null) {
         const tree = openTree(deps, context);
         await tree.load(lines.map((line) => line.food_id));

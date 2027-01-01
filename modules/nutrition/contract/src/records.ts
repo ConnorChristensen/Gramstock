@@ -1,6 +1,6 @@
 import { Measure } from "@gramstock/shared/amounts/shared";
 // The nutrition tables as Zod schemas (B ERD, I ERD): what a storage adapter keeps and what the module reads back. Every
-// row has created_at / updated_at (ERD rule 6.4). A nutrient that is unknown has no value row, never a 0 (E6).
+// row has created_at / updated_at (ERD rule 6.4). A food's nutrient without a value has no row, never a 0 (E6).
 import { z } from "zod";
 import { LocalDate, Timestamp } from "@gramstock/shared/dates";
 import { Grams } from "@gramstock/shared/amounts/gram";
@@ -54,15 +54,17 @@ const basis = {
 export const CookRecord = z.object({ cook_id: CookId, ...basis, created_at: Timestamp, updated_at: Timestamp });
 export type CookRecord = z.infer<typeof CookRecord>;
 
-/** nutrition_cook_value: per 100 g of the finished dish. No row for a nutrient of which nothing is known. */
+/** nutrition_cook_value: per 100 g of the finished dish. A nutrient with no row was saved before `could_add` was. */
 export const CookValueRecord = z.object({
   cook_id: CookId,
   nutrient_code: NutrientCode,
   min: Per100,
   avg: Per100,
   max: Per100,
-  /** The known part only. */
+  /** The known part only, 0 when nothing is known. */
   partial: z.boolean(),
+  /** E6: the most the foods without a value could add. Null: saved before this was kept. */
+  could_add: Per100.nullable().default(null),
   created_at: Timestamp,
   updated_at: Timestamp,
 });
@@ -79,6 +81,7 @@ export const CookGroupRecord = z.object({
   avg: Per100,
   max: Per100,
   partial: z.boolean(),
+  could_add: Per100.nullable().default(null),
   created_at: Timestamp,
   updated_at: Timestamp,
 });
@@ -185,7 +188,7 @@ export const SnapshotDishRecord = z.object({
 });
 export type SnapshotDishRecord = z.infer<typeof SnapshotDishRecord>;
 
-/** nutrition_snapshot_value: per 100 g of the dish. No row for a nutrient of which nothing was known. */
+/** nutrition_snapshot_value: per 100 g of the dish. */
 export const SnapshotValueRecord = CookValueRecord.omit({ cook_id: true }).extend({ dish_id: SnapshotDishId });
 export type SnapshotValueRecord = z.infer<typeof SnapshotValueRecord>;
 

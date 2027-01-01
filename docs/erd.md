@@ -271,7 +271,7 @@ A type system only protects code inside one program. Between modules, the UI and
 | **Closed enums** with exhaustive handling: adding a value (a new entry kind) breaks every `switch` that misses it | silently ignored new cases |
 | **Nullability is explicit**; no implicit null, `any` or dynamic types; compilers and checkers run in their strictest mode, with warnings as errors | null crashes and unchecked data |
 | **Ranges are a type** (`{min, avg, max}`), not three loose numbers | mixing a range's ends, or treating a range as exact |
-| **A nutrient value is `Known(range)`, `AtLeast(range, missing)` or `Unknown(missing)`**, never a number that might be zero | treating an unknown value as 0, and judging a guideline on it |
+| **A nutrient value is `Known(range)`, `AtLeast(range, could_add, missing)` (E6) or `Unknown(missing)`**, never a number that might be zero | treating an unknown value as 0, and judging a guideline on it |
 | **Each entry kind is its own type** (`CookEntry`, `FromBatchEntry`, `FoodEntry`), not one shape with optional fields | an entry with both a recipe and a food set |
 
 These are defined once, as Zod schemas in the contracts and in `shared/` (IDs and units as branded types with `.brand()`), so every module uses the same ones.

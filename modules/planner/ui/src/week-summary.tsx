@@ -2,6 +2,7 @@
 // average energy and the week's four marks.
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { certainRange } from "@gramstock/nutrition-contract/values";
 import type { PersonRecord } from "@gramstock/identity-contract/records";
 import type { WeekNutritionViewWire } from "@gramstock/planner-contract/wire";
 import type { PersonId } from "@gramstock/shared/ids";
@@ -13,7 +14,7 @@ import { weekRange } from "./format.ts";
 import type { PlannerMessages } from "./messages.ts";
 import { Badges } from "./nutrition-badges.tsx";
 import { MARKED, missingText, useFoodName } from "./nutrition.ts";
-import { AverageEnergy, leftOutText, Macros, MixRings } from "./week-figures.tsx";
+import { AverageEnergy, Macros, MixRings, noEnergyText } from "./week-figures.tsx";
 
 export function WeekSummary(props: {
   t: PlannerMessages;
@@ -54,7 +55,7 @@ export function WeekSummary(props: {
             </div>
             <Macros t={t} locale={locale} week={week} />
             <div className="max-lg:col-span-3">
-              <AverageEnergy t={t} locale={locale} unit={unit} week={week} />
+              <AverageEnergy t={t} locale={locale} unit={unit} week={week} nameOf={nameOf} />
             </div>
           </section>
         ))}
@@ -69,12 +70,12 @@ export function WeekSummary(props: {
           const energy = week.nutrients.energy_kcal;
           const marks = Object.fromEntries(MARKED.map((code) => [code, week.nutrients[code].mark]));
           const missing = missingText(t, Object.values(marks), nameOf);
-          const note = leftOutText(t, locale, energy.left_out);
+          const note = noEnergyText(t, locale, week, nameOf);
           return (
             <button key={person.id} type="button" className="flex flex-col gap-1 rounded-lg border p-3 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => { setOpen(person.id); }}>
               <span className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-semibold">{title}</span>
-                <span className="text-muted-foreground tabular-nums">{energy.average === null ? t("unknown") : formatNutrient(energy.average, unit, locale)}</span>
+                <span className="text-muted-foreground tabular-nums">{energy.average === null ? t("unknown") : formatNutrient(certainRange(energy.average, energy.average_could_add), unit, locale)}</span>
               </span>
               <span className="flex items-center justify-between gap-2">
                 <Badges t={t} marks={marks} />

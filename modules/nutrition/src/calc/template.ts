@@ -4,7 +4,7 @@
 import type { NutrientValue, NutrientValues } from "@gramstock/nutrition-contract/values";
 import type { FoodId } from "@gramstock/shared/ids";
 import type { NutrientCode } from "@gramstock/shared/nutrient-code";
-import { eachNutrient } from "./figures.ts";
+import { couldAdd, eachNutrient, missingOf } from "./figures.ts";
 import { scaledValue } from "./recipe.ts";
 import type { FiguredLine } from "./recipe.ts";
 import { sum } from "./sum.ts";
@@ -16,30 +16,33 @@ export interface BowlPart {
   readonly stocked: readonly FiguredLine[];
   /** The other foods it allows, which fill what is short of the minimum. */
   readonly others: readonly FiguredLine[];
-  /** Named as lacking values when a part that must be there has no food to take. */
+  /** Named when a part that must be there has no food to take, so that the bowl can't be calculated. */
   readonly stands_for: FoodId;
 }
 
 const total = (numbers: readonly number[]) => numbers.reduce((all, number) => all + number, 0);
 
-/** What `taken` of these foods give, 1 or more and no more than there are. */
+/**
+ * What `taken` of these foods give, 1 or more and no more than there are. A food with no value adds nothing to the
+ * lowest, doesn't count in the range or its average, and may add up to its bound above it (E6).
+ */
 function poolValue(foods: readonly FiguredLine[], taken: number, code: NutrientCode): NutrientValue {
   const values = foods.map((each) => scaledValue(each.figures.values[code], each.amount / 100));
-  const known = values.flatMap((value) => (value.status === "unknown" ? [] : [value.range]));
-  const missing = [...new Set(values.flatMap((value) => (value.status === "known" ? [] : value.missing)))];
-  if (known.length === 0) {
+  const missing = [...new Set(values.flatMap(missingOf))];
+  const found = values.flatMap((value) => (value.status === "unknown" ? [] : [{ range: value.range, most: value.range.max + couldAdd(value), valued: value.status === "known" || value.range.max > 0 }]));
+  if (found.length < values.length) {
     return { status: "unknown", missing };
   }
+  const known = found.flatMap((each) => (each.valued ? [each.range] : []));
   const counted = Math.min(taken, known.length);
-  // A food with no value might add nothing, so it can only lower the least the part gives.
-  const lowest = [...known.map((range) => range.min), ...values.filter((value) => value.status === "unknown").map(() => 0)].sort((a, b) => a - b).slice(0, taken);
-  const highest = known.map((range) => range.max).sort((a, b) => b - a).slice(0, counted);
-  const max = total(highest);
-  const min = total(lowest);
+  const largest = (numbers: number[], count: number) => total(numbers.sort((a, b) => b - a).slice(0, count));
+  const min = total(found.map(({ range }) => range.min).sort((a, b) => a - b).slice(0, taken));
+  const max = largest(known.map((range) => range.max), counted);
   // Kept inside the ends, which rounding in the division could step past.
-  const avg = Math.min(max, Math.max(min, (counted * total(known.map((range) => range.avg))) / known.length));
-  const range = { min, avg, max };
-  return missing.length === 0 ? { status: "known", range } : { status: "at_least", range, missing };
+  const avg = known.length === 0 ? 0 : Math.min(max, Math.max(min, (counted * total(known.map((range) => range.avg))) / known.length));
+  const range = { min, avg, max: Math.max(min, max) };
+  const could_add = Math.max(0, largest(found.map((each) => each.most), taken) - range.max);
+  return missing.length === 0 ? { status: "known", range } : { status: "at_least", range, could_add, missing };
 }
 
 /** The foods a part's bowl is worked out over, and how many of each lot it takes. */

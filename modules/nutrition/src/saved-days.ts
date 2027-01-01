@@ -1,10 +1,11 @@
 // Reading the days that were saved, as `totals` adds them up (F10): from nutrition's own rows only, so that nothing
 // changed since can change them.
+import { mostPer100g } from "@gramstock/nutrition-contract/nutrients";
 import type { NutritionStorage } from "@gramstock/nutrition-contract/storage";
 import type { LocalDate } from "@gramstock/shared/dates";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import type { FoodId, PersonId, PlanEntryId } from "@gramstock/shared/ids";
-import { nothingKnown } from "./calc/recipe.ts";
+import { noValue } from "./calc/recipe.ts";
 import { figuresOfKept } from "./kept.ts";
 import type { Valued } from "./value-meals.ts";
 
@@ -34,7 +35,7 @@ export async function savedDays(storage: NutritionStorage, dates: readonly Local
       const dishes = [];
       for (const dish of await tx.listSnapshotDishes(date)) {
         const kept = figuresOfKept(dish, await tx.listSnapshotValues(dish.id), await tx.listSnapshotGroups(dish.id));
-        const figures = { ...kept, group: kept.group ?? nothingKnown(dish.food_id).group };
+        const figures = { ...kept, group: kept.group ?? noValue(dish.food_id, mostPer100g("fibre")) };
         for (const { food_id, name } of dish.names) {
           names.set(food_id, name);
         }

@@ -1,11 +1,13 @@
 // A category's figures (B5, B5a), each nutrient on its own: the lowest, highest and mean over the products in stock that
-// have it; over every product inside when none in stock does; else the category's own default (B5b); else unknown, naming
-// the category.
+// have it; over every product inside when none in stock does; else the category's own default (B5b); else only bounded
+// (E6), naming the category.
 import type { LeftOut, RangeSource } from "@gramstock/nutrition-contract/inputs";
 import type { NutrientValue, NutrientValues, ValueRange } from "@gramstock/nutrition-contract/values";
 import type { FoodId } from "@gramstock/shared/ids";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
+import { boundsOf } from "./bounds.ts";
 import { eachNutrient } from "./figures.ts";
+import { noValue } from "./recipe.ts";
 
 /** A product inside the category, at any depth, not archived. */
 export interface CategoryProduct {
@@ -48,11 +50,13 @@ export interface CategoryFigures {
   readonly assumed_density: readonly FoodId[];
 }
 
-export function categoryFigures(category: FoodId, products: readonly CategoryProduct[], defaults: CategoryDefaults = NO_DEFAULTS): CategoryFigures {
+/** `weight` is what 100 of the category's measure weighs at most, which bounds a nutrient nothing gives it (E6). */
+export function categoryFigures(category: FoodId, products: readonly CategoryProduct[], defaults: CategoryDefaults = NO_DEFAULTS, weight = 100): CategoryFigures {
   const stocked = products.filter((product) => product.in_stock);
   const used = new Set<FoodId>();
 
-  function figure(code: NutrientCode): { value: NutrientValue; source: RangeSource } {
+  /** Null where neither a product nor the defaults give a value. */
+  function figure(code: NutrientCode): { range: ValueRange | null; source: RangeSource } {
     for (const [source, among] of [["in_stock", stocked], ["all", products]] as const) {
       const found = among.flatMap((product) => {
         const value = product.values[code];
@@ -65,14 +69,22 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
         const max = Math.max(...values.map((value) => value.max));
         // Kept inside the ends, which rounding in the division could step past.
         const avg = Math.min(max, Math.max(min, values.reduce((total, value) => total + value.avg, 0) / values.length));
-        return { value: { status: "known", range: { min, avg, max } }, source };
+        return { range: { min, avg, max }, source };
       }
     }
     const own = defaults.values[code];
-    return own === undefined ? { value: { status: "unknown", missing: [category] }, source: "none" } : { value: { status: "known", range: own }, source: "default" };
+    return own === undefined ? { range: null, source: "none" } : { range: own, source: "default" };
   }
 
   const figures = eachNutrient(figure);
+  const ranges: Partial<Record<NutrientCode, ValueRange>> = {};
+  for (const code of NutrientCode.options) {
+    const { range } = figures[code];
+    if (range !== null) {
+      ranges[code] = range;
+    }
+  }
+  const bounds = boundsOf(weight, ranges);
 
   const stoodIn = defaults.assumed && NutrientCode.options.some((code) => figures[code].source === "default");
 
@@ -82,7 +94,10 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
   });
 
   return {
-    values: eachNutrient((code) => figures[code].value),
+    values: eachNutrient((code): NutrientValue => {
+      const { range } = figures[code];
+      return range === null ? noValue(category, bounds[code]) : { status: "known", range };
+    }),
     sources: eachNutrient((code) => figures[code].source),
     used: products
       .filter((product) => used.has(product.id))
@@ -91,7 +106,7 @@ export function categoryFigures(category: FoodId, products: readonly CategoryPro
         return {
           food_id: product.id,
           in_stock: product.in_stock,
-          energy: energy === undefined ? { status: "unknown", missing: [product.id] } : { status: "known", range: energy },
+          energy: energy === undefined ? noValue(product.id, boundsOf(weight).energy_kcal) : { status: "known", range: energy },
         };
       }),
     left_out,

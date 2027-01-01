@@ -250,7 +250,11 @@ test("shows a recipe's and a template's nutrition as ranges, naming what has no 
   await page.goto(`/recipes/${recipe_id}`);
   await expect(card).toContainText(`${t("recipe_per")} ${t("recipe_range")}`);
   await expect(card.getByRole("definition").first()).toHaveText(`${format.formatRange(450, 500)} kcal`);
-  await expect(card.getByRole("definition").nth(1)).toHaveText(t("value_unknown"));
+  // No food has protein: the range is all they could hold, and each is listed with what it could add (E6).
+  const grams = new Intl.NumberFormat(locale, { style: "unit", unit: "gram", maximumFractionDigits: 1 });
+  await expect(card.getByRole("definition").nth(1)).toHaveText(grams.formatRange(0, 100));
+  await card.getByText(t("missing_fold")).click();
+  await expect(card.getByRole("listitem").filter({ hasText: /Test Oats/ })).toContainText(grams.format(50));
   await card.getByText(t("ranges_fold")).click();
   // A name in the card opens its food beside the recipe, or over it on a phone.
   await card.getByRole("button", { name: /Test Oats/ }).first().click();

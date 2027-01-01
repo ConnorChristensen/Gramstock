@@ -8,7 +8,7 @@ Closed-source, hosted calorie and macro diary with a very large food database, b
 - You don't care where the data lives, and you track no stock.
 
 ## Choose Gramstock if
-- **Nutrition values should be verified, not crowd-sourced.** Gramstock pre-fills from Open Food Facts and USDA and shows the source; the household confirms them, and unknown values are shown as unknown (B, E6).
+- **Nutrition values should be verified, not crowd-sourced.** Gramstock pre-fills from Open Food Facts and USDA and shows the source; the household confirms them, and a missing value is named and widens the range, never counted as zero (B, E6).
 - **You cook for several people** and want one recipe with different gram portions each (F).
 - **Stock, recipes and shopping live next to nutrition**, in the same list of foods.
 - **You want to own and export your data**, and self-host.

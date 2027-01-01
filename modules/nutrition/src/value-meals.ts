@@ -3,7 +3,8 @@ import type { Served } from "@gramstock/nutrition-contract/inputs";
 import { toNumber } from "@gramstock/shared/amounts/shared";
 import type { FoodId, RecipeId } from "@gramstock/shared/ids";
 import type { RequestContext } from "@gramstock/shared/request-context";
-import { nothingKnown, recipeFigures } from "./calc/recipe.ts";
+import { boundsOf, weightPer100 } from "./calc/bounds.ts";
+import { noValues, recipeFigures } from "./calc/recipe.ts";
 import type { Figures } from "./calc/recipe.ts";
 import { savedFigures } from "./cooks.ts";
 import { viaRecipes } from "./recipes-access.ts";
@@ -43,7 +44,8 @@ export async function valueMeals(deps: TreeDependencies, context: RequestContext
     const held = lines.get(id) ?? [];
     const finished = view.finished.weight_g;
     if (held.length === 0 || finished === null) {
-      byRecipe.set(id, { figures: nothingKnown(view.recipe.output_food_id), estimated: null });
+      // Eaten all the same: its dish is a food with no values (E6).
+      byRecipe.set(id, { figures: noValues(view.recipe.output_food_id, boundsOf(weightPer100("g")), weightPer100("g")), estimated: null });
       continue;
     }
     const figures = recipeFigures(

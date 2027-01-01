@@ -70,10 +70,18 @@ function Card(props: Props & { id: RecipeId; unit: EnergyUnit }) {
       values={scaled(data.values, factor)}
       nameOf={nameOf}
       onOpenFood={props.onOpenFood}
+      missingValues={data.missing_values.map(({ food_id, could_add }) => {
+        const inBatch = { ...could_add };
+        for (const code of NutrientCode.options) {
+          inBatch[code] = could_add[code] * factor;
+        }
+        return { food_id, could_add: inBatch };
+      })}
+      uncovered={[...(data.accuracy.to_taste.length === 0 ? [] : [t("uncovered_to_taste")]), ...(data.accuracy.weight_estimated ? [t("uncovered_weight")] : [])]}
       ranges={ranges.map((range) => {
         const name = nameOf(range.food_id);
         const line =
-          range.energy.status === "unknown"
+          range.energy.status !== "known"
             ? t("range_no_energy", { name })
             : range.source === "default"
               ? t("range_default", { name, energy: energy(range.energy.range), unit: range.per })
@@ -117,8 +125,13 @@ function Card(props: Props & { id: RecipeId; unit: EnergyUnit }) {
 
 /** Figures per 100 g made into those of `factor` times as much. */
 function scaled(values: NutrientValues, factor: number): NutrientValues {
-  const each = (value: NutrientValue): NutrientValue =>
-    value.status === "unknown" ? value : { ...value, range: { min: value.range.min * factor, avg: value.range.avg * factor, max: value.range.max * factor } };
+  const each = (value: NutrientValue): NutrientValue => {
+    if (value.status === "unknown") {
+      return value;
+    }
+    const range = { min: value.range.min * factor, avg: value.range.avg * factor, max: value.range.max * factor };
+    return value.status === "known" ? { status: "known", range } : { ...value, range, could_add: value.could_add * factor };
+  };
   const result = { ...values };
   for (const code of NutrientCode.options) {
     result[code] = each(values[code]);
@@ -134,7 +147,7 @@ function foodsIn(data: RecipeNutrition): FoodId[] {
   if (problem?.code === "unconverted") {
     return problem.lines.flatMap((line) => line.food_id ?? []);
   }
-  return [...lackingIn(data.values), ...data.ranges.map((range) => range.food_id)];
+  return [...lackingIn(data.values), ...data.missing_values.map((share) => share.food_id), ...data.ranges.map((range) => range.food_id)];
 }
 
 /** E6: exactly which ingredient is missing what. */

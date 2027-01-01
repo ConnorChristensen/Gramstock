@@ -36,6 +36,7 @@ function namedIn(totals: Totals): FoodId[] {
       ...Object.values(week.per_day ?? {}).flatMap(missingIn),
       ...week.flags.flatMap((flag) => flag.missing),
       ...week.ranged_by.map((cause) => cause.food_id),
+      ...week.missing_values.food_ids,
       ...week.accuracy.generic,
       ...week.accuracy.assumed_density,
       ...week.accuracy.to_taste,

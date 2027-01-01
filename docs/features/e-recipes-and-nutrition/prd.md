@@ -46,7 +46,7 @@ Nutrition **per 100 g of finished dish** = the ingredients' nutrients ÷ the fin
 
 The recipe's page also shows it **for the whole recipe**: a second tab of the nutrition card gives what all of the batch being looked at holds, so what it makes at that multiplier (E7) at the same nutrition per 100 g ([decision](../../decisions/nutrition-and-planning.md#2026-12-30-a-recipes-nutrition-is-also-shown-for-the-whole-batch)). Per 100 g is shown first.
 
-The nutrition card of a recipe and of a template (E12) has a **pie chart of each macro's share of the energy**: carbohydrate and protein at 4 kcal a gram, fat at 9, a range at its average. Each slice's colour also marks its row. With a macro unknown, in part or whole (E6), there is no chart and the card says which, as the shares would be wrong ([decision](../../decisions/nutrition-and-planning.md#2026-12-31-the-nutrition-card-charts-each-macros-share-of-the-energy)).
+The nutrition card of a recipe and of a template (E12) has a **pie chart of each macro's share of the energy**: carbohydrate and protein at 4 kcal a gram, fat at 9, a range at its average. Each slice's colour also marks its row. With a macro that some ingredient has no value for (E6), there is no chart and the card says which, as the shares would be wrong ([decision](../../decisions/nutrition-and-planning.md#2026-12-31-the-nutrition-card-charts-each-macros-share-of-the-energy)).
 
 ### E5. Recipes nest
 **M** · For: [Organiser]
@@ -63,7 +63,21 @@ A dish can be in categories like any product (e.g. "Tomato sauce (homemade)" ins
 ### E6. Each nutrient on its own
 **M** · For: [Nutrition tracker]
 
-**Each nutrient is calculated on its own.** A recipe's kcal is known when every ingredient (with an amount, E1c) has kcal, even if one lacks fibre. A nutrient some ingredient lacks is shown as **unknown, naming the ingredients that lack it** ("fibre: unknown, no value for Brand X pesto"), never as zero. The part that is known still counts where the dish is eaten, as "at least" (F6, F7) ([decision](../../decisions/nutrition-and-planning.md#2026-12-26-the-known-part-of-a-dish-counts-in-totals-as-at-least)). A missing density never makes an ingredient's nutrition unknown: its amount uses the assumed density (B8a), so its nutrients count as a range. When the recipe can't be calculated at all (a loop, E5, or a pasted ingredient with no weight yet, E9a), it says exactly which ingredient is missing what.
+**Each nutrient is calculated on its own.** A recipe's kcal is complete when every ingredient (with an amount, E1c) has kcal, even if one lacks fibre. **An ingredient without a value never hides a nutrient, and never counts as zero:** the nutrient is shown as a range that is certain to hold the true value, from the known part to the known part plus the most the ingredient could add ([decision](../../decisions/nutrition-and-planning.md#2027-01-01-a-missing-value-counts-as-the-most-it-could-be)). *Example:* 1 g of oregano without values, in a 400 g dish with 12 g of protein known per 100 g, gives 12 to 12.25 g.
+
+**The most a food can add,** per 100 g of it:
+- **Energy:** 900 kcal, that of pure fat.
+- **Sugars:** its carbohydrate. **Saturated fat:** its fat. Where that is missing too, the most that could be.
+- **Protein, carbohydrate, fat, fibre and salt:** 100 g less those of the five that are known. A margin of 5 g is added, as labels are rounded: with 10 g protein, 70 g carbohydrate and 1 g fat, at most 24 g is fibre.
+- **Grams of fruit and vegetables** (I3): 100 g.
+
+**A food in ml** is bounded by its weight, as 100 ml of syrup weighs more than 100 g: by its density (B8), or 1.5 g/ml without one. The assumed density (B8a) isn't used for this. Energy stays at most 900 kcal per 100 ml.
+
+**A category** is bounded only when neither its products nor its defaults give a value (B5a, B5b); a product without one is left out of its range (B5).
+
+The nutrition card **names the foods without a value and says how much each could add**, the largest first, so it is clear which are worth filling in. This is kept apart from what generic ingredients add (E1a). However wide the range, it is shown. It doesn't cover ingredients without an amount, or an estimated finished weight (E3), and the card says so where there is one.
+
+A missing density never makes an ingredient's nutrition unknown: its amount uses the assumed density (B8a), so its nutrients count as a range. **When the recipe can't be calculated at all** (a loop, E5, no ingredients, or a pasted ingredient with no weight yet, E9a), its nutrition is unknown, and it says exactly which ingredient is missing what.
 
 ### E7. Scale a recipe
 **M** · For: [Organiser]

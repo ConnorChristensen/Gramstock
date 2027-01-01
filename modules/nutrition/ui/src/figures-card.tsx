@@ -1,8 +1,9 @@
-// What a recipe's and a template's nutrition cards share: a pie chart of the macros, four nutrients shown and four folded, a figure that isn't
-// known naming the food behind it (E6), and the fold that says where a range comes from (E1a).
+// What a recipe's and a template's nutrition cards share: a pie chart of the macros, four nutrients shown and four folded, a figure with a
+// value missing naming the food behind it and what each such food could add (E6), and the fold that says where a range comes from (E1a).
 import { ChevronRight } from "lucide-react";
 import { useId, type ReactNode } from "react";
-import type { NutrientValue, NutrientValues } from "@gramstock/nutrition-contract/values";
+import type { MissingShare } from "@gramstock/nutrition-contract/inputs";
+import { certainRange, type NutrientValue, type NutrientValues } from "@gramstock/nutrition-contract/values";
 import type { EnergyUnit } from "@gramstock/nutrition-contract/records";
 import { formatNutrient } from "@gramstock/shared/format-nutrient";
 import type { FoodId } from "@gramstock/shared/ids";
@@ -19,8 +20,13 @@ const CARD = "flex flex-col overflow-hidden rounded-xl border text-sm";
 /** Opens a food beside the page; the button gets the focus back when it closes. */
 export type OpenFood = (id: FoodId, button: HTMLButtonElement) => void;
 
+const displayOf = (code: NutrientCode, unit: EnergyUnit) => (code === "energy_kcal" ? unit : code === "salt" ? "salt" : "g");
+
 export function figureText(t: NutritionMessages, locale: string, unit: EnergyUnit, value: NutrientValue, code: NutrientCode): string {
-  return value.status === "known" ? formatNutrient(value.range, code === "energy_kcal" ? unit : code === "salt" ? "salt" : "g", locale) : t("value_unknown");
+  if (value.status === "unknown") {
+    return t("value_unknown");
+  }
+  return formatNutrient(value.status === "known" ? value.range : certainRange(value.range, value.could_add), displayOf(code, unit), locale);
 }
 
 /** The foods that lack a value, over all the nutrients, to have their names read. */
@@ -71,26 +77,60 @@ interface RowsProps {
   readonly values: NutrientValues;
   readonly nameOf: (id: FoodId) => string;
   readonly onOpenFood: OpenFood;
+  /** What each food without a value could add, in the basis of `values`, the most first. */
+  readonly missingValues: readonly MissingShare[];
 }
 
-/** "Chili spice mix has no value", the name opening the food. */
-function Lacking(props: RowsProps & { missing: readonly FoodId[] }) {
-  const { t, missing } = props;
-  const [first] = missing;
+/** The name is a button, so the sentence is cut where the name goes: `text` is the sentence with `NAME` for it. */
+const NAME = "\u0001";
+
+function Named(props: RowsProps & { food: FoodId; text: string }) {
+  const [before, after] = props.text.split(NAME);
+  return (
+    <>
+      {before}
+      <button type="button" className="text-start underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50" onClick={(event) => { props.onOpenFood(props.food, event.currentTarget); }}>
+        <bdi>{props.nameOf(props.food)}</bdi>
+      </button>
+      {after}
+    </>
+  );
+}
+
+/** "Chili spice mix has no value", naming the one that could add the most of this nutrient. */
+function Lacking(props: RowsProps & { missing: readonly FoodId[]; code: NutrientCode }) {
+  const { t } = props;
+  const most = (food: FoodId) => props.missingValues.find((each) => each.food_id === food)?.could_add[props.code] ?? 0;
+  const [first, ...rest] = props.missing.toSorted((a, b) => most(b) - most(a));
   if (first === undefined) {
     return null;
   }
-  // The name is a button, so the sentence is cut where the name goes.
-  const mark = "\u0001";
-  const [before, after] = (missing.length === 1 ? t("missing_one", { name: mark }) : t("missing_more", { name: mark, count: missing.length - 1 })).split(mark);
   return (
     <span className="block text-muted-foreground break-words">
-      {before}
-      <button type="button" className="text-start underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50" onClick={(event) => { props.onOpenFood(first, event.currentTarget); }}>
-        <bdi>{props.nameOf(first)}</bdi>
-      </button>
-      {after}
+      <Named {...props} food={first} text={rest.length === 0 ? t("missing_one", { name: NAME }) : t("missing_more", { name: NAME, count: rest.length })} />
     </span>
+  );
+}
+
+/** "Chili spice mix could add up to 45 kcal and 2 g fibre." */
+function CouldAdd(props: RowsProps & { share: MissingShare }) {
+  const { t, locale, unit, share } = props;
+  const amounts = [...MAIN, ...MORE].flatMap((code) => {
+    // Nothing that would be shown as 0.
+    const amount = share.could_add[code];
+    if (amount < (code === "energy_kcal" ? 0.5 : code === "salt" ? 0.005 : 0.05)) {
+      return [];
+    }
+    const value = formatNutrient(amount, displayOf(code, unit), locale);
+    return [code === "energy_kcal" ? value : t("amount_of", { value, nutrient: t(`nutrient_${code}`).toLocaleLowerCase(locale) })];
+  });
+  if (amounts.length === 0) {
+    return null;
+  }
+  return (
+    <li className="py-1 break-words">
+      <Named {...props} food={share.food_id} text={t("could_add", { name: NAME, amounts: new Intl.ListFormat(locale).format(amounts) })} />
+    </li>
   );
 }
 
@@ -106,7 +146,7 @@ function Rows(props: RowsProps & { codes: readonly NutrientCode[]; shares?: Macr
             <dt className="min-w-0">
               {colour === undefined ? null : <span aria-hidden="true" className="me-1.5 inline-block size-2 rounded-full" style={{ backgroundColor: colour }} />}
               {t(`nutrient_${code}`)}
-              {value.status === "known" ? null : <Lacking {...props} missing={value.missing} />}
+              {value.status === "known" ? null : <Lacking {...props} missing={value.missing} code={code} />}
             </dt>
             <dd className="shrink-0 font-medium tabular-nums">{figureText(t, locale, unit, value, code)}</dd>
           </div>
@@ -128,7 +168,8 @@ function Fold(props: { title: string; children: ReactNode }) {
   );
 }
 
-export function FigureRows(props: RowsProps & { ranges: readonly { readonly key: string; readonly text: ReactNode }[] }) {
+/** `uncovered`: what the most that could be added leaves out, as sentences (E6). */
+export function FigureRows(props: RowsProps & { ranges: readonly { readonly key: string; readonly text: ReactNode }[]; uncovered?: readonly string[] }) {
   const { t } = props;
   return (
     <>
@@ -138,6 +179,18 @@ export function FigureRows(props: RowsProps & { ranges: readonly { readonly key:
       <Fold title={t("more_fold")}>
         <Rows {...props} codes={MORE} />
       </Fold>
+      {props.missingValues.length === 0 ? null : (
+        <Fold title={t("missing_fold")}>
+          <ul className="flex flex-col pb-2">
+            {props.missingValues.map((share) => (
+              <CouldAdd key={share.food_id} {...props} share={share} />
+            ))}
+            {(props.uncovered ?? []).map((sentence) => (
+              <li key={sentence} className="py-1 break-words text-muted-foreground">{sentence}</li>
+            ))}
+          </ul>
+        </Fold>
+      )}
       {props.ranges.length === 0 ? null : (
         <Fold title={t("ranges_fold")}>
           <ul className="flex flex-col pb-2">

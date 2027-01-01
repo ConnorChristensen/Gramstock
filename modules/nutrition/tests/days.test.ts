@@ -100,7 +100,7 @@ describe("a saved day (F10)", () => {
     expect(events.map((event) => event.subject)).toEqual([day(4)]);
   });
 
-  test("an unknown value stays 'at least', and a range stays a range", async () => {
+  test("a missing value stays as it was saved, and a range stays a range", async () => {
     const fixture = await household();
     const { nutrition, home, me, oats, world } = fixture;
     const pesto = world.food("Test pesto");
@@ -115,8 +115,8 @@ describe("a saved day (F10)", () => {
 
     const saved = await past(fixture, day(4));
     const [before, after] = [live.days[0], saved.days[0]];
-    expect(after?.values.energy_kcal).toEqual({ status: "at_least", range: { min: 900, avg: 950, max: 1000 }, missing: [pesto] });
-    expect(after?.values.protein.status).toBe("unknown");
+    expect(after?.values.energy_kcal).toEqual({ status: "at_least", range: { min: 900, avg: 950, max: 1000 }, could_add: 450, missing: [pesto] });
+    expect(after?.values.protein.status).toBe("at_least");
     expect(after?.values).toEqual(before?.values ?? expect.unreachable("a day"));
     expect(after?.fruit_veg).toEqual(before?.fruit_veg ?? expect.unreachable("a day"));
     expect(after?.accuracy).toEqual(before?.accuracy ?? expect.unreachable("a day"));

@@ -35,7 +35,7 @@ test("a category ingredient makes the recipe a range, and says what it adds (E1a
   const { id } = world.recipe("Test mix", [[oats, 200], [chocolate, 100, { optional: true }]], { finished: 400 });
 
   expect(await nutrition.getRecipeNutrition(home, { recipe_id: id })).toMatchObject({
-    values: { energy_kcal: range(300, 312.5, 325), fibre: range(5.75), protein: { status: "unknown" } },
+    values: { energy_kcal: range(300, 312.5, 325), fibre: range(5.75), protein: { status: "at_least" } },
     accuracy: { weight_estimated: false, generic: [chocolate] },
     problem: null,
     ranges: [{ food_id: chocolate, energy: range(500, 550, 600), source: "in_stock", products: 2, adds: { energy_kcal: 25, fibre: 0 } }],
@@ -53,9 +53,14 @@ test("sub-recipes are followed to any depth, one used twice too, and a missing v
 
   const answer = await nutrition.getRecipeNutrition(home, { recipe_id: id });
   // The base is 150 kcal per 100 g and the sauce 225, both of them "at least".
-  expect(answer.values.energy_kcal).toEqual({ status: "at_least", range: { min: 187.5, avg: 187.5, max: 187.5 }, missing: [pesto] });
-  expect(answer.values.protein).toEqual({ status: "unknown", missing: [flour, pesto] });
+  expect(answer.values.energy_kcal).toEqual({ status: "at_least", range: { min: 187.5, avg: 187.5, max: 187.5 }, could_add: 337.5, missing: [pesto] });
+  expect(answer.values.protein).toMatchObject({ status: "at_least", range: { min: 0, max: 0 }, missing: [flour, pesto] });
   expect(answer.accuracy.weight_estimated).toBe(true);
+  // Each food without a value, followed through every level, the one that could add the most first.
+  expect(answer.missing_values).toMatchObject([
+    { food_id: pesto, could_add: { energy_kcal: 337.5, protein: 37.5 } },
+    { food_id: flour, could_add: { energy_kcal: 0, protein: 62.5 } },
+  ]);
 });
 
 test("a recipe that can't be calculated says why (E5, E6, E9a)", async () => {
@@ -68,9 +73,9 @@ test("a recipe that can't be calculated says why (E5, E6, E9a)", async () => {
   expect(await nutrition.getRecipeNutrition(home, { recipe_id: empty.id })).toMatchObject({ problem: { code: "no_ingredients" } });
   const pasted = world.recipe("Test paste", [[oats, 0]], { unconverted: true });
   expect(await nutrition.getRecipeNutrition(home, { recipe_id: pasted.id })).toMatchObject({ problem: { code: "unconverted", lines: [{ food_id: oats, text: "2 cups of test" }] } });
-  // Inside another recipe its dish is simply unknown.
+  // Inside another recipe its dish is a food with no values.
   const outer = world.recipe("Test outer", [[oats, 100], [pasted.dish, 100]]);
-  expect((await nutrition.getRecipeNutrition(home, { recipe_id: outer.id })).values.energy_kcal).toEqual({ status: "at_least", range: { min: 175, avg: 175, max: 175 }, missing: [pasted.dish] });
+  expect((await nutrition.getRecipeNutrition(home, { recipe_id: outer.id })).values.energy_kcal).toEqual({ status: "at_least", range: { min: 175, avg: 175, max: 175 }, could_add: 450, missing: [pasted.dish] });
   const missing = newId(RecipeId);
   expect(await refusal(() => nutrition.getRecipeNutrition(home, { recipe_id: missing }))).toEqual({ code: "recipe_not_found", recipe_id: missing });
 });

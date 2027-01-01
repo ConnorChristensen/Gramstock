@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Gramstock planner",
-    "version": "0.20.0"
+    "version": "0.21.0"
   },
   "servers": [
     {
@@ -6709,6 +6709,10 @@
                                         "max"
                                       ]
                                     },
+                                    "could_add": {
+                                      "type": "number",
+                                      "minimum": 0
+                                    },
                                     "missing": {
                                       "type": "array",
                                       "minItems": 1,
@@ -6721,6 +6725,7 @@
                                   "required": [
                                     "status",
                                     "range",
+                                    "could_add",
                                     "missing"
                                   ]
                                 },
@@ -6811,6 +6816,10 @@
                                       "max"
                                     ]
                                   },
+                                  "could_add": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
                                   "missing": {
                                     "type": "array",
                                     "minItems": 1,
@@ -6823,6 +6832,7 @@
                                 "required": [
                                   "status",
                                   "range",
+                                  "could_add",
                                   "missing"
                                 ]
                               },
@@ -7123,11 +7133,19 @@
                                     }
                                   ]
                                 },
-                                "left_out": {
+                                "total_could_add": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "average_could_add": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "missing": {
                                   "type": "array",
                                   "items": {
                                     "type": "string",
-                                    "format": "date"
+                                    "format": "uuid"
                                   }
                                 },
                                 "mark": {
@@ -7206,7 +7224,9 @@
                                 "target",
                                 "average",
                                 "average_target",
-                                "left_out",
+                                "total_could_add",
+                                "average_could_add",
+                                "missing",
                                 "mark",
                                 "could_be_over"
                               ]
@@ -7293,6 +7313,10 @@
                                             "max"
                                           ]
                                         },
+                                        "could_add": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
                                         "missing": {
                                           "type": "array",
                                           "minItems": 1,
@@ -7305,6 +7329,7 @@
                                       "required": [
                                         "status",
                                         "range",
+                                        "could_add",
                                         "missing"
                                       ]
                                     },
@@ -7394,8 +7419,9 @@
                                     }
                                   ]
                                 },
-                                "partial": {
-                                  "type": "boolean"
+                                "could_add": {
+                                  "type": "number",
+                                  "minimum": 0
                                 },
                                 "missing": {
                                   "type": "array",
@@ -7410,7 +7436,7 @@
                                 "limit",
                                 "state",
                                 "value",
-                                "partial",
+                                "could_add",
                                 "missing"
                               ]
                             }
@@ -7552,6 +7578,42 @@
                               "to_taste"
                             ]
                           },
+                          "missing_values": {
+                            "type": "object",
+                            "properties": {
+                              "food_ids": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "could_add": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "enum": [
+                                    "energy_kcal",
+                                    "protein",
+                                    "carbohydrate",
+                                    "fat",
+                                    "fibre",
+                                    "sugars",
+                                    "saturated_fat",
+                                    "salt"
+                                  ],
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "type": "number",
+                                  "minimum": 0
+                                }
+                              }
+                            },
+                            "required": [
+                              "food_ids",
+                              "could_add"
+                            ]
+                          },
                           "estimated": {
                             "type": "array",
                             "items": {
@@ -7582,6 +7644,7 @@
                           "mix",
                           "ranged_by",
                           "accuracy",
+                          "missing_values",
                           "estimated",
                           "plates_weighed",
                           "skipped_meals"
