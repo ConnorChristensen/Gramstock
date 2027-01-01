@@ -1,5 +1,5 @@
-// Searches the local copy of USDA FoodData Central's Foundation Foods by name (B4). The copy is a SQLite database of its own,
-// made by `scripts/build.ts`, so no request leaves the computer. It implements `FoodLookupPort`.
+// Searches the local copy of USDA FoodData Central's Foundation Foods and SR Legacy by name (B4). The copy is a SQLite database
+// of its own, made by `scripts/build.ts`, so no request leaves the computer. It implements `FoodLookupPort`.
 import { z } from "zod";
 import { type FoodLookupPort, type FoodSearch, MAX_FOOD_MATCHES } from "@gramstock/shared/food-lookup";
 import { NutrientCode } from "@gramstock/shared/nutrient-code";
@@ -22,13 +22,14 @@ const Row = z.object({
 /** A search of more words than this is cut to them. */
 const MAX_WORDS = 10;
 
+/** Foundation Foods come first: they are newer, and SR Legacy's many brands and ready meals would push them out of a short list. */
 function search(database: UsdaDatabase, text: string): FoodSearch {
   const words = foldedWords(text).slice(0, MAX_WORDS);
   if (words.length === 0) {
     return { status: "found", foods: [] };
   }
   const where = words.map(() => "instr(search_name, ?) > 0").join(" AND ");
-  const rows = database.all(`SELECT * FROM usda_food WHERE ${where} ORDER BY length(name), name LIMIT ${String(MAX_FOOD_MATCHES)}`, words);
+  const rows = database.all(`SELECT * FROM usda_food WHERE ${where} ORDER BY data_set = 'sr_legacy', length(name), name LIMIT ${String(MAX_FOOD_MATCHES)}`, words);
   return {
     status: "found",
     foods: rows.map((raw) => {

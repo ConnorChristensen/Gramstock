@@ -28,7 +28,7 @@ export const FoodSearch = z.discriminatedUnion("status", [
 export type FoodSearch = z.infer<typeof FoodSearch>;
 
 export interface FoodLookupPort {
-  /** Foods whose name holds every word of `text`, shorter names first. */
+  /** Foods whose name holds every word of `text`, the source's best first. */
   readonly searchFoods: (text: string) => Promise<FoodSearch>;
 }
 

@@ -1,19 +1,30 @@
-// Reads a Foundation Foods release (USDA FoodData Central's JSON download) into the values Gramstock keeps: per 100 g, in kcal and
+// Reads a release of Foundation Foods or SR Legacy (USDA FoodData Central's JSON downloads) into the values Gramstock keeps: per 100 g, in kcal and
 // grams, with each nutrient meaning what it means everywhere in Gramstock (L11). A nutrient USDA doesn't give is left out, never 0.
 import { z } from "zod";
 import type { NutrientCode } from "@gramstock/shared/nutrient-code";
 import { KJ_PER_KCAL } from "@gramstock/shared/format-nutrient";
 
-const Release = z.object({
-  FoundationFoods: z.array(
-    z.object({
-      fdcId: z.int().positive(),
-      description: z.string().trim().min(1),
-      foodCategory: z.object({ description: z.string().min(1) }).optional(),
-      foodNutrients: z.array(z.object({ nutrient: z.object({ id: z.int(), unitName: z.string() }), amount: z.number().optional() })),
-    }),
-  ),
+const Food = z.object({
+  fdcId: z.int().positive(),
+  description: z.string().trim().min(1),
+  foodCategory: z.object({ description: z.string().min(1) }).optional(),
+  foodNutrients: z.array(z.object({ nutrient: z.object({ id: z.int(), unitName: z.string() }), amount: z.number().optional() })),
 });
+
+/** Each of USDA's downloads holds one data set, its foods in the same shape under a key of its own. */
+const Release = z.union([
+  z.object({ FoundationFoods: z.array(Food) }).transform((release) => release.FoundationFoods),
+  z.object({ SRLegacyFoods: z.array(Food) }).transform((release) => release.SRLegacyFoods),
+]);
+
+export type UsdaDataSet = "foundation" | "sr_legacy";
+
+/** One data set's foods, and the date of the release they are from. */
+export interface UsdaRelease {
+  readonly data_set: UsdaDataSet;
+  readonly release: string;
+  readonly foods: readonly UsdaFood[];
+}
 
 export interface UsdaFood {
   readonly fdc_id: number;
@@ -22,7 +33,7 @@ export interface UsdaFood {
   readonly values: Partial<Readonly<Record<NutrientCode, number>>>;
 }
 
-/** USDA's nutrient IDs, checked against the 2026-10-29 release, each with the unit it must come in. */
+/** USDA's nutrient IDs, checked against the 2026-10-29 release of Foundation Foods and SR Legacy, each with the unit it must come in. */
 const NUTRIENTS = {
   energy_specific: [2048, "kcal"],
   energy_general: [2047, "kcal"],
@@ -45,7 +56,7 @@ const SALT_PER_SODIUM = 2.5;
 
 const rounded = (value: number): number => Number(value.toFixed(3));
 
-function valuesOf(food: z.infer<typeof Release>["FoundationFoods"][number]): UsdaFood["values"] {
+function valuesOf(food: z.infer<typeof Food>): UsdaFood["values"] {
   const amount = (key: keyof typeof NUTRIENTS): number | undefined => {
     const [id, unit] = NUTRIENTS[key];
     const found = food.foodNutrients.find((each) => each.nutrient.id === id && each.amount !== undefined);
@@ -76,7 +87,7 @@ function valuesOf(food: z.infer<typeof Release>["FoundationFoods"][number]): Usd
 
 /** The foods of a release that have at least one value. A release in another shape is refused as a whole. */
 export function readRelease(json: unknown): UsdaFood[] {
-  return Release.parse(json).FoundationFoods.flatMap((food) => {
+  return Release.parse(json).flatMap((food) => {
     const values = valuesOf(food);
     return Object.keys(values).length === 0 ? [] : [{ fdc_id: food.fdcId, name: food.description, category: food.foodCategory?.description ?? null, values }];
   });

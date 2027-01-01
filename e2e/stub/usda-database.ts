@@ -5,4 +5,4 @@ const path = Bun.argv[2];
 if (path === undefined) {
   throw new Error("say where the database goes");
 }
-writeDatabase(path, "2000-01-01", [{ fdc_id: 9000001, name: "Testfruit, raw", category: "Test Fruits", values: { energy_kcal: 97, protein: 0.5, fat: 0.25 } }]);
+writeDatabase(path, [{ data_set: "foundation", release: "2000-01-01", foods: [{ fdc_id: 9000001, name: "Testfruit, raw", category: "Test Fruits", values: { energy_kcal: 97, protein: 0.5, fat: 0.25 } }] }]);

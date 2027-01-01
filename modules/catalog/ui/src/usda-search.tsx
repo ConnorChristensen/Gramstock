@@ -1,5 +1,5 @@
 "use client";
-// The search of USDA's Foundation Foods in the nutrition box of a loose product (B4) or a category (B5b): a button that opens a
+// The search of USDA's foods in the nutrition box of a loose product (B4) or a category (B5b): a button that opens a
 // panel, which searches as the person types. Picking a match fills the boxes and closes it; nothing is saved until the form is.
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";

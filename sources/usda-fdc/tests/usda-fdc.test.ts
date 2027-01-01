@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
-import { readRelease } from "../src/release.ts";
+import { readRelease, type UsdaFood, type UsdaRelease } from "../src/release.ts";
 import { createUsdaFoods, type UsdaDatabase } from "../src/usda-fdc.ts";
 import { writeDatabase } from "../scripts/write-database.ts";
 import { onlyFileOf } from "../scripts/zip.ts";
@@ -15,6 +15,7 @@ afterAll(() => { rmSync(folder, { recursive: true, force: true }); });
 
 const nutrient = (id: number, unitName: string, amount?: number) => ({ nutrient: { id, unitName }, ...(amount === undefined ? {} : { amount }) });
 const food = (fdcId: number, description: string, ...foodNutrients: unknown[]) => ({ fdcId, description, foodCategory: { description: "Test Things" }, foodNutrients });
+const foundation = (foods: readonly UsdaFood[], release = "2000-01-01"): UsdaRelease => ({ data_set: "foundation", release, foods });
 const valuesOf = (...nutrients: unknown[]) => readRelease({ FoundationFoods: [food(1, "Test food", ...nutrients)] })[0]?.values;
 
 test("takes per 100 g values with Gramstock's meaning of each nutrient, leaving out what USDA doesn't give (L11)", () => {
@@ -68,7 +69,7 @@ function opened(path: string): UsdaDatabase {
 test("finds foods whose name holds every word, whatever its case, shorter names first, at most 20 (B4)", async () => {
   const path = join(folder, "usda.sqlite");
   const names = ["Testfruit, ripe, raw", "Testfruit, raw", "Testfruit, dried", ...Array.from({ length: 25 }, (_, index) => `Testgrain ${String(index + 10)}`)];
-  writeDatabase(path, "2000-01-01", readRelease({ FoundationFoods: names.map((name, index) => food(index + 1, name, nutrient(1008, "kcal", 50))) }));
+  writeDatabase(path, [foundation(readRelease({ FoundationFoods: names.map((name, index) => food(index + 1, name, nutrient(1008, "kcal", 50))) }))]);
   const foods = createUsdaFoods(() => opened(path));
   expect(await foods.searchFoods("RAW testfruit")).toEqual({
     status: "found",
@@ -83,6 +84,25 @@ test("finds foods whose name holds every word, whatever its case, shorter names 
   expect(await foods.searchFoods("%")).toEqual({ status: "found", foods: [] });
 });
 
+test("finds SR Legacy's foods too, after Foundation Foods however long their names (B4)", async () => {
+  const path = join(folder, "both.sqlite");
+  const energy = nutrient(1008, "kcal", 50);
+  writeDatabase(path, [
+    { data_set: "sr_legacy", release: "2000-01", foods: readRelease({ SRLegacyFoods: [food(1, "Testfruit", energy), food(2, "Testfruit, raw", energy), food(3, "Testroot", energy)] }) },
+    foundation(readRelease({ FoundationFoods: [food(4, "Testfruit, ripe and slightly ripe, raw", energy)] })),
+  ]);
+  const idsOf = async (text: string) => {
+    const found = await createUsdaFoods(() => opened(path)).searchFoods(text);
+    return found.status === "found" ? found.foods.map((each) => each.fdc_id) : null;
+  };
+  expect(await idsOf("testfruit")).toEqual([4, 1, 2]);
+  expect(await idsOf("testroot")).toEqual([3]);
+});
+
+test("refuses a download of any other data set", () => {
+  expect(() => readRelease({ SurveyFoods: [] })).toThrow();
+});
+
 test("says when there is no database or it can't be read", async () => {
   expect(await createUsdaFoods(() => null).searchFoods("x")).toEqual({ status: "unavailable", reason: "not_downloaded" });
   const path = join(folder, "broken.sqlite");
@@ -92,11 +112,11 @@ test("says when there is no database or it can't be read", async () => {
 
 test("replaces its own database, and never any other file", () => {
   const path = join(folder, "again.sqlite");
-  writeDatabase(path, "2000-01-01", []);
-  writeDatabase(path, "2000-02-01", []);
+  writeDatabase(path, [foundation([])]);
+  writeDatabase(path, [foundation([], "2000-02-01")]);
   const other = join(folder, "household.sqlite");
   const database = new Database(other, { create: true });
   database.run("CREATE TABLE catalog_food (id TEXT)");
   database.close();
-  expect(() => { writeDatabase(other, "2000-01-01", []); }).toThrow();
+  expect(() => { writeDatabase(other, [foundation([])]); }).toThrow();
 });

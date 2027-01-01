@@ -4,6 +4,13 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 
 ---
 
+## 2027-01-01: USDA search covers SR Legacy too, after Foundation Foods
+- **Decision:** the local USDA database holds SR Legacy beside Foundation Foods. A search lists the matching Foundation Foods first, then SR Legacy's, each with shorter names first. A food in both sets is listed twice.
+- **Alternatives:** Foundation Foods only; one list by length of name; leaving out an SR Legacy food that Foundation Foods also has.
+- **Why:** Foundation Foods are 424 foods, and 177 lack carbohydrate. SR Legacy adds 7,793, all with energy, protein and fat and all but 436 with carbohydrate, for a database of under 2 MB (checked 2027-01-01). Foundation Foods are newer, and in one list by length they are pushed out of the 20 shown: "chicken" matches 404 foods, mostly SR Legacy's brands and ready meals. Both copies of a food are kept because SR Legacy's often has the values the other lacks, and a match shows its values before it is picked.
+- **Given up:** SR Legacy is final, from April 2018, so its values age. A broad word matches far more foods than are shown, and a second word is needed to narrow them. The list doesn't say which set a food is from. The download is 13.5 MB larger.
+- **Affects:** B4, B5b; [sources/usda-fdc](../../sources/usda-fdc/README.md). Supersedes, in [the local database](#2026-12-29-usda-search-uses-a-local-database-of-foundation-foods), that it holds Foundation Foods only.
+
 ## 2026-12-31: The nutrition card charts each macro's share of the energy
 - **Decision:** a recipe's and a template's nutrition card has a pie chart of how much of the energy comes from carbohydrate, protein and fat ([E4](../features/e-recipes-and-nutrition/prd.md#e4-nutrition-per-100-g-of-finished-dish)).
 - **Alternatives:** figures only; shares of the macros' weight.
@@ -33,6 +40,8 @@ Nutrient calculations, portions, saved days, targets and the built-in guideline 
 - **Affects:** I3, I2, F7, B11, B20, L10. Supersedes the decisions of 2026-12-19 on separate food groups and pre-filled tags, of 2026-12-26 on working out matches, and of 2026-12-29 on matching codes and on categories that disagree.
 
 ## 2026-12-29: USDA search uses a local database of Foundation Foods
+*Foundation Foods only is superseded: [SR Legacy is searched too](#2027-01-01-usda-search-covers-sr-legacy-too-after-foundation-foods).*
+
 - **Decision:** the food form searches a copy of USDA FoodData Central's Foundation Foods, downloaded by a script into a SQLite database of its own. The adapter is a source behind a small interface, served by the host; no module knows about it. The script reads USDA's JSON download and is written against it, not ported.
 - **Alternatives:** call USDA's API; commit the data as a file in the source; put it in a module's tables; take SR Legacy too.
 - **Why:** a local copy needs no API key, has no rate limit, sends nothing about the household anywhere and works offline. A database of its own can be rebuilt or deleted without touching the household's data, and the search can be changed or moved into the app once it has proved useful. Foundation Foods are USDA's newer, maintained set; SR Legacy was last released in April 2018 (checked 2026-12-29).
