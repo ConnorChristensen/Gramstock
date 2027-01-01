@@ -12,12 +12,12 @@ finished_weight_g: the weight of the finished dish only if the ${source} states 
 Leave out everything that isn't part of the recipe, such as introductions, adverts, comments and nutrition tables.
 
 steps: the steps in order.
-- text: the step in the language of the recipe, with temperatures in °C, lengths in cm and amounts in g or ml. Round oven and pan temperatures to the nearest 10 °C. A temperature the food itself must reach is converted exactly: 165 °F is 74 °C, never 70.
+- text: the step in the language of the recipe, without the amounts of its ingredients. The app shows those beside the step and scales them, but never changes this text, so a number here would be wrong once the recipe is scaled. "Add 2 cups of flour and 1 tsp salt" becomes "Add the flour and salt". Where only part of an ingredient goes in, say so without a number and unit: "half of the butter", "the rest of the milk". Keep what stays the same when the recipe is scaled: temperatures in °C, times, lengths in cm, and the size of one piece, in g or ml. Round oven and pan temperatures to the nearest 10 °C. A temperature the food itself must reach is converted exactly: 165 °F is 74 °C, never 70.
 - original: the step exactly as the ${source} writes it.
 
 ingredients: one for each time an ingredient goes into a step.
 - step: the number of that step, counting from 1.
-- original: the ingredient's line exactly as the ${source} writes it.
+- original: the ingredient's line exactly as the ${source} writes it. For an ingredient that only a step names, such as "add 200 ml of water", the words of that step that name it and its amount.
 - original_amount and original_unit: the number and unit of that line, the unit one of cup, tsp, tbsp, oz (weight), piece, g or ml. Turn kg into g, l into ml, lb into oz (16 to the lb), and fluid ounces, pints and quarts into ml. Both null when the line states no number.
 - amount: how much goes in at this step, in the unit of its category, above 0. 1 cup is 240 ml, 1 tbsp 15 ml, 1 tsp 5 ml, 1 oz 28.35 g. Turn a volume into grams with the food's usual density. For "to taste" or a line without an amount, give a small usual amount and say so in the note.
 - category: the number of the closest category in the list, meaning the same food.

@@ -32,6 +32,13 @@ What Gramstock is and isn't: the principles every feature follows, and what stay
 - **Given up:** an organiser who renames someone changes what that person signs in with, so the rename says so.
 - **Affects:** A1, A2, `identity_user`, `identity_person.display_name`.
 
+## 2026-12-31: A step imported with AI holds no ingredient amounts
+- **Decision:** AI leaves the amounts of ingredients out of a step's text, and says "half of the butter" where only part goes in. Temperatures, times, lengths and the size of one piece stay ([K7](../features/k-ai-helpers/prd.md#k7-import-a-recipe-with-ai)).
+- **Alternatives:** convert the amounts in the text to g or ml; scale the numbers in the text along with the ingredients.
+- **Why:** a recipe is made to be scaled, and its text isn't: at 2 x, "add 250 g flour" contradicts the 500 g beside it. Each step already lists its ingredients with their amounts, so the text loses nothing by leaving them out. Finding which numbers in a text to scale is a guess.
+- **Given up:** a step's text can't be followed without the ingredients beside it.
+- **Affects:** K7, E1, E7.
+
 ## 2026-12-30: A screen has no links that only repeat the navigation
 - **Decision:** a link to a screen in the navigation bar is left out unless it takes something along, such as a filter, a day or a recipe. So Home has no "Log a meal", "Open the week plan" or "See all in stock", and Settings and the food form have no "Back to stock".
 - **Alternatives:** keep them as shortcuts, as Home's designs draw them; leave out only those in a screen's header.
