@@ -154,7 +154,7 @@ Browsers allow the camera only over HTTPS or on `localhost`. Until the install s
 Stop Caddy when you're done, and remove the certificate from the phone if you won't use it again.
 
 ## Scanning with a scanner app (D17)
-Tried with Binary Eye on Android. The phone must reach the web app over the network ([root README](../README.md#opening-it-from-other-devices-on-your-network)). An organiser makes the household's scanner address in Settings, under "Scanner address"; it looks like this, and is shown only then:
+Tried with Binary Eye on Android. The phone must reach the web app over the network ([running.md](../docs/running.md#opening-it-from-other-devices-on-your-network)). An organiser makes the household's scanner address in Settings, under "Scanner address"; it looks like this, and is shown only then:
 
 ```
 http://192.168.1.20:3001/api/scanner/scans?key=<key>
@@ -179,7 +179,7 @@ In the app's settings, forward scans to it as a JSON POST. Choose the mode on th
 - The response says `Cache-Control: no-cache, no-transform`, so a proxy such as the web app's rewrite does not compress and hold the stream back.
 
 ## Settings
-`bun run dev` reads these through [`.env.schema`](../.env.schema), which declares each one. Change one in `.env.local` in the repository root or in the shell ([how](../README.md#running-it)). Started another way, the host reads only the environment.
+`bun run dev` reads these through [`.env.schema`](../.env.schema), which declares each one. Change one in `.env.local` in the repository root or in the shell ([how](../docs/running.md#settings)). Started another way, the host reads only the environment.
 
 | Variable | Default | |
 |---|---|---|

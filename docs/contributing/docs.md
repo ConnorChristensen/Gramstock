@@ -82,7 +82,7 @@ Match the existing docs:
 - Each doc starts with what it covers and links to its parent (the PRD or ERD).
 
 ## When you change a doc
-1. Update every doc the change touches: the feature `prd.md` and `erd.md`, the overview's index, the comparisons matrix if a capability changed, and the README if the status or layout changed.
+1. Update every doc the change touches: the feature `prd.md` and `erd.md`, the overview's index, the comparisons matrix if a capability changed, [status.md](../status.md) if something was built, the root README if what a household can do with it changed (in plain words, for people who aren't technical), and [running.md](../running.md) if starting it changed.
 2. If a screen, a panel, a question or a way into one was added, removed or rerouted, update its diagram in [user-flows.md](../user-flows.md) in the same commit. The diagrams are how developers spot a flow that has become too complicated, which only works while they match the app.
 3. Fix links that the change breaks.
 4. Add a decision if there was a tradeoff.
